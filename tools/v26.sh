@@ -1,12 +1,11 @@
 #!/bin/bash
-# v26 versions: every app starts at 26.0.0 and each new release of it adds one (26.0.1, 26.0.2 …).
-# usage: bash tools/v26.sh <release-tag-prefix> <path/to/app/build.gradle>
-# N = how many releases of this app already carry a 26.0.x name; the new build is 26.0.N.
+# v26 versions: each app counts from its first v26 build — 26.0.0, then 26.0.1, 26.0.2 … one per build, never repeated.
+# usage: bash tools/v26.sh <first-v26-run-number> <path/to/app/build.gradle>
+# (the number comes from the build's own run number, so builds running at the same time can never get the same version)
 set -e
-P="$1"; G="$2"
-N=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 400 --json tagName,name \
-  --jq "[.[] | select(.tagName | startswith(\"$P-\")) | select(.name | test(\"26[.]0[.][0-9]+\"))] | length" 2>/dev/null || echo 0)
-V="26.0.${N:-0}"
+BASE="$1"; G="$2"; RUN="${GITHUB_RUN_NUMBER:-$BASE}"
+N=$(( RUN - BASE )); [ "$N" -lt 0 ] && N=0
+V="26.0.$N"
 sed -i "s/versionName '[^']*'/versionName '$V'/" "$G"
 echo "V26=$V" >> "$GITHUB_ENV"
 echo "version $V"

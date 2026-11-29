@@ -38,9 +38,7 @@ jobs:
           gradle-version: '8.7'
       - name: Version 26.0.x
         working-directory: Studio
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash ../tools/v26.sh studio app/build.gradle
+        run: bash ../tools/v26.sh 135 app/build.gradle
       - name: Build
         run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
       - name: Rename

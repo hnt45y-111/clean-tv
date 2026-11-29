@@ -32,9 +32,7 @@ jobs:
           gradle-version: '8.7'
       - name: Version 26.0.x
         working-directory: Mobile
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash ../tools/v26.sh mobile app/build.gradle
+        run: bash ../tools/v26.sh 29 app/build.gradle
       - name: Build
         working-directory: Mobile
         run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
