@@ -44,7 +44,7 @@ public class AdhanActivity extends Activity {
         b.setTextColor(Color.WHITE);
         b.setPadding(dp(28), dp(12), dp(28), dp(12));
         StateListDrawable sl = new StateListDrawable();
-        sl.addState(new int[]{android.R.attr.state_focused}, round(primary ? Color.rgb(233, 196, 106) : Color.WHITE, 16, 0));
+        sl.addState(new int[]{android.R.attr.state_focused}, round(primary ? Overlay.skin(this, "nxAcc", "#E07A2E") : Color.WHITE, 16, 0));
         sl.addState(new int[]{}, round(Color.argb(70, 255, 255, 255), 16, 0));
         b.setBackground(sl);
         b.setOnFocusChangeListener(new View.OnFocusChangeListener() {
@@ -70,7 +70,7 @@ public class AdhanActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
         card.setPadding(dp(40), dp(28), dp(40), dp(26));
-        card.setBackground(round(Color.argb(245, 14, 16, 24), 26, Color.rgb(233, 196, 106)));
+        card.setBackground(round(Overlay.skinA(this, "nxDk", "#3B2416", 248), 26, Overlay.skin(this, "nxAcc", "#E07A2E")));
 
         TextView icon = new TextView(this);
         icon.setText("🕌");
@@ -82,7 +82,7 @@ public class AdhanActivity extends Activity {
         t.setText(title == null ? "حان الآن موعد الأذان" : title);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
         t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setTextColor(Color.rgb(246, 220, 155));
+        t.setTextColor(Overlay.skin(this, "nxAcc2", "#E3B23C"));
         t.setGravity(Gravity.CENTER);
         card.addView(t);
 

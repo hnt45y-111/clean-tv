@@ -7,7 +7,7 @@ android {
         minSdk 26
         targetSdk 34
         versionCode(project.hasProperty('buildNum') ? project.property('buildNum').toString().toInteger() : 1)
-        versionName '2.0'
+        versionName '26.0.0'
     }
     // واجهة اللعبة تُنسخ من Mafia/client عند البناء (مصدر واحد للويب والتطبيق)
     sourceSets { main { assets.srcDirs += ["$buildDir/generated/webassets"] } }

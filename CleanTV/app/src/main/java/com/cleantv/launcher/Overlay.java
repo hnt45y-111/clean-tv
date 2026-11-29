@@ -17,6 +17,12 @@ import android.widget.TextView;
 
 /** Small banners drawn above other apps (adhan, match alerts, live score). */
 public class Overlay {
+    /** v26: the alerts take the colours of the interface chosen on the screen (the page writes them), «شاشة ٥٦» by default */
+    static int skin(Context c, String key, String def) {
+        try { return Color.parseColor(Media.prefs(c).getString(key, def)); } catch (Throwable t) { return Color.parseColor(def); }
+    }
+    static int skinA(Context c, String key, String def, int alpha) { int x = skin(c, key, def); return Color.argb(alpha, Color.red(x), Color.green(x), Color.blue(x)); }
+
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static View banner, corner;
     private static TextView cornerText;
@@ -65,11 +71,11 @@ public class Overlay {
                     int pad = dp(c, 14);
                     box.setPadding(pad * 2, pad, pad * 2, pad);
                     GradientDrawable bg = new GradientDrawable();
-                    bg.setColor(Color.argb(235, 12, 14, 20));
+                    bg.setColor(skinA(c, "nxDk", "#3B2416", 240));
                     bg.setCornerRadius(dp(c, 18));
-                    bg.setStroke(dp(c, 1.5f), Color.rgb(233, 196, 106));
+                    bg.setStroke(dp(c, 3), skin(c, "nxAcc", "#E07A2E"));
                     box.setBackground(bg);
-                    box.addView(text(c, title, 22, Color.rgb(246, 220, 155), true));
+                    box.addView(text(c, title, 22, skin(c, "nxAcc2", "#E3B23C"), true));
                     if (sub != null && sub.length() > 0) box.addView(text(c, sub, 15, Color.argb(220, 255, 255, 255), false));
                     WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
                     wm.addView(box, params(Gravity.TOP | Gravity.CENTER_HORIZONTAL, dp(c, 24)));
@@ -180,9 +186,9 @@ public class Overlay {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            row.setBackgroundColor(Color.argb(238, 21, 24, 27));
+            row.setBackgroundColor(skinA(c, "nxDk", "#3B2416", 240));
             TextView b = text(c, "", 17, Color.WHITE, true);
-            b.setBackgroundColor(Color.rgb(200, 64, 47));
+            b.setBackgroundColor(skin(c, "nxAcc", "#E07A2E"));
             b.setPadding(dp(c, 18), dp(c, 8), dp(c, 18), dp(c, 8));
             TextView t = text(c, "", 19, Color.rgb(239, 231, 212), true);
             t.setSingleLine(true);

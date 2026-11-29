@@ -195,7 +195,7 @@ TV_OS.forEach(o => { if (o.id !== 'appletv' && !SKINS.some(s => s[0] === o.id)) 
 })();
 
 /* ================= every part of a look can be changed («عالم مفتوح») ================= */
-SKINS.push(['cyt', 'مثل CleanYourTV', 'تحية وساعة كبيرة، أزرار فوق، شريط تطبيقات كبير وشبكة تحته']);
+
 const BTN_NAMES = { profile: 'الملف الشخصي', search: 'البحث', ambient: 'وضع الجمال', apps: 'التطبيقات', home: 'الرئيسية / لك / اكتشف', menu: 'القائمة', shield: 'حماية الأطفال',
   live: 'مباشر', multi: 'عرض متعدد', settings: 'الإعدادات', ai: 'المساعد', games: 'الألعاب', inputs: 'المداخل', media: 'الوسائط', wifi: 'الشبكة', movies: 'أفلام',
   shows: 'مسلسلات', library: 'مكتبة', bell: 'الإشعارات', watch: 'ماذا يُعرض / زر «شاهد الآن»', kids: 'أطفال' };
@@ -346,15 +346,6 @@ function osPanelWire(box, S) {
         <div class="chips" style="margin-top:6px">${[['left', 'يسار'], ['center', 'وسط'], ['right', 'يمين']].map(([v, n]) => `<button class="chip ${(S.tickerAlign || 'center') === v ? 'on' : ''}" data-tka="${v}">${n}</button>`).join('')}</div>
         <div class="list" style="margin:14px 0 0"><div class="item tap" data-tk="news" style="padding:6px 0;min-height:0"><div class="t"><b>أخبار رياضية بالشريط</b><small>عناوين عربية عن فرقك ودورياتك تمر بنفس الشريط</small></div><div class="toggle ${S.tickerNews !== false ? 'on' : ''}"></div></div></div></div>`;
       p.insertBefore(box, p.firstChild); osPanelWire(box, S);
-      const gr = document.createElement('div');
-      gr.innerHTML = `<div class="panel"><h2>${ic('user')} الترحيب بالاسم</h2><p class="sub" style="margin-top:-4px">كل ما تفتح الشاشة، تكتب اسمك بحركة على الشاشة مع تحية حسب الوقت (صباح الخير، مساء الخير…). جرّبها بالمعاينة فوق.</p>
-        <label class="f">اسمك (يطلع بالتحية؛ اتركه فاضي إذا ما تريد اسم)</label><input id="ownerName" placeholder="مثلاً: أحمد" value="${esc(S.ownerName || '')}" maxlength="20">
-        <div class="list" style="margin-top:10px"><div class="item tap" id="greetTog" style="padding:6px 0;min-height:0"><div class="t"><b>تشغيل التحية عند كل فتح</b></div><div class="toggle ${S.greetOn !== false ? 'on' : ''}"></div></div></div>
-        <div class="row" style="margin-top:10px;gap:8px"><button class="btn sec full" id="ownerSave">${ic('save')} حفظ</button><button class="btn ghost full" id="greetPreview">${ic('play')} جرّب التحية الآن</button></div></div>`;
-      p.insertBefore(gr, p.firstChild);
-      $('#ownerSave').onclick = () => { tap(); const nm = $('#ownerName').value.trim(); if (nm) S.ownerName = nm.slice(0, 20); else delete S.ownerName; changed(); live({ settings: S }); toast('انحفظ الاسم'); };
-      $('#greetTog').onclick = () => { tap(); S.greetOn = S.greetOn === false; $('#greetTog .toggle').classList.toggle('on', S.greetOn !== false); changed(); live({ settings: S }); };
-      $('#greetPreview').onclick = () => { tap(); const nm = $('#ownerName').value.trim(); live({ settings: Object.assign({}, S, { ownerName: nm, greetOn: true }), action: 'greet' }); };
       /* «الربط الذكي»: paste what the provider gave you; this phone reads it and hands the result to the TV */
       const sm = document.createElement('div');
       sm.innerHTML = `<div class="panel"><h2>${ic('live')} الربط الذكي</h2><p class="sub" style="margin-top:-4px">الصق رابط من مزوّدك (قائمة M3U، رابط حساب IPTV، أو فيديو). الموبايل (على شبكة المزوّد) يفحصه ويعرف نوعه، وتضيفه للتلفزيون بضغطة.</p>

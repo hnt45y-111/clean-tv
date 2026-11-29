@@ -11,4 +11,5 @@ get PlexArabic-Bold.ttf ofl/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf
 get PlexMono-Medium.ttf ofl/ibmplexmono/IBMPlexMono-Medium.ttf
 get Tajawal-Regular.ttf ofl/tajawal/Tajawal-Regular.ttf
 get Tajawal-Bold.ttf ofl/tajawal/Tajawal-Bold.ttf
+get Rakkas.ttf ofl/rakkas/Rakkas-Regular.ttf
 ls -la $D

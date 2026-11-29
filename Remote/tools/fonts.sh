@@ -6,4 +6,5 @@ get ReemKufi.ttf 'ofl/reemkufi/ReemKufi%5Bwght%5D.ttf'
 get PlexArabic-Regular.ttf ofl/ibmplexsansarabic/IBMPlexSansArabic-Regular.ttf
 get PlexArabic-SemiBold.ttf ofl/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf
 get Tajawal-Regular.ttf ofl/tajawal/Tajawal-Regular.ttf
+get Rakkas.ttf ofl/rakkas/Rakkas-Regular.ttf
 ls -la $D

@@ -540,12 +540,29 @@
   }
   function themeOf() { var id = U().theme; for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return THEMES[0]; }
   function saveUi() { save(); }
+  /* v26: the fifteen interfaces of the screen (and the classic look). قنواتي on the phone takes the chosen one's colours and type, like on the TV */
+  var SKINS = [['sh56', 'شاشة ٥٦', '#E07A2E', '#3B2416', 'Rakkas.ttf'], ['jareeda', 'الجريدة', '#B3261E', '#1A1714', 'Amiri-Bold.ttf'], ['mihrab', 'المحراب', '#D8B66A', '#0A1326', 'ReemKufi.ttf'],
+    ['blocks', 'بلوكات', '#FF5A1F', '#111111', 'Cairo.ttf'], ['waha', 'واحة', '#D9A066', '#24382C', 'Almarai-Bold.ttf'], ['malab', 'الملعب', '#F5E400', '#0F3D26', 'Changa.ttf'],
+    ['neon', 'نيون', '#22E4FF', '#06050C', 'Kufam.ttf'], ['raml', 'رمل', '#B4532A', '#3A2216', 'ElMessiri.ttf'], ['madar', 'مدار', '#3FE0C5', '#0B0F14', 'ReadexPro.ttf'],
+    ['felin', 'لوحة الفلين', '#C62828', '#2B2118', 'Marhey.ttf'], ['ataba', 'العتبة', '#D8B66A', '#0A1326', 'ReemKufi.ttf'], ['hijri', 'التقويم الهجري', '#1F6F4A', '#1A1714', 'Amiri-Bold.ttf'],
+    ['salat', 'مدار الصلاة', '#FFB547', '#0B0F14', 'ReadexPro.ttf'], ['ghuroob', 'الغروب', '#F2B46B', '#2A2038', 'ElMessiri.ttf'], ['mushaf', 'المصحف', '#B8893B', '#1F5E4B', 'Amiri-Bold.ttf'], ['', 'ثيمات قنواتي (بدون واجهة)', '', '', '']];
+  function skinOf() { var id = U().skin == null ? 'sh56' : U().skin; for (var i = 0; i < SKINS.length; i++) if (SKINS[i][0] === id) return SKINS[i]; return SKINS[0]; }
+  var skFont = '';
+  function applySkin(b) {
+    var k = skinOf(), st2 = b.style;
+    b.classList.toggle('skin', !!k[0]);
+    if (!k[0]) { st2.removeProperty('--skbg'); st2.removeProperty('--skf'); return null; }
+    if (skFont !== k[4]) { skFont = k[4]; var f = document.getElementById('skFace') || document.head.appendChild(document.createElement('style')); f.id = 'skFace'; f.textContent = "@font-face{font-family:SkinHead;src:url('fonts/" + k[4] + "')}"; }
+    st2.setProperty('--skbg', k[3]); st2.setProperty('--skf', 'SkinHead');
+    return k[2];
+  }
   function applyTheme() {
     var t = themeOf(), u = U(), b = document.body;
     b.setAttribute('data-th', t.id); b.setAttribute('data-hero', t.hero); b.setAttribute('data-nav', t.nav); b.setAttribute('data-top', t.top); b.setAttribute('data-fx', t.fx);
     b.setAttribute('data-size', u.size); b.setAttribute('data-anim', u.anim === 'off' ? 'off' : 'on'); b.setAttribute('data-bg', u.bg || 'theme');
     try { if (localStorage.getItem('icTheme') !== t.id) { localStorage.setItem('icTheme', t.id); A.setIcon(t.id); } } catch (e) {}
-    var rz = u.accent || t.rz, st2 = b.style; st2.setProperty('--rz', rz);
+    var skAcc = applySkin(b);
+    var rz = u.accent || skAcc || t.rz, st2 = b.style; st2.setProperty('--rz', rz);
     var rgb = rz.replace('#', ''); st2.setProperty('--rzrgb', parseInt(rgb.slice(0, 2), 16) + ',' + parseInt(rgb.slice(2, 4), 16) + ',' + parseInt(rgb.slice(4, 6), 16));
     if (u.bg === 'img' && u.bgimg) st2.setProperty('--bgimg', 'url("' + String(u.bgimg).replace(/"/g, '') + '")'); else st2.removeProperty('--bgimg');
   }
@@ -694,13 +711,14 @@
   function redrawPage() { renderNav(); renderHeader(); if (tab === 'vod') drawVod(); else if (tab === 'live') drawLive(); else if (tab === 'search') drawSearch(); else if (tab === 'lib') drawLib(); else drawProf(); }
   function themeSheet() {
     var u = U();
-    showSheet('<h3>المظهر والثيمات</h3><div class="thg">' + THEMES.map(function (t) { return '<div class="thc' + (u.theme === t.id ? ' on' : '') + '" data-th="' + t.id + '"><i style="background:' + t.g + '"></i><b>' + t.n + '</b></div>'; }).join('') + '</div>' +
+    showSheet('<h3>المظهر والثيمات</h3><div class="lab">الواجهة (نفس واجهات الشاشة)</div><div class="chips">' + SKINS.map(function (k) { return '<button class="chip' + (skinOf()[0] === k[0] ? ' on' : '') + '" data-sk="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div><div class="thg">' + THEMES.map(function (t) { return '<div class="thc' + (u.theme === t.id ? ' on' : '') + '" data-th="' + t.id + '"><i style="background:' + t.g + '"></i><b>' + t.n + '</b></div>'; }).join('') + '</div>' +
       '<div class="lab">اللون الرئيسي</div><div class="sws">' + ACC.map(function (c) { return '<i data-ac="' + c + '" style="background:' + c + '"' + ((u.accent || themeOf().rz) === c ? ' class="on"' : '') + '></i>'; }).join('') + '<i data-ac="" class="rs">↺</i></div>' +
       '<div class="lab">الخلفية</div>' + chips([['theme', 'حسب الثيم'], ['black', 'أسود'], ['grad', 'تدرّج'], ['img', 'صورة']], u.bg || 'theme', 'bgm') + '<input dir="ltr" id="bgI" placeholder="رابط الصورة (للخيار صورة)" value="' + esc(u.bgimg || '') + '" style="display:' + (u.bg === 'img' ? 'block' : 'none') + '">' +
       '<div class="lab">حجم البطاقات</div>' + chips([['s', 'صغير'], ['m', 'عادي'], ['l', 'كبير']], u.size, 'szm') +
       '<div class="lab">الصفحة اللي يفتح عليها</div>' + chips([['live', 'القنوات'], ['home', 'الرئيسية']], u.start || 'live', 'stm') + '<div class="lab">الحركات</div>' + chips([['on', 'كاملة'], ['off', 'أقل (للأجهزة الضعيفة)']], u.anim === 'off' ? 'off' : 'on', 'anm'));
     var rs = function () { saveUi(); applyTheme(); redrawPage(); themeSheet(); };
     [].forEach.call($('sheetIn').querySelectorAll('[data-th]'), function (c) { c.onclick = function () { u.theme = c.getAttribute('data-th'); delete u.accent; rs(); }; });
+    [].forEach.call($('sheetIn').querySelectorAll('[data-sk]'), function (c) { c.onclick = function () { u.skin = c.getAttribute('data-sk'); delete u.accent; rs(); }; });
     [].forEach.call($('sheetIn').querySelectorAll('[data-ac]'), function (c) { c.onclick = function () { if (c.getAttribute('data-ac')) u.accent = c.getAttribute('data-ac'); else delete u.accent; rs(); }; });
     [].forEach.call($('sheetIn').querySelectorAll('[data-bgm]'), function (c) { c.onclick = function () { u.bg = c.getAttribute('data-bgm'); rs(); }; });
     [].forEach.call($('sheetIn').querySelectorAll('[data-szm]'), function (c) { c.onclick = function () { u.size = c.getAttribute('data-szm'); rs(); }; });

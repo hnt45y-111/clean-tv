@@ -1,0 +1,66 @@
+/* v26 «إعدادات الواجهة»: sections on the right, options in the middle, the live picture on the left — in the chosen interface's identity */
+#nxs { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; z-index: 300; display: none; direction: rtl; overflow: hidden;
+  background: var(--s-bg, #15181B); color: var(--s-ink, #EFE7D4); font-family: var(--s-font, 'Plex', sans-serif); }
+#nxs.on { display: block; animation: xsIn .28s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes xsIn { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+#nxs svg.g { flex: none; }
+#nxs .xs-head { position: relative; display: flex; align-items: center; gap: 22px; padding: 44px 64px 0; height: 150px; }
+#nxs .xs-ic { width: 84px; height: 84px; border-radius: var(--s-r, 18px); background: var(--s-acc); color: var(--s-on-acc, #fff); display: grid; place-items: center; max-width: 84px; }
+#nxs h1 { font-family: var(--s-head); font-size: 52px; font-weight: 700; line-height: 1.1; }
+#nxs .xs-head p { font-size: 22px; color: var(--s-ink2); }
+#nxs .xs-ver { margin-right: auto; font-size: 20px; color: var(--s-ink2); border: 1.5px solid var(--s-line); border-radius: 30px; padding: 8px 22px; }
+#nxs .xs-body { position: relative; display: grid; grid-template-columns: 360px 600px 1fr; gap: 34px; padding: 26px 64px 0; height: 930px; }
+#nxs .xs-rail { display: flex; flex-direction: column; gap: 6px; }
+#nxs .xs-cat { display: flex; align-items: center; gap: 16px; padding: 14px 22px; border-radius: var(--s-r, 16px); font-size: 24px; color: var(--s-ink2); transition: background-color .18s ease, color .18s ease, transform .18s ease; max-height: 64px; }
+#nxs .xs-cat.on { background: rgba(255,255,255,.08); box-shadow: inset -5px 0 0 var(--s-acc); color: var(--s-ink); font-weight: 700; }
+body.s-light #nxs .xs-cat.on { background: rgba(0,0,0,.06); }
+#nxs .xs-cat.f { background: var(--s-acc); color: var(--s-on-acc, #fff); transform: translateX(-6px); }
+#nxs .xs-list { min-width: 0; }
+#nxs h2 { font-family: var(--s-head); font-size: 38px; font-weight: 700; }
+#nxs #xsDesc { font-size: 19px; color: var(--s-ink2); margin: 4px 0 16px; }
+#nxs .xs-rows { height: 760px; overflow: hidden; }
+#nxs #xsRows { display: flex; flex-direction: column; gap: 10px; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+#nxs .xs-h { font-size: 18px; color: var(--s-acc); font-weight: 700; padding: 14px 6px 2px; letter-spacing: .5px; }
+#nxs .xs-row { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 16px 24px; border-radius: var(--s-r, 16px); background: var(--s-panel); border: 1.5px solid var(--s-line); font-size: 25px; transition: transform .16s ease, background-color .16s ease; }
+#nxs .xs-l { min-width: 0; } #nxs .xs-l span { display: block; }
+#nxs .xs-l small { display: block; font-size: 17px; color: var(--s-ink2); margin-top: 2px; }
+#nxs .xs-v { flex: none; font-size: 21px; font-weight: 700; color: var(--s-acc); border-radius: 30px; padding: 4px 16px; border: 1.5px solid var(--s-acc); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nxs .xs-v.on { background: var(--s-acc); color: var(--s-on-acc, #fff); }
+#nxs .xs-row.sel { border-color: var(--s-acc); }
+#nxs .xs-row.f { background: var(--s-ink); color: var(--s-bg); border-color: var(--s-ink); transform: scale(1.02); }
+#nxs .xs-row.f small { color: var(--s-bg); opacity: .7; }
+#nxs .xs-row.f .xs-v { background: var(--s-acc); color: var(--s-on-acc, #fff); }
+#nxs .xs-pv { min-width: 0; }
+#nxs .xs-pv-l { font-size: 21px; color: var(--s-ink2); display: flex; align-items: center; gap: 10px; margin: 10px 0 14px; }
+#nxs .xs-pv-l span { color: var(--s-acc); font-weight: 700; }
+#nxs .xs-frame { position: relative; width: 744px; height: 424px; border-radius: 22px; overflow: hidden; border: 6px solid var(--s-ink); box-shadow: 0 30px 70px rgba(0,0,0,.4); background: #000; }
+#nxs #xsPv { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform: scale(.38125); transform-origin: 0 0; pointer-events: none; }
+#nxs .xs-shot { position: absolute; inset: 0; overflow: hidden; }
+#nxs .xs-shot .modal, #nxs .xs-shot #nxs { display: none !important; }
+#nxs .xs-keys { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 26px; font-size: 18px; color: var(--s-ink2); }
+#nxs .xs-keys b { display: inline-block; min-width: 40px; text-align: center; border: 1.5px solid var(--s-line); border-radius: 10px; padding: 2px 8px; margin-left: 6px; color: var(--s-ink); font-weight: 700; }
+body.lite #nxs.on { animation: none; }
+body.lite #nxs .xs-frame { box-shadow: none; }
+
+/* the generic lists (updates, forecast, matches…) and the alerts take the same identity */
+body #listModal { background: var(--s-bg, #15181B); font-family: var(--s-font, inherit); }
+body #listModal .m-title { font-family: var(--s-head, inherit); color: var(--s-ink, inherit); }
+body #listModal .m-sub { color: var(--s-ink2, inherit); }
+body #listModal .lrow { background: var(--s-panel, #23282D); border-color: var(--s-line, rgba(184,189,194,.26)); color: var(--s-ink, inherit); border-radius: var(--s-r, 18px); }
+body #listModal .lrow .v { color: var(--s-acc, #E8A25E); }
+body #listModal .lrow.focus { background: var(--s-ink, #EFE7D4); color: var(--s-bg, #111); }
+body #listModal .lrow.focus .v { color: var(--s-acc, #6b4e00); }
+body #listModal .lrow.head { background: none; color: var(--s-acc, inherit); }
+#toast { z-index: 500 !important; }
+
+/* ---------------------------------------------------------------- boot screen («clean tv») */
+#boot { position: absolute; inset: 0; z-index: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(900px 600px at 50% 45%, #3a2414 0%, #1c120b 60%, #120b07 100%); transition: opacity .45s ease; }
+#boot.out { opacity: 0; pointer-events: none; }
+#boot .bt-mark { animation: btIn .6s cubic-bezier(.2,.8,.2,1) both; }
+#boot .bt-name { font-family: 'Rakkas', 'Kufi', serif; font-size: 96px; color: #F1E2C2; letter-spacing: 2px; direction: ltr; line-height: 1; animation: btIn .6s .12s cubic-bezier(.2,.8,.2,1) both; }
+#boot .bt-name b { color: #E07A2E; font-weight: 400; }
+#boot .bt-bar { width: 260px; height: 6px; border-radius: 6px; background: rgba(241,226,194,.15); overflow: hidden; margin-top: 14px; }
+#boot .bt-bar i { display: block; width: 40%; height: 100%; background: linear-gradient(90deg, #E07A2E, #E3B23C); border-radius: 6px; animation: btBar 1s ease-in-out infinite; }
+@keyframes btIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes btBar { 0% { transform: translateX(260px); } 100% { transform: translateX(-120px); } }

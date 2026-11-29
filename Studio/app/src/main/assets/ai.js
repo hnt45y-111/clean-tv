@@ -32,7 +32,7 @@ Example for "سبورت أحمر بعداد كبير": {"name":"سبورت","the
 Return ONLY one JSON object, no markdown, no explanation. Schema (all keys optional except name):
 {"name": short Arabic name,
  "theme": one of ${JSON.stringify(aiIds(L_THEMES))},
- "skin": one of ["classic","ribbon","shelf"]  (classic = clock + info + round apps; ribbon = full photo with app strip at bottom; shelf = big soft app cards),
+ "skin": one of ["sh56","jareeda","mihrab","blocks","waha","malab","neon","raml","madar","felin","ataba","hijri","salat","ghuroob","mushaf","classic"]  (the fifteen v26 interfaces; classic = the old clock + info + apps),
  "variant": "" or "light",
  "palette": {"a": accent "#RRGGBB", "b": text on accent "#RRGGBB", "c": deep base "#RRGGBB"} or null,
  "bgMode": "photos" or "palette" (palette = smooth gradient made from the palette, no photos),
@@ -64,7 +64,7 @@ function aiParse(txt) {
 
 /* JSON from Gemini → a design the preview engine understands (only safe, known values pass) */
 function aiTvCfg(j) {
-  const s = { theme: aiPick(j.theme, aiIds(L_THEMES), 'default'), skin: aiPick(j.skin, ['classic', 'ribbon', 'shelf'], 'classic') };
+  const s = { theme: aiPick(j.theme, aiIds(L_THEMES), 'default'), skin: aiPick(j.skin, ['sh56', 'jareeda', 'mihrab', 'blocks', 'waha', 'malab', 'neon', 'raml', 'madar', 'felin', 'ataba', 'hijri', 'salat', 'ghuroob', 'mushaf', 'classic'], 'sh56') };
   if (j.variant === 'light') s.variant = 'light';
   if (j.palette && aiHex(j.palette.a)) s.palette = { a: aiHex(j.palette.a), b: aiHex(j.palette.b) || '#ffffff', c: aiHex(j.palette.c) || '#08090f' };
   if (s.palette && j.bgMode === 'palette') s.bgMode = 'palette';

@@ -32,6 +32,20 @@ fonts = {
   'PlexArabic-SemiBold.ttf': 'ofl/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf',
   'PlexArabic-Bold.ttf': 'ofl/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf',
   'PlexMono-Medium.ttf': 'ofl/ibmplexmono/IBMPlexMono-Medium.ttf',
+  # faces of the 15 interfaces (v26)
+  'Cairo.ttf': 'ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf',
+  'Almarai-Light.ttf': 'ofl/almarai/Almarai-Light.ttf',
+  'Almarai-Regular.ttf': 'ofl/almarai/Almarai-Regular.ttf',
+  'Almarai-Bold.ttf': 'ofl/almarai/Almarai-Bold.ttf',
+  'Almarai-ExtraBold.ttf': 'ofl/almarai/Almarai-ExtraBold.ttf',
+  'Changa.ttf': 'ofl/changa/Changa%5Bwght%5D.ttf',
+  'Kufam.ttf': 'ofl/kufam/Kufam%5Bwght%5D.ttf',
+  'Orbitron.ttf': 'ofl/orbitron/Orbitron%5Bwght%5D.ttf',
+  'ElMessiri.ttf': 'ofl/elmessiri/ElMessiri%5Bwght%5D.ttf',
+  'ReadexPro.ttf': 'ofl/readexpro/ReadexPro%5BHEXP%2Cwght%5D.ttf',
+  'Marhey.ttf': 'ofl/marhey/Marhey%5Bwght%5D.ttf',
+  'Rakkas.ttf': 'ofl/rakkas/Rakkas-Regular.ttf',
+  'Lemonada.ttf': 'ofl/lemonada/Lemonada%5Bwght%5D.ttf',
 }
 kufi = get('https://raw.githubusercontent.com/google/fonts/main/ofl/reemkufi/ReemKufi%5Bwght%5D.ttf') or \
        get('https://raw.githubusercontent.com/google/fonts/main/ofl/reemkufi/ReemKufi-Regular.ttf')

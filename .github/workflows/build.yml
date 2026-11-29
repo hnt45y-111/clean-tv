@@ -36,6 +36,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Version 26.0.x
+        working-directory: CleanTV
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ../tools/v26.sh build app/build.gradle
       - name: Build
         run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
       - uses: actions/upload-artifact@v4
@@ -45,4 +50,4 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" app/build/outputs/apk/debug/app-debug.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Clean TV build ${{ github.run_number }}" --notes "APK"
+        run: gh release create "build-${{ github.run_number }}" app/build/outputs/apk/debug/app-debug.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "Clean TV ${{ env.V26 }} · build ${{ github.run_number }}" --notes "APK"

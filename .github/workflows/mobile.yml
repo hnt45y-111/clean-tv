@@ -30,6 +30,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Version 26.0.x
+        working-directory: Mobile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ../tools/v26.sh mobile app/build.gradle
       - name: Build
         working-directory: Mobile
         run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
@@ -44,4 +49,4 @@ jobs:
         working-directory: Mobile
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "mobile-${{ github.run_number }}" qanawati-mobile.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "قنواتي موبايل ${{ github.run_number }}" --notes "قنواتي والأفلام والمسلسلات للموبايل" --latest=false
+        run: gh release create "mobile-${{ github.run_number }}" qanawati-mobile.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "قنواتي موبايل ${{ env.V26 }} · ${{ github.run_number }}" --notes "قنواتي والأفلام والمسلسلات للموبايل" --latest=false

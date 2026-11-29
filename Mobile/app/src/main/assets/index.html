@@ -176,6 +176,12 @@
   body[data-top=neon] .tn .nm { color: transparent; -webkit-text-stroke: 3px var(--rz); filter: drop-shadow(0 0 8px var(--rz)); }
   body[data-fx=scan] #app::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); mix-blend-mode: screen; }
 
+
+  /* ===== v26: «شاشة ٥٦» identity, and the chosen interface's colours and headings ===== */
+  body.skin { background: var(--skbg) !important; }
+  html { background: var(--skbg, #000); }
+  body.skin h1, body.skin h2, body.skin h3, body.skin #ttl { font-family: var(--skf), 'Plex', sans-serif; }
+  body.skin::after { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 99; pointer-events: none; background: linear-gradient(90deg, #5A3420 0 25%, #E07A2E 25% 50%, #E3B23C 50% 75%, #2E7D74 75%); }
 </style>
 </head>
 <body>

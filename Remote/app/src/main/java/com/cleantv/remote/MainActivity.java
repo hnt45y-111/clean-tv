@@ -258,6 +258,11 @@ public class MainActivity extends Activity {
             try { return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode(); } catch (Throwable t) { return 0; }
         }
 
+        @JavascriptInterface
+        public String versionName() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable t) { return ""; }
+        }
+
         /** Schedules phone notifications from the TV's upcoming alerts. */
         @JavascriptInterface
         public void scheduleAlerts(String json) { AlertReceiver.schedule(MainActivity.this, json); }
