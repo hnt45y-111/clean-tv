@@ -297,10 +297,10 @@
   $('wRestore').onclick = restoreSheet;
 
   $('bSet').onclick = function () {
-    openSheet('<h3>الإعدادات</h3><div class="opt" data-a="prof"><i>👤</i><span>ملفي الشخصي: <b>' + esc(TW.S.name || '—') + '</b></span></div><div class="opt" data-a="th"><i>🎨</i><span>الهوية البصرية: <b>' + esc(Brand.current().name) + '</b></span></div><div class="opt" data-a="nt"><i>🔔</i><span>إشعارات الرسائل</span><div class="tg on" id="tgN"></div></div><div class="opt" data-a="qt"><i>🌙</i><span>ساعات الهدوء: <b>' + (TW.pref('quietOn', false) ? 'شغّالة' : 'مطفية') + '</b></span></div><div class="opt" data-a="bk"><i>💾</i><span>نسخة احتياطية للحساب</span></div><div class="opt" data-a="rs"><i>♻</i><span>استعادة حساب</span></div><div class="opt" data-a="lv"><i>⚠</i><span>حذف حسابي من السيرفر</span></div>');
+    openSheet('<h3>الإعدادات</h3><div class="opt" data-a="prof"><i>👤</i><span>ملفي الشخصي: <b>' + esc(TW.S.name || '—') + '</b></span></div><div class="opt" data-a="th"><i>🌗</i><span>الوضع الفاتح</span><div class="tg' + (document.body.classList.contains('light') ? ' on' : '') + '" id="tgL"></div></div><div class="opt" data-a="nt"><i>🔔</i><span>إشعارات الرسائل</span><div class="tg on" id="tgN"></div></div><div class="opt" data-a="qt"><i>🌙</i><span>ساعات الهدوء: <b>' + (TW.pref('quietOn', false) ? 'شغّالة' : 'مطفية') + '</b></span></div><div class="opt" data-a="bk"><i>💾</i><span>نسخة احتياطية للحساب</span></div><div class="opt" data-a="rs"><i>♻</i><span>استعادة حساب</span></div><div class="opt" data-a="lv"><i>⚠</i><span>حذف حسابي من السيرفر</span></div>');
     $('sheetIn').onclick = function (e) {
       var o = e.target.closest('[data-a]'); if (!o) return; var a = o.getAttribute('data-a');
-      if (a === 'prof') profileSheet(); else if (a === 'th') { closeSheet(); Brand.picker(function () { }); }
+      if (a === 'prof') profileSheet(); else if (a === 'th') { document.body.classList.toggle('light'); try { localStorage.setItem('tw.light', document.body.classList.contains('light') ? '1' : '0'); } catch (x) {} $('tgL').classList.toggle('on'); }
       else if (a === 'nt') { var t = $('tgN'); t.classList.toggle('on'); try { A.notifOn(t.classList.contains('on')); } catch (x) {} }
       else if (a === 'qt') quietSheet(); else if (a === 'bk') backupSheet(); else if (a === 'rs') restoreSheet();
       else if (a === 'lv') { closeSheet(); if (confirm('يحذف حسابك ورمزك ومحادثاتك. تتأكد؟')) TW.leave(function () { location.reload(); }); }
@@ -340,7 +340,7 @@
   };
 
   /* ---- start ---- */
-  Brand.init('tawasul');
+  try { if (localStorage.getItem('tw.light') === '1') document.body.classList.add('light'); } catch (e) {}
   TW.load();
   TW.on('change', function () { if (view === 'vHome') renderHome(); else if (view === 'vChat') { TW.markRead(cur); renderChat(true); } });
   TW.on('typing', function () { if (view === 'vChat') renderHeader(); else if (view === 'vHome') renderHome(); });
