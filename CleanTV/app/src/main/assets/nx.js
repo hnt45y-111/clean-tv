@@ -410,6 +410,29 @@
     else if (kind === 'w') C.widget(id.replace(/\d+$/, ''), skinId);
   }
 
+  /* ---------------------------------------------------------------- touch: tap a part to open it, drag the apps row to scroll it */
+  function upTo(t, cls) { while (t && t !== root && t.nodeType === 1) { if (t.classList.contains(cls)) return t; t = t.parentNode; } return null; }
+  var drag = null;
+  function railLimit(rail) {   /* how far the row can slide right before its last tile leaves the end */
+    var last = rail.lastChild, W = rail.parentNode.clientWidth; if (!last) return 0;
+    return Math.max(0, 40 - last.offsetLeft);
+  }
+  function touchStart(e) {
+    var tr = upTo(e.target, 'nx-track'); if (!tr || !e.touches || e.touches.length !== 1) { drag = null; return; }
+    var rail = tr.firstChild;
+    drag = { rail: rail, x: e.touches[0].clientX, y: e.touches[0].clientY, s: +(rail.getAttribute('data-s') || 0), on: false, k: tr.getBoundingClientRect().width / (tr.offsetWidth || 1) };
+  }
+  function touchMove(e) {
+    if (!drag || !e.touches) return;
+    var dx = (e.touches[0].clientX - drag.x) / drag.k, dy = (e.touches[0].clientY - drag.y) / drag.k;
+    if (!drag.on && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { drag.on = true; drag.rail.style.transition = 'none'; }
+    if (!drag.on) return;
+    e.preventDefault();
+    var s = Math.max(0, Math.min(railLimit(drag.rail), drag.s + dx));
+    drag.rail.setAttribute('data-s', s); drag.rail.style.transform = 'translateX(' + s + 'px)';
+  }
+  function touchEnd() { if (drag && drag.on) { drag.rail.style.transition = ''; window.__tSwiped = Date.now(); } drag = null; }
+
   /* ---------------------------------------------------------------- public */
   var NX = {
     list: LIST, names: NAMES, vars: VARS, icon: ic, glyph: glyph,
@@ -417,6 +440,9 @@
     init: function (api) {
       C = api;
       root = $('nx'); art = $('nxArt'); veil = $('nxVeil');
+      root.addEventListener('touchstart', touchStart, { passive: true });
+      root.addEventListener('touchmove', touchMove, { passive: false });
+      root.addEventListener('touchend', touchEnd, { passive: true }); root.addEventListener('touchcancel', touchEnd, { passive: true });
     },
     /* id = one of the fifteen, or null for the classic / makers' looks */
     use: function (id, photo) {
@@ -450,6 +476,15 @@
       else move(k);
     },
     home: function () { fk = ''; moved = false; render(true); },
+    /* a tap: focus the part under the finger and open it (true when the tap landed on a part) */
+    tap: function (t) {
+      if (!on) return false;
+      var el = upTo(t, 'nxi'); if (!el) return false;
+      var keepScroll = el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('nx-rail');
+      if (keepScroll) { var old = root.querySelector('.nxi.nxf'); if (old) old.classList.remove('nxf'); el.classList.add('nxf'); fk = el.getAttribute('data-a'); moved = true; }
+      else focusEl(el);
+      ok(); return true;
+    },
     focusKey: function () { return fk; }
   };
   window.NX = NX;

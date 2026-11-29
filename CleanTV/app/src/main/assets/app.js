@@ -2549,6 +2549,28 @@
     tvAction('tvinput');
   };
   window.remoteKey = function (k) { handleKey(k); };
+  /* ---------- touch screens: a tap opens what is under the finger (touch.js listens, this knows the screens) ---------- */
+  function tapAt(t) {
+    function up(sel) { var e = t; while (e && e !== document.body && e.nodeType === 1) { if (e.matches && e.matches(sel)) return e; e = e.parentNode; } return null; }
+    lastInput = Date.now();
+    if (saverOn) { stopSaver(); return true; }
+    if (layer === 'nxs') return window.NXS.tap(t);
+    var el;
+    if (layer === 'main') {
+      if (window.NX && NX.on() && mode === 'normal') return NX.tap(t);
+      el = up('#content .item'); if (!el) return false;
+      var rows = qa('#content .row');
+      for (var r = 0; r < rows.length; r++) { var i = qa('.item', rows[r]).indexOf(el); if (i >= 0) { nav.goRow(r, i); nav.ok(); return true; } }
+      return false;
+    }
+    if (layer === 'list') { el = up('#lmInner .lrow'); if (el && !el.classList.contains('head')) { lm.idx = qa('#lmInner .lrow').indexOf(el); renderList(); listKey('ok'); } return !!el; }
+    if (layer === 'quran') { el = up('#qmInner .qitem'); if (el) { qm.idx = qa('#qmInner .qitem').indexOf(el); quranFocus(); quranKey('ok'); } return !!el; }
+    if (layer === 'bg') { el = up('#bgGridInner .mitem'); if (el) { picker.idx = +el.getAttribute('data-i') || 0; pickerFocus(); pickerKey('ok'); } return !!el; }
+    if (layer === 'power') { el = up('#powerBox .pbtn'); if (el) { power.idx = qa('#powerBox .pbtn').indexOf(el); powerFocus(); powerKey('ok'); } return !!el; }
+    if (layer === 'search') { el = up('#searchInput'); if (el) { el.focus(); return true; } }
+    return false;
+  }
+  window.__touchApi = { tap: tapAt, key: function (k) { handleKey(k); }, home: function () { window.onHomePressed(); }, layer: function () { return layer; } };
   window.onBackKey = function () { handleKey('back'); };
   window.onHomePressed = function () {
     lastInput = Date.now(); if (saverOn) stopSaver();
