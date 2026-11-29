@@ -30,9 +30,7 @@ jobs:
         run: bash devserver/run-tests.sh
       - name: Version 26.0.x
         working-directory: Mafia/android
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash ../../tools/v26.sh mafia app/build.gradle
+        run: bash ../../tools/v26.sh 9 app/build.gradle
       - name: Build
         run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
       - name: Rename

@@ -26,9 +26,7 @@ jobs:
           gradle-version: '8.7'
       - name: Version 26.0.x
         working-directory: AutoApp
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash ../tools/v26.sh auto app/build.gradle
+        run: bash ../tools/v26.sh 11 app/build.gradle
       - name: Build
         run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
       - name: Rename
