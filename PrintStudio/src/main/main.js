@@ -13,7 +13,8 @@ protocol.registerSchemesAsPrivileged([
 ]);
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
-let win = null, core = null, api = null;
+let win = null, core = null, api = null, pendingOpen = null;
+const pdfFromArgv = (argv) => { for (const a of argv.slice(1)) { if (/^-/.test(a)) continue; try { if (/\.pdf$/i.test(a) && fs.existsSync(a) && fs.statSync(a).isFile()) return path.resolve(a); } catch {} } return null; };
 const RENDERER = path.resolve(__dirname, '..', 'renderer');
 
 const ui = {
@@ -31,6 +32,7 @@ const ui = {
     return r.canceled ? [] : r.filePaths;
   },
   setStartup: (on) => { if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: on }); },
+  takePending: () => { const p = pendingOpen; pendingOpen = null; if (p && core) core.grant([p]); return p; },
   print: (o) => printJob(o, core.p('tmp')),
 };
 
@@ -38,12 +40,13 @@ function trustedSender(e) { try { const u = new URL(e.senderFrame.url); return u
 
 async function createWindow() {
   win = new BrowserWindow({
-    width: 1360, height: 860, minWidth: 1024, minHeight: 680, backgroundColor: '#070b1a', title: 'Print Studio', autoHideMenuBar: true, show: false,
+    width: 1360, height: 860, minWidth: 1024, minHeight: 680, backgroundColor: '#070b1a', title: 'Print Studio', icon: path.join(__dirname, '..', '..', 'assets', 'icon.png'), autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.on('did-fail-load', (_e, code, desc) => console.error('load failed', code, desc));
   await win.loadURL('psapp://app/index.html');
   win.on('closed', () => { win = null; });
 }
@@ -77,8 +80,9 @@ app.whenReady().then(async () => {
     if (typeof name !== 'string' || !Object.prototype.hasOwnProperty.call(api, name)) throw new Error('أمر غير معروف');
     try { return await api[name](...args); } catch (err) { core.log(name, String(err.message || err).slice(0, 200), false); throw err; }
   });
+  pendingOpen = pdfFromArgv(process.argv);
   await createWindow();
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', (_e, argv) => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } const p = pdfFromArgv(argv); if (p) { if (core) core.grant([p]); if (win) ui.emit('open-pdf', p); else pendingOpen = p; } });
 app.on('window-all-closed', async () => { try { await core.close(); } catch {} app.quit(); });

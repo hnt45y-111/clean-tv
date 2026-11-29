@@ -26,7 +26,7 @@ export async function mount(root) {
   }
 
   async function analyze() {
-    const lo = loading('جارٍ تحليل المستند…'); const off = window.ps.on('progress', (d) => { if (d.ch === 'ocr') lo.set(`صفحة ${d.page} من ${d.total}`); });
+    const lo = loading('جارٍ تحليل المستند…', { ch: 'ocr' }); const off = () => {};
     try { const r = await call('recognize', { ids: S.pages.map((p) => p.id), mode: st.mode }); st.model = r.model; st.modelId = r.id; st.step = 3; st.pageIdx = 0; st.selBlock = null; st.tableIdx = 0; st.tab = st.model.stats.tables && st.mode === 'table' ? 'xlsx' : 'docx'; st.text = null; }
     finally { off(); lo.close(); }
     draw();
@@ -142,7 +142,7 @@ export async function mount(root) {
 
   actions(root, {
     scan: (b) => run(b, async () => { if (!S.settings.scanner.id) throw new Error('اختر السكانر أولاً من الصفحة الرئيسية أو الإعدادات'); await call('scan', {}); await refreshPages(); draw(); toast('تم مسح الصفحة', 'ok'); }),
-    imp: (b) => run(b, async () => { const files = await call('pickPrintable'); if (!files.length) return; const lo = loading('جارٍ الاستيراد…'); try { const imgs = files.filter((f) => !/\.pdf$/i.test(f)); if (imgs.length) await call('pagesImportPaths', imgs); for (const f of files.filter((x) => /\.pdf$/i.test(x))) { const out = await pdfToImages(await call('readFile', f), { dpi: 200, onProgress: (i, n) => lo.set(`صفحة ${i}/${n}`) }); await call('pagesAddBuffers', out.map((o) => o.buf)); } } finally { lo.close(); } await refreshPages(); draw(); }),
+    imp: (b) => run(b, async () => { const files = await call('pickPrintable'); if (!files.length) return; const lo = loading('جارٍ الاستيراد…'); try { const imgs = files.filter((f) => !/\.pdf$/i.test(f)); if (imgs.length) await call('pagesImportPaths', imgs); for (const f of files.filter((x) => /\.pdf$/i.test(x))) { const out = await pdfToImages(await call('readFile', f), { dpi: 200, onProgress: (i, n) => { lo.set(`صفحة ${i}/${n}`); lo.setPct((i / n) * 90); } }); await call('pagesAddBuffers', out.map((o) => o.buf)); } } finally { lo.close(); } await refreshPages(); draw(); }),
     clear: async () => { if (await confirmBox('تفريغ كل الصفحات؟', 'تفريغ', true)) { await call('pagesClear'); await refreshPages(); st.model = null; draw(); } },
     analyze: (b) => run(b, analyze),
     back: () => { st.step = 1; draw(); },

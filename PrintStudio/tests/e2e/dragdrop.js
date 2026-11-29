@@ -1,0 +1,10 @@
+const { _electron } = require('playwright'); const path=require('path'),fs=require('fs'),os=require('os'),sharp=require('sharp'); const P=require('path').join(__dirname,'..','..')+'/';
+(async()=>{ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'dd-')); const img=path.join(tmp,'a.png'); await sharp({create:{width:800,height:600,channels:3,background:'#c0e0ff'}}).png().toFile(img);
+ const env={...process.env,PS_TEST_HW:P+'tools/fakehw.js'}; delete env.NODE_OPTIONS;
+ const app=await _electron.launch({executablePath:process.env.ELECTRON_BIN||'/tmp/electron-dist/electron',args:['--no-sandbox','--disable-gpu',P,'--user-data-dir='+tmp+'/ud'],env}); const pg=await app.firstWindow();
+ await pg.waitForSelector('.printer-i'); await pg.click('#w-skip'); await pg.click('[data-r=print]'); await pg.waitForSelector('#drop');
+ const cdp=await pg.context().newCDPSession(pg); const b=await pg.locator('#drop').boundingBox(); const x=b.x+b.width/2,y=b.y+b.height/2;
+ const data={items:[],files:[img],dragOperationsMask:1};
+ await cdp.send('Input.dispatchDragEvent',{type:'dragEnter',x,y,data}); await cdp.send('Input.dispatchDragEvent',{type:'dragOver',x,y,data}); await cdp.send('Input.dispatchDragEvent',{type:'drop',x,y,data});
+ await pg.waitForSelector('.file-i',{timeout:8000}).then(async()=>console.log('PASS سحب وإفلات ملف إلى مركز الطباعة: '+await pg.textContent('.file-i .nm'))).catch(async()=>console.log('FAIL no file; toasts:',await pg.$$eval('.toast',e=>e.map(x=>x.textContent))));
+ await app.close(); })().catch(e=>{console.log('ERR',e.message.slice(0,300));process.exit(1)});

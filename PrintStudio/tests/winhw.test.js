@@ -34,3 +34,12 @@ test('winhw: استخراج JSON رغم BOM وأسطر قبله', async () => {
   const h = new WinHW({ platform: 'win32', run: async () => '\uFEFF[{"name":"Brother DCP-T310","status":3,"errorState":2}]' }); assert.equal((await h.listPrinters())[0].name, 'Brother DCP-T310');
   const c = new WinHW({ platform: 'win32', run: async () => '\uFEFF{"name":"Canon G3020","class":"Image"}' }); assert.equal((await c.connectedDevices()).length, 1);
 });
+
+test('winhw: نسبة تقدم المسح من 0 إلى 100 بالترتيب', async () => {
+  const seen = []; const h = new WinHW({ platform: 'win32', run: async (s, a, t, onLine) => { onLine({ pct: 3, text: 'اتصال' }); onLine({ pct: 20, text: 'مسح' }); onLine({ pct: 88, text: 'معالجة' }); return JSON.stringify({ files: ['x.png'] }); } });
+  await h.scan({ id: 'S', outBase: 'x', onProgress: (p) => seen.push(p.pct) });
+  assert.ok(seen.length >= 4 && seen[0] <= 3 && seen.at(-1) === 100, JSON.stringify(seen)); for (let i = 1; i < seen.length; i++) assert.ok(seen[i] >= seen[i - 1] || seen[i] === 100, 'تصاعدي');
+});
+test('winhw: سكربت المسح يحوّل أي صيغة إلى PNG ويرسل مراحل', () => {
+  const { SCRIPTS } = require('../src/core/winhw'); assert.match(SCRIPTS.scan, /System\.Drawing/); assert.match(SCRIPTS.scan, /ImageFormat\]::Png/); assert.match(SCRIPTS.scan, /@@P\|/); assert.match(SCRIPTS.scan, /B96B3CAB/);
+});

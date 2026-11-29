@@ -42,9 +42,21 @@ export function confirmBox(msg, okLabel = 'تأكيد', danger = false) {
     $('[data-ok]', m).onclick = () => { m.close(); res(true); }; $('[data-no]', m).onclick = () => { m.close(); res(false); };
   });
 }
-export function loading(msg) {
-  const m = modal(`<h2>${esc(msg)}</h2><div class="progress ind"><i></i></div><p class="sub" data-p style="margin-top:12px"></p>`, { dismissible: false });
-  return { set: (t) => { $('[data-p]', m).textContent = t; }, setPct: (p) => { const pr = $('.progress', m); pr.classList.remove('ind'); $('i', pr).style.width = p + '%'; }, close: () => m.close() };
+/** نافذة تقدّم دائماً بشريط من 0 إلى 100%.
+ *  - إن أرسلت العملية نسبة حقيقية (ch أو setPct) تُعرض كما هي.
+ *  - وإلا يتقدّم الشريط تقديرياً حتى 90% ثم يقفز إلى 100% عند الانتهاء. */
+export function loading(msg, { ch = '', pct = 0 } = {}) {
+  const m = modal(`<h2>${esc(msg)}</h2><div class="pbar"><i style="width:0%"></i><b>0%</b></div><p class="sub" data-p style="margin-top:12px;min-height:1.4em"></p>`, { dismissible: false });
+  const bar = $('.pbar', m), fill = $('i', bar), num = $('b', bar); let cur = 0, real = false, closed = false;
+  const paint = (v) => { cur = Math.max(cur, Math.min(100, Math.round(v))); fill.style.width = cur + '%'; num.textContent = cur + '%'; };
+  paint(pct);
+  const timer = setInterval(() => { if (!real && cur < 90) paint(cur + Math.max(0.4, (90 - cur) * 0.05)); }, 350);
+  const off = ch && window.ps && window.ps.on ? window.ps.on('progress', (d) => { if (d.ch !== ch) return; if (typeof d.pct === 'number') { real = true; paint(d.pct); } if (d.text) $('[data-p]', m).textContent = d.text; }) : null;
+  return {
+    set: (t) => { $('[data-p]', m).textContent = t; },
+    setPct: (p) => { real = true; paint(p); },
+    close: () => { if (closed) return; closed = true; clearInterval(timer); if (off) off(); paint(100); setTimeout(() => m.close(), 220); },
+  };
 }
 /** مساعد بناء عناصر */
 export function h(tag, attrs = {}, ...kids) {

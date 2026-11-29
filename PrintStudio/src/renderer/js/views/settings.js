@@ -38,6 +38,7 @@ export async function mount(root) {
   }
   function generalTab() {
     return `<div class="set-grid"><div class="card col">${sel('general.language', 'لغة الواجهة', [['ar', 'العربية']])}${sel('general.theme', 'المظهر', [['dark', 'داكن (افتراضي)'], ['darker', 'داكن جداً']])}${chk('general.animations', 'تفعيل الحركات والانتقالات')}${chk('general.startOnBoot', 'تشغيل البرنامج عند بدء Windows')}</div>
+      <div class="card col"><h3>فتح ملفات PDF بهذا البرنامج تلقائياً</h3><p class="sub" style="margin:0">ويندوز لا يسمح لأي برنامج بفرض نفسه كافتراضي؛ تختاره أنت مرة واحدة:</p><ol class="sub" style="margin:0;padding-inline-start:20px;line-height:1.9"><li>اضغط الزر أدناه لفتح «التطبيقات الافتراضية».</li><li>ابحث عن <b>.pdf</b> أو اكتب Print Studio.</li><li>اختر <b>Print Studio</b>.</li></ol><p class="sub" style="margin:0">أو: كليك يمين على أي ملف PDF ← فتح باستخدام ← اختيار تطبيق آخر ← Print Studio ← «استخدام هذا التطبيق دائماً».<br>بعدها يكفي النقر المزدوج على أي PDF ليفتح هنا في القارئ.</p><button class="btn sm" data-act="def-apps">${icon('gear')} فتح التطبيقات الافتراضية في Windows</button></div>
       <div class="card col"><h3>استعادة الإعدادات</h3><p class="sub">يعيد مظهر التطبيق (المظهر والحركات والخلفية) إلى الوضع الافتراضي دون المساس بالطابعة أو السكانر أو مكان الحفظ.</p><button class="btn red sm" data-act="reset-look">استعادة المظهر الافتراضي</button></div></div>`;
   }
   function bgTab() {
@@ -56,6 +57,7 @@ export async function mount(root) {
   }
   actions(root, {
     tab: (b) => { tab = b.dataset.t; draw(); },
+    'def-apps': (b) => run(b, () => call('settingsOpen', 'ms-settings:defaultapps')),
     'ref-dev': (b) => run(b, async () => { await refreshDevices(); toast('تم تحديث الأجهزة', 'ok'); }),
     'pick-printer': (b) => run(null, async () => { const p = S.printers.list[+b.dataset.i]; await call('printerSelect', p.name); await refreshState(); await refreshDevices(); toast('الطابعة المفضّلة: ' + p.name, 'ok'); }),
     'pick-scanner': (b) => run(null, async () => { const s = S.scanners.list[+b.dataset.i]; await call('scannerSelect', s.id, s.name); await refreshState(); await refreshDevices(); toast('السكانر المفضّل: ' + s.name, 'ok'); }),

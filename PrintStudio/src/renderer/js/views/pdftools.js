@@ -62,11 +62,11 @@ export async function mount(root) {
     else if (tool === 'rotate') r = await call('pdfTool', { op: 'rotate', inputs: [inputs[0]], name: name || stem(inputs[0]) + '-مدوّر', dir, args: { degrees: +$('#dg', root).value, ranges: $('#rg', root).value.trim() } });
     else if (tool === 'compress') {
       if ($('#cm .on', root).dataset.v === 'lossless') r = await call('pdfTool', { op: 'optimize', inputs: [inputs[0]], name: name || stem(inputs[0]) + '-مضغوط', dir });
-      else { const lo = loading('جارٍ ضغط الصفحات…'); try { const imgs = await pdfToImages(await call('readFile', inputs[0]), { dpi: 130, type: 'image/jpeg', quality: +$('#cqr', root).value / 100, onProgress: (i, n) => lo.set(`صفحة ${i}/${n}`) }); r = await call('pdfBuild', { buffers: imgs.map((x) => x.buf), name: name || stem(inputs[0]) + '-مضغوط', dir, quality: +$('#cqr', root).value }); } finally { lo.close(); } }
+      else { const lo = loading('جارٍ ضغط الصفحات…'); try { const imgs = await pdfToImages(await call('readFile', inputs[0]), { dpi: 130, type: 'image/jpeg', quality: +$('#cqr', root).value / 100, onProgress: (i, n) => { lo.set(`صفحة ${i}/${n}`); lo.setPct((i / n) * 85); } }); r = await call('pdfBuild', { buffers: imgs.map((x) => x.buf), name: name || stem(inputs[0]) + '-مضغوط', dir, quality: +$('#cqr', root).value }); } finally { lo.close(); } }
     }
     else if (tool === 'img2pdf') r = await call('imagesToPdf', { files: inputs, name: name || 'صور', dir, args: { pageSize: $('#ps', root).value, quality: +$('#q', root).value } });
     else if (tool === 'pdf2img') {
-      const lo = loading('جارٍ التحويل إلى صور…'); try { const fm = $('#fm', root).value; let imgs = await pdfToImages(await call('readFile', inputs[0]), { dpi: +$('#dpi', root).value, type: fm === 'jpg' ? 'image/jpeg' : 'image/png', quality: 0.92, onProgress: (i, n) => lo.set(`صفحة ${i}/${n}`) });
+      const lo = loading('جارٍ التحويل إلى صور…'); try { const fm = $('#fm', root).value; let imgs = await pdfToImages(await call('readFile', inputs[0]), { dpi: +$('#dpi', root).value, type: fm === 'jpg' ? 'image/jpeg' : 'image/png', quality: 0.92, onProgress: (i, n) => { lo.set(`صفحة ${i}/${n}`); lo.setPct((i / n) * 85); } });
         const rg = $('#rg', root).value.trim(); if (rg) { const idx = parseRanges(rg, imgs.length); imgs = idx.map((i) => imgs[i]); }
         r = await call('imagesSave', { buffers: imgs.map((x) => x.buf), name: name || stem(inputs[0]), dir, format: fm }); } finally { lo.close(); }
     }

@@ -5,7 +5,7 @@ import { printerArt } from './art.js';
 const ROUTES = [
   ['scan', 'الرئيسية — السكانر', 'scan', () => import('./views/scan.js')],
   ['ocr', 'التعرف الذكي على الملفات', 'ocr', () => import('./views/ocr.js')],
-  ['reader', 'قارئ PDF', 'pdf', () => import('./views/reader.js')],
+  ['reader', 'قارئ PDF', 'pdf', () => import('./views/reader.js'), true],
   ['ids', 'سكانر الهويات والباجات', 'id', () => import('./views/ids.js')],
   ['print', 'مركز الطباعة', 'printer', () => import('./views/print.js')],
   ['printers', 'إدارة الطابعات', 'doc', () => import('./views/printers.js')],
@@ -18,8 +18,8 @@ window.addEventListener('error', (e) => toast('خطأ غير متوقع: ' + (e.
 window.addEventListener('unhandledrejection', (e) => { toast('خطأ: ' + ((e.reason && e.reason.message) || e.reason), 'err'); e.preventDefault(); });
 
 function buildNav() {
-  $('#nav').innerHTML = `<div class="brand"><svg width="38" height="38" viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="14" fill="#1b46c9" stroke="#000" stroke-width="4"/><path d="M16 38h32v10H16zM20 38l4-16h16l4 16" fill="#9fe9ff" stroke="#000" stroke-width="3" stroke-linejoin="round"/><circle cx="22" cy="43" r="2" fill="#22c55e"/></svg><div><b>Print Studio</b><small>مركز الطباعة والسكانر</small></div></div>`
-    + ROUTES.map(([id, label, ic]) => `<button class="nav-i" data-r="${id}" title="${esc(label)}">${icon(ic)}<span>${esc(label.replace('الرئيسية — ', ''))}</span></button>`).join('')
+  $('#nav').innerHTML = `<div class="brand"><img src="img/logo.png" alt="Print Studio"><div><b>Print Studio</b><small>مركز الطباعة والسكانر</small></div></div>`
+    + ROUTES.filter((r) => !r[4]).map(([id, label, ic]) => `<button class="nav-i" data-r="${id}" title="${esc(label)}">${icon(ic)}<span>${esc(label.replace('الرئيسية — ', ''))}</span></button>`).join('')
     + `<div class="nav-sp"></div><div class="nav-i" id="nav-dev" style="cursor:default;font-size:12px;flex-direction:column;align-items:flex-start;gap:5px"></div>`;
   $$('#nav .nav-i[data-r]').forEach((b) => (b.onclick = () => go(b.dataset.r)));
 }
@@ -31,9 +31,9 @@ function navStatus() {
   el.innerHTML = `<div>${dot(sc ? sOk : false)} ${esc(sc || 'لا يوجد سكانر محدد')}</div><div>${dot(pr ? pOk : false)} ${esc(pr || 'لا توجد طابعة')}</div>`;
 }
 
-export async function go(id) {
+export async function go(id, force = false) {
   const r = ROUTES.find((x) => x[0] === id) || ROUTES[0];
-  if (current === r[0] && location.hash === '#' + r[0]) return;
+  if (!force && current === r[0] && location.hash === '#' + r[0]) return;
   if (cleanup) { try { cleanup(); } catch {} cleanup = null; }
   current = r[0]; location.hash = r[0];
   $$('#nav .nav-i[data-r]').forEach((b) => b.classList.toggle('on', b.dataset.r === r[0]));
@@ -71,6 +71,17 @@ async function boot() {
     navStatus();
     if (!first && S.settings.printer.name && S.printers && !S.printers.error && !S.printers.selectedAvailable) toast(`الطابعة «${S.settings.printer.name}» غير متاحة حالياً`, 'warn', [{ label: 'اختيار طابعة أخرى', fn: () => printerWizard({ first: false }) }]);
     if (S.settings.scanner.id && S.scanners && !S.scanners.error && !S.scanners.selectedAvailable) toast(`السكانر «${S.settings.scanner.name || 'المحدد'}» غير متصل — تحقق من الكابل والتشغيل`, 'warn');
+  });
+  // فتح ملفات PDF تلقائياً من ويندوز (تشغيل البرنامج بملف) أو أثناء عمله
+  const openPdfPath = (p) => { sessionStorage.setItem('reader-preload', p); go('reader', true); };
+  window.ps.on('open-pdf', openPdfPath);
+  try { const pend = await call('pendingOpen'); if (pend) openPdfPath(pend); } catch {}
+  // منع تنقّل النافذة عند إسقاط ملف، وفتح PDF المُسقَط خارج مركز الطباعة في القارئ
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', async (e) => {
+    e.preventDefault(); if (current === 'print' || !e.dataTransfer || !e.dataTransfer.files.length) return;
+    const paths = [...e.dataTransfer.files].map((f) => window.ps.pathOf(f)).filter(Boolean);
+    try { const ok = await call('dropGrant', paths); const pdf = ok.find((x) => /\.pdf$/i.test(x)); if (pdf) openPdfPath(pdf); else if (ok.length) toast('أُسقط ملف صورة — لاستعماله اذهب إلى مركز الطباعة أو السكانر (استيراد)', 'warn'); } catch (err) { toast(err.message, 'err'); }
   });
   if (first) printerWizard({ first: true });
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));

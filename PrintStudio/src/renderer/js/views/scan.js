@@ -123,9 +123,9 @@ export async function mount(root) {
 
   async function doScan(replaceId) {
     if (scanning) return; if (!S.settings.scanner.id) { await pickScanner(); if (!S.settings.scanner.id) return; }
-    scanning = true; draw();
-    try { const before = S.pages.length; S.pages = await call('scan', { replaceId }); if (!replaceId) sel = S.pages[S.pages.length - 1].id; toast(replaceId ? 'أُعيد مسح الصفحة' : `تم مسح الصفحة ${S.pages.length}`, 'ok'); void before; }
-    catch (e) { toast(e.message, 'err', [{ label: 'إعادة المحاولة', fn: () => doScan(replaceId) }, { label: 'اختيار سكانر آخر', fn: pickScanner }]); }
+    scanning = true; const lo = loading('جارٍ المسح…', { ch: 'scan' }); lo.set('ضع الورقة على زجاج السكانر ولا تحرّكها حتى يكتمل');
+    try { S.pages = await call('scan', { replaceId }); if (!replaceId) sel = S.pages[S.pages.length - 1].id; lo.close(); toast(replaceId ? 'أُعيد مسح الصفحة' : `تم مسح الصفحة ${S.pages.length}`, 'ok'); }
+    catch (e) { lo.close(); toast(e.message, 'err', [{ label: 'إعادة المحاولة', fn: () => doScan(replaceId) }, { label: 'اختيار سكانر آخر', fn: pickScanner }]); }
     finally { scanning = false; emit(); refreshDevices(); }
   }
 
@@ -146,7 +146,7 @@ export async function mount(root) {
     const files = await call('pickPrintable'); if (!files.length) return; const pdfs = files.filter((f) => /\.pdf$/i.test(f)), imgs = files.filter((f) => !/\.pdf$/i.test(f));
     const lo = loading('جارٍ الاستيراد…');
     try { if (imgs.length) await call('pagesImportPaths', imgs);
-      for (const f of pdfs) { const bytes = await call('readFile', f); const out = await pdfToImages(bytes, { dpi: 200, onProgress: (i, n) => lo.set(`صفحة ${i} من ${n}`) }); S.pages = await call('pagesAddBuffers', out.map((o) => o.buf)); }
+      for (const f of pdfs) { const bytes = await call('readFile', f); const out = await pdfToImages(bytes, { dpi: 200, onProgress: (i, n) => { lo.set(`صفحة ${i} من ${n}`); lo.setPct((i / n) * 90); } }); S.pages = await call('pagesAddBuffers', out.map((o) => o.buf)); }
       S.pages = await call('pagesList'); sel = S.pages.at(-1)?.id; emit(); toast('تم الاستيراد', 'ok'); }
     finally { lo.close(); }
   }
@@ -159,7 +159,7 @@ export async function mount(root) {
       if (!S.settings.printer.name) throw new Error('اختر طابعة أولاً من: إدارة الطابعات');
       const m = modal(`<h2>${icon('printer')} نسخ سريع</h2><label class="f">عدد النسخ<input type="number" id="cn" min="1" max="99" value="1"></label><p class="sub">ضع الورقة على السكانر ثم اضغط «ابدأ النسخ». الطابعة: ${esc(S.settings.printer.name)}</p><div class="foot"><button class="btn green" id="cg">ابدأ النسخ</button><button class="btn ghost" id="cx">إلغاء</button></div>`);
       $('#cx', m).onclick = () => m.close();
-      $('#cg', m).onclick = (ev) => run(ev.currentTarget, async () => { const n = +$('#cn', m).value || 1; m.close(); const lo = loading('جارٍ المسح ثم الطباعة…'); try { await call('copyQuick', { copies: n }); toast('أُرسل النسخ إلى الطابعة', 'ok'); } finally { lo.close(); } });
+      $('#cg', m).onclick = (ev) => run(ev.currentTarget, async () => { const n = +$('#cn', m).value || 1; m.close(); const lo = loading('جارٍ المسح ثم الطباعة…', { ch: 'copy' }); try { await call('copyQuick', { copies: n }); toast('أُرسل النسخ إلى الطابعة', 'ok'); } finally { lo.close(); } });
     }),
     export: () => openExportDialog({ ids: S.pages.map((p) => p.id) }),
     ocr: () => { sessionStorage.setItem('ocr-from-pages', '1'); go('ocr'); },

@@ -20,7 +20,7 @@ export async function mount(root) {
         try {
           if (item.kind === 'pdf') {
             const doc = await openPdf(await call('readFile', p)); item.doc = doc;
-            for (let i = 1; i <= doc.numPages; i++) { lo.set(`${name} — صفحة ${i}/${doc.numPages}`); const r = await renderPage(doc, i, 0.9, 'image/jpeg', 0.85); item.pages.push({ url: r.url, w: r.w, h: r.h }); }
+            for (let i = 1; i <= doc.numPages; i++) { lo.set(`${name} — صفحة ${i}/${doc.numPages}`); lo.setPct(((paths.indexOf(p) + i / doc.numPages) / paths.length) * 95); const r = await renderPage(doc, i, 0.9, 'image/jpeg', 0.85); item.pages.push({ url: r.url, w: r.w, h: r.h }); }
           } else {
             const url = fileUrl(p); const m = await loadImg(url);
             if (!m.ok) throw new Error('تعذّر قراءة الصورة (الملف تالف أو غير مدعوم)');
@@ -52,7 +52,7 @@ export async function mount(root) {
     const land = files.flatMap((f) => f.pages).filter(landscapeOf).length;
     root.innerHTML = `<div class="page-h"><span class="tag">🖨</span><h1>مركز الطباعة</h1><span class="grow"></span><button class="btn" data-act="add">${icon('plus')} إضافة ملفات (PDF / صور)</button></div>
     <div class="grid2" style="grid-template-columns:1.3fr 1fr;align-items:start">
-      <div class="col"><div class="drop" id="drop">اختر ملفات PDF أو صور للطباعة — يمكنك إضافة عدة ملفات وطباعتها دفعة واحدة</div>
+      <div class="col"><div class="drop" id="drop"><b>اسحب الملفات وأفلتها هنا</b><br><span class="sub">PDF أو صور — عدة ملفات دفعة واحدة، أو اضغط «إضافة ملفات» لاختيارها</span></div>
         ${files.length ? `<div class="col">${files.map((f, i) => `<div class="file-i"><span>${icon(f.kind === 'pdf' ? 'pdf' : 'img')}</span><span class="nm">${esc(f.name)}</span><span class="pill">${f.pages.length} صفحة</span><span class="pill ${f.status.startsWith('✔') ? 'ok' : f.status.startsWith('✖') ? 'bad' : ''}" ${f.status ? '' : 'hidden'}>${esc(f.status)}</span><button class="btn sm red" data-act="rm" data-i="${i}" title="إزالة">${icon('x')}</button></div>`).join('')}</div>
         <div class="card"><h3 style="margin-bottom:8px">المعاينة <span class="sub">(${esc(opt.paper)} · ${opt.orientation === 'auto' ? `تلقائي: ${total - land} طولي، ${land} عرضي` : opt.orientation === 'landscape' ? 'عرضي' : 'طولي'})</span></h3><div class="pv-pages">${files.flatMap((f) => f.pages.map((p, k) => previewBox(p, k))).slice(0, 60).join('')}</div></div>` : ''}</div>
       <div class="card col"><h3>خيارات الطباعة</h3>
@@ -71,20 +71,39 @@ export async function mount(root) {
         <button class="btn ghost sm" data-act="queue">فتح قائمة انتظار الطابعة</button></div></div>`;
     $$('[data-o]', root).forEach((el) => (el.onchange = () => { const k = el.dataset.o, v = el.value; opt[k] = ['copies', 'scale', 'dpi'].includes(k) ? +v : k === 'color' ? v === '1' : v; if (k === 'orientation' || k === 'fit' || k === 'dpi' || k === 'color') setSetting({ ['print.' + k]: k === 'color' ? opt.color : opt[k] }).catch(() => {}); draw(); }));
     const ps = $('#pr-sel', root); ps.onchange = () => (opt.printer = ps.value);
+    wireDrop();
+  }
+
+  /** سحب وإفلات الملفات في أي مكان من الصفحة */
+  function wireDrop() {
+    const dz = $('#drop', root); const over = (on) => dz && dz.classList.toggle('over', on);
+    root.ondragover = (e) => { e.preventDefault(); over(true); };
+    root.ondragleave = (e) => { if (!root.contains(e.relatedTarget)) over(false); };
+    root.ondrop = async (e) => {
+      e.preventDefault(); e.stopPropagation(); over(false);
+      try {
+        const paths = [...(e.dataTransfer?.files || [])].map((f) => (window.ps.pathOf ? window.ps.pathOf(f) : '')).filter(Boolean);
+        if (!paths.length) return toast('تعذّر قراءة مسار الملف المُسقَط — استخدم زر «إضافة ملفات»', 'warn');
+        const ok = await call('dropGrant', paths); if (!ok.length) return toast('نوع الملف غير مدعوم — المسموح PDF أو صور', 'warn');
+        await addFiles(ok);
+      } catch (err) { toast(err.message, 'err'); }
+    };
+    if (dz) dz.onclick = () => run(null, async () => { const p = await call('pickPrintable'); if (p.length) await addFiles(p); });
   }
 
   async function printAll() {
     if (!files.length) return; const printer = opt.printer || S.settings.printer.name; if (!printer) throw new Error('اختر طابعة أولاً');
-    const lo = loading('جارٍ إرسال المهام للطابعة…'); const scale = Math.min(300, opt.dpi || 300) / 72;
+    const lo = loading('جارٍ الطباعة…'); const scale = Math.min(300, opt.dpi || 300) / 72;
+    const totalPages = files.reduce((a, f) => a + f.pages.length, 0); let donePages = 0;
     try {
       for (const f of files) {
         f.status = '⏳ جارٍ…'; lo.set(f.name);
         try {
           let payload;
-          if (f.kind === 'pdf') { payload = []; for (let i = 1; i <= f.doc.numPages; i++) { lo.set(`${f.name} — تجهيز صفحة ${i}/${f.doc.numPages}`); payload.push({ data: (await renderPage(f.doc, i, scale)).buf }); } }
+          if (f.kind === 'pdf') { payload = []; for (let i = 1; i <= f.doc.numPages; i++) { lo.set(`${f.name} — تجهيز صفحة ${i}/${f.doc.numPages}`); payload.push({ data: (await renderPage(f.doc, i, scale)).buf }); lo.setPct(((donePages + i * 0.7) / totalPages) * 100 * 0.9); } }
           else payload = [{ path: f.path }];
-          await call('printRun', { printer, files: payload, copies: opt.copies, orientation: opt.orientation, color: opt.color, duplex: opt.duplex, paper: opt.paper, fit: opt.fit, scale: opt.scale, pageRanges: opt.ranges, dpi: opt.dpi });
-          f.status = '✔ أُرسلت';
+          lo.set(`${f.name} — إرسال إلى الطابعة`); await call('printRun', { printer, files: payload, copies: opt.copies, orientation: opt.orientation, color: opt.color, duplex: opt.duplex, paper: opt.paper, fit: opt.fit, scale: opt.scale, pageRanges: opt.ranges, dpi: opt.dpi });
+          donePages += f.pages.length; lo.setPct((donePages / totalPages) * 95); lo.set(`${f.name} — أُرسل إلى الطابعة`); f.status = '✔ أُرسلت';
         } catch (e) { f.status = '✖ ' + e.message; toast(`${f.name}: ${e.message}`, 'err'); }
       }
     } finally { lo.close(); draw(); }

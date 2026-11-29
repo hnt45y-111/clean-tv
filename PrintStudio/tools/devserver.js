@@ -10,12 +10,12 @@ async function start({ port = 5179, dataDir } = {}) {
   const hw = {
     listPrinters: async () => [{ name: 'HP LaserJet Pro MFP', driver: 'HP Universal Printing PCL 6', port: 'IP_192.168.1.20', isDefault: true, state: 'ready', statusText: 'جاهزة' }, { name: 'Canon LBP2900', driver: 'Canon LBP2900', port: 'USB001', isDefault: false, state: 'offline', statusText: 'غير متصلة' }],
     listScanners: async () => (scannerOnline ? [{ id: 'wia-1', name: 'HP LaserJet Pro MFP Scanner (محاكاة)', ready: true, error: '' }] : []),
-    scan: async (o) => { if (!scannerOnline) throw new Error('السكانر غير متصل أو مغلق'); const kind = scanQueue.shift() || 'letter'; const b = kind === 'table' ? await fx.tablePng() : await fx.letterPng(); const f = o.outBase + '.png'; fs.writeFileSync(f, b); return [f]; },
+    scan: async (o) => { if (!scannerOnline) throw new Error('السكانر غير متصل أو مغلق'); if (o.onProgress) { o.onProgress({ pct: 10, text: 'اتصال' }); o.onProgress({ pct: 100, text: 'تم' }); } const kind = scanQueue.shift() || 'letter'; const b = kind === 'table' ? await fx.tablePng() : await fx.letterPng(); const f = o.outBase + '.png'; fs.writeFileSync(f, b); return [f]; },
     printerJobs: async () => [], cancelJob: async () => ({ ok: true }), openQueue: async () => ({ ok: true }), openProperties: async () => ({ ok: true }),
   };
   const core = await new App({ dataDir: path.join(dataDir, 'data'), docsDir: path.join(dataDir, 'docs'), hw }).init();
   const printed = [];
-  const ui = { setStartup() {}, emit() {}, version: () => 'dev', fileUrl: (p) => p, openPath: async () => true, reveal: () => true, pickFolder: async () => picks.folder, pickFiles: async () => picks.files.splice(0), print: async (o) => { printed.push({ printer: o.printer, pages: o.files.length, copies: o.copies }); return { ok: true, pages: o.files.length }; } };
+  const ui = { takePending: () => null, setStartup() {}, emit() {}, version: () => 'dev', fileUrl: (p) => p, openPath: async () => true, reveal: () => true, pickFolder: async () => picks.folder, pickFiles: async () => picks.files.splice(0), print: async (o) => { printed.push({ printer: o.printer, pages: o.files.length, copies: o.copies }); return { ok: true, pages: o.files.length }; } };
   const api = buildApi(core, ui);
   const R = path.join(__dirname, '..', 'src', 'renderer');
   const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.pdf': 'application/pdf' };

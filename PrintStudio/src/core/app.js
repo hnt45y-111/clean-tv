@@ -78,19 +78,19 @@ class App {
   listPages() { return this.pages.map((p) => this.pageInfo(p)); }
   async _addImage(file, at) {
     const id = uid(), dest = this.p('session', id + '.png');
-    await require('sharp')(file).rotate().png().toFile(dest);
+    try { await require('sharp')(file).rotate().png().toFile(dest); } catch (e) { throw new Error('تعذّر قراءة صورة المسح — صيغتها غير مدعومة (' + String(e.message).slice(0, 80) + ')'); }
     const pg = { id, file: dest, thumb: this.p('session', id + '.t.jpg'), v: 0 };
     await imaging.thumbnail(dest, pg.thumb); const m = await imaging.info(dest); pg.width = m.width; pg.height = m.height;
     if (at == null || at >= this.pages.length) this.pages.push(pg); else this.pages.splice(at, 0, pg);
     return pg;
   }
-  async scan({ replaceId } = {}) {
+  async scan({ replaceId, onProgress } = {}) {
     const s = this.settings.get('scan'), id = this.settings.get('scanner.id');
     if (!id) throw new Error('لم يتم اختيار سكانر. افتح الإعدادات ← السكانر واختر جهازاً.');
     const sz = sizeMm(s.paper, s.orientation);
     const base = this.p('tmp', 'scan-' + uid());
     let files;
-    try { files = await this.hw.scan({ id, dpi: s.dpi, color: s.color, widthIn: sz.w / 25.4, heightIn: sz.h / 25.4, source: 'flatbed', outBase: base }); }
+    try { files = await this.hw.scan({ id, dpi: s.dpi, color: s.color, widthIn: sz.w / 25.4, heightIn: sz.h / 25.4, source: 'flatbed', outBase: base, onProgress }); }
     catch (e) { this.log('scan', e.message, false); throw e; }
     if (!files.length) throw new Error('لم يُرجع السكانر أي صورة');
     const added = [];
@@ -102,10 +102,10 @@ class App {
     this.log('scan', `${files.length} صفحة`); return this.listPages();
   }
   /** مسح صفحة واحدة إلى ملف مؤقت دون إضافتها للجلسة (للنسخ السريع). */
-  async scanToTemp() {
+  async scanToTemp(onProgress) {
     const s = this.settings.get('scan'), id = this.settings.get('scanner.id'); if (!id) throw new Error('لم يتم اختيار سكانر. افتح الإعدادات ← السكانر واختر جهازاً.');
     const sz = sizeMm(s.paper, s.orientation); const base = this.p('tmp', 'copy-' + uid());
-    const files = await this.hw.scan({ id, dpi: s.dpi, color: s.color, widthIn: sz.w / 25.4, heightIn: sz.h / 25.4, source: 'flatbed', outBase: base });
+    const files = await this.hw.scan({ id, dpi: s.dpi, color: s.color, widthIn: sz.w / 25.4, heightIn: sz.h / 25.4, source: 'flatbed', outBase: base, onProgress });
     if (!files.length) throw new Error('لم يُرجع السكانر أي صورة'); return files[0];
   }
   async importImages(paths) {
@@ -152,40 +152,42 @@ class App {
   /** يحفظ مكان الحفظ كافتراضي عند أول اختيار (أو عند طلب التغيير). */
   rememberDir(dir) { this.settings.set({ 'save.dir': dir, 'save.askedDir': true }); }
 
-  async exportPages({ name, format, dir, ids, options = {}, content = 'image' }) {
+  async exportPages({ name, format, dir, ids, options = {}, content = 'image', onProgress }) {
+    const emit = (pct, text) => { if (onProgress) try { onProgress({ pct, text }); } catch {} }; emit(3, 'تجهيز الصفحات');
     const dest = this.resolveDir(dir); if (!this.defaultSaveDir()) this.rememberDir(dest);
     const pgs = (ids && ids.length ? ids.map((i) => this._page(i)) : this.pages); if (!pgs.length) throw new Error('لا توجد صفحات للتصدير');
     const sOpts = this.settings.all(); const files = pgs.map((p) => p.file); const outs = [];
     if (format === 'pdf') {
       const o = { pageSize: sOpts.pdf.pageSize, orientation: sOpts.pdf.orientation, quality: sOpts.pdf.quality, ...options };
       const out = naming.uniquePath(dest, name, 'pdf', { overwrite: !!options.overwrite });
-      fs.writeFileSync(out, await pdfkit.imagesToPdf(files, { ...o, dpi: sOpts.scan.dpi })); outs.push(out);
+      emit(20, 'بناء ملف PDF'); fs.writeFileSync(out, await pdfkit.imagesToPdf(files, { ...o, dpi: sOpts.scan.dpi })); outs.push(out);
     } else if (format === 'jpg' || format === 'png') {
       const o = { format, dpi: sOpts.image.dpi, quality: sOpts.image.quality, color: sOpts.image.color, ...options, format };
       for (let i = 0; i < files.length; i++) {
         const out = files.length === 1 ? naming.uniquePath(dest, name, format, { overwrite: !!options.overwrite }) : naming.numberedPath(dest, name, format, i + 1, files.length);
-        await imaging.exportImage(files[i], out, o); outs.push(out);
+        await imaging.exportImage(files[i], out, o); outs.push(out); emit(10 + ((i + 1) / files.length) * 85, `حفظ الصورة ${i + 1} من ${files.length}`);
       }
     } else if (format === 'docx') {
       const w = { pageSize: sOpts.word.pageSize, orientation: sOpts.word.orientation, rtl: sOpts.word.rtl, font: sOpts.word.font, fontSize: sOpts.word.fontSize, ...options };
       let model;
       if (content === 'text') { // docx قابل للتحرير مع OCR
-        model = await this.recognizeFiles(files, { dpi: sOpts.scan.dpi });
+        model = await this.recognizeFiles(files, { dpi: sOpts.scan.dpi, onStep: (f, t) => emit(5 + f * 85, t) });
         model = { pages: model.pages.map((p, i) => ({ blocks: p.blocks, image: files[i] })) };
         w.content = options.content || 'text';
       } else { model = { pages: files.map((f) => ({ blocks: [], image: f })) }; w.content = 'image'; }
       const out = naming.uniquePath(dest, name, 'docx', { overwrite: !!options.overwrite }); fs.writeFileSync(out, await buildDocx(model, w)); outs.push(out);
     } else throw new Error('صيغة غير مدعومة');
+    emit(96, 'الحفظ في الأرشيف');
     for (const o of outs) this.archiveAdd(o, { source: 'scan', pages: format === 'pdf' || format === 'docx' ? files.length : 1 });
-    this.log('export', `${path.basename(outs[0])}${outs.length > 1 ? ` (+${outs.length - 1})` : ''}`);
+    emit(100, 'تم'); this.log('export', `${path.basename(outs[0])}${outs.length > 1 ? ` (+${outs.length - 1})` : ''}`);
     return { files: outs, dir: dest };
   }
 
   // ---------- التعرف الذكي ----------
-  async recognizeFiles(files, { mode = 'auto', dpi, onProgress } = {}) { return recognize.recognizeDocument(files, { ocr: this.ocr, mode, dpi, onProgress }); }
-  async startRecognition({ ids, mode = 'auto', onProgress }) {
+  async recognizeFiles(files, { mode = 'auto', dpi, onProgress, onStep } = {}) { return recognize.recognizeDocument(files, { ocr: this.ocr, mode, dpi, onProgress, onStep }); }
+  async startRecognition({ ids, mode = 'auto', onProgress, onStep }) {
     const pgs = ids && ids.length ? ids.map((i) => this._page(i)) : this.pages; if (!pgs.length) throw new Error('امسح أو استورد مستنداً أولاً');
-    const model = await this.recognizeFiles(pgs.map((p) => p.file), { mode, onProgress });
+    const model = await this.recognizeFiles(pgs.map((p) => p.file), { mode, onProgress, onStep });
     model.pages.forEach((pg, i) => { pg.image = pgs[i].file; });
     const id = uid(); this.models.set(id, model); this.log('ocr', `${pgs.length} صفحة · ثقة ${model.stats.confidence}%`);
     return { id, model };
@@ -229,10 +231,10 @@ class App {
     await imaging.thumbnail(dest, this.p('ids', id + '.t.jpg'), 400); const m = await imaging.info(dest);
     const c = { id, file: dest, thumb: this.p('ids', id + '.t.jpg'), width: m.width, height: m.height }; this.cards.push(c); return c;
   }
-  async scanCard() {
+  async scanCard(onProgress) {
     const s = this.settings.get('scan'), id = this.settings.get('scanner.id'); if (!id) throw new Error('لم يتم اختيار سكانر. افتح الإعدادات ← السكانر واختر جهازاً.');
     const base = this.p('tmp', 'card-' + uid());
-    const files = await this.hw.scan({ id, dpi: Math.max(300, s.dpi), color: 'color', widthIn: 4.3, heightIn: 3.2, source: 'flatbed', outBase: base });
+    const files = await this.hw.scan({ id, dpi: Math.max(300, s.dpi), color: 'color', widthIn: 4.3, heightIn: 3.2, source: 'flatbed', outBase: base, onProgress });
     const c = await this.addCard(files[0]); try { fs.unlinkSync(files[0]); } catch {}
     // قصّ تلقائي لحدود البطاقة
     const r = await imaging.detectBounds(c.file, 30); if (r) { const tmp = this.p('tmp', uid() + '.png'); await imaging.crop(c.file, tmp, r); fs.copyFileSync(tmp, c.file); fs.unlinkSync(tmp); await imaging.thumbnail(c.file, c.thumb, 400); const m = await imaging.info(c.file); c.width = m.width; c.height = m.height; }

@@ -31,9 +31,9 @@ async function ocrCell(ocr, input, cell, W, H) {
 }
 
 /** يبني كتلة جدول من شبكة مكتشفة + OCR للخلايا. */
-async function buildTable(ocr, input, t, W, H) {
-  const cells = [];
-  for (const c of t.cells) { const r = await ocrCell(ocr, input, c, W, H); cells.push({ ...c, text: r.text, conf: r.conf, low: !!r.unread || (!!r.text && (r.minConf ?? r.conf) < LOW_CONF) }); }
+async function buildTable(ocr, input, t, W, H, onFrac) {
+  const cells = []; let done = 0;
+  for (const c of t.cells) { const r = await ocrCell(ocr, input, c, W, H); if (onFrac) onFrac(++done / t.cells.length); cells.push({ ...c, text: r.text, conf: r.conf, low: !!r.unread || (!!r.text && (r.minConf ?? r.conf) < LOW_CONF) }); }
   const all = cells.map((c) => c.text).join(' ');
   const dir = dirOf(all, 'rtl');
   let outCells = cells.map((c) => ({ r: c.r, c: c.c, rs: c.rs, cs: c.cs, text: c.text, conf: c.conf, low: !!c.low }));
@@ -51,7 +51,9 @@ async function buildTable(ocr, input, t, W, H) {
  * @param {Buffer|string} input  صورة الصفحة
  * @param {{ocr:Ocr, mode?:'auto'|'text'|'table', dpi?:number}} opts
  */
-async function recognizePage(input, { ocr, mode = 'auto', dpi } = {}) {
+async function recognizePage(input, { ocr, mode = 'auto', dpi, onStep } = {}) {
+  const step = (f, t) => { if (onStep) try { onStep(f, t); } catch {} };
+  step(0.02, 'تحليل الصفحة');
   const meta = await sharp(input).metadata();
   const W = meta.width, H = meta.height;
   dpi = dpi || Math.round(W / 8.27);
@@ -67,7 +69,9 @@ async function recognizePage(input, { ocr, mode = 'auto', dpi } = {}) {
   }
   const scale = W < 1600 ? 1600 / W : 1;
   const ocrBuf = scale > 1 ? await sharp(pageBuf).resize({ width: 1600, kernel: 'lanczos3' }).png().toBuffer() : pageBuf;
+  step(0.12, 'قراءة النص');
   const res = await ocr.recognize(ocrBuf, { psm: PSM.AUTO });
+  step(0.5, 'مراجعة الأسطر');
   res.lines = await refineLines(ocr, ocrBuf, res.lines);
   let lines = res.lines.map((l) => ({ ...l, bbox: sc(l.bbox, 1 / scale), words: l.words.map((w) => ({ ...w, bbox: sc(w.bbox, 1 / scale) })) }));
 
@@ -76,7 +80,8 @@ async function recognizePage(input, { ocr, mode = 'auto', dpi } = {}) {
     if (bl.length) { tabs = bl; const used = new Set(bl.flatMap((t) => t.lineIdx)); lines = lines.filter((_, i) => !used.has(i)); warnings.push('جدول بلا حدود: تم تخمين الأعمدة من مواضع الكلمات — راجع النتيجة.'); }
   }
 
-  const tBlocks = []; for (const t of tabs) tBlocks.push(await buildTable(ocr, input, t, W, H));
+  step(0.6, 'قراءة الجداول');
+  const tBlocks = []; for (const t of tabs) tBlocks.push(await buildTable(ocr, input, t, W, H, (f) => step(0.6 + 0.38 * f, 'قراءة خلايا الجدول')));
   const pBlocks = linesToBlocks(lines, { pageW: W, pageH: H, dpi });
   const blocks = [...pBlocks, ...tBlocks].sort((a, b) => a.bbox.y0 - b.bbox.y0);
 
@@ -115,11 +120,11 @@ async function refineLines(ocr, buf, lines) {
 const sc = (b, k) => ({ x0: Math.round(b.x0 * k), y0: Math.round(b.y0 * k), x1: Math.round(b.x1 * k), y1: Math.round(b.y1 * k) });
 
 /** مستند كامل من عدة صور. */
-async function recognizeDocument(inputs, { ocr, mode = 'auto', dpi = 300, onProgress } = {}) {
+async function recognizeDocument(inputs, { ocr, mode = 'auto', dpi = 300, onProgress, onStep } = {}) {
   const pages = [];
   for (let i = 0; i < inputs.length; i++) {
     if (onProgress) onProgress({ page: i + 1, total: inputs.length });
-    pages.push(await recognizePage(inputs[i], { ocr, mode, dpi }));
+    pages.push(await recognizePage(inputs[i], { ocr, mode, dpi, onStep: (f, t) => { if (onStep) onStep(Math.min(0.99, (i + f) / inputs.length), t, i + 1, inputs.length); } }));
   }
   const confidence = pages.length ? Math.round(pages.reduce((a, p) => a + p.stats.confidence, 0) / pages.length) : 0;
   return { version: 1, pages, stats: { confidence, lowWords: pages.reduce((a, p) => a + p.stats.lowWords, 0), tables: pages.reduce((a, p) => a + p.stats.tables, 0) } };

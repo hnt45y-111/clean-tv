@@ -39,10 +39,11 @@ function buildApi(app, ui) {
     // السكانرات
     scanners: () => app.scanners(),
     scannerSelect: (id, name) => app.selectScanner(str(id), str(name || '')),
-    scan: (o) => app.scan(o || {}),
+    scan: (o) => app.scan({ ...(o || {}), onProgress: (x) => ui.emit('progress', { ch: 'scan', ...x }) }),
     copyQuick: async (o) => {
       const printer = (o && o.printer) || app.settings.get('printer.name'); if (!printer) throw new Error('اختر طابعة أولاً');
-      const f = await app.scanToTemp();
+      const f = await app.scanToTemp((x) => ui.emit('progress', { ch: 'copy', pct: Math.round(x.pct * 0.6), text: x.text }));
+      ui.emit('progress', { ch: 'copy', pct: 65, text: 'إرسال إلى الطابعة' });
       try { return await ui.print({ printer: str(printer), files: [{ path: f, data: null }], copies: Math.min(99, Math.max(1, +(o && o.copies) || 1)), orientation: 'auto', color: !o || o.color !== false, duplex: 'simplex', paper: 'A4', fit: 'contain', scale: 100, pageRanges: '', dpi: 300 }); }
       finally { try { fs.unlinkSync(f); } catch {} }
     },
@@ -62,14 +63,14 @@ function buildApi(app, ui) {
     pagesClear: () => app.clearPages(),
     // التصدير
     folderPick: async (remember) => { const d = await ui.pickFolder(); if (!d) return ''; grant([d]); if (remember) app.rememberDir(d); return d; },
-    exportPages: async (o) => app.exportPages({ name: str(o.name), format: str(o.format, 8), dir: await saveDir(o.dir), ids: o.ids, options: o.options || {}, content: o.content }),
+    exportPages: async (o) => app.exportPages({ name: str(o.name), format: str(o.format, 8), dir: await saveDir(o.dir), ids: o.ids, options: o.options || {}, content: o.content, onProgress: (x) => ui.emit('progress', { ch: 'export', ...x }) }),
     // التعرف
-    recognize: (o) => app.startRecognition({ ids: o.ids, mode: o.mode || 'auto', onProgress: progress('ocr') }),
+    recognize: (o) => app.startRecognition({ ids: o.ids, mode: o.mode || 'auto', onProgress: progress('ocr'), onStep: (f, text, page, total) => ui.emit('progress', { ch: 'ocr', pct: Math.round(f * 100), text: text + (total > 1 ? ` — صفحة ${page} من ${total}` : ''), page, total }) }),
     exportModel: async (o) => { for (const pg of o.model.pages) { if (pg.image) need(pg.image); for (const b of pg.blocks) if (b.type === 'image' && b.file) need(b.file); } return app.exportModel({ name: str(o.name), format: str(o.format, 8), dir: await saveDir(o.dir), model: o.model, options: o.options || {} }); },
     // الهويات
     cardsList: () => app.listCards(),
     cardImport: async () => { const f = await ui.pickFiles({ images: true }); const out = []; for (const x of grant(f)) out.push(await app.addCard(x)); return out; },
-    cardScan: () => app.scanCard(),
+    cardScan: () => app.scanCard((x) => ui.emit('progress', { ch: 'scan', ...x })),
     cardRemove: (id) => app.removeCard(str(id)),
     idsArrange: (ids, opts) => app.arrangeIds(ids, opts || {}),
     idsPreview: async (o) => app.previewIds({ layout: o.layout, dpi: 110 }),
@@ -105,6 +106,13 @@ function buildApi(app, ui) {
       return ui.print({ printer: str(printer), files, copies: Math.min(999, Math.max(1, +o.copies || 1)), orientation: ['auto', 'portrait', 'landscape'].includes(o.orientation) ? o.orientation : 'auto', dpi: [0, 150, 300, 600, 1200].includes(+o.dpi) ? +o.dpi : 0, color: o.color !== false, duplex: ['simplex', 'longEdge', 'shortEdge'].includes(o.duplex) ? o.duplex : 'simplex', paper: str(o.paper || 'A4', 12), fit: o.fit || 'contain', scale: Math.min(300, Math.max(10, +o.scale || 100)), pageRanges: o.pageRanges ? str(o.pageRanges, 100) : '' });
     },
     startupApply: (v) => { ui.setStartup(!!v); return true; },
+    dropGrant: (paths) => {
+      if (!Array.isArray(paths) || paths.length > 200) throw new Error('قائمة ملفات غير صالحة');
+      const okExt = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp']); const out = [];
+      for (const p of paths) { const r = path.resolve(String(p)); if (!path.isAbsolute(r) || !okExt.has(path.extname(r).toLowerCase()) || !fs.existsSync(r) || !fs.statSync(r).isFile()) continue; out.push(r); }
+      return grant(out);
+    },
+    pendingOpen: () => ui.takePending(),
     appInfo: () => ({ version: ui.version(), dataDir: app.dataDir }),
   };
 }

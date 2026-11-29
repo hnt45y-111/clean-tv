@@ -11,7 +11,8 @@
     "dist": "node tools/vendor.js && electron-builder --win nsis",
     "vendor": "node tools/vendor.js",
     "postinstall": "node tools/vendor.js",
-    "e2e": "node tests/e2e/scan-export.js && node tests/e2e/ocr-flows.js && node tests/e2e/ids-settings-pdf-archive-print.js"
+    "e2e": "node tests/e2e/scan-export.js && node tests/e2e/ocr-flows.js && node tests/e2e/ids-settings-pdf-archive-print.js",
+    "e2e:electron": "node tests/e2e/electron.js && node tests/e2e/dragdrop.js"
   },
   "build": {
     "appId": "com.printstudio.app",
@@ -19,6 +20,7 @@
     "files": [
       "src/**/*",
       "assets/**/*",
+      "!assets/branding/**",
       "package.json",
       "node_modules/**/*",
       "!node_modules/electron/**",
@@ -31,7 +33,8 @@
       }
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -39,12 +42,24 @@
       "language": "1025",
       "perMachine": false,
       "createDesktopShortcut": true,
-      "shortcutName": "Print Studio"
+      "shortcutName": "Print Studio",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico"
     },
     "asarUnpack": [
       "node_modules/sharp/**",
       "node_modules/@img/**",
       "node_modules/tesseract.js-core/**"
+    ],
+    "fileAssociations": [
+      {
+        "ext": "pdf",
+        "name": "PDF",
+        "description": "مستند PDF",
+        "role": "Viewer",
+        "icon": "assets/icon.ico"
+      }
     ]
   },
   "dependencies": {

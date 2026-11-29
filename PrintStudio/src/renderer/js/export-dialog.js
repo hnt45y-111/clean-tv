@@ -50,12 +50,12 @@ export function openExportDialog({ ids = [], title = 'حفظ وتصدير' } = {
     if (fmt === 'jpg' || fmt === 'png') Object.assign(opts, { dpi: +$('#o-dpi', m).value, quality: +($('#o-q', m)?.value || 90), color: $('#o-col', m).value });
     else if (fmt === 'pdf') Object.assign(opts, { pageSize: $('#o-ps', m).value, orientation: $('#o-or', m).value, quality: +$('#o-q', m).value });
     else { Object.assign(opts, { pageSize: $('#o-ps', m).value, orientation: $('#o-or', m).value }); content = $('#o-wm .on', m).dataset.m; }
-    let lo; if (fmt === 'docx' && content === 'text') lo = loading('جارٍ التعرف على النص وبناء مستند Word…');
+    const lo = loading(fmt === 'docx' && content === 'text' ? 'جارٍ التعرف على النص وبناء مستند Word…' : 'جارٍ التصدير…', { ch: 'export' });
     try {
       const r = await call('exportPages', { name, format: fmt, dir, ids, options: opts, content });
       m.close(); await setSetting({ 'save.format': fmt });
       toast(`تم الحفظ: ${r.files.length > 1 ? r.files.length + ' ملفات' : r.files[0].split(/[\\/]/).pop()}`, 'ok', [{ label: 'فتح الملف', fn: () => call('openPath', r.files[0]).catch((e) => toast(e.message, 'err')) }, { label: 'فتح المجلد', fn: () => call('reveal', r.files[0]).catch((e) => toast(e.message, 'err')) }]);
-    } finally { if (lo) lo.close(); }
+    } finally { lo.close(); }
   });
   setTimeout(() => nameEl.focus(), 50);
   return m;

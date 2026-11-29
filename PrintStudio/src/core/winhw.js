@@ -1,7 +1,7 @@
 'use strict';
 // تكامل Windows الحقيقي: الطابعات (WMI/PrintManagement) والسكانر (WIA عبر COM).
 // تُنفَّذ سكربتات PowerShell بـ -EncodedCommand والمعاملات عبر متغيّر بيئة JSON (لا تركيب أوامر من مدخلات المستخدم).
-const { execFile } = require('child_process');
+const { spawn } = require('child_process');
 
 const PRE = `$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false);$A=$null;if($env:PS_ARGS){$A=$env:PS_ARGS|ConvertFrom-Json};`;
 
@@ -25,7 +25,7 @@ try{
 ConvertTo-Json -InputObject @($out) -Compress -Depth 4`,
   openSettings: `
 $u=[string]$A.uri
-if(@('ms-settings:printers','ms-settings:connecteddevices')-notcontains $u){throw 'رابط غير مسموح'}
+if(@('ms-settings:printers','ms-settings:connecteddevices','ms-settings:defaultapps')-notcontains $u){throw 'رابط غير مسموح'}
 Start-Process $u
 ConvertTo-Json -InputObject ([pscustomobject]@{ok=$true}) -Compress`,
   addPrinterWizard: `
@@ -56,13 +56,25 @@ foreach($d in $dm.DeviceInfos){
 }
 ConvertTo-Json -InputObject @($out) -Compress -Depth 4`,
   scan: `
+function P($n,$t){Write-Output ('@@P|'+$n+'|'+$t)}
 function SetProp($o,$id,$val){foreach($p in $o.Properties){if($p.PropertyID -eq $id){try{$p.Value=[int]$val}catch{};return}}}
 function MaxOf($o,$id){foreach($p in $o.Properties){if($p.PropertyID -eq $id){try{return [int]$p.SubTypeMax}catch{return 0}}};return 0}
+function SaveAsPng($img,$dest){
+  # السكانر قد يعيد BMP/TIFF/JPEG مهما طُلب؛ نحفظ الصيغة الأصلية ثم نحوّلها إلى PNG عبر System.Drawing
+  $ext='bmp';try{if($img.FileExtension){$ext=[string]$img.FileExtension}}catch{}
+  $raw=$dest+'.raw.'+$ext;if(Test-Path $raw){Remove-Item $raw -Force}
+  $img.SaveFile($raw)
+  Add-Type -AssemblyName System.Drawing
+  $bmp=[System.Drawing.Image]::FromFile($raw)
+  try{if(Test-Path $dest){Remove-Item $dest -Force};$bmp.Save($dest,[System.Drawing.Imaging.ImageFormat]::Png)}finally{$bmp.Dispose();Remove-Item $raw -Force -ErrorAction SilentlyContinue}
+}
+P 3 'الاتصال بالسكانر'
 $dm=New-Object -ComObject WIA.DeviceManager
 $info=$null;foreach($d in $dm.DeviceInfos){if($d.Type -eq 1 -and $d.DeviceID -eq $A.id){$info=$d}}
 if(-not $info){throw 'SCANNER_NOT_FOUND'}
 $dev=$info.Connect()
 $item=$dev.Items.Item(1)
+P 12 'ضبط الدقة والألوان'
 $intent=@{color=1;gray=2;bw=4}[[string]$A.color]
 SetProp $item 6146 $intent
 SetProp $item 6147 $A.dpi
@@ -74,19 +86,24 @@ $mw=MaxOf $item 6151;$mh=MaxOf $item 6152
 if($mw -gt 0 -and $wpx -gt $mw){$wpx=$mw};if($mh -gt 0 -and $hpx -gt $mh){$hpx=$mh}
 SetProp $item 6151 $wpx
 SetProp $item 6152 $hpx
-$fmt='{B96B3CAF-0728-11D3-9D7B-0000F81EF32E}'
+$bmpFmt='{B96B3CAB-0728-11D3-9D7B-0000F81EF32E}'
 $files=@()
 if($A.source -eq 'feeder'){
   foreach($p in $dev.Properties){if($p.PropertyID -eq 3088){try{$p.Value=1}catch{}}}
   $i=0
   while($true){
-    try{$img=$item.Transfer($fmt)}catch{if($_.Exception.HResult -eq -2145320957){break}else{throw}}
-    $i++;$f=([string]$A.outBase)+'-'+$i+'.png';if(Test-Path $f){Remove-Item $f -Force};$img.SaveFile($f);$files+=$f
+    P 20 ('مسح الصفحة '+($i+1))
+    try{$img=$item.Transfer($bmpFmt)}catch{if($_.Exception.HResult -eq -2145320957){break}else{throw}}
+    $i++;$f=([string]$A.outBase)+'-'+$i+'.png';SaveAsPng $img $f;$files+=$f
     if($i -ge 500){break}
   }
 }else{
-  $img=$item.Transfer($fmt);$f=[string]$A.outBase+'.png';if(Test-Path $f){Remove-Item $f -Force};$img.SaveFile($f);$files+=$f
+  P 20 'جارٍ المسح'
+  try{$img=$item.Transfer($bmpFmt)}catch{$img=$item.Transfer()}
+  P 88 'معالجة الصورة'
+  $f=[string]$A.outBase+'.png';SaveAsPng $img $f;$files+=$f
 }
+P 96 'اكتمل المسح'
 ConvertTo-Json -InputObject ([pscustomobject]@{files=@($files)}) -Compress`,
 };
 
@@ -127,17 +144,23 @@ function decodePrinter(p) {
 
 class WinHW {
   constructor({ platform = process.platform, run } = {}) { this.platform = platform; this._run = run || this._exec.bind(this); }
-  _exec(script, args, timeout) {
+  _exec(script, args, timeout, onLine) {
     return new Promise((resolve, reject) => {
       const enc = Buffer.from(PRE + script, 'utf16le').toString('base64');
-      execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc],
-        { timeout, windowsHide: true, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, PS_ARGS: args ? JSON.stringify(args) : '' } },
-        (err, stdout, stderr) => { if (err) { const e = new Error((stderr || err.message || '').trim()); e.code = err.code; return reject(e); } resolve(stdout); });
+      const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc],
+        { windowsHide: true, env: { ...process.env, PS_ARGS: args ? JSON.stringify(args) : '' } });
+      let out = '', err = '', buf = '', done = false;
+      const timer = setTimeout(() => { if (!done) { done = true; try { child.kill(); } catch {} reject(new Error('انتهت مهلة الأمر (الجهاز لا يستجيب)')); } }, timeout);
+      child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
+      child.stdout.on('data', (d) => { out += d; buf += d; let k; while ((k = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, k).replace(/\r$/, '').replace(/^﻿/, ''); buf = buf.slice(k + 1); if (onLine && line.startsWith('@@P|')) { const [, n, t] = line.split('|'); try { onLine({ pct: +n, text: t }); } catch {} } } });
+      child.stderr.on('data', (d) => { err += d; });
+      child.on('error', (e) => { if (!done) { done = true; clearTimeout(timer); reject(e); } });
+      child.on('close', (code) => { if (done) return; done = true; clearTimeout(timer); if (code !== 0) { const e = new Error((err || 'خطأ PowerShell').trim()); e.code = code; return reject(e); } resolve(out); });
     });
   }
   _win() { if (this.platform !== 'win32') { const e = new Error('هذه الميزة تعمل على Windows فقط'); e.unsupported = true; throw e; } }
-  async _json(name, args, timeout = 30000) {
-    this._win(); const out = extractJson(await this._run(SCRIPTS[name], args, timeout));
+  async _json(name, args, timeout = 30000, onLine) {
+    this._win(); const out = extractJson(await this._run(SCRIPTS[name], args, timeout, onLine));
     return out ? JSON.parse(out) : null;
   }
   async listPrinters() { const r = await this._json('printersList'); return (Array.isArray(r) ? r : r ? [r] : []).map(decodePrinter); }
@@ -152,10 +175,16 @@ class WinHW {
     try { const r = await this._json('scannersList', null, 45000); return (Array.isArray(r) ? r : r ? [r] : []).map((s) => ({ ...s, errorText: s.error ? mapWiaError(s.error) : '' })); }
     catch (e) { if (e.unsupported) throw e; throw new Error(mapWiaError(e.message)); }
   }
-  /** يمسح صفحة واحدة (أو كل المغذّي). يعيد قائمة ملفات PNG. */
-  async scan({ id, dpi = 300, color = 'color', widthIn = 8.27, heightIn = 11.69, source = 'flatbed', outBase }) {
-    try { const r = await this._json('scan', { id, dpi, color, widthIn, heightIn, source, outBase }, 300000); return r.files || []; }
-    catch (e) { if (e.unsupported) throw e; throw new Error(mapWiaError(e.message)); }
+  /** يمسح صفحة واحدة (أو كل المغذّي) ويعيد قائمة ملفات PNG. onProgress({pct,text}) من 0 إلى 100. */
+  async scan({ id, dpi = 300, color = 'color', widthIn = 8.27, heightIn = 11.69, source = 'flatbed', outBase, onProgress }) {
+    const emit = (pct, text) => { if (onProgress) try { onProgress({ pct: Math.max(0, Math.min(100, Math.round(pct))), text }); } catch {} };
+    // السكانر لا يرسل نسبة تقدم أثناء المسح نفسه؛ نقدّرها من حجم الصورة (دقة × مساحة) حتى يصل الجهاز لمرحلة التالي.
+    const est = 4 + (widthIn * heightIn * dpi * dpi) / 2.5e6; let stage = 3, label = 'جارٍ التحضير'; const t0 = Date.now(); emit(1, label);
+    const tick = setInterval(() => { if (stage >= 20 && stage < 85) { const t = (Date.now() - t0) / 1000; emit(Math.max(stage, 20 + 65 * (1 - Math.exp(-t / (est / 2.2)))), label); } }, 400);
+    try {
+      const r = await this._json('scan', { id, dpi, color, widthIn, heightIn, source, outBase }, 300000, (l) => { stage = l.pct; label = l.text; emit(l.pct, l.text); });
+      emit(100, 'تم المسح'); return r.files || [];
+    } catch (e) { if (e.unsupported) throw e; throw new Error(mapWiaError(e.message)); } finally { clearInterval(tick); }
   }
 }
 module.exports = { WinHW, decodePrinter, mapWiaError, extractJson, SCRIPTS };

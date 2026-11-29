@@ -1,4 +1,4 @@
-import { $, $$, esc, call, run, toast, confirmBox, icon, actions, fileUrl, modal } from '../util.js';
+import { $, $$, esc, call, run, toast, confirmBox, icon, actions, fileUrl, modal, loading } from '../util.js';
 import { S } from '../state.js';
 import { openSimpleExport } from '../export-dialog.js';
 
@@ -96,7 +96,7 @@ export async function mount(root) {
 
   function addIdentToPaper(idn, x0, y0) { let n = 0; for (const s of ['front', 'back']) if (idn[s]) { const c = cardOf(idn[s]); const key = `${idn.id}:${s}:${uid()}`; E.items.push({ key, identity: idn.id, side: s, cardId: idn[s], x: x0 + n * (E.cw + E.gap), y: y0, w: E.cw, h: E.ch, rot: 0, page: E.page, label: `${idn.name} — ${s === 'front' ? 'أمامي' : 'خلفي'}` }); void c; n++; } if (!n) throw new Error('هذه الهوية بلا صور بعد — امسح أو استورد وجهاً أولاً'); }
   async function scanSide(side) {
-    const idn = E.idents.find((i) => i.id === E.active); const c = await call('cardScan'); E.cards = await call('cardsList'); idn[side] = c.id; toast(`تم مسح الوجه ${side === 'front' ? 'الأمامي' : 'الخلفي'}`, 'ok'); draw();
+    const idn = E.idents.find((i) => i.id === E.active); const lo = loading('جارٍ مسح البطاقة…', { ch: 'scan' }); let c; try { c = await call('cardScan'); } finally { lo.close(); } E.cards = await call('cardsList'); idn[side] = c.id; toast(`تم مسح الوجه ${side === 'front' ? 'الأمامي' : 'الخلفي'}`, 'ok'); draw();
   }
   async function impSide(side) { const idn = E.idents.find((i) => i.id === E.active); const r = await call('cardImport'); if (!r.length) return; E.cards = await call('cardsList'); idn[side] = r[0].id; draw(); }
 
