@@ -33,155 +33,239 @@ APPS = [
       text='ريموت كامل بموبايلك: يلگى التلفزيون وحده، ويتحكم بكل شي بدون ما تدور الريموت.',
       feats=['لوحة لمس وأسهم وOK ورجوع والرئيسية', 'الصوت والكتم والتشغيل والإعدادات والتالي والسابق', 'فتح أي تطبيق وكتابة النص والبحث', 'تشغيل قنواتي وشريط النتائج من الموبايل', 'تغيير الثيم والخلفيات وإرسال صورك', 'القرآن والأذان والتنبيهات ووضع الأطفال']),
 ]
-def card(x):
-    cls = 'shot phone' if x.get('phone') else 'shot'
-    if x.get('more'):
-        figs = ''.join('<figure class="shot phone"><img src="img/%s" alt="%s" loading="lazy"></figure>' % (i, x['alt']) for i in [x['img']] + x['more'])
-        return ('<article class="app" id="%s"><div class="gal">%s</div><div class="body"><span class="tag">%s</span><h3>%s</h3><p>%s</p>%s'
-                '<div class="act"><a class="btn pri" href="%s" target="_blank" rel="noopener">%s%s</a><span class="ver" dir="ltr">%s · %s</span></div></div></article>') % (
-            x['id'], figs, x['tag'], x['name'], x['text'], li(x['feats']), x['link'], DL, x['btn'], VER, x['tagv'])
-    return ('<article class="app" id="%s"><figure class="%s"><img src="img/%s" alt="%s" loading="lazy"></figure><div class="body"><span class="tag">%s</span><h3>%s</h3><p>%s</p>%s'
-            '<div class="act"><a class="btn pri" href="%s" target="_blank" rel="noopener">%s%s</a><span class="ver" dir="ltr">%s · %s</span></div></div></article>') % (
-        x['id'], cls, x['img'], x['alt'], x['tag'], x['name'], x['text'], li(x['feats']), x['link'], DL, x['btn'], VER, x['tagv'])
 HIGH = [('شاشة واحدة، هوية واحدة', 'التلفزيون والموبايل والسيارة بنفس الألوان والخطوط والزوايا.'), ('قنوات مجانية بالعربي', 'قنواتي: أخبار ورياضة وقنوات كل بلد، بدون اشتراك.'), ('مباريات مباشرة', 'شريط عربي يمر بنتائج المباريات، وتختار الفرق اللي تتابعها.'),
         ('معاينة فورية', 'كل تعديل تسويه يبين قدامك قبل ما تصدّره.'), ('ريموت بموبايلك', 'هوائي يتحكم بكل شي، حتى الصوت وفتح القنوات.'), ('عرض الشاشة بسرعة', 'ابعث شاشة موبايلك للتلفزيون بصورة سلسة بدون تأخير.')]
-CSS = '''
-:root{--ink:#15181B;--surf:#23282D;--line:#3A4046;--ivory:#EFE7D4;--ivory2:#E2D8C0;--cu:#D9822B;--cu2:#E8A25E;--chrome:#B8BDC2;--teal:#1F6F6B;--r1:16px;--r2:8px;--r3:4px}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--ink);color:var(--ivory);font:400 17px/1.8 'IBM Plex Sans Arabic','Tajawal',system-ui,sans-serif;direction:rtl}
-.mk .mf{fill:var(--ivory)}.mk .ms{stroke:var(--ivory)}.mk .mscr{fill:var(--ink)}.mk .mdot{fill:var(--cu)}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-h1,h2,h3,.brand b{font-family:'Reem Kufi',sans-serif;font-weight:700}
-a{color:inherit}
-.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-header.top{position:sticky;top:0;z-index:20;background:var(--ink);border-bottom:1px solid var(--line)}
-header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:68px}
-.brand{display:flex;align-items:center;gap:12px;text-decoration:none}.brand .mk{width:44px;height:44px}.brand b{font-size:24px}
-nav a{margin-inline-start:22px;text-decoration:none;color:var(--chrome);font-size:15px}nav a:hover{color:var(--cu2)}
-.btn{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 22px;border-radius:var(--r2);font:600 16px 'IBM Plex Sans Arabic',sans-serif;text-decoration:none;border:2px solid transparent}
-.btn.pri{background:var(--cu);color:var(--onp,var(--ink))}.btn.pri:hover{background:var(--cu2)}
-.btn.sec{border-color:var(--chrome);color:var(--ivory)}.btn.sec:hover{border-color:var(--cu2);color:var(--cu2)}
-.hero{padding:64px 0 40px}.hero .wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:center}
-.eyebrow{display:inline-block;font:600 14px 'IBM Plex Sans Arabic';letter-spacing:.02em;color:var(--cu2);border:1px solid var(--cu);border-radius:var(--r3);padding:3px 12px;margin-bottom:18px}
-h1{font-size:60px;line-height:1.15;margin-bottom:18px}h1 em{font-style:normal;color:var(--cu)}
-.lead{color:var(--ivory2);font-size:19px;max-width:560px;opacity:.9}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
-.frame{border:1px solid var(--line);border-radius:var(--r1);overflow:hidden;background:var(--surf);box-shadow:none}
-.frame img{display:block;width:100%;height:auto}
-.strip{height:12px;background:var(--cu);border-top:4px solid var(--chrome);margin-top:0}
-section{padding:72px 0}
-.sh{margin-bottom:34px}.sh .k{font:600 14px 'IBM Plex Sans Arabic';color:var(--cu2);letter-spacing:.04em;margin-bottom:6px}.sh h2{font-size:38px;line-height:1.25}.sh p{color:var(--chrome);max-width:680px;margin-top:8px}
-.story{background:var(--surf);border-block:1px solid var(--line);padding:46px 0}
-.story .wrap{display:grid;grid-template-columns:auto 1fr;gap:36px;align-items:center}.story .mk{width:120px;height:120px}.story p{font-size:20px;max-width:760px;color:var(--ivory2)}.story b{color:var(--cu2)}
-.hl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.hl div{background:var(--surf);border:1px solid var(--line);border-radius:var(--r1);padding:24px;border-top:4px solid var(--cu)}
-.hl h3{font-size:22px;margin-bottom:6px}.hl p{color:var(--chrome);font-size:16px;line-height:1.7}
-.apps{display:grid;gap:26px}
-.app{display:grid;grid-template-columns:1.15fr 1fr;gap:34px;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:var(--r1);padding:26px}
-.app:nth-child(even){direction:ltr}.app:nth-child(even)>*{direction:rtl}
-.shot{border-radius:var(--r2);overflow:hidden;border:1px solid var(--line);background:var(--ink)}.shot img{display:block;width:100%;height:auto}
-.shot.phone{max-width:300px;margin:0 auto}
-.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-self:start}.gal .shot.phone{max-width:none;margin:0}
-@media(max-width:640px){.gal{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.tag{display:inline-block;font:600 13px 'IBM Plex Sans Arabic';color:var(--onp,var(--ink));background:var(--cu2);border-radius:var(--r3);padding:2px 10px}
-.app h3{font-size:34px;margin:10px 0 6px}.app p{color:var(--ivory2);margin-bottom:12px;opacity:.9}
-.app ul{list-style:none;display:grid;gap:7px;margin-bottom:20px}.app li{display:flex;gap:10px;font-size:16px;color:var(--ivory2);line-height:1.6}.app li .ic{color:var(--cu);margin-top:4px}
-.act{display:flex;flex-wrap:wrap;gap:14px;align-items:center}.ver{font:500 13px 'IBM Plex Mono',monospace;color:var(--chrome)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.st{border:1px solid var(--line);border-radius:var(--r1);padding:24px;background:var(--surf)}
-.st .n{font:700 40px 'Reem Kufi';color:var(--cu)}.st h3{font-size:22px;margin:4px 0}.st p{color:var(--chrome);font-size:16px}
-.note{margin-top:22px;color:var(--chrome);font-size:15px;border:1px dashed var(--line);border-radius:var(--r2);padding:14px 18px}.note a{color:var(--cu2)}
-.contact{display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:var(--r1);padding:32px}
-.socs{display:flex;gap:12px;flex-wrap:wrap}.soc{display:flex;flex-direction:column;border:1px solid var(--chrome);border-radius:var(--r2);padding:12px 22px;text-decoration:none;min-width:190px}.soc small{color:var(--cu2);font-family:'IBM Plex Mono',monospace;direction:ltr}.soc:hover{border-color:var(--cu)}
-footer{border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;color:var(--chrome);font-size:14px;padding:22px 20px}
-footer .strip{margin:0}
-@media(max-width:900px){.hero .wrap,.app,.story .wrap,.contact{grid-template-columns:1fr}.hl,.steps{grid-template-columns:1fr}h1{font-size:42px}.app:nth-child(even){direction:rtl}nav a.opt{display:none}.story .mk{width:84px;height:84px}}
 
-/* identity layouts (brands.js sets data-hero / data-nav / data-top / data-fx on <body>) */
-#idBtn{margin-inline-start:18px;border:2px solid var(--cu);background:transparent;color:var(--ivory);border-radius:var(--r2);padding:6px 16px;font:600 15px inherit;cursor:pointer}
-body{font-family:var(--fb,'IBM Plex Sans Arabic'),'Tajawal',system-ui,sans-serif}
-h1,h2,h3,.brand b,.st .n{font-family:var(--fd,'Reem Kufi'),'Reem Kufi',sans-serif}
-body[data-hero=wide] .hero .wrap{grid-template-columns:1fr;text-align:center}body[data-hero=wide] .lead{margin-inline:auto}body[data-hero=wide] .cta{justify-content:center}
-body[data-hero=glass] .frame{background:rgba(255,255,255,.06);padding:14px}
-body[data-hero=neon] .frame{box-shadow:0 0 0 2px var(--cu),0 0 46px var(--cu)}
-body[data-hero=frame] .frame{border:6px double var(--cu2);padding:6px}
-body[data-nav=pill] nav a{border-radius:99px;padding:6px 16px;background:rgba(128,128,128,.14);margin-inline-start:8px}
-body[data-nav=bar] header.top{border-bottom:8px solid var(--cu)}
-body[data-nav=dock] header.top{margin:12px auto 0;width:min(1140px,calc(100% - 24px));border-radius:22px;border:1px solid var(--line);top:10px}
-body[data-nav=under] nav a{border-bottom:3px solid var(--cu);padding-bottom:2px}
-body[data-nav=arch] header.top{border-radius:0 0 40px 40px}
-body[data-top=badge] .eyebrow{border-radius:0;background:var(--cu);color:var(--onp,#000)}
-body[data-top=fill] .eyebrow{background:var(--cu2);color:var(--onp,#000);border-color:transparent}
-body[data-top=neon] .eyebrow{box-shadow:0 0 14px var(--cu)}
-body[data-top=none] .eyebrow{display:none}
-body[data-fx=scan]::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px);z-index:50}
-body.brand-light .mk .mf{fill:var(--ivory)}body.brand-light .mk .mscr{fill:var(--ink)}
+# ---------------------------------------------------------------- page pieces
+ARR = '<svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'
+ARR_R = '<svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'
+def feats(items): return '<ul class="feat">' + ''.join('<li>%s<span>%s</span></li>' % (CK, t) for t in items) + '</ul>'
+def phone(img, alt, big=False): return '<figure class="ph%s"><img src="img/%s" alt="%s" loading="lazy"></figure>' % (' big zoom' if big else '', img, alt)
+def carousel(slides, cls=''):
+    return ('<div class="cw %s"><div class="car" tabindex="0">%s</div><div class="cc"><div class="dots"></div><div class="arr"><button class="pv" aria-label="السابق">%s</button><button class="nx" aria-label="التالي">%s</button></div></div></div>') % (cls, ''.join(slides), ARR_R, ARR)
+def tile(x, i):
+    theme = 't-dark' if i % 2 == 0 else 't-light'
+    imgs = [x['img']] + x.get('more', [])
+    if x.get('phone'):
+        media = carousel([phone(m, x['alt']) for m in imgs], 'phones') if len(imgs) > 1 else '<div class="one">%s</div>' % phone(x['img'], x['alt'], True)
+    else:
+        media = '<div class="frame zoom"><img src="img/%s" alt="%s" loading="lazy"></div>' % (x['img'], x['alt'])
+    return ('<section class="tile %s" id="%s"><div class="wrap"><div class="rv"><span class="eb">%s</span><h2>%s</h2><p class="lead">%s</p>'
+            '<div class="cta"><a class="btn" href="%s" target="_blank" rel="noopener">%s %s</a><button class="lnk tg" aria-expanded="false">الميزات <b>+</b></button></div>'
+            '<div class="ver" dir="ltr">%s · %s</div><div class="fw"><div class="fi">%s</div></div></div></div>%s</section>') % (
+        theme, x['id'], x['tag'], x['name'], x['text'], x['link'], DL, x['btn'], VER, x['tagv'], feats(x['feats']), '<div class="rv wrap mw">%s</div>' % media)
+def hl_cards(): return [('<article class="card"><i>%02d</i><h3>%s</h3><p>%s</p></article>' % (n + 1, a, b)) for n, (a, b) in enumerate(HIGH)]
+def dl_rows():
+    out = ''
+    for x in APPS:
+        if x['id'] == 'live': continue
+        out += ('<a class="dr" href="%s" target="_blank" rel="noopener"><span class="dn"><b>%s</b><small>%s</small></span><span class="dv" dir="ltr">%s · %s</span><span class="btn sm">%s تحميل</span></a>') % (x['link'], x['name'], x['tag'], VER, x['tagv'], DL)
+    return out
+
+CSS = r'''
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+:root{--navbg:rgba(0,0,0,.72);--alt:#f5f5f7;--alt-t:#1d1d1f;--alt-m:#6e6e73;--alt-lk:#0066cc}
+body{background:var(--ink,#000);color:var(--ivory,#f5f5f7);font:400 19px/1.65 var(--fb,'IBM Plex Sans Arabic'),'IBM Plex Sans Arabic','Tajawal',-apple-system,system-ui,sans-serif;direction:rtl;overflow-x:hidden;transition:background-color .5s,color .5s}
+h1,h2,h3,b{font-family:var(--fd,'IBM Plex Sans Arabic'),'IBM Plex Sans Arabic','Tajawal',-apple-system,sans-serif}
+h1,h2,h3{font-weight:700;line-height:1.15}
+a{color:inherit;text-decoration:none}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}.mw{max-width:1180px;padding:0}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.t-dark{background:var(--ink,#000);color:var(--ivory,#f5f5f7);--m:var(--chrome,#a1a1a6);--lk:var(--cu2,#2997ff);--bd:var(--line,rgba(255,255,255,.16));--sf:var(--surf,#1d1d1f)}
+.t-light{background:var(--alt);color:var(--alt-t);--m:var(--alt-m);--lk:var(--alt-lk);--bd:rgba(128,128,128,.28);--sf:#fff}
+body.br .t-light{--sf:var(--surf2,#fff)}
+/* nav */
+.nav{position:sticky;top:0;z-index:60;height:52px;background:var(--navbg);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line,rgba(255,255,255,.12));color:var(--ivory,#f5f5f7)}
+.nav .wrap{height:100%;display:flex;align-items:center;gap:6px;max-width:1180px}
+.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto}.brand .mk{width:30px;height:30px}.brand b{font-size:17px}
+.mk .mf{fill:var(--ivory,#f5f5f7)}.mk .ms{stroke:var(--ivory,#f5f5f7)}.mk .mscr{fill:var(--ink,#000)}.mk .mdot{fill:var(--cu,#2997ff)}
+.nav a.l{font-size:14px;padding:0 12px;opacity:.78;transition:opacity .2s}.nav a.l:hover,.nav a.l.on{opacity:1}
+.idw{position:relative}
+.idb{display:flex;align-items:center;gap:8px;height:34px;padding:0 14px;border-radius:99px;background:rgba(128,128,128,.22);font-size:14px;font-weight:600;transition:transform .2s,background .2s}.idb:hover{background:rgba(128,128,128,.34)}.idb:active{transform:scale(.95)}
+.idd{width:16px;height:16px;border-radius:50%;background:linear-gradient(135deg,var(--cu,#2997ff) 50%,var(--cu2,#bf5af2) 50%);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.idp{position:absolute;top:44px;inset-inline-end:0;width:min(340px,92vw);padding:10px;border-radius:calc(var(--r2,18px) + 6px);background:var(--surf,#1d1d1f);border:1px solid var(--line,rgba(255,255,255,.18));box-shadow:0 30px 80px rgba(0,0,0,.5);display:grid;grid-template-columns:1fr 1fr;gap:6px;opacity:0;transform:translateY(-8px) scale(.97);pointer-events:none;transition:opacity .22s,transform .22s;transform-origin:top;color:var(--ivory,#f5f5f7)}
+.idp.on{opacity:1;transform:none;pointer-events:auto}
+.idi{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r3,12px);text-align:start;font-size:15px;font-weight:600;transition:background .15s,transform .15s;border:2px solid transparent}.idi:hover{background:rgba(128,128,128,.18)}.idi:active{transform:scale(.96)}
+.idi.on{border-color:var(--cu,#2997ff)}
+.sw{width:30px;height:30px;border-radius:50%;flex:none;border:1px solid rgba(128,128,128,.5)}
+@media(max-width:760px){.nav a.l{display:none}}
+/* buttons and links */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 26px;border-radius:99px;font-weight:600;font-size:17px;background:var(--cu,#0071e3);color:var(--onp,#fff);transition:transform .2s,filter .2s}
+.btn:hover{filter:brightness(1.12)}.btn:active{transform:scale(.95)}.btn.sm{min-height:36px;padding:0 18px;font-size:15px}
+.lnk{color:var(--lk,#2997ff);font-weight:600;font-size:18px;display:inline-flex;align-items:center;gap:6px}.lnk:hover{text-decoration:underline}
+.lnk b{display:inline-block;transition:transform .3s;font-size:22px;line-height:1}.lnk.open b{transform:rotate(45deg)}
+.cta{display:flex;flex-wrap:wrap;gap:12px 26px;align-items:center;justify-content:center;margin-top:26px}
+/* hero */
+.hero{padding:76px 0 0;text-align:center;overflow:hidden;background:radial-gradient(60% 40% at 50% 0%,rgba(41,151,255,.20),transparent 70%),var(--ink,#000)}
+body.br .hero{background:radial-gradient(60% 40% at 50% 0%,var(--g,rgba(255,255,255,.08)),transparent 70%),var(--ink)}
+.eb{display:block;font-size:16px;font-weight:600;color:var(--m,var(--chrome,#a1a1a6));margin-bottom:10px}
+h1{font-size:clamp(46px,9vw,92px);letter-spacing:-.01em}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--cu,#2997ff),var(--cu2,#bf5af2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:clamp(36px,6vw,64px)}
+.lead{font-size:clamp(19px,2.4vw,25px);color:var(--m,var(--chrome,#a1a1a6));max-width:700px;margin:16px auto 0;line-height:1.6}
+.hero .frame{margin-top:54px}
+.frame{max-width:1000px;margin:44px auto 0;border-radius:var(--r1,28px);overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.45);background:#000}.frame img{display:block;width:100%;height:auto}
+.zoom{transform:scale(var(--s,1));transform-origin:50% 100%;will-change:transform}
+/* sections */
+.tile{padding:96px 0 0;text-align:center;overflow:hidden}.tile .mw{padding-bottom:0}
+.tile .ver{font:500 14px 'IBM Plex Mono',ui-monospace,monospace;color:var(--m);margin-top:14px}
+.fw{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1)}.fw.open{grid-template-rows:1fr}.fi{overflow:hidden;min-height:0}
+.feat{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:26px auto 4px;max-width:960px;text-align:start}
+.feat li{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;background:var(--sf);border:1px solid var(--bd);border-radius:var(--r2,18px);font-size:16.5px;line-height:1.6;opacity:0;transform:translateY(14px);transition:opacity .45s,transform .45s}
+.fw.open .feat li{opacity:1;transform:none}.fw.open .feat li:nth-child(2){transition-delay:.05s}.fw.open .feat li:nth-child(3){transition-delay:.1s}.fw.open .feat li:nth-child(4){transition-delay:.15s}.fw.open .feat li:nth-child(5){transition-delay:.2s}.fw.open .feat li:nth-child(n+6){transition-delay:.25s}
+.feat .ic{color:var(--lk);margin-top:4px}
+.tile>.mw{margin-top:40px}.tile .one{display:flex;justify-content:center}
+.ph{width:min(64vw,262px);border-radius:38px;border:9px solid #19191b;overflow:hidden;background:#000;box-shadow:0 30px 70px rgba(0,0,0,.4);margin:0}.ph img{display:block;width:100%;height:auto}.ph.big{width:min(72vw,310px)}
+/* carousels */
+.cw{position:relative}.car{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 22px 26px;scrollbar-width:none;-webkit-overflow-scrolling:touch;outline:none;overscroll-behavior-x:contain}.car::-webkit-scrollbar{display:none}.car>*{flex:0 0 auto;scroll-snap-align:center}
+.cw.phones .car{justify-content:safe center}
+.cc{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:6px}
+.dots{display:flex;gap:9px}.dots i{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.28;transition:opacity .25s,transform .25s,width .25s;cursor:pointer;display:block}.dots i.on{opacity:.9;width:26px;border-radius:9px}
+.arr{display:flex;gap:10px}.arr button{width:40px;height:40px;border-radius:50%;background:rgba(128,128,128,.24);display:grid;place-items:center;transition:background .2s,transform .2s}.arr button:hover{background:rgba(128,128,128,.4)}.arr button:active{transform:scale(.9)}
+/* highlights */
+.hls{padding:90px 0 80px;background:var(--alt);color:var(--alt-t);--m:var(--alt-m)}
+.hls .sh{text-align:start;max-width:1180px;margin:0 auto 28px;padding:0 22px}.hls .sh h2{font-size:clamp(32px,5vw,52px)}
+.card{width:min(78vw,380px);height:420px;padding:34px 30px;border-radius:var(--r1,28px);background:var(--sf,#fff);display:flex;flex-direction:column;justify-content:flex-end;text-align:start;border:1px solid var(--bd);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;position:relative;overflow:hidden}
+body.br .hls{--sf:var(--surf2)}.hls{--sf:#fff;--bd:rgba(128,128,128,.2)}
+.card::before{content:"";position:absolute;top:0;right:0;left:0;height:60%;background:radial-gradient(90% 90% at 80% 0%,var(--cu,#2997ff),transparent 70%);opacity:.16;pointer-events:none}
+.card:hover{transform:translateY(-8px) scale(1.015);box-shadow:0 26px 60px rgba(0,0,0,.18)}
+.card i{position:absolute;top:26px;inset-inline-start:30px;font:700 15px 'IBM Plex Mono',monospace;font-style:normal;color:var(--alt-lk);opacity:.9}
+.card h3{font-size:30px;margin-bottom:10px}.card p{font-size:18px;color:var(--m)}
+/* steps */
+.steps{padding:96px 0;text-align:center}.st{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:44px;text-align:start}
+.st>div{padding:30px 26px;border-radius:var(--r1,28px);background:var(--sf);border:1px solid var(--bd)}
+.st .n{font:700 64px/1 var(--fd,'IBM Plex Sans Arabic'),sans-serif;color:var(--lk);margin-bottom:10px}.st h3{font-size:24px;margin-bottom:6px}.st p{font-size:17px;color:var(--m)}
+@media(max-width:820px){.st{grid-template-columns:1fr}}
+/* downloads */
+.dls{padding:96px 0 90px;text-align:center}.dlist{max-width:820px;margin:40px auto 0;display:grid;gap:10px;text-align:start}
+.dr{display:flex;align-items:center;gap:16px;padding:14px 20px;border-radius:var(--r2,18px);background:var(--sf);border:1px solid var(--bd);transition:transform .2s,border-color .2s}.dr:hover{transform:translateY(-3px);border-color:var(--lk)}
+.dn{flex:1;min-width:0}.dn b{display:block;font-size:19px}.dn small{color:var(--m);font-size:14px}.dv{font:500 13px 'IBM Plex Mono',monospace;color:var(--m)}
+@media(max-width:560px){.dv{display:none}}
+.note{max-width:760px;margin:26px auto 0;font-size:15px;color:var(--m)}.note a{color:var(--lk);text-decoration:underline}
+/* footer */
+.ft{padding:56px 0 40px;text-align:center}.socs{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:22px 0}.soc{display:flex;flex-direction:column;padding:12px 26px;border-radius:var(--r2,18px);border:1px solid var(--bd);min-width:190px;transition:transform .2s,border-color .2s}.soc:hover{transform:translateY(-3px);border-color:var(--lk)}.soc small{color:var(--lk);font-family:'IBM Plex Mono',monospace}
+.copy{font-size:14px;color:var(--m)}
+/* motion */
+.rv{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}.rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.rv{opacity:1;transform:none}.zoom{transform:none}}
 '''
-HTML = '''<!doctype html>
+JS = r'''
+(function () {
+  var d = document, $ = function (s, e) { return (e || d).querySelector(s); }, $$ = function (s, e) { return [].slice.call((e || d).querySelectorAll(s)); };
+  /* reveal on scroll */
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .12, rootMargin: '0px 0px -6% 0px' }) : null;
+  $$('.rv').forEach(function (e) { if (io) io.observe(e); else e.classList.add('in'); });
+  /* big pictures grow while they come into view */
+  var zs = $$('.zoom'), raf = 0;
+  function tick() { raf = 0; var h = innerHeight; zs.forEach(function (e) { var r = e.getBoundingClientRect(), p = Math.min(1, Math.max(0, (h - r.top) / (h * .8))); e.style.setProperty('--s', (.86 + .14 * p).toFixed(3)); }); }
+  addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true }); addEventListener('resize', tick); tick();
+  /* feature panels */
+  $$('.tg').forEach(function (b) { b.onclick = function () { var w = $('.fw', b.closest('.tile')), o = !w.classList.contains('open'); w.classList.toggle('open', o); b.classList.toggle('open', o); b.setAttribute('aria-expanded', o); }; });
+  /* carousels: arrows, dots, keyboard */
+  $$('.cw').forEach(function (cw) {
+    var car = $('.car', cw), kids = $$('.car > *', cw), dots = $('.dots', cw), rtl = getComputedStyle(car).direction === 'rtl';
+    kids.forEach(function (k, i) { var x = d.createElement('i'); x.onclick = function () { go(i); }; dots.appendChild(x); });
+    function step() { return kids.length > 1 ? Math.abs(kids[1].offsetLeft - kids[0].offsetLeft) || kids[0].offsetWidth + 18 : kids[0].offsetWidth; }
+    function idx() { return Math.max(0, Math.min(kids.length - 1, Math.round(Math.abs(car.scrollLeft) / step()))); }
+    function mark() { var n = idx(); $$('i', dots).forEach(function (x, i) { x.classList.toggle('on', i === n); }); }
+    function go(i) { i = Math.max(0, Math.min(kids.length - 1, i)); car.scrollTo({ left: (rtl ? -1 : 1) * i * step(), behavior: 'smooth' }); }
+    $('.nx', cw).onclick = function () { go(idx() + 1); }; $('.pv', cw).onclick = function () { go(idx() - 1); };
+    car.addEventListener('scroll', function () { clearTimeout(car._t); car._t = setTimeout(mark, 40); }, { passive: true });
+    car.addEventListener('keydown', function (e) { if (e.key === 'ArrowLeft') go(idx() + (rtl ? 1 : -1)); else if (e.key === 'ArrowRight') go(idx() + (rtl ? -1 : 1)); });
+    mark();
+  });
+  /* the link of the section you are in */
+  var links = $$('.nav a.l'), secs = links.map(function (a) { return $(a.getAttribute('href')); });
+  addEventListener('scroll', function () { var y = scrollY + 140, cur = -1; secs.forEach(function (s, i) { if (s && s.offsetTop <= y) cur = i; }); links.forEach(function (a, i) { a.classList.toggle('on', i === cur); }); }, { passive: true });
+  /* identity switcher: the original Apple-like look, or one of the ten identities (colours, fonts, shapes, effects) */
+  var P = $('#idP'), B = $('#idBtn');
+  function altVars(b) {
+    var R = d.documentElement.style, set = function (k, v) { if (v === null) R.removeProperty(k); else R.setProperty(k, v); };
+    if (!b) { ['--alt', '--alt-t', '--alt-m', '--alt-lk', '--navbg', '--g'].forEach(function (k) { set(k, null); }); return; }
+    set('--alt', b.s1); set('--alt-t', b.t); set('--alt-m', b.m); set('--alt-lk', b.p); set('--navbg', Brand.rgba(b.bg, .82)); set('--g', Brand.rgba(b.p, .22));
+  }
+  function setId(id, keep) {
+    var cur = 'none';
+    if (id !== 'none' && window.Brand && Brand.get(id)) { var b = Brand.apply(id, 'site'); d.body.classList.add('br'); altVars(b); cur = id; }
+    else { if (window.Brand) Brand.clear('site'); d.body.classList.remove('br'); altVars(null); try { localStorage.setItem('brand', 'none'); } catch (e) {} }
+    $$('.idi', P).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-id') === cur); });
+    $('.idd').style.background = cur === 'none' ? '' : 'linear-gradient(135deg,' + Brand.get(cur).p + ' 50%,' + Brand.get(cur).a + ' 50%)';
+    if (!keep) { P.classList.remove('on'); B.setAttribute('aria-expanded', 'false'); }
+  }
+  try {
+    Brand.fontBase = 'cdn';
+    var h = '<button class="idi" data-id="none"><i class="sw" style="background:linear-gradient(135deg,#000 50%,#f5f5f7 50%)"></i>الأصلي</button>';
+    Brand.list.forEach(function (b) { h += '<button class="idi" data-id="' + b.id + '"><i class="sw" style="background:linear-gradient(135deg,' + b.p + ' 50%,' + b.a + ' 50%);border-radius:' + (b.shape === 'circle' ? '50%' : b.shape === 'square' || b.shape === 'tile' ? '3px' : '10px') + '"></i>' + b.name + '</button>'; });
+    P.innerHTML = h;
+    P.onclick = function (e) { var i = e.target.closest('.idi'); if (i) setId(i.getAttribute('data-id')); };
+    B.onclick = function (e) { e.stopPropagation(); var o = !P.classList.contains('on'); P.classList.toggle('on', o); B.setAttribute('aria-expanded', o); };
+    d.addEventListener('click', function (e) { if (!e.target.closest('.idw')) { P.classList.remove('on'); B.setAttribute('aria-expanded', 'false'); } });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { P.classList.remove('on'); } });
+    var s = null; try { s = localStorage.getItem('brand'); } catch (e) {}
+    setId(s && s !== 'none' ? s : 'none', true);
+  } catch (e) { var w = $('.idw'); if (w) w.style.display = 'none'; }
+})();
+'''
+HTML = r'''<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>مدير الشاشات</title>
-<meta name="description" content="مدير الشاشات: واجهة التلفزيون والسيارة، قنواتي للبث المجاني، شريط المباريات، تطبيق الموبايل، أوتو، وهوائي الريموت.">
-<meta name="theme-color" content="#15181B">
+<meta name="description" content="مدير الشاشات: واجهة التلفزيون والسيارة، قنواتي للبث المجاني، شريط المباريات، تطبيق الموبايل، أوتو، هوائي الريموت، وتواصل.">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="img/mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Reem+Kufi:wght@400..700&display=swap" rel="stylesheet">
-<style>%(css)s</style>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>@@CSS@@</style>
 </head>
 <body>
-<header class="top"><div class="wrap">
-  <a class="brand" href="#top" aria-label="مدير الشاشات">%(mk)s<b>مدير الشاشات</b></a>
-  <nav><a class="opt" href="#highlights">أفضل الميزات</a><a class="opt" href="#apps">التطبيقات</a><a class="opt" href="#start">البداية</a><a href="#contact">تواصل</a><button id="idBtn" type="button">🎨 الهوية</button></nav>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="#top" aria-label="مدير الشاشات">@@MK@@<b>مدير الشاشات</b></a>
+  <a class="l" href="#highlights">الميزات</a><a class="l" href="#apps">التطبيقات</a><a class="l" href="#start">البداية</a><a class="l" href="#dl">التحميل</a>
+  <div class="idw"><button class="idb" id="idBtn" aria-haspopup="true" aria-expanded="false"><i class="idd"></i><span>الهوية</span></button><div class="idp" id="idP" role="menu"></div></div>
 </div></header>
 <main id="top">
-<section class="hero"><div class="wrap">
-  <div>
-    <span class="eyebrow">الإصدار %(ver)s · خمسة تطبيقات بهوية واحدة</span>
-    <h1>شاشاتك كلها <em>بيد وحدة</em></h1>
-    <p class="lead">واجهة للتلفزيون والسيارة، وبث مجاني بالعربي، وشريط مباريات مباشرة، وتطبيق للموبايل يصمّم ويتحكم، وريموت بجيبك.</p>
-    <div class="cta"><a class="btn pri" href="#apps">%(dl)s حمّل التطبيقات</a><a class="btn sec" href="#highlights">شنو الجديد</a></div>
-  </div>
-  <div class="frame"><img src="img/tv-home.jpg" alt="واجهة مدير الشاشات على التلفزيون"></div>
-</div></section>
-<div class="strip"></div>
+<section class="hero t-dark"><div class="wrap rv">
+  <span class="eb">الإصدار @@VER@@</span>
+  <h1>شاشاتك كلها<br><em>بيد وحدة</em></h1>
+  <p class="lead">واجهة للتلفزيون والسيارة، وبث مجاني بالعربي، وشريط مباريات مباشرة، وتطبيق للموبايل يصمّم ويتحكم، وريموت بجيبك، ورسائل بين موبايلك وشاشتك.</p>
+  <div class="cta"><a class="btn" href="#dl">@@DL@@ حمّل التطبيقات</a><a class="lnk" href="#highlights">اعرف أكثر @@ARR@@</a></div>
+</div><div class="wrap"><div class="frame zoom"><img src="img/tv-home.jpg" alt="واجهة مدير الشاشات على التلفزيون"></div></div></section>
 
-<div class="story"><div class="wrap">%(mk2)s<p>الهوية مستوحاة من تاريخ بغداد التقني: <b>أول بث تلفزيوني عربي من بغداد عام ١٩٥٦</b>، وشكل المدينة المدوّرة بأسوارها وبواباتها الأربع داخل شاشة الشعار.</p></div></div>
+<section class="hls" id="highlights">
+  <div class="sh rv"><h2>أبرز ما فيها</h2></div>
+  <div class="rv">@@HL@@</div>
+</section>
 
-<section id="highlights"><div class="wrap">
-  <div class="sh"><div class="k">أفضل الميزات</div><h2>شنو يسوي مدير الشاشات</h2></div>
-  <div class="hl">%(hl)s</div>
-</div></section>
+<div id="apps">@@TILES@@</div>
 
-<section id="apps"><div class="wrap">
-  <div class="apps">%(cards)s</div>
-  <div class="note">إذا الموبايل كال «التطبيق من مصدر غير معروف»، اسمح بالتثبيت من المتصفح بس لهذي المرة. كل النسخ السابقة موجودة <a href="https://github.com/hnt45y-111/clean-tv/releases" target="_blank" rel="noopener">بصفحة الإصدارات</a>.</div>
-</div></section>
+<section class="steps t-light" id="start"><div class="wrap rv"><span class="eb">شلون تبدي</span><h2>ثلاث خطوات وتخلص</h2>
+  <div class="st">
+    <div><div class="n">١</div><h3>نزّل التطبيقات</h3><p>الواجهة للتلفزيون، ومدير الشاشة وهوائي وتواصل للموبايل. إذا طلب «السماح من هذا المصدر» اسمحله.</p></div>
+    <div><div class="n">٢</div><h3>اربط شاشتك</h3><p>شغّل «تصحيح الأخطاء» بالشاشة، والتطبيق يلگاها على الواي فاي، أو اربطها بالكيبل.</p></div>
+    <div><div class="n">٣</div><h3>صمّم وتحكّم</h3><p>صمّم الواجهة وشوف التعديل قدامك، وتحكّم بالشاشة من هوائي، وشغّل قنواتي، وراسل أهلك من تواصل.</p></div>
+  </div></div></section>
 
-<section id="start"><div class="wrap">
-  <div class="sh"><div class="k">شلون تبدي</div><h2>ثلاث خطوات وتخلص</h2></div>
-  <div class="steps">
-    <div class="st"><div class="n">01</div><h3>نزّل التطبيقات</h3><p>الواجهة للتلفزيون، ومدير الشاشة وهوائي للموبايل. إذا طلب «السماح من هذا المصدر» اسمحله.</p></div>
-    <div class="st"><div class="n">02</div><h3>اربط شاشتك</h3><p>شغّل «تصحيح الأخطاء» بالشاشة، والتطبيق يلگاها على الواي فاي، أو اربطها بالكيبل.</p></div>
-    <div class="st"><div class="n">03</div><h3>صمّم وتحكّم</h3><p>صمّم الواجهة وشوف التعديل قدامك، وتحكّم بالشاشة من هوائي، وشغّل قنواتي.</p></div>
-  </div>
-</div></section>
-
-<section id="contact"><div class="wrap">
-  <div class="contact">
-    <div class="sh" style="margin:0"><div class="k">تواصل</div><h2>عندك سؤال أو تريد اشتراك؟</h2><p>راسلنا على التيليگرام أو الإنستغرام، ونرد عليك بأسرع وقت.</p></div>
-    <div class="socs"><a class="soc" href="https://t.me/KMK3993" target="_blank" rel="noopener"><b>تيليگرام</b><small>@KMK3993</small></a><a class="soc" href="https://instagram.com/HN_45Y" target="_blank" rel="noopener"><b>إنستغرام</b><small>@HN_45Y</small></a></div>
-  </div>
+<section class="dls t-dark" id="dl"><div class="wrap rv"><span class="eb">الإصدار @@VER@@</span><h2>حمّل اللي تحتاجه</h2>
+  <div class="dlist">@@DL_ROWS@@</div>
+  <p class="note">إذا الموبايل كال «التطبيق من مصدر غير معروف»، اسمح بالتثبيت من المتصفح بس لهذي المرة. كل النسخ السابقة موجودة <a href="https://github.com/hnt45y-111/clean-tv/releases" target="_blank" rel="noopener">بصفحة الإصدارات</a>.</p>
 </div></section>
 </main>
+<footer class="ft t-light" id="contact"><div class="wrap">
+  <h3 style="font-size:28px">عندك سؤال أو تريد اشتراك؟</h3><p class="copy" style="margin-top:6px">راسلنا على التيليگرام أو الإنستغرام، ونرد عليك بأسرع وقت.</p>
+  <div class="socs"><a class="soc" href="https://t.me/KMK3993" target="_blank" rel="noopener"><b>تيليگرام</b><small>@KMK3993</small></a><a class="soc" href="https://instagram.com/HN_45Y" target="_blank" rel="noopener"><b>إنستغرام</b><small>@HN_45Y</small></a></div>
+  <p class="copy">مدير الشاشات · الإصدار @@VER@@ · © ٢٠٢٦</p>
+</div></footer>
 <script src="brands.js"></script>
-<script>(function(){try{Brand.fontBase='cdn';Brand.init('site');var x=document.getElementById('idBtn');x.onclick=function(){Brand.picker(function(){});};}catch(e){}})();</script>
-<footer><div class="wrap"><span>مدير الشاشات · الإصدار %(ver)s</span><span>© ٢٠٢٦</span></div><div class="strip"></div></footer>
+<script>@@JS@@</script>
 </body>
 </html>
 '''
-out = HTML % dict(css=CSS, mk=mark('mk'), mk2=mark('mk'), ver=VER, dl=DL, hl=''.join('<div><h3>%s</h3><p>%s</p></div>' % h for h in HIGH), cards=''.join(card(x) for x in APPS))
+tiles = ''.join(tile(x, i) for i, x in enumerate(APPS))
+out = (HTML.replace('@@CSS@@', CSS).replace('@@JS@@', JS).replace('@@MK@@', mark('mk')).replace('@@VER@@', VER).replace('@@DL@@', DL).replace('@@ARR@@', ARR)
+       .replace('@@HL@@', carousel(hl_cards(), 'hlc')).replace('@@TILES@@', tiles).replace('@@DL_ROWS@@', dl_rows()))
 open('index.html', 'w', encoding='utf-8').write(out)
 import shutil; shutil.copy('CleanTV/app/src/main/assets/brands.js', 'brands.js')
 print('site written', len(out) // 1024, 'KB', L)
