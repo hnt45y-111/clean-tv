@@ -114,6 +114,25 @@ public class MainActivity extends Activity {
         }
     }
     private volatile String appsCache = null;
+    private String readAppsFile() {
+        try {
+            java.io.File f = new java.io.File(getFilesDir(), "apps_cache.json");
+            if (!f.exists() || f.length() < 3) return null;
+            byte[] buf = new byte[(int) f.length()];
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            int n = 0; while (n < buf.length) { int r = in.read(buf, n, buf.length - n); if (r < 0) break; n += r; }
+            in.close();
+            return new String(buf, 0, n, "UTF-8");
+        } catch (Throwable t) { return null; }
+    }
+    private void writeAppsFile(String json) {
+        try {
+            java.io.File tmp = new java.io.File(getFilesDir(), "apps_cache.tmp");
+            java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
+            out.write(json.getBytes("UTF-8")); out.close();
+            tmp.renameTo(new java.io.File(getFilesDir(), "apps_cache.json"));
+        } catch (Throwable ignored) { }
+    }
     private volatile boolean appsDirty = true;
 
     private final BroadcastReceiver pkgReceiver = new BroadcastReceiver() {
@@ -153,7 +172,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.BLACK);
+        web.setBackgroundColor(Color.rgb(28, 18, 11));
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -605,12 +624,17 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     String res = appsCache;
-                    if (res == null) {
-                        res = buildApps();
-                        appsCache = res;
-                    }
+                    boolean fromDisk = false;
+                    /* v26: at power-on the list saved last time is shown at once; the real one is built behind it */
+                    if (res == null) { res = readAppsFile(); fromDisk = res != null; }
+                    if (res == null) { res = buildApps(); appsCache = res; writeAppsFile(res); }
                     appsDirty = false;
                     callJs("window.__cb(" + JSONObject.quote(cbId) + "," + JSONObject.quote(res) + ")");
+                    if (fromDisk) {
+                        String fresh = buildApps();
+                        appsCache = fresh;
+                        if (!fresh.equals(res)) { writeAppsFile(fresh); callJs("window.__appsChanged && window.__appsChanged()"); }
+                    }
                 }
             }).start();
         }
@@ -926,6 +950,12 @@ public class MainActivity extends Activity {
                 r.close();
                 return Integer.parseInt(l.trim());
             } catch (Throwable t) { return 0; }
+        }
+
+        /** v26: the version shown on the screen (26.0.0, 26.0.1 …), stamped into the app at build time */
+        @JavascriptInterface
+        public String versionName() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable t) { return ""; }
         }
 
         @JavascriptInterface

@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- v26 «شاشة ٥٦» identity: the little television of «clean tv», with this app's own sign on its screen -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-<path android:fillColor="#0B0C10" android:pathData="M0,0h108v108h-108z"/>
-<group android:scaleX="2.3" android:scaleY="2.3" android:translateX="26.4" android:translateY="27.6">
-<path android:strokeColor="#D6B47A" android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M5,5 H19 A2.5,2.5 0 0 1 21.5,7.5 V14.5 A2.5,2.5 0 0 1 19,17 H11 L6.5,20.5 V17 H5 A2.5,2.5 0 0 1 2.5,14.5 V7.5 A2.5,2.5 0 0 1 5,5 Z"/>
-<path android:fillColor="#D6B47A" android:pathData="M7.2,11 a1.1,1.1 0 1 0 0.01,0 Z M11.9,11 a1.1,1.1 0 1 0 0.01,0 Z M16.6,11 a1.1,1.1 0 1 0 0.01,0 Z"/>
+    android:width="108dp" android:height="108dp" android:viewportWidth="120" android:viewportHeight="120">
+<path android:fillColor="#22150C" android:pathData="M0,0h120v120h-120z"/>
+<group android:scaleX="0.82" android:scaleY="0.82" android:translateX="10.8" android:translateY="8">
+<path android:strokeColor="#F1E2C2" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M44,20 L58,33 M76,20 L62,33"/>
+<path android:fillColor="#F1E2C2" android:pathData="M28,33 H92 A18,18 0 0 1 110,51 V85 A18,18 0 0 1 92,103 H28 A18,18 0 0 1 10,85 V51 A18,18 0 0 1 28,33 Z"/>
+<path android:fillColor="#22150C" android:pathData="M30,42 H90 A11,11 0 0 1 101,53 V83 A11,11 0 0 1 90,94 H30 A11,11 0 0 1 19,83 V53 A11,11 0 0 1 30,42 Z"/>
+<path android:fillColor="#E07A2E" android:pathData="M32,52 H88 A6,6 0 0 1 94,58 V76 A6,6 0 0 1 88,82 H48 L38,90 V82 H32 A6,6 0 0 1 26,76 V58 A6,6 0 0 1 32,52 Z"/>
+<path android:strokeColor="#F6EAD0" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M40,64 H78 M40,72 H66"/>
+<path android:fillColor="#F1E2C2" android:pathData="M30,103 h12 v7 h-12 Z M78,103 h12 v7 h-12 Z"/>
 </group>
 </vector>

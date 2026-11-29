@@ -36,6 +36,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Version 26.0.x
+        working-directory: Studio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ../tools/v26.sh studio app/build.gradle
       - name: Build
         run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
       - name: Rename
@@ -47,4 +52,4 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "studio-${{ github.run_number }}" moamal-studio.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "مدير الشاشة ${{ github.run_number }}" --notes "تطبيق مدير الشاشة" --latest=false
+        run: gh release create "studio-${{ github.run_number }}" moamal-studio.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "مدير الشاشة ${{ env.V26 }} · ${{ github.run_number }}" --notes "تطبيق مدير الشاشة" --latest=false

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#07080c">
+<meta name="theme-color" content="#22150C">
 <title>مدير الشاشات</title>
 <style>
   @font-face { font-family: 'Tajawal'; font-weight: 400; src: url('/fonts/Tajawal-Regular.ttf'); }
   @font-face { font-family: 'Tajawal'; font-weight: 700; src: url('/fonts/Tajawal-Bold.ttf'); }
   @font-face { font-family: 'Tajawal'; font-weight: 800; src: url('/fonts/Tajawal-ExtraBold.ttf'); }
-  :root { --bg:#07080c; --ink:#fbf7ee; --ink-2:rgba(251,247,238,.74); --ink-3:rgba(251,247,238,.48); --gold:#e9c46a; --gold-2:#f6dc9b;
+  :root { --bg:#22150C; --ink:#F6EAD0; --ink-2:rgba(246,234,208,.78); --ink-3:rgba(246,234,208,.5); --gold:#E07A2E; --gold-2:#E3B23C;
     --green:#5fd39a; --red:#e05a5a; --card:rgba(255,255,255,.06); --card-2:rgba(255,255,255,.1); --line:rgba(255,255,255,.12); }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { background: var(--bg); color: var(--ink); font-family: 'Tajawal', system-ui, sans-serif; min-height: 100%; }
@@ -84,7 +84,7 @@
   </section>
 
   <section data-tab="look" class="hidden">
-    <div class="card"><h2>الثيم</h2><select id="themeSel"></select></div>
+    <div class="card"><h2>واجهة الشاشة</h2><select id="themeSel"></select></div>
     <div class="card"><h2>مصادر الخلفيات (تگدر تختار أكثر من واحد)</h2><div class="chips" id="srcChips"></div>
       <h2 style="margin-top:14px">وقت تبديل الصورة</h2><select id="intSel"></select>
       <div class="row" style="margin-top:12px"><button id="bgNext" style="flex:1">الصورة التالية ⟵</button></div>
@@ -165,7 +165,7 @@
     api('state').then(function (s) {
       st = s || {};
       var ts = $('themeSel'); ts.innerHTML = '';
-      (st.themes || []).forEach(function (t) { var o = new Option(t[1], t[0]); if (t[0] === st.theme) o.selected = true; ts.add(o); });
+      (st.skins || []).forEach(function (t) { var o = new Option(t[1], t[0]); if (t[0] === st.skin) o.selected = true; ts.add(o); });
       var ch = $('srcChips'); ch.innerHTML = '';
       (st.sources || []).forEach(function (src) {
         var b = document.createElement('button'); b.className = 'chip' + ((st.bgSources || []).indexOf(src[0]) >= 0 ? ' on' : ''); b.textContent = src[1];
@@ -184,7 +184,7 @@
       setConn(true);
     }).catch(function () { setConn(false); });
   }
-  $('themeSel').onchange = function () { api('cmd', { type: 'theme', value: this.value }).then(function () { toast('تغيّر الثيم'); }); };
+  $('themeSel').onchange = function () { api('cmd', { type: 'skin', value: this.value }).then(function () { toast('تبدلت الواجهة'); }); };
   $('intSel').onchange = function () { api('cmd', { type: 'bgInterval', value: +this.value }); };
   $('bgNext').onclick = function () { api('cmd', { type: 'bgNext' }); };
   $('playSurah').onclick = function () { api('cmd', { type: 'surah', value: +$('surahSel').value }).then(function () { toast('جاري التشغيل'); }); };

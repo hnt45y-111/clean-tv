@@ -6,9 +6,12 @@
 <title>هوائي</title>
 <style>
   @font-face { font-family: 'Kufi'; font-weight: 400 700; src: url('fonts/ReemKufi.ttf'); }
+  @font-face { font-family: 'Rakkas'; src: url('fonts/Rakkas.ttf'); }
   @font-face { font-family: 'Plex'; font-weight: 400; src: url('fonts/PlexArabic-Regular.ttf'); }
   @font-face { font-family: 'Plex'; font-weight: 600; src: url('fonts/PlexArabic-SemiBold.ttf'); }
-  :root { --bg:#15181B; --panel:#23282D; --panel2:#2A3036; --ink:#EFE7D4; --ink-2:rgba(239,231,212,.8); --ink-3:rgba(239,231,212,.56); --cu:#D9822B; --cu2:#E8A25E; --line:#3A4046; --green:#6FB59A; --red:#C8402F; --r1:16px; --r2:8px; }
+  :root { --bg:#22150C; --panel:#3A2414; --panel2:#4A2F1A; --ink:#F6EAD0; --ink-2:rgba(246,234,208,.82); --ink-3:rgba(246,234,208,.58); --cu:#E07A2E; --cu2:#E3B23C; --line:#5E3D24; --green:#2E9C86; --red:#C8402F; --r1:22px; --r2:14px; }
+  /* v26 «شاشة ٥٦»: brown, cream, orange, mustard and teal, Rakkas headings and the four-colour stripe */
+  html::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 5px; z-index: 20; background: linear-gradient(90deg, #5A3420 0 25%, #E07A2E 25% 50%, #E3B23C 50% 75%, #2E7D74 75%); }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
   input, select { user-select: text; }
   html, body { background: var(--bg); color: var(--ink); font-family: 'Plex', 'Tajawal', system-ui, sans-serif; min-height: 100%; overflow-x: hidden; }
@@ -16,26 +19,26 @@
   header { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px 16px; gap: 12px; }
   .logo { width: 52px; height: 52px; flex: none; }
   .mk .mf { fill: var(--ink); } .mk .ms { stroke: var(--ink); } .mk .mscr { fill: var(--bg); } .mk .mdot { fill: var(--cu); }
-  .brand { flex: 1; font-family: 'Kufi', sans-serif; font-size: 30px; font-weight: 700; color: var(--ink); line-height: 1.05; }
+  .brand { flex: 1; font-family: 'Rakkas', 'Kufi', serif; font-size: 34px; font-weight: 400; color: var(--ink); line-height: 1.05; }
   .brand small { display: block; font-family: 'Plex', sans-serif; font-size: 13px; font-weight: 400; color: var(--ink-3); margin-top: 4px; }
   .status { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); background: var(--panel); border: 1px solid var(--line); padding: 7px 12px; border-radius: var(--r2); }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
   .dot.on { background: var(--green); }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r1); padding: 16px; margin-bottom: 14px; }
-  h2 { font-family: 'Kufi', sans-serif; font-size: 18px; color: var(--ink); font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  h2 { font-family: 'Rakkas', 'Kufi', serif; font-weight: 400 !important; font-size: 18px; color: var(--ink); font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
   h2::before { content: ''; width: 4px; height: 18px; border-radius: 0; background: var(--cu); }
   .hidden { display: none !important; }
   button { font-family: inherit; color: var(--ink); background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r2); padding: 12px 14px; font-size: 16px; font-weight: 600; transition: transform .1s; }
   button:active { transform: scale(.96); }
-  .gold { background: var(--cu); color: #15181B; border-color: transparent; }
+  .gold { background: var(--cu); color: #22150C; border-color: transparent; }
   input, select { font-family: inherit; width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r2); color: var(--ink); font-size: 17px; padding: 13px 14px; outline: none; }
   input:focus { border-color: var(--cu); }
-  select option { background: #23282D; }
+  select option { background: #3A2414; }
   .row { display: flex; gap: 10px; align-items: center; }
   .grow { flex: 1; }
   .muted { color: var(--ink-3); font-size: 14px; line-height: 1.7; }
   .tv { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: var(--r1); background: var(--panel2); border: 1px solid var(--line); margin-top: 10px; }
-  .tv .ic { width: 46px; height: 46px; border-radius: var(--r2); background: rgba(217,130,43,.16); display: grid; place-items: center; font-size: 22px; }
+  .tv .ic { width: 46px; height: 46px; border-radius: var(--r2); background: rgba(224,122,46,.16); display: grid; place-items: center; font-size: 22px; }
   .tv b { display: block; font-size: 17px; } .tv span { font-size: 13px; color: var(--ink-3); direction: ltr; }
   .spin { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--cu); border-radius: 50%; animation: sp 1s linear infinite; display: inline-block; vertical-align: middle; }
   @keyframes sp { to { transform: rotate(360deg); } }
@@ -45,7 +48,7 @@
   @keyframes rp { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
   .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 300px; margin: 14px auto 0; }
   .pad button { height: 64px; font-size: 24px; border-radius: var(--r1); }
-  .pad .ok { width: 64px; justify-self: center; background: var(--cu); color: #15181B; font-size: 18px; border-radius: var(--r1); }
+  .pad .ok { width: 64px; justify-self: center; background: var(--cu); color: #22150C; font-size: 18px; border-radius: var(--r1); }
   .pad .blank { visibility: hidden; }
   .bar { display: flex; gap: 10px; margin-top: 12px; }
   .bar button { flex: 1; }
@@ -61,17 +64,19 @@
   .app:active img { transform: scale(.9); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
   .chip { padding: 9px 14px; border-radius: var(--r2); font-size: 14px; }
-  .chip.on { background: var(--cu); color: #15181B; border-color: transparent; }
+  .chip.on { background: var(--cu); color: #22150C; border-color: transparent; }
   .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .theme { padding: 12px 6px; border-radius: var(--r2); font-size: 13px; text-align: center; }
-  .theme.on { outline: 2px solid var(--cu); }
+  .theme.on { outline: 3px solid var(--cu); background: var(--cu); color: #22150C; }
+  .theme { border-top: 4px solid var(--sw, var(--line)); }
+  .tgrp { grid-column: 1 / -1; font-size: 13px; color: var(--cu2); font-weight: 700; margin-top: 6px; }
   .list .item { display: flex; justify-content: space-between; align-items: center; padding: 12px 2px; border-bottom: 1px solid var(--line); font-size: 15px; }
   .list .item:last-child { border-bottom: none; }
   .list .item span { color: var(--ink-3); font-size: 13px; }
   nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--panel); border-top: 3px solid var(--cu); padding: 8px 6px calc(10px + env(safe-area-inset-bottom)); z-index: 5; }
   nav button { flex: 1; background: none; border: none; font-size: 12px; color: var(--ink-3); padding: 4px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   nav button.on { color: var(--cu2); }
-  #toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--ink); color: #15181B; padding: 12px 18px; border-radius: var(--r2); font-weight: 600; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 9; }
+  #toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--ink); color: #22150C; padding: 12px 18px; border-radius: var(--r2); font-weight: 600; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 9; }
   #toast.on { opacity: 1; transform: translateX(-50%); }
 
   /* ---- remote (modern) ---- */
@@ -91,24 +96,24 @@
   .rb .ni, .dpad .ni, .rk .ni, .md .ni { width: 26px; height: 26px; }
   .dpad { position: relative; width: 272px; height: 272px; margin: 6px auto 20px; border-radius: 50%; background: var(--panel2); border: 1px solid var(--line); }
   .dpad button { position: absolute; background: none; border: 0; border-radius: 50%; width: 84px; height: 84px; padding: 0; display: grid; place-items: center; color: var(--ink); }
-  .dpad button:active { background: rgba(217,130,43,.22); transform: none; }
+  .dpad button:active { background: rgba(224,122,46,.22); transform: none; }
   .dpad .u { top: 6px; left: 94px; } .dpad .d { bottom: 6px; left: 94px; }
   .dpad .l { left: 6px; top: 94px; } .dpad .r { right: 6px; top: 94px; }
   .dpad .ni { width: 34px; height: 34px; stroke-width: 2.2; }
-  .dpad .c { left: 88px; top: 88px; width: 96px; height: 96px; background: var(--cu); color: #15181B; font-family: 'Kufi', sans-serif; font-size: 24px; font-weight: 700; }
+  .dpad .c { left: 88px; top: 88px; width: 96px; height: 96px; background: var(--cu); color: #22150C; font-family: 'Kufi', sans-serif; font-size: 24px; font-weight: 700; }
   .dpad .c:active { background: var(--cu2); transform: scale(.94); }
   .touch { height: 272px; margin-bottom: 20px; }
   .duo { display: flex; gap: 10px; margin-bottom: 14px; }
   .duo .pill { flex: 1; }
-  .wand { width: 100%; margin: 10px 0 0; } .wand.on { background: linear-gradient(90deg, #D9822B, #E8A25E); color: #15181B; box-shadow: 0 0 22px rgba(217,130,43,.55); }
+  .wand { width: 100%; margin: 10px 0 0; } .wand.on { background: linear-gradient(90deg, #E07A2E, #E3B23C); color: #22150C; box-shadow: 0 0 22px rgba(224,122,46,.55); }
   .rock { display: flex; gap: 12px; align-items: stretch; }
   .rk { width: 76px; display: flex; flex-direction: column; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 38px; padding: 6px 0; }
   .rk button { background: none; border: 0; width: 64px; height: 64px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
-  .rk button:active { background: rgba(217,130,43,.22); }
+  .rk button:active { background: rgba(224,122,46,.22); }
   .rk span { color: var(--ink-3); height: 30px; display: grid; place-items: center; }
   .md { flex: 1; display: flex; align-items: center; justify-content: space-around; background: var(--panel2); border: 1px solid var(--line); border-radius: 38px; padding: 0 8px; }
   .md button { background: none; border: 0; width: 64px; height: 64px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
-  .md .pl { background: var(--cu); color: #15181B; width: 72px; height: 72px; }
+  .md .pl { background: var(--cu); color: #22150C; width: 72px; height: 72px; }
   .seg { border-radius: 999px; padding: 4px; }
   .seg button { border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 6px; }
   .seg .ni { width: 18px; height: 18px; }
@@ -119,7 +124,7 @@
 </head>
 <body>
 <header>
-  <svg class="logo mk" viewBox="0 0 100 100" aria-hidden="true"><path class="mf" d="M51.66,32.48 L29.66,8.48 L26.34,11.52 L48.34,35.52 Z"/><path class="mf" d="M51.66,35.52 L73.66,11.52 L70.34,8.48 L48.34,32.48 Z"/><rect class="mf" x="8" y="34" width="84" height="58" rx="12"/><rect class="mscr" x="15" y="41" width="70" height="44" rx="5"/><path class="ms" d="M52.37,46.17 A17,17 0 0 1 66.83,60.63 M66.83,65.37 A17,17 0 0 1 52.37,79.83 M47.63,79.83 A17,17 0 0 1 33.17,65.37 M33.17,60.63 A17,17 0 0 1 47.63,46.17" fill="none" stroke-width="2.6"/><path class="ms" d="M51.60,51.61 A11.5,11.5 0 0 1 61.39,61.40 M61.39,64.60 A11.5,11.5 0 0 1 51.60,74.39 M48.40,74.39 A11.5,11.5 0 0 1 38.61,64.60 M38.61,61.40 A11.5,11.5 0 0 1 48.40,51.61" fill="none" stroke-width="2.6"/><path class="ms" d="M50.84,57.06 A6,6 0 0 1 55.94,62.16 M55.94,63.84 A6,6 0 0 1 50.84,68.94 M49.16,68.94 A6,6 0 0 1 44.06,63.84 M44.06,62.16 A6,6 0 0 1 49.16,57.06" fill="none" stroke-width="2.6"/><circle class="mdot" cx="50" cy="63" r="2.2"/><rect class="mf" x="20" y="92" width="8" height="4"/><rect class="mf" x="72" y="92" width="8" height="4"/></svg><div class="brand">هوائي<small id="tvName">جاري البحث عن التلفاز…</small></div>
+  <svg class="logo mk" viewBox="0 0 120 120" aria-hidden="true"><path d="M44 20 L58 33 M76 20 L62 33" stroke="#F1E2C2" stroke-width="6" stroke-linecap="round" fill="none"/><rect x="10" y="33" width="100" height="70" rx="18" fill="#F1E2C2"/><rect x="19" y="42" width="82" height="52" rx="11" fill="#22150C"/><path d="M38 76c8-14 36-14 44 0" fill="none" stroke="#E07A2E" stroke-width="7" stroke-linecap="round"/><path d="M47 76c5-7 21-7 26 0" fill="none" stroke="#E3B23C" stroke-width="6" stroke-linecap="round"/><circle cx="60" cy="77" r="5" fill="#2E7D74"/><rect x="30" y="103" width="12" height="7" rx="2" fill="#F1E2C2"/><rect x="78" y="103" width="12" height="7" rx="2" fill="#F1E2C2"/></svg><div class="brand">هوائي<small id="tvName">جاري البحث عن التلفاز…</small></div>
   <div class="status"><span class="dot" id="dot"></span><span id="conn">غير متصل</span></div>
 </header>
 
@@ -161,8 +166,8 @@
       <div class="seg"><button class="on" data-mode="pad"><svg class="ni" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg> أسهم</button><button data-mode="touch"><svg class="ni" viewBox="0 0 24 24"><path d="M9 11V5a2 2 0 0 1 4 0v6l3 .5a2 2 0 0 1 1.7 2L17 18a4 4 0 0 1-4 3H11a4 4 0 0 1-3-1.4L4 15l1.5-1.5L9 15z"/></svg> لمس</button></div>
       <div class="dpad" id="pad">
         <button class="u" data-k="up" aria-label="فوق"><svg class="ni" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
-        <button class="l" data-k="right" aria-label="يمين"><svg class="ni" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-        <button class="r" data-k="left" aria-label="يسار"><svg class="ni" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="l" data-k="left" aria-label="يسار"><svg class="ni" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="r" data-k="right" aria-label="يمين"><svg class="ni" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
         <button class="d" data-k="down" aria-label="تحت"><svg class="ni" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
         <button class="c" data-k="ok">OK</button>
       </div>
@@ -187,7 +192,7 @@
   </section>
 
   <section data-tab="look" class="hidden">
-    <div class="card"><h2>الثيم</h2><div class="themes" id="themes"></div></div>
+    <div class="card"><h2>واجهة الشاشة</h2><p class="muted" style="margin-bottom:10px">اختار الواجهة وتتبدل على التلفاز فوراً. التعديل على شكلها يكون من «إعدادات الواجهة» بالتلفاز.</p><div class="themes" id="themes"></div></div>
     <div class="card"><h2>مصادر الخلفيات</h2><div class="chips" id="srcChips"></div>
       <h2 style="margin-top:16px">وقت تبديل الصورة</h2><select id="intSel"></select>
       <div class="row" style="margin-top:12px"><button class="grow" id="bgNext">الصورة التالية ⟵</button></div>
@@ -199,7 +204,7 @@
   </section>
 
   <section data-tab="quran" class="hidden">
-    <div class="card"><h2>القرآن الكريم · المنشاوي</h2><select id="surahSel"></select>
+    <div class="card"><h2 id="qTitle">القرآن الكريم</h2><select id="surahSel"></select>
       <div class="row" style="margin-top:12px"><button class="gold grow" id="playSurah">▶ تشغيل</button><button id="toggleQ">⏯</button><button id="stopQ">⏹</button></div>
     </div>
     <div class="card"><h2>الأذان</h2><div class="muted" id="adhanTxt"></div>
@@ -268,6 +273,7 @@
   window.onDiscoverError = function () { toast('البحث التلقائي ما اشتغل، اكتب العنوان بيدك'); };
   $('manualGo').onclick = function () { var v = $('manualIp').value.trim(); if (!v) return; if (v.indexOf(':') < 0) v += ':8686'; connect('http://' + v.replace(/^https?:\/\//, '')); };
   function connect(url) {
+    if (url !== base) { appsLoaded = false; $('apps').innerHTML = '<p class="muted"><span class="spin"></span></p>'; }
     base = url; localStorage.setItem('tvBase', base);
     fetch(base + '/api/info', { headers: { 'X-Token': token } }).then(function (r) { return r.json(); }).then(function (j) {
       if (N) N.stopDiscover();
@@ -303,7 +309,7 @@
     var now = Date.now(); if (now - wand.last < 420) return;
     var db = e.beta - wand.base.b, dg = e.gamma - wand.base.g;
     if (Math.abs(db) > 18 && Math.abs(db) > Math.abs(dg)) { wand.last = now; key(db > 0 ? 'down' : 'up'); }
-    else if (Math.abs(dg) > 20) { wand.last = now; key(dg > 0 ? 'left' : 'right'); }
+    else if (Math.abs(dg) > 20) { wand.last = now; key(dg > 0 ? 'right' : 'left'); }
   }
   function wandMotion(e) {
     if (!wand.on) return; var a = e.accelerationIncludingGravity || e.acceleration; if (!a) return;
@@ -396,11 +402,15 @@
     api('state').then(function (s) {
       st = s || {}; setConn(true);
       var th = $('themes'); th.innerHTML = '';
-      (st.themes || []).forEach(function (t) {
-        var b = document.createElement('button'); b.className = 'theme' + (t[0] === st.theme ? ' on' : ''); b.textContent = t[1];
-        b.onclick = function () { buzz(); st.theme = t[0]; document.querySelectorAll('.theme').forEach(function (x) { x.classList.toggle('on', x === b); }); api('cmd', { type: 'theme', value: t[0] }); };
+      var lastG = '';
+      (st.skins || []).forEach(function (t) {
+        if (t[2] !== lastG) { lastG = t[2]; var h = document.createElement('div'); h.className = 'tgrp'; h.textContent = { 'new': 'الواجهات الجديدة', faith: 'الواجهات الدينية', os: 'الكلاسيكية وواجهات الشركات' }[t[2]] || ''; th.appendChild(h); }
+        var b = document.createElement('button'); b.className = 'theme' + (t[0] === st.skin ? ' on' : ''); b.textContent = t[1];
+        if (t[3]) b.style.setProperty('--sw', t[3]);
+        b.onclick = function () { buzz(); st.skin = t[0]; document.querySelectorAll('.theme').forEach(function (x) { x.classList.toggle('on', x === b); }); api('cmd', { type: 'skin', value: t[0] }).then(function () { toast('تبدلت الواجهة على التلفاز: ' + t[1]); }); };
         th.appendChild(b);
       });
+      if (!(st.skins || []).length) th.innerHTML = '<p class="muted">حدّث تطبيق التلفاز للإصدار 26 حتى تطلع الواجهات هنا.</p>';
       var ch = $('srcChips'); ch.innerHTML = '';
       (st.sources || []).forEach(function (src) {
         var b = document.createElement('button'); b.className = 'chip' + ((st.bgSources || []).indexOf(src[0]) >= 0 ? ' on' : ''); b.textContent = src[1];
@@ -415,9 +425,10 @@
       (st.intervals || []).forEach(function (sec) { var o = new Option(sec < 60 ? nf.format(sec) + ' ثانية' : nf.format(sec / 60) + ' دقيقة', sec); if (sec === st.bgInterval) o.selected = true; is.add(o); });
       var ss = $('surahSel'); if (!ss.options.length) (st.surahs || []).forEach(function (n, i) { ss.add(new Option(nf.format(i + 1) + ' · سورة ' + n, i)); });
       $('adhanTxt').textContent = st.adhan || '';
+      if (st.reciters && st.reciters[st.reciter || 0]) $('qTitle').textContent = 'القرآن الكريم · ' + st.reciters[st.reciter || 0];
       // notifications
       var alerts = (st.alerts || []).slice();
-      if (st.kids && st.kids.endAt && st.kids.endAt > Date.now()) alerts.push({ at: st.kids.endAt, title: 'انتهى وقت مشاهدة مؤمل 🌙', sub: 'التلفاز رجع للواجهة الرئيسية' });
+      if (st.kids && st.kids.endAt && st.kids.endAt > Date.now()) alerts.push({ at: st.kids.endAt, title: 'انتهى وقت مشاهدة الأطفال 🌙', sub: 'التلفاز رجع للواجهة الرئيسية' });
       if (N) N.scheduleAlerts(JSON.stringify(alerts));
       $('alertsList').innerHTML = alerts.filter(function (a) { return a.at > Date.now(); }).slice(0, 8).map(function (a) {
         return '<div class="item">' + esc(a.title) + '<span>' + nfHour.format(new Date(a.at)) + '</span></div>';
@@ -458,7 +469,7 @@
     var id = 'u' + (++cbn);
     cbs[id] = function (t) {
       var list = []; try { list = JSON.parse(t) || []; } catch (e) {}
-      var rel = list.filter(function (r) { return /^phone-\d+/.test(r.tag_name || ''); })[0];
+      var rel = list.filter(function (r) { return /^remote-\d+/.test(r.tag_name || ''); })[0];
       if (!rel) { if (manual) toast('ما گدرت أفحص التحديث'); return; }
       var n = parseInt(rel.tag_name.replace(/\D/g, ''), 10), asset = (rel.assets || []).filter(function (a) { return /\.apk$/.test(a.name); })[0];
       if (asset && n > N.version()) { upd = asset.browser_download_url; $('checkUpd').textContent = '⬇ تثبيت التحديث الجديد'; $('checkUpd').classList.add('gold'); if (manual || localStorage.getItem('updSeen') !== String(n)) { localStorage.setItem('updSeen', String(n)); toast('أكو تحديث جديد للتطبيق ✨'); } }
@@ -468,7 +479,8 @@
   }
   $('checkUpd').onclick = function () { if (upd) { toast('جاري تنزيل التحديث…'); N.installUpdate(upd); } else checkUpdate(true); };
   window.onUpdateStatus = function (s) { toast(s === 'permission' ? 'اسمح للتطبيق بتثبيت التحديثات، وارجع اضغط مرة ثانية' : 'فشل التحديث'); };
-  if (N) $('appVer').textContent = nf.format(N.version());
+  /* v26: the version reads 26.0.x (the first هوائي build of v26 is 26.0.0) */
+  if (N) $('appVer').textContent = (N.versionName && N.versionName()) || '26.0.0';
 
   window.onAppResume = function () { if (!$('mainView').classList.contains('hidden')) refresh(); };
 

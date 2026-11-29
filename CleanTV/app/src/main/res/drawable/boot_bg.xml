@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- what the screen shows the instant the app starts, before the page is drawn: the «clean tv» mark on its brown -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="#1C120B"/></item>
+    <item><bitmap android:gravity="center" android:src="@drawable/boot_logo"/></item>
+</layer-list>

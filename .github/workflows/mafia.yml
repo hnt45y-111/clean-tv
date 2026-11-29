@@ -28,6 +28,11 @@ jobs:
           node-version: '22'
       - name: Test host server core (Java)
         run: bash devserver/run-tests.sh
+      - name: Version 26.0.x
+        working-directory: Mafia/android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ../../tools/v26.sh mafia app/build.gradle
       - name: Build
         run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
       - name: Rename
@@ -39,4 +44,4 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "mafia-${{ github.run_number }}" mafia.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "لعبة مافيا ${{ github.run_number }}" --notes "نزّل mafia.apk وثبّته على هاتف الراوي (أندرويد 8 فأحدث). اللاعبون يكفيهم الباركود والمتصفح." --latest=false
+        run: gh release create "mafia-${{ github.run_number }}" mafia.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "لعبة مافيا ${{ env.V26 }} · ${{ github.run_number }}" --notes "نزّل mafia.apk وثبّته على هاتف الراوي (أندرويد 8 فأحدث). اللاعبون يكفيهم الباركود والمتصفح." --latest=false

@@ -43,9 +43,9 @@
 
     <application
         android:usesCleartextTraffic="true"
-        android:label="واجهة مدير الشاشات"
+        android:label="Clean TV"
         android:icon="@drawable/ic_launcher"
-        android:banner="@drawable/banner"
+        android:banner="@drawable/banner_v26"
         android:supportsRtl="true"
         android:hardwareAccelerated="true"
         android:requestLegacyExternalStorage="true"
@@ -53,6 +53,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:theme="@style/Boot"
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"

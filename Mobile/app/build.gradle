@@ -7,7 +7,7 @@ android {
         minSdk 24
         targetSdk 34
         versionCode(project.hasProperty('buildNum') ? project.property('buildNum').toString().toInteger() : 1)
-        versionName '17.0'
+        versionName '26.0.0'
     }
     signingConfigs {
         fixed {
