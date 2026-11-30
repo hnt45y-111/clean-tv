@@ -1399,7 +1399,7 @@
   /* v26: the old colour themes and the old looks (ribbon, shelf, club, CleanYourTV) are gone; the first start on v26 opens «شاشة ٥٦» */
   settings.theme = 'default'; delete settings.greetOn; delete settings.autoOccasion;
   if (!settings.v26) { settings.v26 = 1; if (!PREVIEW) { settings.skin = 'sh56'; settings.nxBg = settings.nxBg || 'skin'; } }
-  if (/^(ribbon|shelf|club|cyt)$/.test(settings.skin || '') || /^cl_/.test(settings.skin || '') || /^cl_/.test(settings.nightSkin || '')) settings.skin = /^cl_/.test(settings.skin || '') || /^(ribbon|shelf|club|cyt)$/.test(settings.skin || '') ? 'sh56' : settings.skin;
+  if (/^(ribbon|shelf|club|cyt)$/.test(settings.skin || '')) settings.skin = 'sh56';
   function saveSettings() {
     save('settings', settings);
     if (HAS_ANDROID) {
@@ -1870,7 +1870,7 @@
         var cur = skinSaved !== null ? skinSaved : (settings.skin || 'classic'), rows = [];
         function add(id, name, desc) { rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : '', focus: function () { previewSkin(id); },
           act: function (k) { if (k !== 'ok') return; skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); } }); }
-        var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'اللاعبون وأشهر النجوم بصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
+        var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
         var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
         function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
         function inFolder(f) { return NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); }
