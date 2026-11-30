@@ -227,46 +227,6 @@
       return '<div class="q3pc' + (i === D.next ? ' on' : '') + '"><span>' + p[0] + '</span><b>' + A(p[1]) + '</b></div>';
     }).join('')) + apps(D, 'left:80px;right:80px;top:940px;height:110px'));
   });
-  var CLUBS = [['tot', 'توتنهام هوتسبير', '#13204f', '#2d4ea8', '#cfe0ff', 'A', 'AUDERE EST FACERE'], ['liv', 'ليفربول', '#7b0a1a', '#d3122c', '#ffd84a', 'B', 'لن تسير وحدك'], ['mci', 'مانشستر سيتي', '#0e2347', '#6cabdd', '#e8f4ff', 'C', 'SUPERBIA IN PROELIO'], ['mun', 'مانشستر يونايتد', '#3b0710', '#da291c', '#fbe122', 'D', 'مسرح الأحلام'], ['che', 'تشيلسي', '#031b46', '#0a56c4', '#e1b84a', 'E', 'الأزرق هو اللون'], ['ars', 'أرسنال', '#3c0508', '#ef0107', '#e8d6a8', 'F', 'VICTORIA CONCORDIA CRESCIT'], ['rma', 'ريال مدريد', '#14284d', '#febe10', '#ffffff', 'G', 'هلا مدريد'], ['fcb', 'برشلونة', '#13214f', '#a50044', '#edbb00', 'D', 'أكثر من مجرد نادي'], ['psg', 'باريس سان جيرمان', '#07163a', '#da291c', '#dfe9ff', 'C', 'ICI C’EST PARIS'], ['bay', 'بايرن ميونخ', '#4a0613', '#dc052d', '#8cc8ff', 'A', 'MIA SAN MIA'], ['mil', 'ميلان', '#120305', '#fb090b', '#ffffff', 'E', 'ROSSONERI'], ['int', 'إنتر ميلان', '#04122e', '#0068a8', '#ffd200', 'F', 'نيراتزوري'], ['juv', 'يوفنتوس', '#0a0a0c', '#4a4a52', '#ffffff', 'G', 'FINO ALLA FINE'], ['rom', 'روما', '#3a0a14', '#a8283c', '#f0bc42', 'B', 'ROMA CAPUT MUNDI']];
-  function clubArt(c, pitch) {
-    if (pitch) return '<div class="q3a" style="background:radial-gradient(ellipse at 50% 45%,#2f8a3f,#0d3a1f 78%)"></div><svg class="q3a" viewBox="0 0 1920 1080" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="5"><rect x="90" y="70" width="1740" height="940"/><line x1="960" y1="70" x2="960" y2="1010"/><circle cx="960" cy="540" r="190"/><rect x="90" y="300" width="300" height="480"/><rect x="1530" y="300" width="300" height="480"/></svg><div class="q3a" style="background:' + hx(c[2], .3) + '"></div>';
-    return artPhoto('st_' + (c[0] === 'int' ? 'mil' : c[0]) + '.jpg', 'linear-gradient(180deg,' + hx(c[2], .82) + ',' + hx(c[2], .38) + ' 40%,' + hx(c[2], .88) + ')') + '<div class="q3a" style="background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(0,0,0,.55))"></div>';
-  }
-  var CL = {
-    A: function A(D, c, s) {
-      return wrap(s, crest(c[0], 'left:50%;top:40px;margin-left:-60px;width:120px;height:120px') + W('clock', 'left:70px;top:60px', clk(D, 150)) + GL('match', 'left:520px;right:520px;top:190px;padding:20px 40px;text-align:center', mbox(D, 40) + '<div class="q3lb" style="font-size:24px;margin-top:6px">' + esc(c[1]) + '</div>') + DK('pray', 'right:70px;top:190px;width:420px;padding:22px 26px', '<div class="q3hd">الصلاة</div>' + prs(D, 22)) + DK('news', 'left:70px;top:640px;width:700px;padding:20px 28px', nbox(D, 2, 24)) + apps(D, 'left:70px;right:70px;top:930px;height:120px', 'glass') + '<div class="q3sl">' + esc(c[6]) + '</div>');
-    },
-    B: function B(D, c, s) {
-      return wrap(s, '<div class="q3dg" style="background:linear-gradient(105deg,' + c[3] + ' 0 70%,transparent 70.2%)"></div>' + crest(c[0], 'left:-120px;top:300px;width:760px;height:760px;opacity:.22') + W('clock', 'right:90px;top:60px;text-align:right', clk(D, 200)) + crest(c[0], 'left:90px;top:640px;width:200px;height:200px') + '<div class="q3big" style="left:320px;top:690px">' + esc(c[1]) + '</div>' + GL('pray', 'left:80px;top:130px;width:520px;padding:18px 28px', '<div class="q3hd">مواقيت الصلاة</div>' + prs(D, 24)) + GL('match', 'right:90px;top:560px;width:760px;padding:22px 30px;text-align:center', mbox(D, 36)) + W('news', 'right:90px;top:760px;width:760px', nbox(D, 2, 24), 'q3tl') + apps(D, 'left:70px;right:70px;top:950px;height:110px'));
-    },
-    C: function C(D, c, s) {
-      return wrap(s, W('clock', 'left:760px;top:350px;width:400px;height:400px', crest(c[0], 'position:static;width:110px;height:110px') + '<div class="q3tm" style="font-size:96px">' + D.time + '</div><div class="q3dt" style="font-size:20px">' + D.day + ' · ' + A(D.greg) + '</div>', 'q3orb') + '<div class="q3big" style="left:140px;top:96px;font-size:56px">' + esc(c[1]) + '</div><div class="q3sl" style="left:140px;right:auto;top:176px;text-align:left">' + esc(c[6]) + '</div>' + DK('pray', 'left:120px;top:320px;width:330px;padding:16px 14px', '<div class="q3hd">الصلاة</div>' + prs(D, 20)) + DK('match', 'right:120px;top:320px;width:400px;padding:22px 20px;text-align:center', mbox(D, 24)) + apps(D, 'left:300px;right:300px;top:920px;height:110px'));
-    },
-    D: function D(_D, c, s) {
-      return wrap(s, '<div class="q3mh" style="background:linear-gradient(' + c[3] + ',transparent)"></div><div class="q3big q3mast" style="top:36px">' + crest(c[0], 'position:static;width:170px;height:170px;vertical-align:middle') + ' ' + esc(c[1]) + '</div>' + W('clock', 'left:130px;top:230px', clk(_D, 110)) + DK('news', 'left:80px;top:560px;width:900px;padding:30px 44px', nbox(_D, 2, 34)) + DK('pray', 'right:80px;top:330px;width:420px;padding:22px 26px', '<div class="q3hd">مواقيت الصلاة</div>' + prs(_D, 22)) + DK('match', 'right:80px;top:760px;width:420px;padding:20px 26px;text-align:center;border:3px dashed rgba(255,255,255,.7)', mbox(_D, 26)) + apps(_D, 'left:80px;right:80px;top:950px;height:110px'));
-    },
-    E: function E(D, c, s) {
-      return wrap(s, '<div class="q3disc" style="background:' + hx(c[2], .7) + ';border-color:' + c[4] + '"></div>' + crest(c[0], 'left:795px;top:210px;width:330px;height:330px') + W('clock', 'left:660px;top:570px;width:600px;text-align:center', clk(D, 130) + '<div class="q3big" style="position:static;font-size:44px">' + esc(c[1]) + '</div>') + GL('pray', 'left:70px;top:200px;width:420px;padding:22px 26px', '<div class="q3hd">الصلاة</div>' + prs(D, 22)) + GL('match', 'right:70px;top:200px;width:420px;padding:26px;text-align:center', mbox(D, 30)) + GL('news', 'right:70px;top:500px;width:420px;padding:22px 26px', nbox(D, 2, 22)) + apps(D, 'left:300px;right:300px;top:950px;height:100px'));
-    },
-    F: function F(D, c, s) {
-      return wrap(s, '<div class="q3tab">' + RAIL('q3tr q3top', 'q3t q3pill', D.apps, function (a) {
-        return AI(a, 22, 1.9) + '<span>' + esc(a[0]) + '</span>';
-      }) + '</div>' + GL('pray', 'left:70px;top:150px;width:1000px;padding:30px 40px', '<div class="q3hd" style="font-size:44px">' + crest(c[0], 'position:static;width:64px;height:64px;vertical-align:middle') + ' ' + esc(c[1]) + '</div>' + prs(D, 32)) + GL('match', 'right:70px;top:150px;width:690px;padding:34px 40px;text-align:center', mbox(D, 36)) + GL('news', 'right:70px;top:560px;width:690px;padding:24px 36px', nbox(D, 2, 24)) + W('clock', 'left:70px;top:920px', '<div class="q3sl" style="position:static;text-align:left">' + esc(c[6]) + ' · ' + D.day + ' ' + D.time + '</div>'));
-    },
-    G: function G(D, c, s) {
-      return wrap(s, '<div class="q3tk">' + '<div class="q3tkl"><div class="q3lb" style="color:' + c[3] + '">تذكرة · ' + esc(D.live.comp || 'المباريات') + '</div><div class="q3tkc">' + crest(c[0], 'position:static;width:150px;height:150px') + '<span>' + esc(c[1]) + '</span></div><div class="q3tkm">' + esc(D.live.home || '—') + ' <b>' + D.sc('-') + '</b> ' + esc(D.live.away || '—') + '</div></div><div class="q3tkr" style="background:linear-gradient(135deg,' + c[3] + ',' + c[2] + ')">' + clk(D, 110) + '</div></div>' + GL('pray', 'left:60px;top:70px;width:400px;padding:20px 22px', '<div class="q3hd">الصلاة</div>' + prs(D, 21)) + GL('news', 'right:60px;top:70px;width:400px;padding:22px 24px', nbox(D, 2, 21)) + apps(D, 'left:70px;right:70px;top:930px;height:120px', 'glass'));
-    }
-  };
-  CLUBS.forEach(function (c) {
-    var lay = c[5],
-      pitch = lay === 'C';
-    add('cl_' + c[0], c[1], 'شعار ' + c[1] + ' وملعبه بصور حقيقية ومباراة حقيقية من الخلاصة', 'c3', V(c[2], '#ffffff', c[4], c[3], 1, "'Cairo',sans-serif", "'Cairo',sans-serif"), clubArt(c, pitch), function (D, s) {
-      return CL[lay](D, c, s);
-    }, {
-      q: c[4],
-      g: hx(c[2], .55)
-    });
-  });
   function nat(id, name, desc, kind, file, vars, q, tpl, k) {
     add(id, name, desc, kind, vars, '<div class="q3a" style="background-image:url(' + PP + file + ')"></div>', tpl, {
       q: q,

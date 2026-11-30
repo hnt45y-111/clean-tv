@@ -1399,7 +1399,7 @@
   /* v26: the old colour themes and the old looks (ribbon, shelf, club, CleanYourTV) are gone; the first start on v26 opens «شاشة ٥٦» */
   settings.theme = 'default'; delete settings.greetOn; delete settings.autoOccasion;
   if (!settings.v26) { settings.v26 = 1; if (!PREVIEW) { settings.skin = 'sh56'; settings.nxBg = settings.nxBg || 'skin'; } }
-  if (/^(ribbon|shelf|club|cyt)$/.test(settings.skin || '')) settings.skin = 'sh56';
+  if (/^(ribbon|shelf|club|cyt)$/.test(settings.skin || '') || /^cl_/.test(settings.skin || '') || /^cl_/.test(settings.nightSkin || '')) settings.skin = /^cl_/.test(settings.skin || '') || /^(ribbon|shelf|club|cyt)$/.test(settings.skin || '') ? 'sh56' : settings.skin;
   function saveSettings() {
     save('settings', settings);
     if (HAS_ANDROID) {
@@ -1870,7 +1870,7 @@
         var cur = skinSaved !== null ? skinSaved : (settings.skin || 'classic'), rows = [];
         function add(id, name, desc) { rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : '', focus: function () { previewSkin(id); },
           act: function (k) { if (k !== 'ok') return; skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); } }); }
-        var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
+        var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'اللاعبون وأشهر النجوم بصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
         var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
         function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
         function inFolder(f) { return NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); }
@@ -2636,6 +2636,8 @@
   function leftL(n) { return n === 0 ? 'اليوم' : n === 1 ? 'غداً' : n === 2 ? 'بعد يومين' : 'بعد ' + n + (n <= 10 ? ' أيام' : ' يوم'); }
   var NX_TOP_G = { search: 'search', msgs: 'chat', wifi: 'wifi', power: 'power', tvinput: 'input', sleep: 'timer', saver: 'moon', settings: 'gear', mute: 'mute', tvpic: 'pic', tvsound: 'vol', tvdim: 'dim', net: 'globe', bt: 'bt', mem: 'broom', channels: 'tv', edit: 'edit' };
   var wisdomShift = 0;
+  /* a long app name would make its tile taller than the others and push its icon up: names are cut to one short line */
+  function shortLabel(t) { t = String(t || '').replace('الأفلام والمسلسلات', 'أفلام ومسلسلات'); if (t.length <= 16) return t; var c = t.slice(0, 15), sp = c.lastIndexOf(' '); return (sp > 7 ? c.slice(0, sp) : c.slice(0, 14)) + '…'; }
   function nxData() {
     var now = new Date(), F = window.FAITH || { rel: 'muslim', sect: 'shia', shia: true, muslim: true };
     var hm = fmtL.hm.format(now), m12 = hm.match(/(\d+):(\d+)\s*([AP]M)?/) || [0, '12', '00', 'AM'], h24 = fmtL.h24.format(now).replace(/^24/, '00');
@@ -2680,7 +2682,7 @@
     if (!kids.on) { var bi = -1; vis.forEach(function (a, i) { if (a.pkg === LIVE_PKG || a.pkg === VOD_PKG || a.pkg === CHAT_PKG) bi = i; }); vis.splice(bi + 1, 0, UI_APP); }   /* always there, right after قنواتي / الأفلام / تواصل */
     var appsL = vis.map(function (a) {
       var isNew = (a.pkg === LIVE_PKG && window.Live && window.Live.hasNew && window.Live.hasNew()) || (a.pkg === VOD_PKG && window.Vod && window.Vod.hasNew && window.Vod.hasNew()) || (a.pkg === CHAT_PKG && window.Chat && window.Chat.unread && window.Chat.unread() > 0);
-      return { pkg: a.pkg, label: appName(a), isNew: !!isNew, custom: customIcons[a.pkg] || '' };
+      return { pkg: a.pkg, label: shortLabel(appName(a)), isNew: !!isNew, custom: customIcons[a.pkg] || '' };
     });
     var qIds = (settings.topTools && settings.topTools.length ? settings.topTools.slice() : ['search', 'msgs', 'wifi', 'power']).filter(function (id) { return TOP_TOOLS[id] && id !== 'edit' && id !== 'channels' && !(id === 'saver' && settings.saverOn === false); });
     if (IS_TV && inputsOn() && qIds.indexOf('tvinput') < 0) qIds.unshift('tvinput');
