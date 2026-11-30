@@ -133,6 +133,7 @@
     isOpen: function () { return open; },
     /* the apps section moves a row with the app it carries */
     moveRow: function (d) { ri += d; },
+    setRow: function (i) { ri = i; },
     key: function (k) {
       if (col === 'cat') {
         if (k === 'ArrowDown') enterCat(Math.min(cats.length - 1, ci + 1));

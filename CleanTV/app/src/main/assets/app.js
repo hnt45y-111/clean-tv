@@ -174,6 +174,7 @@
     $('greg').textContent = fmtGreg.format(now);
     $('hijri').textContent = hijriText(now);
     applyTimeTint();
+    if (typeof effSkin === 'function' && applySkin.last !== undefined && effSkin() !== applySkin.last) applySkin();
     if (window.NX && NX.on()) NX.refresh();
   }
   /* a living backdrop: the colour of the sky right now, over the user's own picture or skin — dawn, noon glare, sunset, night */
@@ -1424,9 +1425,16 @@
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
   function darken(c, f) { return 'rgb(' + Math.round(c[0] * f) + ',' + Math.round(c[1] * f) + ',' + Math.round(c[2] * f) + ')'; }
   var lastTeamKey = null;
+  /* quiet hours: when they are on and it is night, the home takes the calm night interface chosen in the settings */
+  function inQuietNow() { var h = Math.floor(nowHoursBaghdad()), a = settings.quietHour != null ? settings.quietHour : 23, e = settings.quietEndHour != null ? settings.quietEndHour : 7; return a > e ? (h >= a || h < e) : (h >= a && h < e); }
+  function effSkin() {
+    var sk = settings.skin || 'classic';
+    if (skinSaved === null && settings.quietOn && settings.nightSkinOn !== false && inQuietNow()) { var n = settings.nightSkin || 'nt_moon'; if (window.NX && NX.has(n)) return n; }
+    return sk;
+  }
   function applySkin() {
     document.body.classList.toggle('lite', liteOn());
-    var b = document.body, sk = settings.skin || 'classic', st = b.style;
+    var b = document.body, sk = effSkin(), st = b.style; applySkin.last = sk;
     var nxId = window.NX && NX.has(sk) ? sk : null;
     if (!nxId && !/^(classic|tizen|oneui|webos|vidaa|googletv|androidtv|firetv|roku|patchwall)$/.test(sk)) sk = 'classic';
     if (nxId) sk = 'classic';   /* a design that names a look this version no longer has opens as the classic one */
@@ -1850,6 +1858,7 @@
   }
   var OS_NAMES = [['classic', 'الكلاسيكية'], ['tizen', 'سامسونگ Tizen'], ['oneui', 'سامسونگ One UI'], ['webos', 'إل جي webOS'], ['vidaa', 'هايسنس VIDAA'], ['googletv', 'Google TV'], ['androidtv', 'Android TV'], ['firetv', 'Fire TV'], ['roku', 'Roku'], ['patchwall', 'شاومي PatchWall']];
   var skinSaved = null;
+  var skinFolder;
   function previewSkin(id) { if (skinSaved === null) skinSaved = settings.skin || 'classic'; settings.skin = id; applySkin(); }
   function restoreSkin() { if (skinSaved !== null) { settings.skin = skinSaved; skinSaved = null; applySkin(); } }
   function pickRows(test) { return settingsRows().filter(function (r) { return !r.head && test(r.label); }); }
@@ -1861,18 +1870,21 @@
         var cur = skinSaved !== null ? skinSaved : (settings.skin || 'classic'), rows = [];
         function add(id, name, desc) { rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : '', focus: function () { previewSkin(id); },
           act: function (k) { if (k !== 'ok') return; skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); } }); }
-        rows.push({ head: true, label: 'الجيل الجديد · عامة' });
-        NX.list.filter(function (x) { return x[3] === 'n2'; }).forEach(function (x) { add(x[0], x[1], x[2]); });
-        rows.push({ head: true, label: 'الجيل الجديد · دينية' });
-        NX.list.filter(function (x) { return x[3] === 'f2'; }).forEach(function (x) { add(x[0], x[1], x[2]); });
-        rows.push({ head: true, label: 'الواجهات الجديدة' });
-        NX.list.filter(function (x) { return x[3] === 'new'; }).forEach(function (x) { add(x[0], x[1], x[2]); });
-        rows.push({ head: true, label: 'الواجهات الدينية' });
-        NX.list.filter(function (x) { return x[3] === 'faith'; }).forEach(function (x) { add(x[0], x[1], x[2]); });
-        rows.push({ head: true, label: 'الكلاسيكية وواجهات الشركات' });
-        OS_NAMES.forEach(function (x) { add(x[0], x[1], x[0] === 'classic' ? 'الشكل الأصلي لمدير الشاشات' : 'نفس ترتيب شاشة الشركة، بالعربي'); });
+        var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
+        var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
+        function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
+        function inFolder(f) { return NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); }
+        if (skinFolder === undefined) skinFolder = folderOf(cur);
+        if (!skinFolder) {
+          FOLD.forEach(function (f) { var n = f[0] === 'os' ? OS_NAMES.length : inFolder(f[0]).length; rows.push({ label: f[1], desc: f[2] + ' · ' + nf.format(n) + ' واجهة', value: folderOf(cur) === f[0] ? '● فيه المختارة ›' : '›', act: function () { skinFolder = f[0]; if (window.NXS) NXS.setRow(1); } }); });
+        } else {
+          var fm = FOLD.filter(function (f) { return f[0] === skinFolder; })[0] || FOLD[0];
+          rows.push({ label: '‹ كل المجلدات', desc: fm[1], value: '', act: function () { skinFolder = null; if (window.NXS) NXS.setRow(0); } });
+          if (skinFolder === 'os') OS_NAMES.forEach(function (x) { add(x[0], x[1], x[0] === 'classic' ? 'الشكل الأصلي لمدير الشاشات' : 'نفس ترتيب شاشة الشركة، بالعربي'); });
+          else inFolder(skinFolder).forEach(function (x) { add(x[0], x[1], x[2]); });
+        }
         return rows;
-      }, leave: restoreSkin },
+      }, leave: function () { restoreSkin(); skinFolder = undefined; } },
       { id: 'bg', t: 'الخلفية', ic: 'pic', sub: 'رسم الواجهة أو صورك · تتبدل بكل الواجهات', rows: function () {
         var r = [];
         if (window.NX && NX.has(settings.skin)) r.push({ label: 'نوع الخلفية', desc: 'رسم الواجهة نفسها، أو الصور (العتبات، الطبيعة، صورك…)', value: settings.nxBg === 'photo' ? 'الصور' : 'رسم الواجهة',
@@ -1940,6 +1952,10 @@
         r.push({ label: 'تشغيل شاشة التوقف الآن', value: '›', act: function () { NXS.close(); startSaver(); return false; } });
         r.push({ head: true, label: 'ساعات الهدوء (بدون تنبيهات)' });
         r.push({ label: 'ساعات الهدوء', value: onOff(settings.quietOn), act: function () { settings.quietOn = !settings.quietOn; saveSettings(); } });
+        r.push({ label: 'واجهة ليلية وقت الهدوء', desc: 'تتغير الواجهة تلقائياً لواجهة ليلية هادئة خلال ساعات الهدوء وترجع بعدها', value: onOff(settings.nightSkinOn !== false), act: function () { settings.nightSkinOn = settings.nightSkinOn === false; saveSettings(); applySkin(); } });
+        r.push({ label: 'الواجهة الليلية', desc: 'اختار الواجهة اللي تظهر بالليل', value: (window.NX && NX.names[settings.nightSkin || 'nt_moon']) || '', act: function (k) {
+          var ids = NX.list.filter(function (x) { return x[3] === 't3'; }).map(function (x) { return x[0]; }), i = Math.max(0, ids.indexOf(settings.nightSkin || 'nt_moon'));
+          settings.nightSkin = ids[(i + (k === 'ArrowRight' ? -1 : 1) + ids.length) % ids.length]; saveSettings(); applySkin(); toast('الواجهة الليلية: ' + NX.names[settings.nightSkin]); } });
         r.push({ label: 'تبدأ الساعة', value: nf.format(settings.quietHour != null ? settings.quietHour : 23), act: function (k) { settings.quietHour = ((settings.quietHour != null ? settings.quietHour : 23) + (k === 'ArrowRight' ? -1 : 1) + 24) % 24; saveSettings(); } });
         r.push({ label: 'تنتهي الساعة', value: nf.format(settings.quietEndHour != null ? settings.quietEndHour : 7), act: function (k) { settings.quietEndHour = ((settings.quietEndHour != null ? settings.quietEndHour : 7) + (k === 'ArrowRight' ? -1 : 1) + 24) % 24; saveSettings(); } });
         return r;
