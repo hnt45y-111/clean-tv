@@ -51,6 +51,7 @@ h2{font-size:clamp(36px,6vw,64px)}
 .lead{font-size:clamp(19px,2.4vw,25px);color:var(--m,var(--mu));max-width:700px;margin:16px auto 0;line-height:1.6}
 .hero .frame{margin-top:54px}
 .frame{max-width:1000px;margin:44px auto 0;border-radius:var(--r1);overflow:hidden;box-shadow:0 40px 100px var(--sh);background:#000}.frame img{display:block;width:100%;height:auto}
+.show{position:relative;aspect-ratio:16/9}.show img{position:absolute;inset:0;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}.show img.on{opacity:1}.shn{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:34px 22px 14px;background:linear-gradient(0deg,rgba(0,0,0,.7),transparent);color:#fff;font-weight:700;font-size:15px}.shn span{direction:ltr;opacity:.8;font-variant-numeric:tabular-nums}
 .zoom{transform:scale(var(--s,1));transform-origin:50% 100%;will-change:transform}
 /* sections */
 .tile{padding:96px 0 0;text-align:center;overflow:hidden}.tile .mw{padding-bottom:0}
@@ -107,7 +108,7 @@ h2{font-size:clamp(36px,6vw,64px)}
   <h1>شاشاتك كلها<br><em>بيد وحدة</em></h1>
   <p class="lead">واجهة للتلفزيون والسيارة، وبث مجاني بالعربي، وشريط مباريات مباشرة، وتطبيق للموبايل يصمّم ويتحكم، وريموت بجيبك، ورسائل بين موبايلك وشاشتك.</p>
   <div class="cta"><a class="btn" href="#dl"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> حمّل التطبيقات</a><a class="lnk" href="#highlights">اعرف أكثر <svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a></div>
-</div><div class="wrap"><div class="frame zoom"><img src="img/tv-home.jpg" alt="واجهة مدير الشاشات على التلفزيون"></div></div></section>
+</div><div class="wrap"><div class="frame zoom show"><img src="img/skins/sh56.jpg" alt="واجهة شاشة ٥٦ (الافتراضية)" data-n="شاشة ٥٦ (الافتراضية)" class="on"><img src="img/skins/jareeda.jpg" alt="واجهة الجريدة" data-n="الجريدة" loading="lazy"><img src="img/skins/mihrab.jpg" alt="واجهة المحراب" data-n="المحراب" loading="lazy"><img src="img/skins/blocks.jpg" alt="واجهة بلوكات" data-n="بلوكات" loading="lazy"><img src="img/skins/waha.jpg" alt="واجهة واحة" data-n="واحة" loading="lazy"><img src="img/skins/malab.jpg" alt="واجهة الملعب" data-n="الملعب" loading="lazy"><img src="img/skins/neon.jpg" alt="واجهة نيون" data-n="نيون" loading="lazy"><img src="img/skins/raml.jpg" alt="واجهة رمل" data-n="رمل" loading="lazy"><img src="img/skins/madar.jpg" alt="واجهة مدار" data-n="مدار" loading="lazy"><img src="img/skins/felin.jpg" alt="واجهة لوحة الفلين" data-n="لوحة الفلين" loading="lazy"><img src="img/skins/ataba.jpg" alt="واجهة العتبة" data-n="العتبة" loading="lazy"><img src="img/skins/hijri.jpg" alt="واجهة التقويم الهجري" data-n="التقويم الهجري" loading="lazy"><img src="img/skins/salat.jpg" alt="واجهة مدار الصلاة" data-n="مدار الصلاة" loading="lazy"><img src="img/skins/ghuroob.jpg" alt="واجهة الغروب" data-n="الغروب" loading="lazy"><img src="img/skins/mushaf.jpg" alt="واجهة المصحف" data-n="المصحف" loading="lazy"><div class="shn"><b id="shName">شاشة ٥٦ (الافتراضية)</b><span id="shNo">1 / 15</span></div></div></div></section>
 
 <section class="hls s2" id="highlights">
   <div class="sh rv"><h2>أبرز ما فيها</h2></div>
@@ -173,6 +174,11 @@ h2{font-size:clamp(36px,6vw,64px)}
   var links = $$('.nav a.l'), secs = links.map(function (a) { return $(a.getAttribute('href')); });
   addEventListener('scroll', function () { var y = scrollY + 140, cur = -1; secs.forEach(function (s, i) { if (s && s.offsetTop <= y) cur = i; }); links.forEach(function (a, i) { a.classList.toggle('on', i === cur); }); }, { passive: true });
 })();
+
+(function(){var f=document.querySelector('.show');if(!f)return;var im=f.querySelectorAll('img'),i=0,n=document.getElementById('shName'),c=document.getElementById('shNo'),t;
+function go(k){im[i].classList.remove('on');i=(k+im.length)%im.length;im[i].classList.add('on');n.textContent=im[i].getAttribute('data-n');c.textContent=(i+1)+' / '+im.length}
+function run(){clearInterval(t);if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;t=setInterval(function(){go(i+1)},3200)}
+f.addEventListener('click',function(){go(i+1);run()});run();})();
 </script>
 </body>
 </html>
