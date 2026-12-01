@@ -31,6 +31,9 @@ fonts = {
   'PlexArabic-Medium.ttf': 'ofl/ibmplexsansarabic/IBMPlexSansArabic-Medium.ttf',
   'PlexArabic-SemiBold.ttf': 'ofl/ibmplexsansarabic/IBMPlexSansArabic-SemiBold.ttf',
   'PlexArabic-Bold.ttf': 'ofl/ibmplexsansarabic/IBMPlexSansArabic-Bold.ttf',
+  # thin weights for the screensaver looks (looks.css)
+  'PlexArabic-Light.ttf': 'ofl/ibmplexsansarabic/IBMPlexSansArabic-Light.ttf',
+  'PlexArabic-ExtraLight.ttf': 'ofl/ibmplexsansarabic/IBMPlexSansArabic-ExtraLight.ttf',
   'PlexMono-Medium.ttf': 'ofl/ibmplexmono/IBMPlexMono-Medium.ttf',
   # faces of the 15 interfaces (v26)
   'Cairo.ttf': 'ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf',
