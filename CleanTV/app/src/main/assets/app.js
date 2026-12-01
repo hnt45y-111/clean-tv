@@ -1036,7 +1036,13 @@
     var pill = t[2] || id === 'sleep' && tvSleepLabel() !== 'مؤقت النوم';
     return '<div class="item glass' + (pill ? ' tvb' : '') + (id === 'saver' ? ' saverb' : '') + '" data-kind="top" data-id="' + id + '">' + (ICONS[ic] || ICONS.settings) + '<span class="lbl">' + lbl + '</span></div>';
   }
-  window.__twTop = function () { try { renderTopbar(); if (typeof renderApps === 'function') renderApps(); if (typeof nav !== 'undefined') nav.refresh(); } catch (e) {} };
+  /* «تواصل» changed (new message, read…): the counters on the classic home screen and, when the unread count moves, on the new interfaces too */
+  var twLastUnread = -1;
+  window.__twTop = function () {
+    try { renderTopbar(); if (typeof renderApps === 'function') renderApps(); if (typeof nav !== 'undefined') nav.refresh(); } catch (e) {}
+    try { var u = window.Chat ? window.Chat.unread() : 0; if (u !== twLastUnread) { twLastUnread = u; if (window.NX && NX.on()) NX.refresh(true); } } catch (e) {}
+  };
+  window.__wake = function () { lastInput = Date.now(); if (saverOn) stopSaver(); };
   function renderTopbar() {
     var l = topToolList(), tb = $('topbar'), pl = inputsPlace();
     var shape = settings.topShape || 'circle', gap = settings.topGap || 30;

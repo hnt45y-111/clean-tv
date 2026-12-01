@@ -33,7 +33,22 @@
       if (st.on && st.cur === from && st.f !== 'list') { TW.markRead(from); scrollEnd(); if (m.kind === 'audio' && autoOn()) setTimeout(function () { playAudio(m); }, 300); }
     });
   }
-  function topRefresh() { if (window.__twTop) window.__twTop(); }
+  function topRefresh() { if (window.__twTop) window.__twTop(); if (!unread()) note(null); }
+  /* a new message on the home screen: a card that stays (on every interface) until the chat is opened; a tap opens it */
+  function note(n) {
+    var el = $('twNote');
+    if (!n) { if (el) el.className = ''; return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'twNote';
+      el.addEventListener('click', function () { open(el.getAttribute('data-from') || ''); });
+      ($('stage') || document.body).appendChild(el);
+    }
+    var u = unread(), m = n.msg || {}, t = m.kind === 'image' ? '📷 صورة' : m.kind === 'audio' ? '🎤 رسالة صوتية' : m.kind === 'file' ? '📎 ' + (m.name || 'ملف') : String(m.text || '');
+    el.setAttribute('data-from', n.from);
+    el.innerHTML = '<i>💬</i><div><b>' + esc(TW.contactName(n.from)) + (u > 1 ? ' <em>' + ar(u) + ' رسائل جديدة</em>' : '') + '</b><p>' + esc(t.length > 90 ? t.slice(0, 90) + '…' : t) + '</p><small>افتحها من زر «الرسائل» أو تطبيق «تواصل»</small></div>';
+    el.className = 'on';
+  }
+  window.__twNote = note;
   function unread() { return ready() ? TW.unreadTotal() : 0; }
   function autoOn() { return ready() && TW.pref('autoPlay', false) && !TW.quietNow(); }
   /* what the Android side needs (quiet hours, muted people, contacts, screenshot permission) */
@@ -159,8 +174,22 @@
     clearInterval(st.recTimer); st.rec = false;
     var b64 = ''; try { b64 = send ? A.twRecStop() : (A.twRecCancel(), ''); } catch (e) {}
     st.bi = 1; draw();
+    if (b64 === 'SILENT') { toast(NOSOUND); return; }
     if (send && b64) sendBlob(b64blob(b64, 'audio/mp4'), 'audio', 'voice-' + Date.now() + '.m4a', 'audio/mp4'); else if (send) toast('ما انسجّل شي');
   }
+  var NOSOUND = 'ما وصل صوت من المايك، فما انرسلت. اضغط زر المايك بالريموت وخلّيه مضغوط وانت تحچي، وفلّته حتى تنرسل';
+  /* the recorder could not reopen on another microphone source */
+  window.__twRecLost = function () { if (!st.rec) return; clearInterval(st.recTimer); st.rec = false; draw(); toast(NOSOUND); };
+  /* the remote's microphone button (Tawasul.java passes it only while the chat is open): hold to talk, or press once to start and again to send */
+  var vkAt = 0;
+  window.__twVoiceKey = function (dir) {
+    if (!st.on) return;
+    if (!st.cur) { if (dir === 'down') toast('اختار الشخص أول، وبعدين اضغط زر المايك'); return; }
+    if (dir === 'down') {
+      if (st.rec) { recStop(true); vkAt = 0; return; }
+      st.f = 'bar'; st.bi = 2; recStart(); vkAt = st.rec ? Date.now() : 0;
+    } else if (dir === 'up' && st.rec && vkAt && Date.now() - vkAt > 900) { vkAt = 0; recStop(true); }
+  };
   function playAudio(m) {
     if (audio) { try { audio.pause(); } catch (e) {} audio = null; }
     if (st.playing === m.id) { st.playing = ''; draw(); return; }
@@ -233,6 +262,8 @@
   function open(code) {
     st.on = true; st.f = 'list'; st.li = 0; st.cur = ''; st.status = ''; st.mode = '';
     $('chatModal').classList.add('on'); if (window.__setLayer) window.__setLayer('chat');
+    try { A.twVoiceKeys && A.twVoiceKeys(true); } catch (e) {}
+    note(null);
     draw();
     boot(function (e) {
       if (e) { toast('ما قدرت أتصل بـ«تواصل»: ' + (e.error || '')); }
@@ -244,6 +275,7 @@
     if (audio) { try { audio.pause(); } catch (e) {} audio = null; st.playing = ''; }
     if (st.rec) recStop(false);
     st.on = false; $('chatModal').classList.remove('on'); if (window.__closeChat) window.__closeChat();
+    try { A.twVoiceKeys && A.twVoiceKeys(false); } catch (e) {}
     topRefresh();
   }
   function key(k) {
@@ -348,9 +380,11 @@
     if (!got.length) return;
     var last = got[got.length - 1].from, auto = true; try { auto = A.twAutoOn ? A.twAutoOn() : true; } catch (e) {}
     var cm = TW.findContact(last), quiet = (cm && cm.muted) || TW.quietNow();
+    /* the screensaver gives way to a new message (not in the quiet hours or from a muted person) */
+    if (!quiet && window.__wake) window.__wake();
     if (st.on && !st.cur && st.f === 'list') openChat(last);
     else if (!st.on && auto && !quiet) open(last);
-    else if (!st.on) toast('رسالة جديدة من ' + TW.contactName(last));
+    else if (!st.on) note(got[got.length - 1]);
     else if (st.cur !== last) toast('رسالة جديدة من ' + TW.contactName(last));
     /* a voice note plays by itself if the owner asked for that (not in quiet hours) */
     if (autoOn() && !(cm && cm.muted)) setTimeout(function () {
@@ -361,5 +395,11 @@
   window.__twOpen = function (code) { open(code); };
   setInterval(function () { if (st.on && ready()) { TW.purgeLocal(); draw(); } }, 60000);
   renderPins(); pushPrefs();
+  /* after a restart: unread messages are shown on the home screen straight away */
+  if (ready() && unread()) {
+    var best = null;
+    TW.S.contacts.forEach(function (c) { if (!TW.S.unread[c.code]) return; var m = TW.lastOf(c.code); if (m && (!best || Date.parse(m.ts) > Date.parse(best.msg.ts))) best = { from: c.code, msg: m }; });
+    if (best) note(best);
+  }
   window.Chat = { open: open, key: key, unread: unread, close: close };
 })();
