@@ -45,14 +45,24 @@
   function head() {
     $('xsSub').textContent = 'الواجهة الحالية: ' + C.skinName();
     $('xsVer').textContent = 'الإصدار ' + C.version();
-    $('xsPvName').textContent = '· ' + C.skinName();
+    $('xsPvName').textContent = '· ' + (cats[ci] && cats[ci].pv ? 'شاشة التوقف' : C.skinName());
   }
   /* the live picture: a copy of the real home screen (with its background), scaled into the frame */
   var SKIP = { nxs: 1, boot: 1, toast: 1, saver: 1, pairBox: 1, editHud: 1, profModal: 1, wizModal: 1, partyModal: 1, recapModal: 1, bedtimeModal: 1 };
+  /* a section can show something else than the home screen: the screensaver looks show the look under the focus, running live */
+  function lookPv(box) {
+    var c = cats[ci], v = c && c.pv ? c.pv(col === 'row' ? rows[ri] : null) : null;
+    if (!v) { box.removeAttribute('data-pv'); return false; }
+    if (box.getAttribute('data-pv') === v) return true;
+    box.setAttribute('data-pv', v);
+    box.innerHTML = '<iframe class="xs-shot" src="saver.html?inline=1&look=' + encodeURIComponent(v) + '" style="width:1920px;height:1080px;border:0;background:#000" tabindex="-1"></iframe>';
+    return true;
+  }
   function snap() {
     clearTimeout(pvT);
     pvT = setTimeout(function () {
       var box = $('xsPv'); if (!box || !open) return;
+      if (lookPv(box)) return;
       var frag = document.createElement('div'); frag.className = 'xs-shot';
       var kids = $('stage').children;
       for (var i = 0; i < kids.length; i++) {
@@ -77,12 +87,12 @@
   function step(d) {
     var i = ri; do { i += d; } while (i >= 0 && i < rows.length && rows[i].head);
     if (i < 0 || i >= rows.length) return;
-    ri = i; drawRows(); var r = rows[ri]; if (r && r.focus) { r.focus(); head(); snap(); }
+    ri = i; drawRows(); var r = rows[ri]; if (r && r.focus) { r.focus(); head(); snap(); } else if (cats[ci] && cats[ci].pv) snap();
   }
   function hide() {
     open = false; clearInterval(clockT);
     if (el) el.classList.remove('on');
-    var pv = $('xsPv'); if (pv) pv.innerHTML = '';   /* the copy of the home screen is dropped (memory, and no second set of ids) */
+    var pv = $('xsPv'); if (pv) { pv.innerHTML = ''; pv.removeAttribute('data-pv'); }   /* the copy of the home screen is dropped (memory, and no second set of ids) */
     document.body.classList.remove('nxs-on');
     if (cats[ci] && cats[ci].leave) cats[ci].leave();
   }
@@ -138,7 +148,7 @@
       if (col === 'cat') {
         if (k === 'ArrowDown') enterCat(Math.min(cats.length - 1, ci + 1));
         else if (k === 'ArrowUp') enterCat(Math.max(0, ci - 1));
-        else if (k === 'ok' || k === 'ArrowLeft') { col = 'row'; drawRail(); drawRows(); var r = rows[ri]; if (r && r.focus) { r.focus(); head(); snap(); } }
+        else if (k === 'ok' || k === 'ArrowLeft') { col = 'row'; drawRail(); drawRows(); var r = rows[ri]; if (r && r.focus) { r.focus(); head(); snap(); } else if (cats[ci] && cats[ci].pv) snap(); }
         else if (k === 'back') NXS.close();
         return;
       }

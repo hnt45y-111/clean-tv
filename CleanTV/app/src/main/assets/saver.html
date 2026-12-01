@@ -115,6 +115,7 @@
   #car .mu .t { font-size: 52px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 760px; }
   #car .mu .r { font-size: 34px; color: rgba(255,255,255,.55); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 760px; }
 </style>
+<link rel="stylesheet" href="looks.css">
 </head>
 <body data-cpos="bl" data-kpos="br" data-fx="kenburns" data-bg="design" data-clock="big">
 <div id="stage">
@@ -129,9 +130,12 @@
     <div class="t" id="tt"></div><div class="dd" id="dd"></div><div class="hh" id="hh"></div>
   </div>
   <div id="cards"></div>
+  <div id="lk"></div>
 </div>
 <script src="data.js"></script>
 <script src="faith.js"></script>
+<script src="pray.js"></script>
+<script src="looks.js"></script>
 <script>
 (function () {
   'use strict';
@@ -390,7 +394,7 @@
     try { window.parent.__previewSelect && window.parent.__previewSelect(el ? el.getAttribute('data-sedit') : 'sbg'); } catch (er) {}
   }, true);
   window.__live = function (o) {
-    if (o.settings) { try { PD = window.parent.__PREVIEW_DATA || PD; } catch (e) {} readCfg(); list = bgList(); showBg(true); buildCard(); tick(); }
+    if (o.settings) { try { PD = window.parent.__PREVIEW_DATA || PD; } catch (e) {} readCfg(); if (runLook()) return; list = bgList(); showBg(true); buildCard(); tick(); }
     if (o.select !== undefined) { selId = o.select; setTimeout(place, 50); }
   };
 
@@ -408,13 +412,27 @@
     } catch (e) { $('cmu').style.display = 'none'; }
   }
 
+  // ---------- the forty looks (looks.js): «تلقائي» follows the interface, a number is a fixed look, «مخصص» is the screensaver above ----------
+  var lookArg = (/[?&]look=([a-z0-9]+)/.exec(location.search) || [])[1], skinArg = (/[?&]skin=([a-zA-Z0-9_]+)/.exec(location.search) || [])[1], LOOK = 0;
+  function runLook() {
+    var n = 0;
+    try { n = window.LOOKS ? LOOKS.choose(set, lookArg) : 0; } catch (e) { n = 0; }
+    if (n && n === LOOK) return true;
+    LOOK = 0;
+    if (n && LOOKS.start(n, { load: load, store: store, getText: getText, getJSON: getJSON, sv: sv, set: set, F: F, off: off, skinOverride: skinArg || null })) { LOOK = n; return true; }
+    if (window.LOOKS) LOOKS.stop();
+    return false;
+  }
+
   // ---------- start ----------
   readCfg(); fit(); ticks();
   if (carc) { carTick(); setInterval(carTick, 1000); return; }
-  list = bgList(); tick(); showBg(true); buildCard();
-  setInterval(tick, 5000);
-  setInterval(function () { showBg(false); }, 4000);
-  setInterval(buildCard, 15 * 60000);
+  if (!runLook()) { list = bgList(); tick(); showBg(true); buildCard(); }
+  setInterval(function () { if (!LOOK) tick(); }, 5000);
+  setInterval(function () { if (!LOOK) showBg(false); }, 4000);
+  setInterval(function () { if (!LOOK) buildCard(); }, 15 * 60000);
+  /* the night interface starts with the quiet hours: an automatic look follows it without restarting the screensaver */
+  setInterval(function () { if (LOOK && !runLook()) { list = bgList(); tick(); showBg(true); buildCard(); } }, 60000);
 })();
 </script>
 </body>

@@ -56,10 +56,20 @@ function saverPanel() {
   const rng = (k, min, max, step, fmt) => `<div class="ctl"><div class="lb"><span>${fmt[0]}</span><b id="svv_${k}">${fmt[1](svv(k))}</b></div><input type="range" min="${min}" max="${max}" step="${step}" value="${svv(k)}" data-svr="${k}"></div>`;
   const tg = (k, n, sub) => `<div class="item tap" data-svt="${k}" style="padding:10px 0;min-height:0"><div class="t"><b>${n}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="toggle ${svv(k) ? 'on' : ''}"></div></div>`;
   const pack = svv('pack') || [];
+  /* «شكل شاشة التوقف»: تلقائي حسب الواجهة، أو واحد من الأربعين، أو المخصص اللي تعدّله تحت (looks.js من صفحة الشاشة) */
+  const LK = window.LOOKS, look = S.saverLook || 'auto', nfa = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const autoN = LK ? LK.choose(S, 'auto') : 0;
+  const GR = [['أشكال جديدة', 1, 10], ['أشكال الواجهات', 11, 20], ['أشكال الواجهات', 21, 30], ['أشكال جديدة بهوية مختلفة', 31, 40]];
+  const lookPanel = LK ? `<div class="panel" id="sv_look"><h2>شكل شاشة التوقف</h2>
+      <p class="sub" style="margin-top:-4px">«تلقائي» يتبدل مع الواجهة اللي تختارها${autoN ? ' (الآن: ' + nfa(autoN) + ' · ' + esc(LK.name(autoN)) + ')' : ''}. أو اختار شكل ثابت من الأربعين، و«المخصص» تعدّل خلفيته وساعته وبطاقاته بنفسك.</p>
+      ${chips([['تلقائي حسب الواجهة', 'auto'], ['المخصص', 'custom']], look, 'svlk')}
+      ${GR.map(g => `<div class="lb" style="margin:12px 0 6px"><span class="sub">${g[0]} (${nfa(g[1])}–${nfa(g[2])})</span></div>${chips(LK.list.filter(x => x[0] >= g[1] && x[0] <= g[2]).map(x => [nfa(x[0]) + ' · ' + x[1], String(x[0])]), look, 'svlk')}`).join('')}</div>` : '';
+  const custom = !LK || look === 'custom';
   p.innerHTML = `
     <div class="panel"><div class="item tap" data-svon="1" style="padding:0 0 10px;min-height:0"><div class="t"><b>شاشة التوقف</b><small>تطلع على الواجهة وفوق التطبيقات من ما تلمس الريموت</small></div><div class="toggle ${S.saverOn !== false ? 'on' : ''}"></div></div>
       <div class="lb" style="margin:6px 0"><span class="sub">تطلع بعد</span></div>${chips([['٥ دقايق', 5], ['١٠ دقايق', 10], ['١٥ دقيقة', 15], ['نص ساعة', 30], ['ساعة', 60]], S.saverMin || 10, 'svmin')}</div>
-    <div class="panel" id="sv_sbg"><h2>الخلفية</h2>${chips(SV_BG, svv('bg'), 'svbg')}
+    ${lookPanel}
+    ${custom ? `<div class="panel" id="sv_sbg"><h2>الخلفية</h2>${chips(SV_BG, svv('bg'), 'svbg')}
       ${svv('bg') === 'pack' ? `<div class="tpl" style="margin-top:10px">${pack.map((u, i) => `<button data-svpk="${i}"><div class="sw2" style="background:#000 url('${esc(u)}') center/cover;height:76px"></div><small style="padding:6px 10px">${ic('trash')} شيل</small></button>`).join('')}</div>
         <button class="btn sec full" id="svAdd" style="margin-top:8px">${ic('plus')} أضف صور من موبايلي</button>` : ''}
       <div class="lb" style="margin:12px 0 6px"><span class="sub">الحركة والمؤثر</span></div>${chips(SV_FX, svv('fx'), 'svfx')}
@@ -77,7 +87,7 @@ function saverPanel() {
         <div class="ctl"><div class="lb"><span>يمين ويسار</span><b id="svkxv${i}">${c.x || 0}</b></div><input type="range" min="-600" max="600" step="10" value="${c.x || 0}" data-svkx="${i}"></div>
         <div class="ctl"><div class="lb"><span>فوق وجوه</span><b id="svkyv${i}">${c.y || 0}</b></div><input type="range" min="-400" max="400" step="10" value="${c.y || 0}" data-svky="${i}"></div></div>`).join('')}
       ${svCards().length < 3 ? `<button class="btn sec full" id="svkAdd" style="margin-top:10px">${ic('plus')} أضف بطاقة</button>` : ''}
-      ${svCards().length ? `<div class="lb" style="margin:12px 0 6px"><span class="sub">يتقلب محتوى البطاقة كل</span></div>${chips(SV_KEVERY, svv('kevery') || 10, 'svke')}${rng('ksize', 70, 130, 5, ['حجم البطاقات', v => v + '%'])}` : ''}</div>
+      ${svCards().length ? `<div class="lb" style="margin:12px 0 6px"><span class="sub">يتقلب محتوى البطاقة كل</span></div>${chips(SV_KEVERY, svv('kevery') || 10, 'svke')}${rng('ksize', 70, 130, 5, ['حجم البطاقات', v => v + '%'])}` : ''}</div>` : ''}
     <button class="btn ghost full" id="svPv">${ic('screen')} شوفها بالشاشة الكاملة</button>`;
   p.oninput = e => {
     const kx = e.target.closest('[data-svkx],[data-svky]');
@@ -87,6 +97,7 @@ function saverPanel() {
     const t = e.target.closest('button,[data-svt],[data-svon]'); if (!t) return;
     const ds = t.dataset, s = SV();
     if (ds.svon) S.saverOn = S.saverOn === false;
+    else if (ds.svlk) S.saverLook = ds.svlk;
     else if (ds.svmin) S.saverMin = +ds.svmin;
     else if (ds.svbg) { s.bg = ds.svbg; D.sel = 'sbg'; if (ds.svbg === 'pack' && !(s.pack || []).length) { addSaverPhotos(); return; } }
     else if (ds.svfx) s.fx = ds.svfx;
