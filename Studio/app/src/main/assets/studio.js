@@ -242,10 +242,13 @@ function fitFrame(f, box, w, h) {
 }
 function fitFrames() {
   fitFrame($('#tvPv #pvf'), $('#tvPv'), TV_W, TV_H);
+  dockH();
   const full = $('#pvFull');
   if (full && full.classList.contains('on')) fitFrame($('#pvFullF'), full.querySelector('.rot'), TV_W, TV_H);
 }
 window.addEventListener('resize', () => fitFrames());
+/* the preview and the tabs stay pinned at the top while the settings scroll under them; a panel scrolled to lands just below them */
+function dockH() { const d = $('#pvDock'), b = $('#designBody'); if (d && b) b.style.setProperty('--dockh', d.offsetHeight + 'px'); }
 function frameWin() { const f = $('#pvf'); return f && f.contentWindow; }
 let pvReloadT = null;
 /* Every change shows in the preview: quick changes go straight to the page, and the page is then
@@ -280,11 +283,11 @@ function live(o) {
 function designEditor() {
   $('#dTitle').textContent = D.name;
   $('#designBody').innerHTML = `
-    <div class="pv" id="tvPv"><iframe id="pvf" class="virt" title="معاينة الواجهة"></iframe><button class="full" id="pvBig" aria-label="معاينة كاملة">${ic('screen')}</button></div>
-    <div class="hint">${ic('info')} اضغط على أي جزء بالمعاينة حتى تعدّله</div>
+    <div class="pvdock" id="pvDock"><div class="pv" id="tvPv"><iframe id="pvf" class="virt" title="معاينة الواجهة"></iframe><button class="full" id="pvBig" aria-label="معاينة كاملة">${ic('screen')}</button></div>
     <div class="seg" id="dSeg">
       <button data-tab="el">العناصر</button><button data-tab="theme">الثيم</button><button data-tab="bg">الخلفيات</button><button data-tab="set">الإعدادات</button>
-    </div>
+    </div></div>
+    <div class="hint">${ic('info')} اضغط على أي جزء بالمعاينة حتى تعدّله</div>
     <div id="dPanel"></div><div style="height:70px"></div>`;
   const f = $('#pvf');
   f.onload = () => { if (D.sel) live({ select: D.sel }); };
