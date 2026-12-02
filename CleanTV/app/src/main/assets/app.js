@@ -188,8 +188,7 @@
   /* light mode: same classic look, minus glass blur, long animations, the live tint and rain. 'auto' turns on for TVs with about 1 GB of memory */
   function liteOn() {
     var m = settings.lite || 'auto'; if (m === 'on') return true; if (m === 'off') return false;
-    if (settings.liteAuto) return true;   /* the screen proved slow while the remote was used: see probeNav */
-    try { var r = HAS_ANDROID && A.totalRamMb ? A.totalRamMb() : 0; return r > 0 && r <= 2560; } catch (e) { return false; }
+    try { var r = HAS_ANDROID && A.totalRamMb ? A.totalRamMb() : 0; return r > 0 && r <= 1536; } catch (e) { return false; }
   }
   function applyTimeTint() {
     var el = $('timeTint'); if (!el || settings.liveTint === false || liteOn()) { if (el) el.style.background = ''; return; }
@@ -2565,21 +2564,8 @@
     if (typing && k !== 'ok' && k !== 'back' && k !== 'ArrowDown' && k !== 'ArrowUp') { lastInput = Date.now(); return; }
     if (typing && k === 'back' && e.key === 'Backspace') { lastInput = Date.now(); return; }
     if (!k) { lastInput = Date.now(); if (saverOn) stopSaver(); return; }
-    e.preventDefault();
-    /* one press = one move: a remote that sends the same arrow twice in a blink, or a held key repeating faster than the screen can draw, is not two presses */
-    if (k.indexOf('Arrow') === 0) { var nt = Date.now(); if (nt - lastArrowT < (e.repeat ? 130 : 55)) return; lastArrowT = nt; probeNav(); }
-    handleKey(k);
+    e.preventDefault(); handleKey(k);
   });
-  var lastArrowT = 0, probe = { on: false, worst: [] };
-  /* a weak screen: watch how long the frames take right after an arrow press; if it is slow again and again, switch to the light mode by itself */
-  function probeNav() {
-    if (probe.on || (settings.lite || 'auto') !== 'auto' || settings.liteAuto || document.body.classList.contains('lite') || !window.requestAnimationFrame) return;
-    probe.on = true; var t0 = performance.now(), last = t0, worst = 0;
-    (function f(t) { worst = Math.max(worst, t - last); last = t; if (t - t0 < 700) return requestAnimationFrame(f);
-      probe.on = false; probe.worst.push(worst); if (probe.worst.length > 6) probe.worst.shift();
-      var slow = probe.worst.filter(function (w) { return w > 90; }).length;
-      if (probe.worst.length >= 4 && slow >= 3) { settings.liteAuto = 1; saveSettings(); applySkin(); toast('الشاشة بطيئة، فعّلت الوضع الخفيف تلقائياً (تغيّره من الإعدادات)', 6000); } })(t0);
-  }
 
   window.__refreshBadges = function () { renderApps(); };
   window.__appsChanged = function () { loadApps(true); };

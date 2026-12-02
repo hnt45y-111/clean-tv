@@ -370,14 +370,14 @@
 
   /* ---------------------------------------------------------------- focus and the remote */
   function rect(el) { return el.getBoundingClientRect(); }
-  var moved = false, fkT = 0;   /* until the remote is used, the focus rests on the first app (the list may still be arriving) */
+  var moved = false;   /* until the remote is used, the focus rests on the first app (the list may still be arriving) */
   function focusEl(el, quiet) {
     if (!el) return;
     if (!quiet) moved = true;
     var old = root.querySelector('.nxi.nxf'); if (old && old !== el) old.classList.remove('nxf');
     el.classList.add('nxf'); fk = el.getAttribute('data-a');
     scrollInto(el); flow(el);
-    clearTimeout(fkT); fkT = setTimeout(function () { try { localStorage.setItem('nxFocus', fk); } catch (e) {} }, 600);   /* writing storage on every move stalls weak screens */
+    try { localStorage.setItem('nxFocus', fk); } catch (e) {}
   }
   /* cover-flow rows: every card learns how far it is from the focused one (data-o), the style does the rest */
   function flow(el) {
@@ -402,14 +402,6 @@
   }
   function move(k) {
     var cur = root.querySelector('.nxi.nxf'); if (!cur) { focusEl(firstApp()); return; }
-    /* along a row or a column of apps the next one is simply the next one: no guessing from positions that are still sliding */
-    var par = cur.parentNode;
-    if (par && par.classList && par.classList.contains('nx-rail')) {
-      var pcs = window.getComputedStyle(par), vert = !!par.getAttribute('data-v'), step = 0;
-      if (!vert && pcs.display === 'flex' && (k === 'ArrowLeft' || k === 'ArrowRight')) step = ((k === 'ArrowRight') === (pcs.direction === 'rtl')) ? -1 : 1;
-      else if (vert && pcs.display !== 'grid' && (k === 'ArrowUp' || k === 'ArrowDown')) step = k === 'ArrowDown' ? 1 : -1;
-      if (step) { var sib = par.children[Array.prototype.indexOf.call(par.children, cur) + step]; if (sib && sib.classList.contains('nxi')) { focusEl(sib); return; } }
-    }
     var c = rect(cur), cx = c.left + c.width / 2, cy = c.top + c.height / 2, best = null, bs = 1e9;
     var all = root.querySelectorAll('.nxi');
     for (var i = 0; i < all.length; i++) {
