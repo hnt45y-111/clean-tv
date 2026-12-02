@@ -1028,6 +1028,22 @@
   #homeModal[data-nav=neonbar] .hm-nav { border: 3px solid var(--hz); border-radius: 60px; padding: 6px; box-shadow: 0 0 34px rgba(var(--hzrgb),.5); flex: none; margin: 0 auto; } #homeModal[data-nav=neonbar] .hm-pill { background: none; } #homeModal[data-nav=neonbar] .hm-pill.on { background: none; color: var(--hz); text-shadow: 0 0 14px var(--hz); }
   #homeModal[data-top=neon] .hm-t10 .nm { color: transparent; -webkit-text-stroke: 5px var(--hz); filter: drop-shadow(0 0 12px var(--hz)); }
   #homeModal[data-fx=scan]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px); mix-blend-mode: screen; }
+
+  /* the crawl, and the skin's colours on the strip */
+  #liveTicker { background: var(--tkbg, linear-gradient(0deg, rgba(8,9,13,.96), rgba(14,16,22,.9))) !important; }
+  #liveTicker .lt-badge { background: var(--tkac, #d81f2a) !important; }
+  #liveTicker .lt-m, #liveTicker .lt-news { color: var(--tkfg, #fff); }
+  #liveTicker .lt-win.mq { display: block; position: relative; }
+  #liveTicker .lt-run.mq { position: absolute; top: 0; bottom: 0; left: 0; width: auto; display: inline-flex; justify-content: flex-start; animation: none; will-change: transform; }
+  #liveTicker .lt-run.mq .lt-news { max-width: none; overflow: visible; }
+  #liveTicker .lt-bdg { background: var(--tkac, #d81f2a); color: #fff; border-radius: 8px; padding: 2px 12px; font-size: 20px; margin: 0 12px; }
+  #askBox { display: none; position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,.7); align-items: center; justify-content: center; }
+  #askBox.on { display: flex; }
+  #askBox .ask-c { background: #15181B; border: 2px solid #D9822B; border-radius: 24px; padding: 40px 48px; width: 900px; color: #EFE7D4; text-align: center; }
+  #askBox .ask-t { font-size: 34px; font-weight: 800; margin-bottom: 24px; }
+  #askBox input { width: 100%; font-size: 40px; padding: 16px 22px; border-radius: 14px; border: 2px solid #555; background: #0b0d10; color: #fff; text-align: center; box-sizing: border-box; }
+  #askBox .ask-h { margin-top: 18px; font-size: 22px; opacity: .7; }
+  .lrow.two small.ld { display: block; font-size: .72em; opacity: .7; margin-top: 4px; white-space: normal; }
 </style>
 <style id="rz">
   /* Reezn-style look for قنواتي + الأفلام والمسلسلات: pure black, one red accent, soft pills, outline icons.

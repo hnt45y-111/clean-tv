@@ -202,10 +202,37 @@
         '<div class="tog' + (x.live !== false ? ' on' : '') + '" id="tXL"><span>قنوات البث ← قنواتي</span><i></i></div><div class="tog' + (x.vod !== false ? ' on' : '') + '" id="tXV"><span>أفلام ومسلسلات</span><i></i></div><button class="btn" id="xSave">حفظ وتحديث</button></div>' +
       '<div class="panel"><h2>روابط قوائم M3U</h2><p>للقنوات (رابط بكل سطر):</p><textarea id="mLinks" rows="3" placeholder="https://…">' + esc(S.myM3u || '') + '</textarea><p>للأفلام والمسلسلات:</p><textarea id="vLinks" rows="3" placeholder="https://…">' + esc(S.vodLinks || '') + '</textarea><button class="btn" id="lSave">حفظ وتحديث</button></div>' +
       '<div class="panel"><h2>وضع الهدوء الليلي</h2><p>بعد الساعة المحددة الصوت ينزل والترجمة تكبر أثناء التشغيل.</p><div class="tog' + (S.quietOn ? ' on' : '') + '" id="tQ"><span>تشغيل</span><i></i></div><p>يبدأ الساعة</p><select id="qH" class="search" style="margin:0 0 8px;width:100%">' + H + '</select><p>ينتهي الساعة</p><select id="qE" class="search" style="margin:0 0 8px;width:100%">' + H + '</select><button class="btn" id="qSave">حفظ</button></div>' +
+      '<div class="panel"><h2>تحديث التطبيق</h2><p id="upInfo">النسخة: بناء ' + (A.build ? A.build() : '') + '</p><button class="btn" id="upGo">فحص التحديث</button></div>' +
       '<div class="panel"><h2>اسم تبويب الأفلام</h2><input class="rtl" id="vName" maxlength="24" placeholder="الأفلام" value="' + esc(S.vodName || '') + '"><button class="btn" id="vSave">حفظ</button></div>';
     $('qH').value = S.quietHour != null ? S.quietHour : 23; $('qE').value = S.quietEndHour != null ? S.quietEndHour : 7;
     bindSettings();
   }
+  /* the app's own update: newest «mobile-N» release on GitHub, a progress line at the top until Android's install window opens */
+  var upd = null;
+  function checkUpd(manual) {
+    if (!A.selfUpdate || !A.build) { if (manual) toast('حدّث التطبيق من الموقع'); return; }
+    if (manual) toast('أفحص التحديث…');
+    fetchText('https://api.github.com/repos/hnt45y-111/clean-tv/releases?per_page=40').then(function (t) {
+      var l = []; try { l = JSON.parse(t) || []; } catch (e) {}
+      var j = null; for (var i = 0; i < l.length; i++) if (/^mobile-\d+$/.test(String(l[i].tag_name))) { j = l[i]; break; }
+      var n = j ? +String(j.tag_name).replace(/\D/g, '') : 0, a = j && (j.assets || []).filter(function (x) { return /\.apk$/.test(x.name); })[0];
+      if (!j || !a) { if (manual) toast(l.length ? 'عندك آخر نسخة ✅' : 'ما گدرت أفحص، تأكد من الإنترنت'); return; }
+      if (n <= A.build()) { if (manual) toast('عندك آخر نسخة ✅'); return; }
+      upd = a.browser_download_url;
+      var asked = false; try { asked = localStorage.getItem('updAsk') === String(n); localStorage.setItem('updAsk', String(n)); } catch (e) {}
+      if (manual || !asked && confirm('تحديث جديد لقنواتي موبايل متوفر. تنزّله هسه؟')) { updBar(0); A.selfUpdate(upd); }
+    });
+  }
+  function updBar(p, msg) {
+    var b = document.getElementById('updBar');
+    if (!b) { b = document.createElement('div'); b.id = 'updBar'; b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#15181B;color:#EFE7D4;font:600 14px sans-serif;padding:8px 14px 10px;box-shadow:0 2px 10px rgba(0,0,0,.5)'; b.innerHTML = '<div id="updTxt"></div><div style="height:6px;background:#333;border-radius:3px;margin-top:6px;overflow:hidden"><div id="updFill" style="height:100%;width:0;background:#D9822B;transition:width .3s"></div></div>'; document.body.appendChild(b); }
+    if (p < 0) { b.remove(); toast('ما كمل التحديث' + (msg ? ': ' + msg : '') + ' · جرّب مرة ثانية'); return; }
+    document.getElementById('updFill').style.width = p + '%';
+    document.getElementById('updTxt').textContent = p >= 100 ? 'نزل التحديث كامل ✓ اضغط «تحديث» بنافذة أندرويد' : 'أنزّل تحديث قنواتي موبايل… ' + p + '%';
+    if (p >= 100) setTimeout(function () { if (b.parentNode) b.remove(); }, 8000);
+  }
+  window.onUpd = function (p, msg) { updBar(p, msg); };
+  setTimeout(function () { checkUpd(false); }, 6000);
   function bindSettings() {
     function tog(id, fn) { $(id).onclick = function () { $(id).classList.toggle('on'); fn($(id).classList.contains('on')); }; }
     tog('tGreet', function (v) { S.greetOn = v; save(); }); tog('tQ', function (v) { S.quietOn = v; save(); });
@@ -217,6 +244,7 @@
     $('vSave').onclick = function () { var v = $('vName').value.trim(); if (v) S.vodName = v; else delete S.vodName; save(); applyName(); toast('انحفظ'); };
     $('smPaste').onclick = function () { var t = (A.paste() || '').trim(); if (t) $('smUrl').value = t; else toast('الحافظة فاضية'); };
     $('smGo').onclick = function () { smartRun($('smUrl').value.trim(), $('smOut')); };
+    $('upGo').onclick = function () { checkUpd(true); };
   }
   function refreshAll(msg) { lastErr = ''; LIVE.loaded = VOD.loaded = false; W('mLive', null); W('mVod', null); toast(msg + ' · جاري التحديث…'); loadLive(true).then(function () { if (tab === 'live') drawLive(); }); loadVod(true).then(function () { if (tab === 'vod') drawVod(); }); }
 

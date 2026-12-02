@@ -666,6 +666,12 @@ public class MainActivity extends Activity {
         }
 
         /** «قنواتي» ← مواقع: the in-app browser that finds the stream of the channel you open and saves it */
+        /** «المتصفح»: the same pointer browser, with an address / search line, as an app of its own */
+        @JavascriptInterface
+        public void openBrowser(String url) {
+            startActivity(new Intent(MainActivity.this, SiteActivity.class).putExtra("url", url == null ? "" : url).putExtra("browser", true));
+        }
+
         @JavascriptInterface
         public void openSite(String url) {
             startActivity(new Intent(MainActivity.this, SiteActivity.class).putExtra("url", url));
@@ -1169,6 +1175,30 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean powerMenu() { return PowerService.powerDialog(); }
+
+        /** «الواجهة الرسمية»: which app answers the Home button, the other home screens on the device, and whether the Home guard is running */
+        @JavascriptInterface
+        public String homeInfo() {
+            try {
+                android.content.pm.PackageManager pm = getPackageManager();
+                Intent hi = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+                android.content.pm.ResolveInfo r = pm.resolveActivity(hi, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+                String def = r != null && r.activityInfo != null ? r.activityInfo.packageName : "";
+                org.json.JSONArray others = new org.json.JSONArray();
+                for (android.content.pm.ResolveInfo ri : pm.queryIntentActivities(hi, 0)) {
+                    String p = ri.activityInfo == null ? "" : ri.activityInfo.packageName;
+                    if (p.length() > 0 && !p.equals(getPackageName()) && !p.equals("android") && !p.contains("fallbackhome") && !p.equals("com.android.settings")) others.put(p);
+                }
+                return new org.json.JSONObject().put("def", def).put("mine", getPackageName().equals(def)).put("others", others)
+                        .put("guard", PowerService.instance != null).put("guardOn", !"0".equals(Media.prefs(MainActivity.this).getString("homeGuard", "1"))).toString();
+            } catch (Throwable t) { return "{}"; }
+        }
+
+        @JavascriptInterface
+        public void openHomeSettings() {
+            try { Intent i = new Intent(Settings.ACTION_HOME_SETTINGS); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); return; } catch (Throwable ignored) { }
+            try { Intent i = new Intent(Settings.ACTION_SETTINGS); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); } catch (Throwable ignored) { }
+        }
 
         @JavascriptInterface
         public void openAccessibility() {
