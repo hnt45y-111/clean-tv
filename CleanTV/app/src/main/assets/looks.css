@@ -43,11 +43,12 @@ body.looks #sk, body.looks #cards, body.looks .bg, body.looks .dim, body.looks #
 #lk .lk-bento .t { border-radius: 36px; padding: 40px; position: relative; overflow: hidden; }
 /* 5 */ #lk .lk-page { left: 510px; top: 90px; width: 900px; height: 880px; background: #f7f1e6; border-radius: 18px; color: #2b2119; box-shadow: 0 40px 90px rgba(0,0,0,.6); text-align: center; overflow: hidden; }
 #lk .lk-page .top { background: #b23a2e; color: #fff; font-size: 46px; font-weight: 700; padding: 26px; }
-/* 6 */ #lk .lk-tw { -webkit-animation: lkpulse 2.6s ease-in-out infinite alternate; animation: lkpulse 2.6s ease-in-out infinite alternate; }
-/* 8 */ #lk .lk-rain { display: none; opacity: .35; background-image: repeating-linear-gradient(110deg, transparent 0 18px, rgba(255,255,255,.5) 18px 20px, transparent 20px 60px); background-size: 400px 400px;
-  -webkit-animation: lkrain .8s linear infinite; animation: lkrain .8s linear infinite; }
-@-webkit-keyframes lkrain { from { background-position: 0 0; } to { background-position: -140px 400px; } }
-@keyframes lkrain { from { background-position: 0 0; } to { background-position: -140px 400px; } }
+/* 6 */ #lk .lk-tw { opacity: .95; }
+/* 8 — the rain moves as one layer (a transform, no repaint) */
+#lk .lk-rain { display: none; opacity: .3; top: -400px; bottom: auto; height: 1480px; left: -200px; right: -200px; background-image: repeating-linear-gradient(110deg, transparent 0 18px, rgba(255,255,255,.5) 18px 20px, transparent 20px 60px); background-size: 400px 400px;
+  -webkit-animation: lkrain 1.2s linear infinite; animation: lkrain 1.2s linear infinite; }
+@-webkit-keyframes lkrain { from { -webkit-transform: translate3d(0, 0, 0); } to { -webkit-transform: translate3d(-140px, 400px, 0); } }
+@keyframes lkrain { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-140px, 400px, 0); } }
 /* 19 */ #lk .lk-flip { height: 420px; background: linear-gradient(#2a2a2e 50%, #232327 50%); border-radius: 28px; text-align: center; font-size: 300px; line-height: 420px; font-weight: 700; color: #eee; position: relative; box-shadow: 0 30px 60px rgba(0,0,0,.6); }
 #lk .lk-flip:after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; background: #0b0b0d; }
 /* 21 */ #lk .lk-drift { -webkit-animation: lkdr 30s ease-in-out infinite alternate; animation: lkdr 30s ease-in-out infinite alternate; }
@@ -73,8 +74,9 @@ body.looks #sk, body.looks #cards, body.looks .bg, body.looks .dim, body.looks #
   border: 2px solid rgba(255,255,255,.18); position: relative; text-align: center; }
 #lk .lk-tube i { position: absolute; left: 30px; right: 30px; top: 40px; bottom: 40px; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 14px 14px; }
 #lk .lk-tube span { position: relative; font-family: 'Changa'; font-weight: 200; font-size: 260px; line-height: 380px; color: #ffb066; text-shadow: 0 0 10px #ff8a2a, 0 0 30px #ff6a00, 0 0 70px #ff4d00; }
-/* 32 */ #lk .lk-au1 { -webkit-filter: blur(60px); filter: blur(60px); -webkit-animation: lkdr 26s ease-in-out infinite alternate; animation: lkdr 26s ease-in-out infinite alternate; }
-#lk .lk-au2 { -webkit-filter: blur(70px); filter: blur(70px); -webkit-animation: lkdr 34s ease-in-out infinite alternate-reverse; animation: lkdr 34s ease-in-out infinite alternate-reverse; }
+/* 32 — soft gradients that drift (no blur filter: too heavy for a TV) */
+#lk .lk-au1 { -webkit-animation: lkdr 26s ease-in-out infinite alternate; animation: lkdr 26s ease-in-out infinite alternate; }
+#lk .lk-au2 { -webkit-animation: lkdr 34s ease-in-out infinite alternate-reverse; animation: lkdr 34s ease-in-out infinite alternate-reverse; }
 /* 33 */ #lk .lk-scan { background: repeating-linear-gradient(0deg, rgba(0,0,0,.35) 0 2px, transparent 2px 5px); z-index: 3; }
 #lk .lk-term { font-family: 'Plex'; font-size: 38px; line-height: 1.9; color: #5dff8a; text-shadow: 0 0 8px rgba(93,255,138,.7); }
 #lk .lk-term .big { font-family: 'PlexMono', 'Plex', monospace; font-size: 230px; line-height: 1.1; text-align: right; }

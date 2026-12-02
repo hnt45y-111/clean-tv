@@ -1040,7 +1040,8 @@
   var twLastUnread = -1;
   window.__twTop = function () {
     try { renderTopbar(); if (typeof renderApps === 'function') renderApps(); if (typeof nav !== 'undefined') nav.refresh(); } catch (e) {}
-    try { var u = window.Chat ? window.Chat.unread() : 0; if (u !== twLastUnread) { twLastUnread = u; if (window.NX && NX.on()) NX.refresh(true); } } catch (e) {}
+    /* the new interfaces redraw only what changed, and not while the chat is open on top of them (it catches up when the chat closes) */
+    try { if (layer === 'chat') return; var u = window.Chat ? window.Chat.unread() : 0; if (u !== twLastUnread) { var first = twLastUnread < 0; twLastUnread = u; if (!first && window.NX && NX.on()) NX.refresh(false); } } catch (e) {}
   };
   window.__wake = function () { lastInput = Date.now(); if (saverOn) stopSaver(); };
   function renderTopbar() {

@@ -377,7 +377,11 @@
     if (!q.length) { topRefresh(); return; }
     var got = TW.ingest(q);
     topRefresh();
-    if (!got.length) return;
+    shown(got);
+  };
+  /* what the screen does with new messages, whichever way they came (the background listener, or the page's own check below) */
+  function shown(got) {
+    if (!got || !got.length) return;
     var last = got[got.length - 1].from, auto = true; try { auto = A.twAutoOn ? A.twAutoOn() : true; } catch (e) {}
     var cm = TW.findContact(last), quiet = (cm && cm.muted) || TW.quietNow();
     /* the screensaver gives way to a new message (not in the quiet hours or from a muted person) */
@@ -391,7 +395,18 @@
       if (!st.on || st.cur !== last) return;
       for (var i = got.length - 1; i >= 0; i--) if (got[i].from === last && got[i].msg.kind === 'audio') { playAudio(got[i].msg); break; }
     }, 1200);
-  };
+  }
+  /* the background listener (Tawasul.java) is checked every 20 seconds: if it stopped or has not heard from the relay for over
+     a minute it is restarted, and meanwhile the page asks the relay itself so nothing waits for the chat to be opened */
+  var selfBusy = false;
+  setInterval(function () {
+    if (document.hidden || !ready() || !TW.S.registered || selfBusy) return;
+    var age = -1; try { age = A.twBeatAge ? +A.twBeatAge() : -1; } catch (e) { age = -1; }
+    if (age >= 0 && age < 75000) return;
+    try { A.twKick && A.twKick(); } catch (e) {}
+    selfBusy = true;
+    TW.pollOnce(0, function (e, got) { selfBusy = false; if (!e && got && got.length) { topRefresh(); shown(got); } });
+  }, 20000);
   window.__twOpen = function (code) { open(code); };
   setInterval(function () { if (st.on && ready()) { TW.purgeLocal(); draw(); } }, 60000);
   renderPins(); pushPrefs();

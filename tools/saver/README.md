@@ -1,8 +1,9 @@
 # أشكال شاشة التوقف (looks)
 
-`looks.src.js` هو المصدر المقروء (ES6) للأشكال الأربعين. الملف اللي يشتغل على التلفزيون هو
-`CleanTV/app/src/main/assets/looks.js`، وهو نفس المصدر محوّل إلى ES5 بـ Babel (preset-env, chrome 40):
+`looks-list.src.js` (الأسماء والاختيار التلقائي، صغير ويتحمّل بصفحة الواجهة وتطبيق الموبايل) و`looks.src.js` (الأشكال نفسها، تتحمّل بشاشة التوقف بس) هم المصدر المقروء (ES6) للأشكال الأربعين. الملفات اللي تشتغل على التلفزيون هي
+`CleanTV/app/src/main/assets/looks-list.js` و`looks.js`، وهي نفس المصدر محوّل إلى ES5 بـ Babel (preset-env, chrome 40):
 
+    npx babel tools/saver/looks-list.src.js --presets=@babel/preset-env --no-comments -o CleanTV/app/src/main/assets/looks-list.js
     npx babel tools/saver/looks.src.js --presets=@babel/preset-env --no-comments -o CleanTV/app/src/main/assets/looks.js
 
 (مع `targets: { chrome: '40' }` بملف إعداد Babel.)

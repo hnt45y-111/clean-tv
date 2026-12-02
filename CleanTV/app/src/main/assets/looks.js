@@ -1,51 +1,6 @@
 (function () {
   'use strict';
-  var LIST = [[1, 'الشريط الزمني', 'new', 'يومك بخط واحد مع المواقيت'], [2, 'ساعة الكلمات', 'new', 'الوقت ينكتب بالكلمات'], [3, 'البطاقات', 'new', 'ساعة وطقس وصلاة وآية وخبر'], [4, 'الحلقات', 'new', 'تقدّم اليوم والشهر والصلاة'], [5, 'ورقة التقويم', 'new', 'ورقة يومية بحكمة ومناسبة'], [6, 'ساعة النجوم', 'new', 'الأرقام مرسومة بالنجوم'], [7, 'الشاشة المقسومة', 'new', 'صورتين وساعة عمودية'], [8, 'الطقس الحي', 'new', 'الطقس يملي الشاشة'], [9, 'النافذة الدائرية', 'new', 'صورة دائرية والتاريخ يدور حولها'], [10, 'السينما', 'new', 'الوقت فوق والأخبار تحت'], [11, 'شاشة ٥٦', 'skin', 'ألوان الواجهة الافتراضية وملخص اليوم'], [12, 'العتبات المقدسة', 'skin', 'صورة العتبة والزيارة والمواقيت'], [13, 'المحراب والمسبحة', 'skin', 'مسبحة تضوي مع الدقائق'], [14, 'يومياتك', 'skin', 'شكل جريدة'], [15, 'النادي', 'skin', 'ملعب النادي وشعاره'], [16, 'اللاعب', 'skin', 'صورة اللاعب ورقمه'], [17, 'الطبيعة', 'skin', 'الشروق والغروب والقمر والطقس'], [18, 'الهدوء', 'skin', 'ألوان دافئة خافتة'], [19, 'الساعة القلابة', 'skin', 'ساعة قلابة بسيطة'], [20, 'وضع اللوحة', 'skin', 'لوحة معلّقة بإطار'], [21, 'اليوم', 'skin', 'ساعة كبيرة وباقي يومك'], [22, 'الشريط الذهبي', 'skin', 'العتبة والمواقيت بشريط ذهبي'], [23, 'صفحة المصحف', 'skin', 'آية الساعة بإطار مصحف'], [24, 'المناسبة القادمة', 'skin', 'عد تنازلي للمناسبة'], [25, 'الملصق', 'skin', 'أرقام ضخمة وتقسيم جريدة'], [26, 'يوم المباراة', 'skin', 'لوحة نتائج الملعب'], [27, 'بطاقة اللاعب', 'skin', 'بطاقة لامعة للاعب'], [28, 'قوس الشمس', 'skin', 'مسار الشمس وطول النهار'], [29, 'التنفّس', 'skin', 'دائرة تساعد على الهدوء'], [30, 'أنابيب نيكسي', 'skin', 'ساعة أنابيب متوهجة'], [31, 'الأسيد', 'new2', 'أرقام عملاقة على لون صارخ'], [32, 'الشفق', 'new2', 'ألوان شفق ناعمة'], [33, 'الطرفية', 'new2', 'شاشة أوامر خضراء'], [34, 'باوهاوس', 'new2', 'أشكال هندسية وعقارب'], [35, 'الخريطة', 'new2', 'خطوط كنتورية'], [36, 'لوحة المطار', 'new2', 'حروف قلابة'], [37, 'الورق المقصوص', 'new2', 'طبقات ورق والساعة شمس'], [38, 'الملصق اللوني', 'new2', 'صورة بلونين'], [39, 'النيون', 'new2', 'لافتة نيون'], [40, 'المدارات', 'new2', 'الوقت كواكب تدور']];
-  var BY_ID = {
-    sh56: 21,
-    jareeda: 14,
-    mihrab: 13,
-    malab: 26,
-    neon: 39,
-    madar: 40,
-    raml: 37,
-    ataba: 22,
-    hijri: 24,
-    salat: 12,
-    ghuroob: 23,
-    mushaf: 23,
-    masbaha: 13,
-    timeline: 1,
-    poster: 25,
-    metro: 36,
-    citynight: 39,
-    rain: 8,
-    bulletin: 10,
-    film: 10,
-    cubes: 3,
-    chalk: 5
-  };
-  var OS = ['classic', 'tizen', 'oneui', 'webos', 'vidaa', 'googletv', 'androidtv', 'firetv', 'roku', 'patchwall'];
-  function autoFor(id) {
-    id = id || 'classic';
-    if (BY_ID[id]) return BY_ID[id];
-    if (OS.indexOf(id) >= 0) return 30;
-    var p = id.slice(0, 3);
-    if (p === 'sh_') return 22;
-    if (p === 'cl_') return 26;
-    if (p === 'pl_') return 27;
-    if (p === 'na_') return 28;
-    if (p === 'nt_') return 29;
-    if (/^(sahn|arcade|astro|malwiya)$/.test(id)) return 23;
-    if (/^(room|balloon|rug|carousel|slabs|ink)$/.test(id)) return 25;
-    return 21;
-  }
-  function name(n) {
-    var x = LIST.filter(function (l) {
-      return l[0] === +n;
-    })[0];
-    return x ? x[1] : '';
-  }
+  var M = window.LOOKS || {};
   var PP = 'p3/';
   var SHR = {
     hus: ['العتبة الحسينية', 'السلام عليك يا أبا عبد الله الحسين'],
@@ -244,9 +199,14 @@
       }
     }).catch(function () {});
   }
+  var FMT = {};
+  function DTF(loc, opt) {
+    var k = loc + JSON.stringify(opt);
+    return FMT[k] || (FMT[k] = new Intl.DateTimeFormat(loc, opt));
+  }
   function partsOf(d) {
     var o = {};
-    new Intl.DateTimeFormat('en-US', {
+    DTF('en-US', {
       hour: 'numeric',
       minute: 'numeric',
       second: 'numeric',
@@ -263,14 +223,14 @@
   }
   var cal = 'islamic-umalqura';
   try {
-    new Intl.DateTimeFormat('ar-u-ca-islamic-umalqura');
+    Intl.DateTimeFormat('ar-u-ca-islamic-umalqura');
   } catch (e) {
     cal = 'islamic';
   }
   function hijriOf(d) {
     var o = {},
       nu = C.sv.latin ? 'latn' : 'arab';
-    new Intl.DateTimeFormat('ar-u-ca-' + cal + '-nu-' + nu, {
+    DTF('ar-u-ca-' + cal + '-nu-' + nu, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -281,7 +241,7 @@
       if (x.type === 'year') o.y = x.value.replace(/\s*هـ\s*$/, '');
     });
     var n = {};
-    new Intl.DateTimeFormat('en-u-ca-' + cal + '-nu-latn', {
+    DTF('en-u-ca-' + cal + '-nu-latn', {
       day: 'numeric',
       month: 'numeric',
       timeZone: TZ
@@ -422,12 +382,12 @@
     D.hh2 = sv.h24 ? n2(H) : n2(h12);
     D.ap = sv.h24 ? '' : H < 12 ? 'صباحاً' : 'مساءً';
     D.hmLat = (sv.h24 ? (H < 10 ? '0' : '') + H : String(h12)) + ':' + (M < 10 ? '0' : '') + M;
-    D.wd = new Intl.DateTimeFormat('ar-IQ', {
+    D.wd = DTF('ar-IQ', {
       weekday: 'long',
       timeZone: TZ
     }).format(now);
     D.day = nf(p.day);
-    D.mon = new Intl.DateTimeFormat('ar-IQ', {
+    D.mon = DTF('ar-IQ', {
       month: 'long',
       timeZone: TZ
     }).format(now);
@@ -513,7 +473,7 @@
         hours: []
       };
       if (wx.daily && wx.daily.time) for (var i = 0; i < Math.min(4, wx.daily.time.length); i++) D.wx.days.push({
-        wd: i === 0 ? 'اليوم' : new Intl.DateTimeFormat('ar-IQ', {
+        wd: i === 0 ? 'اليوم' : DTF('ar-IQ', {
           weekday: 'long',
           timeZone: TZ
         }).format(new Date(wx.daily.time[i] + 'T12:00:00+03:00')),
@@ -580,7 +540,7 @@
           hl: m.home.logo || '',
           al: m.away.logo || '',
           league: m.league || '',
-          when: new Intl.DateTimeFormat('ar-IQ' + (C.sv.latin ? '-u-nu-latn' : '-u-nu-arab'), {
+          when: DTF('ar-IQ' + (C.sv.latin ? '-u-nu-latn' : '-u-nu-arab'), {
             weekday: 'long',
             hour: 'numeric',
             minute: '2-digit',
@@ -822,7 +782,7 @@
         if (d !== ' ') o += starDigit(+d, X[i], 320);
       });
       o += '<circle class="lk-tw" cx="960" cy="420" r="9" fill="#fff"/><circle class="lk-tw" cx="960" cy="520" r="9" fill="#fff"/>';
-      return "<svg class=\"lk-a\" width=\"1920\" height=\"1080\" style=\"left:0;top:0;filter:drop-shadow(0 0 10px rgba(170,190,255,.8))\">".concat(o, "</svg>\n        <div class=\"lk-a lk-c\" style=\"top:720px;font-size:40px;color:#c4cbf0\">").concat(D.ap ? D.ap + ' · ' : '').concat(D.wd, " ").concat(D.dG, "</div>\n        <div class=\"lk-a lk-c\" style=\"bottom:110px;font-size:32px;color:#8e96c8\">").concat(J(D.hj, D.wx ? D.wx.t + '° ' + D.wx.d : '', prNext(D)), "</div>");
+      return "<svg class=\"lk-a\" width=\"1920\" height=\"1080\" style=\"left:0;top:0\">".concat(o, "</svg>\n        <div class=\"lk-a lk-c\" style=\"top:720px;font-size:40px;color:#c4cbf0\">").concat(D.ap ? D.ap + ' · ' : '').concat(D.wd, " ").concat(D.dG, "</div>\n        <div class=\"lk-a lk-c\" style=\"bottom:110px;font-size:32px;color:#8e96c8\">").concat(J(D.hj, D.wx ? D.wx.t + '° ' + D.wx.d : '', prNext(D)), "</div>");
     }
   };
   L[7] = {
@@ -1135,10 +1095,10 @@
           lh = Math.floor(len),
           lm = Math.round((len - lh) * 60),
           toRise = (s.rise - nowH + 24) % 24;
-        arc = "<svg class=\"lk-a\" style=\"left:120px;bottom:90px\" width=\"900\" height=\"430\" viewBox=\"0 0 900 430\"><path d=\"M50 380 A400 340 0 0 1 850 380\" fill=\"none\" stroke=\"rgba(255,230,160,.35)\" stroke-width=\"4\" stroke-dasharray=\"10 12\"/>\n          <line x1=\"20\" y1=\"380\" x2=\"880\" y2=\"380\" stroke=\"rgba(255,255,255,.3)\" stroke-width=\"2\"/>".concat(day ? "<circle cx=\"".concat(x.toFixed(0), "\" cy=\"").concat(y.toFixed(0), "\" r=\"26\" fill=\"#ffd36b\" style=\"filter:drop-shadow(0 0 18px #ffb000)\"/>") : '', "\n          <text x=\"850\" y=\"418\" fill=\"#cfe3bf\" font-size=\"26\" text-anchor=\"middle\" font-family=\"ElMessiri\">\u0627\u0644\u0634\u0631\u0648\u0642 ").concat(s.riseS, "</text><text x=\"50\" y=\"418\" fill=\"#cfe3bf\" font-size=\"26\" text-anchor=\"middle\" font-family=\"ElMessiri\">\u0627\u0644\u063A\u0631\u0648\u0628 ").concat(s.setS, "</text>\n          <text x=\"450\" y=\"250\" fill=\"#e8f5d9\" font-size=\"34\" text-anchor=\"middle\" font-family=\"ElMessiri\">\u0637\u0648\u0644 \u0627\u0644\u0646\u0647\u0627\u0631 ").concat(nf(lh), " \u0633 ").concat(nf(lm), " \u062F</text>\n          <text x=\"450\" y=\"295\" fill=\"#a8c494\" font-size=\"26\" text-anchor=\"middle\" font-family=\"ElMessiri\">").concat(day ? 'الشمس تغيب بعد ' + left((s.set - nowH) * 60) : 'الشمس تشرق بعد ' + left(toRise * 60), "</text></svg>");
+        arc = "<svg class=\"lk-a\" style=\"left:120px;bottom:90px\" width=\"900\" height=\"430\" viewBox=\"0 0 900 430\"><path d=\"M50 380 A400 340 0 0 1 850 380\" fill=\"none\" stroke=\"rgba(255,230,160,.35)\" stroke-width=\"4\" stroke-dasharray=\"10 12\"/>\n          <line x1=\"20\" y1=\"380\" x2=\"880\" y2=\"380\" stroke=\"rgba(255,255,255,.3)\" stroke-width=\"2\"/>".concat(day ? "<circle cx=\"".concat(x.toFixed(0), "\" cy=\"").concat(y.toFixed(0), "\" r=\"26\" fill=\"#ffd36b\" stroke=\"#ffb000\" stroke-opacity=\".35\" stroke-width=\"12\"/>") : '', "\n          <text x=\"850\" y=\"418\" fill=\"#cfe3bf\" font-size=\"26\" text-anchor=\"middle\" font-family=\"ElMessiri\">\u0627\u0644\u0634\u0631\u0648\u0642 ").concat(s.riseS, "</text><text x=\"50\" y=\"418\" fill=\"#cfe3bf\" font-size=\"26\" text-anchor=\"middle\" font-family=\"ElMessiri\">\u0627\u0644\u063A\u0631\u0648\u0628 ").concat(s.setS, "</text>\n          <text x=\"450\" y=\"250\" fill=\"#e8f5d9\" font-size=\"34\" text-anchor=\"middle\" font-family=\"ElMessiri\">\u0637\u0648\u0644 \u0627\u0644\u0646\u0647\u0627\u0631 ").concat(nf(lh), " \u0633 ").concat(nf(lm), " \u062F</text>\n          <text x=\"450\" y=\"295\" fill=\"#a8c494\" font-size=\"26\" text-anchor=\"middle\" font-family=\"ElMessiri\">").concat(day ? 'الشمس تغيب بعد ' + left((s.set - nowH) * 60) : 'الشمس تشرق بعد ' + left(toRise * 60), "</text></svg>");
       }
       var sh = (D.moon.waxing ? 1 : -1) * (1 - D.moon.pct / 100) * 60;
-      return "<div class=\"lk-a\" style=\"top:90px;right:120px;font-family:ElMessiri;text-align:right\"><div style=\"font-size:200px;line-height:1;color:#e8f5d9\">".concat(D.hm, "</div><div style=\"font-size:38px;color:#b9d6a4\">").concat(J(D.wd + ' ' + D.dG, D.hj), "</div></div>").concat(arc, "\n        <div class=\"lk-a lk-row\" style=\"right:120px;bottom:110px;font-family:ElMessiri;color:#e8f5d9;text-align:center\">\n          <div style=\"margin-left:60px\"><div style=\"width:120px;height:120px;border-radius:50%;background:#f4f1df;box-shadow:inset ").concat(sh.toFixed(0), "px 0 0 0 #2b3328,0 0 40px rgba(244,241,223,.4);margin:0 auto 14px\"></div><div style=\"font-size:28px\">\u0627\u0644\u0642\u0645\u0631 ").concat(nf(D.moon.pct), "\u066A</div></div>\n          ").concat(D.wx ? "<div><div style=\"font-size:100px;line-height:1.2\">".concat(D.wx.t, "\xB0</div><div style=\"font-size:28px\">").concat(D.wx.hum ? 'رطوبة ' + D.wx.hum + '٪' : D.wx.d, "</div></div>") : '', "</div>");
+      return "<div class=\"lk-a\" style=\"top:90px;right:120px;font-family:ElMessiri;text-align:right;text-shadow:0 2px 16px rgba(0,0,0,.65)\"><div style=\"font-size:200px;line-height:1;color:#e8f5d9\">".concat(D.hm, "</div><div style=\"font-size:38px;color:#b9d6a4\">").concat(J(D.wd + ' ' + D.dG, D.hj), "</div></div>").concat(arc, "\n        <div class=\"lk-a lk-row\" style=\"right:120px;bottom:110px;font-family:ElMessiri;color:#e8f5d9;text-align:center\">\n          <div style=\"margin-left:60px\"><div style=\"width:120px;height:120px;border-radius:50%;background:#f4f1df;box-shadow:inset ").concat(sh.toFixed(0), "px 0 0 0 #2b3328,0 0 40px rgba(244,241,223,.4);margin:0 auto 14px\"></div><div style=\"font-size:28px\">\u0627\u0644\u0642\u0645\u0631 ").concat(nf(D.moon.pct), "\u066A</div></div>\n          ").concat(D.wx ? "<div><div style=\"font-size:100px;line-height:1.2\">".concat(D.wx.t, "\xB0</div><div style=\"font-size:28px\">").concat(D.wx.hum ? 'رطوبة ' + D.wx.hum + '٪' : D.wx.d, "</div></div>") : '', "</div>");
     }
   };
   L[29] = {
@@ -1282,7 +1242,7 @@
   };
   function planet(r, deg, col, sz) {
     var a = (deg - 90) * Math.PI / 180;
-    return "<circle cx=\"".concat((960 + r * 1.3 * Math.cos(a)).toFixed(1), "\" cy=\"").concat((540 + r * .82 * Math.sin(a)).toFixed(1), "\" r=\"").concat(sz, "\" fill=\"").concat(col, "\" style=\"filter:drop-shadow(0 0 16px ").concat(col, ")\"/>");
+    return "<circle cx=\"".concat((960 + r * 1.3 * Math.cos(a)).toFixed(1), "\" cy=\"").concat((540 + r * .82 * Math.sin(a)).toFixed(1), "\" r=\"").concat(sz, "\" fill=\"").concat(col, "\" stroke=\"").concat(col, "\" stroke-opacity=\".25\" stroke-width=\"10\"/>");
   }
   L[40] = {
     bg: function bg() {
@@ -1367,26 +1327,7 @@
     }, 10 * 60000);
     return true;
   }
-  function choose(set, forced) {
-    var v = forced || set && set.saverLook || 'auto';
-    if (v === 'custom') return 0;
-    if (v === 'auto') {
-      var quiet = set.quietOn && set.nightSkinOn !== false && set.nightSkin && function () {
-        var h = new Date(Date.now() + 3 * 3600000).getUTCHours(),
-          a = set.quietHour != null ? set.quietHour : 23,
-          e = set.quietEndHour != null ? set.quietEndHour : 7;
-        return a > e ? h >= a || h < e : h >= a && h < e;
-      }();
-      return autoFor(quiet ? set.nightSkin : set.skin);
-    }
-    return L[+v] ? +v : 0;
-  }
-  window.LOOKS = {
-    list: LIST,
-    name: name,
-    autoFor: autoFor,
-    choose: choose,
-    start: start,
-    stop: stop
-  };
+  M.start = start;
+  M.stop = stop;
+  window.LOOKS = M;
 })();
