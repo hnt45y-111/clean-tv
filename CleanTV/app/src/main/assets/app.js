@@ -1878,7 +1878,7 @@
     if (v === 'auto') { var n = L.choose(settings, 'auto'); return 'تلقائي · ' + nf.format(n) + ' ' + L.name(n); }
     return nf.format(+v) + ' · ' + L.name(v);
   }
-  function lookLinkRow() { return { label: 'شكل شاشة التوقف', desc: 'تلقائي حسب الواجهة، أو تختار شكل من الأربعين', value: lookName() + ' ›', act: function () { NXS.open('look'); return false; } }; }
+  function lookLinkRow() { return { label: 'شكل شاشة التوقف', desc: 'تلقائي: كل واجهة وشاشة توقفها', value: lookName() + ' ›', act: function () { NXS.open('look'); return false; } }; }
   function nxsCats() {
     var nxOn = !!(window.NX && NX.has(settings.skin));
     return [
@@ -1955,7 +1955,7 @@
         r.push({ head: true, label: 'الشكل والتفاعل' });
         return r.concat(pickRows(function (l) { return /صوت النقر|أيقونات الأعلى|زر المداخل|الوضع الخفيف/.test(l); }));
       } },
-      { id: 'look', t: 'شكل شاشة التوقف', ic: 'moon', sub: 'تلقائي حسب الواجهة، أو شكل ثابت من الأربعين · تتحرك وتشوفه بالمعاينة', rows: function () {
+      { id: 'look', t: 'شكل شاشة التوقف', ic: 'moon', sub: 'تلقائي: كل واجهة وشاشة توقفها · أو شكل ثابت · تتحرك وتشوفه بالمعاينة', rows: function () {
         var L = window.LOOKS, cur = settings.saverLook || 'auto', r = [];
         if (!L) return [{ label: 'أشكال شاشة التوقف غير متوفرة بهذي النسخة', value: '' }];
         function pick(v, name) { settings.saverLook = v; saveSettings(); toast('شكل شاشة التوقف: ' + name); }
