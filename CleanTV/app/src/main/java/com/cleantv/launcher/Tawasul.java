@@ -27,6 +27,19 @@ final class Tawasul {
     static final String BASE = "https://pegjfuculkrkwitihfqg.supabase.co/functions/v1/tawasul";
     private static Thread thread;
     private static volatile boolean run;
+    /** when the listener last finished a round with the relay (or started one); the page checks it and restarts a listener that stopped or hung */
+    static volatile long beat = 0;
+    static long beatAge() { return beat == 0 ? -1 : System.currentTimeMillis() - beat; }
+    /** a listener that died, or has not come back from the relay for over a minute (a socket left hanging after the TV slept
+     *  or the network changed), is replaced by a fresh one */
+    static synchronized void kick(Context ctx) {
+        Thread t = thread;
+        boolean stale = t != null && t.isAlive() && beat > 0 && System.currentTimeMillis() - beat > 75000;
+        if (t != null && t.isAlive() && !stale) return;
+        if (stale) { try { t.interrupt(); } catch (Throwable ignored) { } }
+        thread = null;
+        start(ctx);
+    }
 
     static SharedPreferences sp(Context c) { return Media.prefs(c); }
 
@@ -91,7 +104,9 @@ final class Tawasul {
         thread = new Thread(new Runnable() {
             @Override public void run() {
                 long back = 3000;
-                while (run) {
+                final Thread me = Thread.currentThread();
+                while (run && thread == me) {
+                    beat = System.currentTimeMillis();
                     try {
                         SharedPreferences p = sp(app);
                         String code = p.getString("tw_code", ""), token = p.getString("tw_token", "");
@@ -102,6 +117,7 @@ final class Tawasul {
                         String sg = p.getString("tw_sig", "");
                         if (sg.length() > 0) req.put("sig", sg);
                         JSONObject r = post(app, "inbox", req);
+                        beat = System.currentTimeMillis();
                         back = 3000;
                         JSONArray msgs = r == null ? null : r.optJSONArray("msgs");
                         JSONObject sync = r == null ? null : r.optJSONObject("sync");
@@ -111,8 +127,9 @@ final class Tawasul {
                     } catch (InterruptedException e) {
                         return;
                     } catch (Throwable t) {
+                        beat = System.currentTimeMillis();
                         try { Thread.sleep(back); } catch (InterruptedException e) { return; }
-                        back = Math.min(back * 2, 60000);
+                        back = Math.min(back * 2, 20000);
                     }
                 }
             }
@@ -125,6 +142,7 @@ final class Tawasul {
     private static JSONObject post(Context c, String route, JSONObject body) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(BASE + "/" + route).openConnection();
         h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(15000); h.setReadTimeout(40000);
+        h.setUseCaches(false);
         h.setRequestProperty("Content-Type", "application/json");
         try (OutputStream o = h.getOutputStream()) { o.write(body.toString().getBytes(StandardCharsets.UTF_8)); }
         int code = h.getResponseCode();

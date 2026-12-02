@@ -9,45 +9,8 @@
 (function () {
   'use strict';
 
-  /* ---------------- the catalogue ---------------- */
-  const LIST = [
-    [1, 'الشريط الزمني', 'new', 'يومك بخط واحد مع المواقيت'], [2, 'ساعة الكلمات', 'new', 'الوقت ينكتب بالكلمات'],
-    [3, 'البطاقات', 'new', 'ساعة وطقس وصلاة وآية وخبر'], [4, 'الحلقات', 'new', 'تقدّم اليوم والشهر والصلاة'],
-    [5, 'ورقة التقويم', 'new', 'ورقة يومية بحكمة ومناسبة'], [6, 'ساعة النجوم', 'new', 'الأرقام مرسومة بالنجوم'],
-    [7, 'الشاشة المقسومة', 'new', 'صورتين وساعة عمودية'], [8, 'الطقس الحي', 'new', 'الطقس يملي الشاشة'],
-    [9, 'النافذة الدائرية', 'new', 'صورة دائرية والتاريخ يدور حولها'], [10, 'السينما', 'new', 'الوقت فوق والأخبار تحت'],
-    [11, 'شاشة ٥٦', 'skin', 'ألوان الواجهة الافتراضية وملخص اليوم'], [12, 'العتبات المقدسة', 'skin', 'صورة العتبة والزيارة والمواقيت'],
-    [13, 'المحراب والمسبحة', 'skin', 'مسبحة تضوي مع الدقائق'], [14, 'يومياتك', 'skin', 'شكل جريدة'],
-    [15, 'النادي', 'skin', 'ملعب النادي وشعاره'], [16, 'اللاعب', 'skin', 'صورة اللاعب ورقمه'],
-    [17, 'الطبيعة', 'skin', 'الشروق والغروب والقمر والطقس'], [18, 'الهدوء', 'skin', 'ألوان دافئة خافتة'],
-    [19, 'الساعة القلابة', 'skin', 'ساعة قلابة بسيطة'], [20, 'وضع اللوحة', 'skin', 'لوحة معلّقة بإطار'],
-    [21, 'اليوم', 'skin', 'ساعة كبيرة وباقي يومك'], [22, 'الشريط الذهبي', 'skin', 'العتبة والمواقيت بشريط ذهبي'],
-    [23, 'صفحة المصحف', 'skin', 'آية الساعة بإطار مصحف'], [24, 'المناسبة القادمة', 'skin', 'عد تنازلي للمناسبة'],
-    [25, 'الملصق', 'skin', 'أرقام ضخمة وتقسيم جريدة'], [26, 'يوم المباراة', 'skin', 'لوحة نتائج الملعب'],
-    [27, 'بطاقة اللاعب', 'skin', 'بطاقة لامعة للاعب'], [28, 'قوس الشمس', 'skin', 'مسار الشمس وطول النهار'],
-    [29, 'التنفّس', 'skin', 'دائرة تساعد على الهدوء'], [30, 'أنابيب نيكسي', 'skin', 'ساعة أنابيب متوهجة'],
-    [31, 'الأسيد', 'new2', 'أرقام عملاقة على لون صارخ'], [32, 'الشفق', 'new2', 'ألوان شفق ناعمة'],
-    [33, 'الطرفية', 'new2', 'شاشة أوامر خضراء'], [34, 'باوهاوس', 'new2', 'أشكال هندسية وعقارب'],
-    [35, 'الخريطة', 'new2', 'خطوط كنتورية'], [36, 'لوحة المطار', 'new2', 'حروف قلابة'],
-    [37, 'الورق المقصوص', 'new2', 'طبقات ورق والساعة شمس'], [38, 'الملصق اللوني', 'new2', 'صورة بلونين'],
-    [39, 'النيون', 'new2', 'لافتة نيون'], [40, 'المدارات', 'new2', 'الوقت كواكب تدور']
-  ];
-
-  /* which look an interface gets when the choice is «تلقائي» */
-  const BY_ID = { sh56: 21, jareeda: 14, mihrab: 13, malab: 26, neon: 39, madar: 40, raml: 37, ataba: 22, hijri: 24, salat: 12, ghuroob: 23, mushaf: 23,
-    masbaha: 13, timeline: 1, poster: 25, metro: 36, citynight: 39, rain: 8, bulletin: 10, film: 10, cubes: 3, chalk: 5 };
-  const OS = ['classic', 'tizen', 'oneui', 'webos', 'vidaa', 'googletv', 'androidtv', 'firetv', 'roku', 'patchwall'];
-  function autoFor(id) {
-    id = id || 'classic';
-    if (BY_ID[id]) return BY_ID[id];
-    if (OS.indexOf(id) >= 0) return 30;
-    const p = id.slice(0, 3);
-    if (p === 'sh_') return 22; if (p === 'cl_') return 26; if (p === 'pl_') return 27; if (p === 'na_') return 28; if (p === 'nt_') return 29;
-    if (/^(sahn|arcade|astro|malwiya)$/.test(id)) return 23;
-    if (/^(room|balloon|rug|carousel|slabs|ink)$/.test(id)) return 25;
-    return 21;
-  }
-  function name(n) { const x = LIST.filter(function (l) { return l[0] === +n; })[0]; return x ? x[1] : ''; }
+  /* the names, the automatic choice per interface and the chooser live in looks-list.js (loaded first, and alone in the launcher page and the phone app) */
+  const M = window.LOOKS || {};
 
   /* ---------------- what the interfaces carry ---------------- */
   const PP = 'p3/';
@@ -130,20 +93,23 @@
     }).catch(function () {});
   }
 
+  /* date formatters are costly to build on a TV's processor: each one is built once and kept */
+  const FMT = {};
+  function DTF(loc, opt) { const k = loc + JSON.stringify(opt); return FMT[k] || (FMT[k] = new Intl.DateTimeFormat(loc, opt)); }
   function partsOf(d) {
     const o = {};
-    new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', timeZone: TZ })
+    DTF('en-US', { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false, year: 'numeric', month: 'numeric', day: 'numeric', timeZone: TZ })
       .formatToParts(d).forEach(function (x) { if (x.type !== 'literal') o[x.type] = +x.value; });
     if (o.hour === 24) o.hour = 0;
     return o;
   }
-  let cal = 'islamic-umalqura'; try { new Intl.DateTimeFormat('ar-u-ca-islamic-umalqura'); } catch (e) { cal = 'islamic'; }
+  let cal = 'islamic-umalqura'; try { Intl.DateTimeFormat('ar-u-ca-islamic-umalqura'); } catch (e) { cal = 'islamic'; }
   function hijriOf(d) {
     const o = {}, nu = C.sv.latin ? 'latn' : 'arab';
-    new Intl.DateTimeFormat('ar-u-ca-' + cal + '-nu-' + nu, { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).formatToParts(new Date(d.getTime() + C.off * DAY))
+    DTF('ar-u-ca-' + cal + '-nu-' + nu, { day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).formatToParts(new Date(d.getTime() + C.off * DAY))
       .forEach(function (x) { if (x.type === 'day') o.d = x.value; if (x.type === 'month') o.m = x.value; if (x.type === 'year') o.y = x.value.replace(/\s*هـ\s*$/, ''); });
     const n = {};
-    new Intl.DateTimeFormat('en-u-ca-' + cal + '-nu-latn', { day: 'numeric', month: 'numeric', timeZone: TZ }).formatToParts(new Date(d.getTime() + C.off * DAY))
+    DTF('en-u-ca-' + cal + '-nu-latn', { day: 'numeric', month: 'numeric', timeZone: TZ }).formatToParts(new Date(d.getTime() + C.off * DAY))
       .forEach(function (x) { if (x.type === 'day') n.d = +x.value; if (x.type === 'month') n.m = +x.value; });
     o.dn = n.d; o.mn = n.m;
     return o;
@@ -209,8 +175,8 @@
     D.hh = sv.h24 ? n2(H) : nf(h12); D.mm = n2(M); D.hh2 = sv.h24 ? n2(H) : n2(h12);
     D.ap = sv.h24 ? '' : (H < 12 ? 'صباحاً' : 'مساءً');
     D.hmLat = (sv.h24 ? (H < 10 ? '0' : '') + H : String(h12)) + ':' + (M < 10 ? '0' : '') + M;
-    D.wd = new Intl.DateTimeFormat('ar-IQ', { weekday: 'long', timeZone: TZ }).format(now);
-    D.day = nf(p.day); D.mon = new Intl.DateTimeFormat('ar-IQ', { month: 'long', timeZone: TZ }).format(now); D.year = nf(p.year);
+    D.wd = DTF('ar-IQ', { weekday: 'long', timeZone: TZ }).format(now);
+    D.day = nf(p.day); D.mon = DTF('ar-IQ', { month: 'long', timeZone: TZ }).format(now); D.year = nf(p.year);
     D.dG = D.day + ' ' + D.mon; D.dGy = D.dG + ' ' + D.year;
     D.showDate = sv.date !== false;
     D.muslim = !!F.muslim; D.showHijri = D.muslim && sv.hijri !== false;
@@ -243,7 +209,7 @@
         hum: c.relative_humidity_2m != null ? nf(Math.round(c.relative_humidity_2m)) : '', wind: c.wind_speed_10m != null ? nf(Math.round(c.wind_speed_10m)) : '',
         feel: c.apparent_temperature != null ? nf(Math.round(c.apparent_temperature)) : '', day: c.is_day !== 0, days: [], hours: [] };
       if (wx.daily && wx.daily.time) for (let i = 0; i < Math.min(4, wx.daily.time.length); i++)
-        D.wx.days.push({ wd: i === 0 ? 'اليوم' : new Intl.DateTimeFormat('ar-IQ', { weekday: 'long', timeZone: TZ }).format(new Date(wx.daily.time[i] + 'T12:00:00+03:00')),
+        D.wx.days.push({ wd: i === 0 ? 'اليوم' : DTF('ar-IQ', { weekday: 'long', timeZone: TZ }).format(new Date(wx.daily.time[i] + 'T12:00:00+03:00')),
           ic: wxw(wx.daily.weather_code[i])[0], max: nf(Math.round(wx.daily.temperature_2m_max[i])), min: nf(Math.round(wx.daily.temperature_2m_min[i])) });
       if (wx.hourly && wx.hourly.time) {
         const stamp = p.year + '-' + (p.month < 10 ? '0' : '') + p.month + '-' + (p.day < 10 ? '0' : '') + p.day + 'T' + (H < 10 ? '0' : '') + H + ':00';
@@ -273,7 +239,7 @@
       if (m && m.home && m.away) {
         const ms = Date.parse(m.date), dl = (ms - Date.now()) / 60000;
         D.match = { team: tm.name || '', home: m.home.name || '', away: m.away.name || '', hl: m.home.logo || '', al: m.away.logo || '', league: m.league || '',
-          when: new Intl.DateTimeFormat('ar-IQ' + (C.sv.latin ? '-u-nu-latn' : '-u-nu-arab'), { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(ms)),
+          when: DTF('ar-IQ' + (C.sv.latin ? '-u-nu-latn' : '-u-nu-arab'), { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: TZ }).format(new Date(ms)),
           left: dl <= 0 ? 'جارية الآن' : dl < 60 * 24 ? 'بعد ' + left(dl) : 'بعد ' + plural(Math.round(dl / 1440), 'يوم', 'يومين', 'أيام', 'يوماً') };
       }
     }
@@ -417,7 +383,7 @@
       let o = ''; const X = [500, 740, 1030, 1270];
       ds.forEach(function (d, i) { if (d !== ' ') o += starDigit(+d, X[i], 320); });
       o += '<circle class="lk-tw" cx="960" cy="420" r="9" fill="#fff"/><circle class="lk-tw" cx="960" cy="520" r="9" fill="#fff"/>';
-      return `<svg class="lk-a" width="1920" height="1080" style="left:0;top:0;filter:drop-shadow(0 0 10px rgba(170,190,255,.8))">${o}</svg>
+      return `<svg class="lk-a" width="1920" height="1080" style="left:0;top:0">${o}</svg>
         <div class="lk-a lk-c" style="top:720px;font-size:40px;color:#c4cbf0">${D.ap ? D.ap + ' · ' : ''}${D.wd} ${D.dG}</div>
         <div class="lk-a lk-c" style="bottom:110px;font-size:32px;color:#8e96c8">${J(D.hj, D.wx ? D.wx.t + '° ' + D.wx.d : '', prNext(D))}</div>`;
     }
@@ -726,13 +692,13 @@
         const day = nowH >= s.rise && nowH <= s.set, f = day ? (nowH - s.rise) / s.len : 0, a = Math.PI * (1 - f), x = 450 + 400 * Math.cos(Math.PI - a) * -1, y = 380 - 340 * Math.sin(a);
         const len = s.len, lh = Math.floor(len), lm = Math.round((len - lh) * 60), toRise = (s.rise - nowH + 24) % 24;
         arc = `<svg class="lk-a" style="left:120px;bottom:90px" width="900" height="430" viewBox="0 0 900 430"><path d="M50 380 A400 340 0 0 1 850 380" fill="none" stroke="rgba(255,230,160,.35)" stroke-width="4" stroke-dasharray="10 12"/>
-          <line x1="20" y1="380" x2="880" y2="380" stroke="rgba(255,255,255,.3)" stroke-width="2"/>${day ? `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="26" fill="#ffd36b" style="filter:drop-shadow(0 0 18px #ffb000)"/>` : ''}
+          <line x1="20" y1="380" x2="880" y2="380" stroke="rgba(255,255,255,.3)" stroke-width="2"/>${day ? `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="26" fill="#ffd36b" stroke="#ffb000" stroke-opacity=".35" stroke-width="12"/>` : ''}
           <text x="850" y="418" fill="#cfe3bf" font-size="26" text-anchor="middle" font-family="ElMessiri">الشروق ${s.riseS}</text><text x="50" y="418" fill="#cfe3bf" font-size="26" text-anchor="middle" font-family="ElMessiri">الغروب ${s.setS}</text>
           <text x="450" y="250" fill="#e8f5d9" font-size="34" text-anchor="middle" font-family="ElMessiri">طول النهار ${nf(lh)} س ${nf(lm)} د</text>
           <text x="450" y="295" fill="#a8c494" font-size="26" text-anchor="middle" font-family="ElMessiri">${day ? 'الشمس تغيب بعد ' + left((s.set - nowH) * 60) : 'الشمس تشرق بعد ' + left(toRise * 60)}</text></svg>`;
       }
       const sh = (D.moon.waxing ? 1 : -1) * (1 - D.moon.pct / 100) * 60;
-      return `<div class="lk-a" style="top:90px;right:120px;font-family:ElMessiri;text-align:right"><div style="font-size:200px;line-height:1;color:#e8f5d9">${D.hm}</div><div style="font-size:38px;color:#b9d6a4">${J(D.wd + ' ' + D.dG, D.hj)}</div></div>${arc}
+      return `<div class="lk-a" style="top:90px;right:120px;font-family:ElMessiri;text-align:right;text-shadow:0 2px 16px rgba(0,0,0,.65)"><div style="font-size:200px;line-height:1;color:#e8f5d9">${D.hm}</div><div style="font-size:38px;color:#b9d6a4">${J(D.wd + ' ' + D.dG, D.hj)}</div></div>${arc}
         <div class="lk-a lk-row" style="right:120px;bottom:110px;font-family:ElMessiri;color:#e8f5d9;text-align:center">
           <div style="margin-left:60px"><div style="width:120px;height:120px;border-radius:50%;background:#f4f1df;box-shadow:inset ${sh.toFixed(0)}px 0 0 0 #2b3328,0 0 40px rgba(244,241,223,.4);margin:0 auto 14px"></div><div style="font-size:28px">القمر ${nf(D.moon.pct)}٪</div></div>
           ${D.wx ? `<div><div style="font-size:100px;line-height:1.2">${D.wx.t}°</div><div style="font-size:28px">${D.wx.hum ? 'رطوبة ' + D.wx.hum + '٪' : D.wx.d}</div></div>` : ''}</div>`;
@@ -880,7 +846,7 @@
   };
 
   /* 40 — orbits */
-  function planet(r, deg, col, sz) { const a = (deg - 90) * Math.PI / 180; return `<circle cx="${(960 + r * 1.3 * Math.cos(a)).toFixed(1)}" cy="${(540 + r * .82 * Math.sin(a)).toFixed(1)}" r="${sz}" fill="${col}" style="filter:drop-shadow(0 0 16px ${col})"/>`; }
+  function planet(r, deg, col, sz) { const a = (deg - 90) * Math.PI / 180; return `<circle cx="${(960 + r * 1.3 * Math.cos(a)).toFixed(1)}" cy="${(540 + r * .82 * Math.sin(a)).toFixed(1)}" r="${sz}" fill="${col}" stroke="${col}" stroke-opacity=".25" stroke-width="10"/>`; }
   L[40] = {
     bg: function () { return `<div class="lk-ph" style="background:radial-gradient(ellipse at 50% 50%,#0f1330,#020208 70%)"></div>${stars(200, 40, .3)}<svg class="lk-a" width="1920" height="1080" style="left:0;top:0">
       <defs><radialGradient id="lksun"><stop offset="0" stop-color="#fff3c4"/><stop offset=".7" stop-color="#ffc35a"/><stop offset="1" stop-color="#ff9a3c"/></radialGradient></defs><circle cx="960" cy="540" r="190" fill="url(#lksun)"/>
@@ -925,15 +891,6 @@
     dataT = setInterval(function () { fetchWx(); fetchNews(); }, 10 * 60000);
     return true;
   }
-  /* «تلقائي» follows the interface (or the night interface during the quiet hours); «مخصص» keeps the old screensaver */
-  function choose(set, forced) {
-    const v = forced || (set && set.saverLook) || 'auto';
-    if (v === 'custom') return 0;
-    if (v === 'auto') {
-      const quiet = set.quietOn && set.nightSkinOn !== false && set.nightSkin && (function () { const h = new Date(Date.now() + 3 * 3600000).getUTCHours(), a = set.quietHour != null ? set.quietHour : 23, e = set.quietEndHour != null ? set.quietEndHour : 7; return a > e ? (h >= a || h < e) : (h >= a && h < e); })();
-      return autoFor(quiet ? set.nightSkin : set.skin);
-    }
-    return L[+v] ? +v : 0;
-  }
-  window.LOOKS = { list: LIST, name: name, autoFor: autoFor, choose: choose, start: start, stop: stop };
+  M.start = start; M.stop = stop;
+  window.LOOKS = M;
 })();

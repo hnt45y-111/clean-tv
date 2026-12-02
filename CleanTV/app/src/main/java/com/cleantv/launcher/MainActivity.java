@@ -320,6 +320,7 @@ public class MainActivity extends Activity {
             web.requestFocus();
             web.evaluateJavascript("window.onAppResume && window.onAppResume()", null);
             web.evaluateJavascript("window.Live && Live.refresh && Live.refresh()", null);
+            try { Tawasul.kick(this); } catch (Throwable ignored) { }
             web.evaluateJavascript("window.__twDrain && window.__twDrain()", null);
             if (twOpenCode.length() > 0) {
                 final String tc = twOpenCode; twOpenCode = "";
@@ -639,6 +640,9 @@ public class MainActivity extends Activity {
         } }
         @JavascriptInterface public void twRecCancel() { twRecStop(); }
         @JavascriptInterface public void twVoiceKeys(boolean on) { twVoiceKeys = on; }
+        /** how long ago the background listener last heard from the relay (ms, -1 = never); twKick replaces it if it stopped or hung */
+        @JavascriptInterface public long twBeatAge() { return Tawasul.beatAge(); }
+        @JavascriptInterface public void twKick() { Tawasul.kick(MainActivity.this); }
         /** Speech to text through the system's recognizer (needs the Google speech service on the screen). The answer comes to window.__twStt(text, error). */
         @JavascriptInterface public void twListen() {
             if (!twMic()) { callJs("window.__twStt && window.__twStt('','perm')"); return; }

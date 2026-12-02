@@ -70,7 +70,7 @@
         var cl = k.cloneNode(true); frag.appendChild(cl);
       }
       box.innerHTML = ''; box.appendChild(frag);
-    }, 140);
+    }, cats[ci] && cats[ci].pv ? 650 : 140);
   }
   function enterCat(i) {
     if (i === ci) return;
