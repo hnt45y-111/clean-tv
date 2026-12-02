@@ -616,7 +616,8 @@
       else if (k === 'back') { focusEl(firstApp(), true); moved = false; var r = root.querySelector('.nx-rail'); if (r) { r.setAttribute('data-s', 0); r.style.transform = ''; } }
       else move(k);
     },
-    home: function () { fk = ''; moved = false; render(true); },
+    /* the Home button: back to the first app, without drawing the whole interface again (that froze weak boxes such as Google TV ones) */
+    home: function () { fk = ''; if (!root.querySelector('.nxi')) { moved = false; render(true); return; } var r = root.querySelector('.nx-rail'); if (r) { r.setAttribute('data-s', 0); r.style.transform = ''; } focusEl(firstApp(), true); moved = false; },
     /* a tap: focus the part under the finger and open it (true when the tap landed on a part) */
     tap: function (t) {
       if (!on) return false;

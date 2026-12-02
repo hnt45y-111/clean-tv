@@ -81,6 +81,8 @@ public class PowerService extends AccessibilityService {
         }
     }
 
+    private long lastHome = 0;
+
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
         lastInput = System.currentTimeMillis();
@@ -92,6 +94,11 @@ public class PowerService extends AccessibilityService {
         // Some TVs send the Home button straight to their own launcher; catch it and open ours instead.
         if (event.getKeyCode() == KeyEvent.KEYCODE_HOME && !"0".equals(Media.prefs(this).getString("homeGuard", "1"))) {
             if (event.getAction() == KeyEvent.ACTION_UP) {
+                long now = System.currentTimeMillis();
+                if (now - lastHome < 800) return true;   /* one press, even when the remote repeats it */
+                lastHome = now;
+                /* already on the launcher: no relaunch of the screen, just back to the first app */
+                if (MainActivity.foreground) { MainActivity.js("window.onHomePressed && window.onHomePressed()"); return true; }
                 try {
                     Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(getPackageName())
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
