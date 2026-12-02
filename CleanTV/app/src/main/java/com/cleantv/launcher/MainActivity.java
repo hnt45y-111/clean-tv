@@ -1344,9 +1344,10 @@ public class MainActivity extends Activity {
                                 byte[] buf = new byte[32768];
                                 int n, total = 0;
                                 java.io.InputStream in = con.getInputStream();
-                                while ((n = in.read(buf)) > 0 && total < 4000000) { bo.write(buf, 0, n); total += n; }
+                                int cap = 48 * 1024 * 1024;   /* a big IPTV account's films list is tens of MB: 4 MB cut it in the middle and nothing showed */
+                                while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); total += n; if (total > cap) break; }
                                 in.close();
-                                res = bo.toString("UTF-8");
+                                res = total > cap ? "ERR:BIG" : bo.toString("UTF-8");
                             }
                             con.disconnect();
                             break;

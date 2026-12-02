@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
                 String res = "ERR:no";
                 for (int i = 0; i < UAS.length; i++) {
                     JSONObject o;
-                    try { o = new JSONObject(get(url, UAS[i], 6000000, true)); } catch (Throwable t) { break; }
+                    try { o = new JSONObject(get(url, UAS[i], 64 * 1024 * 1024, true)); } catch (Throwable t) { res = "ERR:BIG"; break; }   /* a big account's films list is tens of MB: 6 MB cut it and nothing showed */
                     int code = o.optInt("code", 0);
                     if (o.has("err")) { res = "ERR:" + o.optString("err"); break; }
                     if (code >= 200 && code < 300) { res = o.optString("head"); break; }
