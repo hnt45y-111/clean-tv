@@ -56,12 +56,12 @@ function saverPanel() {
   const rng = (k, min, max, step, fmt) => `<div class="ctl"><div class="lb"><span>${fmt[0]}</span><b id="svv_${k}">${fmt[1](svv(k))}</b></div><input type="range" min="${min}" max="${max}" step="${step}" value="${svv(k)}" data-svr="${k}"></div>`;
   const tg = (k, n, sub) => `<div class="item tap" data-svt="${k}" style="padding:10px 0;min-height:0"><div class="t"><b>${n}</b>${sub ? `<small>${sub}</small>` : ''}</div><div class="toggle ${svv(k) ? 'on' : ''}"></div></div>`;
   const pack = svv('pack') || [];
-  /* «شكل شاشة التوقف»: تلقائي حسب الواجهة، أو واحد من الأربعين، أو المخصص اللي تعدّله تحت (looks.js من صفحة الشاشة) */
+  /* «شكل شاشة التوقف»: تلقائي حسب الواجهة، أو واحد من أشكال الواجهات (١١–٣٠)، أو المخصص اللي تعدّله تحت (looks.js من صفحة الشاشة) */
   const LK = window.LOOKS, look = S.saverLook || 'auto', nfa = n => String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
   const autoN = LK ? LK.choose(S, 'auto') : 0;
-  const GR = [['أشكال جديدة', 1, 10], ['أشكال الواجهات', 11, 20], ['أشكال الواجهات', 21, 30], ['أشكال جديدة بهوية مختلفة', 31, 40]];
+  const GR = [['أشكال الواجهات', 11, 20], ['أشكال الواجهات', 21, 30]];
   const lookPanel = LK ? `<div class="panel" id="sv_look"><h2>شكل شاشة التوقف</h2>
-      <p class="sub" style="margin-top:-4px">«تلقائي» يتبدل مع الواجهة اللي تختارها${autoN ? ' (الآن: ' + nfa(autoN) + ' · ' + esc(LK.name(autoN)) + ')' : ''}. أو اختار شكل ثابت من الأربعين، و«المخصص» تعدّل خلفيته وساعته وبطاقاته بنفسك.</p>
+      <p class="sub" style="margin-top:-4px">«تلقائي» يتبدل مع الواجهة اللي تختارها${autoN ? ' (الآن: ' + nfa(autoN) + ' · ' + esc(LK.name(autoN)) + ')' : ''}. أو اختار شكل ثابت، و«المخصص» تعدّل خلفيته وساعته وبطاقاته بنفسك.</p>
       ${chips([['تلقائي حسب الواجهة', 'auto'], ['المخصص', 'custom']], look, 'svlk')}
       ${GR.map(g => `<div class="lb" style="margin:12px 0 6px"><span class="sub">${g[0]} (${nfa(g[1])}–${nfa(g[2])})</span></div>${chips(LK.list.filter(x => x[0] >= g[1] && x[0] <= g[2]).map(x => [nfa(x[0]) + ' · ' + x[1], String(x[0])]), look, 'svlk')}`).join('')}</div>` : '';
   const custom = !LK || look === 'custom';

@@ -441,21 +441,19 @@ public class MainActivity extends Activity {
         }
     } };
 
-    /* the remote's microphone / search button while the chat is open: hold it to record, let go to send (or press once to start and again to send) */
+    /* the remote's microphone / search button while the chat is open: hold it to record, let go to send (or press once to start and again to send).
+       Only these keys are looked at, and only after the page has left them unhandled; every other key goes straight to the page as before. */
+    private static boolean twVoiceKey(int k) { return k == android.view.KeyEvent.KEYCODE_SEARCH || k == android.view.KeyEvent.KEYCODE_VOICE_ASSIST || k == android.view.KeyEvent.KEYCODE_ASSIST; }
     @Override
-    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
-        int k = e.getKeyCode();
-        if (twVoiceKeys && foreground && (k == android.view.KeyEvent.KEYCODE_SEARCH || k == android.view.KeyEvent.KEYCODE_VOICE_ASSIST || k == android.view.KeyEvent.KEYCODE_ASSIST)) {
-            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) callJs("window.__twVoiceKey && window.__twVoiceKey('down')");
-            else if (e.getAction() == android.view.KeyEvent.ACTION_UP) callJs("window.__twVoiceKey && window.__twVoiceKey('up')");
-            return true;
-        }
-        return super.dispatchKeyEvent(e);
+    public boolean onKeyUp(int keyCode, android.view.KeyEvent ev) {
+        if (twVoiceKeys && twVoiceKey(keyCode)) { callJs("window.__twVoiceKey && window.__twVoiceKey('up')"); return true; }
+        return super.onKeyUp(keyCode, ev);
     }
 
     @Override
     public boolean onKeyDown(int keyCode, android.view.KeyEvent ev) {
         if (keyCode == android.view.KeyEvent.KEYCODE_TV_INPUT) { js("window.__tvInput && window.__tvInput()"); return true; }
+        if (twVoiceKeys && twVoiceKey(keyCode)) { if (ev.getRepeatCount() == 0) callJs("window.__twVoiceKey && window.__twVoiceKey('down')"); return true; }
         return super.onKeyDown(keyCode, ev);
     }
 
