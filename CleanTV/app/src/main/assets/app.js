@@ -1036,14 +1036,7 @@
     var pill = t[2] || id === 'sleep' && tvSleepLabel() !== 'مؤقت النوم';
     return '<div class="item glass' + (pill ? ' tvb' : '') + (id === 'saver' ? ' saverb' : '') + '" data-kind="top" data-id="' + id + '">' + (ICONS[ic] || ICONS.settings) + '<span class="lbl">' + lbl + '</span></div>';
   }
-  /* «تواصل» changed (new message, read…): the counters on the classic home screen and, when the unread count moves, on the new interfaces too */
-  var twLastUnread = -1;
-  window.__twTop = function () {
-    try { renderTopbar(); if (typeof renderApps === 'function') renderApps(); if (typeof nav !== 'undefined') nav.refresh(); } catch (e) {}
-    /* the new interfaces redraw only what changed, and not while the chat is open on top of them (it catches up when the chat closes) */
-    try { if (layer === 'chat') return; var u = window.Chat ? window.Chat.unread() : 0; if (u !== twLastUnread) { var first = twLastUnread < 0; twLastUnread = u; if (!first && window.NX && NX.on()) NX.refresh(false); } } catch (e) {}
-  };
-  window.__wake = function () { lastInput = Date.now(); if (saverOn) stopSaver(); };
+  window.__twTop = function () { try { renderTopbar(); if (typeof renderApps === 'function') renderApps(); if (typeof nav !== 'undefined') nav.refresh(); } catch (e) {} };
   function renderTopbar() {
     var l = topToolList(), tb = $('topbar'), pl = inputsPlace();
     var shape = settings.topShape || 'circle', gap = settings.topGap || 30;
@@ -1870,15 +1863,6 @@
   function restoreSkin() { if (skinSaved !== null) { settings.skin = skinSaved; skinSaved = null; applySkin(); } }
   function pickRows(test) { return settingsRows().filter(function (r) { return !r.head && test(r.label); }); }
   function onOff(v) { return v ? 'شغّال' : 'متوقف'; }
-  /* «شكل شاشة التوقف»: what the row shows wherever it sits, and it opens the section with the forty looks */
-  function lookName() {
-    var L = window.LOOKS, v = settings.saverLook || 'auto';
-    if (!L) return '';
-    if (v === 'custom') return 'المخصص';
-    if (v === 'auto') { var n = L.choose(settings, 'auto'); return 'تلقائي · ' + nf.format(n) + ' ' + L.name(n); }
-    return nf.format(+v) + ' · ' + L.name(v);
-  }
-  function lookLinkRow() { return { label: 'شكل شاشة التوقف', desc: 'تلقائي: كل واجهة وشاشة توقفها', value: lookName() + ' ›', act: function () { NXS.open('look'); return false; } }; }
   function nxsCats() {
     var nxOn = !!(window.NX && NX.has(settings.skin));
     return [
@@ -1950,31 +1934,9 @@
           NX.extras().forEach(function (x) { r.push({ label: 'حذف الودجت المضاف: ' + NX.types[x.t][0], value: '✕', act: function () { NX.delX(x.id); toast('انحذف الودجت'); NXS.refresh && NXS.refresh(); } }); });
           r.push({ label: 'إرجاع أماكن هذي الواجهة', desc: 'يرجع الودجت للأماكن الأصلية ويشيل المضاف', value: '↺', act: function () { NX.resetPos(); toast('رجعت الأماكن الأصلية'); } });
         } else r.push({ label: 'تعديل أماكن العناصر وأحجامها', desc: 'حرّك وكبّر وصغّر كل جزء', value: '›', act: function () { NXS.close(); openEdit(); return false; } });
-        r.push({ head: true, label: 'شاشة التوقف' });
-        r.push(lookLinkRow());
         r.push({ head: true, label: 'الشكل والتفاعل' });
         return r.concat(pickRows(function (l) { return /صوت النقر|أيقونات الأعلى|زر المداخل|الوضع الخفيف/.test(l); }));
       } },
-      { id: 'look', t: 'شكل شاشة التوقف', ic: 'moon', sub: 'تلقائي: كل واجهة وشاشة توقفها · أو شكل ثابت · تتحرك وتشوفه بالمعاينة', rows: function () {
-        var L = window.LOOKS, cur = settings.saverLook || 'auto', r = [];
-        if (!L) return [{ label: 'أشكال شاشة التوقف غير متوفرة بهذي النسخة', value: '' }];
-        function pick(v, name) { settings.saverLook = v; saveSettings(); toast('شكل شاشة التوقف: ' + name); }
-        var autoN = L.choose(settings, 'auto');
-        r.push({ label: 'تلقائي حسب الواجهة', desc: 'تتبدل لوحدها مع الواجهة اللي تختارها · الآن: ' + nf.format(autoN) + ' · ' + L.name(autoN), value: cur === 'auto' ? '✓ المختارة' : '', look: 'auto',
-          act: function (k) { if (k === 'ok') pick('auto', 'تلقائي حسب الواجهة'); } });
-        r.push({ label: 'الشكل المخصص', desc: 'الخلفية والساعة والبطاقات اللي تعدّلها من مدير الشاشة بالموبايل', value: cur === 'custom' ? '✓ المختارة' : '', look: 'custom',
-          act: function (k) { if (k === 'ok') pick('custom', 'الشكل المخصص'); } });
-        var G = { 'new': 'أشكال جديدة', skin: 'أشكال الواجهات', new2: 'أشكال جديدة بهوية مختلفة' }, last = '';
-        L.list.forEach(function (x) {
-          var g = x[2] + (x[0] > 20 && x[2] === 'skin' ? '2' : '');
-          if (g !== last) { last = g; r.push({ head: true, label: G[x[2]] + ' (' + nf.format(x[0]) + '–' + nf.format(x[0] + 9) + ')' }); }
-          r.push({ label: nf.format(x[0]) + ' · ' + x[1], desc: x[3], value: String(cur) === String(x[0]) ? '✓ المختارة' : '', look: String(x[0]),
-            act: function (k) { if (k === 'ok') pick(String(x[0]), x[1]); } });
-        });
-        r.push({ head: true, label: 'التجربة' });
-        r.push({ label: 'تشغيل شاشة التوقف الآن', value: '›', act: function () { NXS.close(); startSaver(); return false; } });
-        return r;
-      }, pv: function (row) { return row && row.look ? row.look : (settings.saverLook || 'auto'); } },
       { id: 'adhan', t: 'الأذان والصلاة', ic: 'mosque', sub: 'التنبيه والصوت والمدينة والتاريخ الهجري', rows: function () {
         return pickRows(function (l) { return /الأذان|التاريخ الهجري|مدينة/.test(l) && !/الظهور فوق/.test(l); });
       } },
@@ -1987,7 +1949,6 @@
       { id: 'saver', t: 'شاشة التوقف والهدوء', ic: 'moon', sub: 'متى تشتغل وأوقات الهدوء', rows: function () {
         var r = [{ label: 'شاشة التوقف', value: onOff(settings.saverOn !== false), act: function () { settings.saverOn = settings.saverOn === false; saveSettings(); renderTopbar(); } }];
         r = r.concat(pickRows(function (l) { return /شاشة التوقف/.test(l); }));
-        r.push(lookLinkRow());
         r.push({ label: 'تشغيل شاشة التوقف الآن', value: '›', act: function () { NXS.close(); startSaver(); return false; } });
         r.push({ head: true, label: 'ساعات الهدوء (بدون تنبيهات)' });
         r.push({ label: 'ساعات الهدوء', value: onOff(settings.quietOn), act: function () { settings.quietOn = !settings.quietOn; saveSettings(); } });

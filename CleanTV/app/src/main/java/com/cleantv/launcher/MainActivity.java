@@ -564,9 +564,7 @@ public class MainActivity extends Activity {
             try {
                 twRecFile = new java.io.File(getCacheDir(), "tw-voice.m4a");
                 twRec = new android.media.MediaRecorder();
-                /* smart remotes hand their microphone to the voice-input source; the plain MIC source records silence on many TVs */
-                try { twRec.setAudioSource(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION); }
-                catch (Throwable t) { twRec.release(); twRec = new android.media.MediaRecorder(); twRec.setAudioSource(android.media.MediaRecorder.AudioSource.MIC); }
+                twRec.setAudioSource(android.media.MediaRecorder.AudioSource.MIC);
                 twRec.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4);
                 twRec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
                 twRec.setAudioEncodingBitRate(48000); twRec.setAudioSamplingRate(32000);

@@ -1130,13 +1130,6 @@
   .ch-opts { padding: 10px; } .ch-opts h3 { font: 800 40px var(--kufi); margin: 0 0 20px; }
   .ch-welcome { margin: auto; text-align: center; max-width: 900px; } .ch-welcome .code { font: 800 110px/1.2 var(--kufi); letter-spacing: 10px; color: #F0DDB2; direction: ltr; } .ch-welcome p { color: #A3A5B1; font-size: 32px; line-height: 1.8; }
   /* «تواصل» v2: pinned notes, replies, marks, menus, QR, full screen photos */
-  #twNote { position: absolute; top: 40px; left: 50%; z-index: 95; width: 900px; margin-left: -450px; display: none; align-items: center; gap: 24px; padding: 22px 30px; border-radius: 28px;
-    background: rgba(14,16,22,.94); border: 2px solid #D6B47A; box-shadow: 0 30px 80px -20px rgba(0,0,0,.8); color: #F3EEE4; direction: rtl; font-family: var(--font); animation: twIn .5s ease both; }
-  #twNote.on { display: flex; } body.saving #twNote { display: none; }
-  #twNote i { font-style: normal; font-size: 60px; flex: none; }
-  #twNote b { display: block; font-size: 32px; } #twNote em { font-style: normal; font-size: 22px; color: #D6B47A; margin-right: 10px; }
-  #twNote p { font-size: 28px; margin: 6px 0; line-height: 1.4; max-height: 80px; overflow: hidden; } #twNote small { font-size: 20px; opacity: .6; }
-  @keyframes twIn { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: none; } }
   #twPins { display: none; } #twPins.on { display: block; margin-bottom: 12px; }
   .tw-pin { background: var(--card-2); border: 2px solid var(--accent-line); border-radius: var(--rc, 16px); padding: 12px 20px; margin-bottom: 8px; } .tw-pin b { color: var(--gold); font-size: 16px; } .tw-pin p { margin: 4px 0 0; font-size: 24px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; }
   .ch-row .av img, .ch-head .av img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; } .ch-row .av, .ch-head .av { overflow: hidden; }
@@ -1301,7 +1294,6 @@
 <script src="nx.js"></script>
 <script src="nx2.js"></script>
 <script src="nx3.js"></script>
-<script src="looks-list.js"></script>
 <script src="nxs.js"></script>
 <script src="app.js"></script>
 <script src="touch.js"></script>
