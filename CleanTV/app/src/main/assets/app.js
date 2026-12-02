@@ -2589,8 +2589,12 @@
     if (typing && k !== 'ok' && k !== 'back' && k !== 'ArrowDown' && k !== 'ArrowUp') { lastInput = Date.now(); return; }
     if (typing && k === 'back' && e.key === 'Backspace') { lastInput = Date.now(); return; }
     if (!k) { lastInput = Date.now(); if (saverOn) stopSaver(); return; }
-    e.preventDefault(); handleKey(k);
+    e.preventDefault();
+    /* one press = one move: a remote that sends the same arrow twice in a blink, or a held key repeating faster than the screen can draw, is not two presses */
+    if (k.indexOf('Arrow') === 0) { var nt = Date.now(); if (nt - lastArrowT < (e.repeat ? 130 : 55)) return; lastArrowT = nt; }
+    handleKey(k);
   });
+  var lastArrowT = 0;
 
   window.__refreshBadges = function () { renderApps(); };
   window.__appsChanged = function () { loadApps(true); };
