@@ -93,7 +93,8 @@ public class SiteActivity extends Activity {
     private TextView banner, toast, saveBtn;
     private final List<TextView> barBtns = new ArrayList<>();
     private float cx, cy;
-    private boolean toolMode;
+    private boolean toolMode, browser, addrOn;
+    private EditText addr;
     private int toolSel;
     private int speed = 1;                       // 0 slow, 1 normal, 2 fast
     private String lastName = "", startUrl = "", ua = "";
@@ -127,6 +128,8 @@ public class SiteActivity extends Activity {
         kufi = font("ReemKufi.ttf", Typeface.DEFAULT_BOLD);
         plex = font("PlexArabic-SemiBold.ttf", Typeface.DEFAULT_BOLD);
         startUrl = getIntent().getStringExtra("url");
+        browser = getIntent().getBooleanExtra("browser", false);
+        if (browser && (startUrl == null || !startUrl.startsWith("http"))) startUrl = "https://www.google.com/";
         if (startUrl == null || !startUrl.startsWith("http")) { finish(); return; }
 
         root = new FrameLayout(this);
@@ -189,12 +192,43 @@ public class SiteActivity extends Activity {
         toast.setVisibility(View.GONE);
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP); tl.topMargin = dp(90);
         root.addView(toast, tl);
+        /* the browser's address / search line: Google search for plain words, the site itself for an address */
+        addr = new EditText(this);
+        addr.setSingleLine(true); addr.setTextSize(22); addr.setTextColor(INK); addr.setHint("اكتب عنوان موقع أو كلمة للبحث");
+        addr.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        addr.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        addr.setPadding(dp(22), dp(14), dp(22), dp(14));
+        GradientDrawable ab = new GradientDrawable(); ab.setColor(IVORY); ab.setCornerRadius(dp(16)); ab.setStroke(dp(3), COPPER); addr.setBackground(ab);
+        addr.setOnEditorActionListener(new TextView.OnEditorActionListener() { public boolean onEditorAction(TextView v, int a, KeyEvent ev) { goAddr(); return true; } });
+        addr.setVisibility(View.GONE);
+        FrameLayout.LayoutParams al = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP); al.setMargins(dp(60), dp(24), dp(60), 0);
+        root.addView(addr, al);
         setContentView(root);
 
         int w = getResources().getDisplayMetrics().widthPixels, hh = getResources().getDisplayMetrics().heightPixels;
         cx = w / 2f; cy = hh / 2f; cursor.invalidate();
         web.loadUrl(startUrl);
-        say("حرّك المؤشر بالأسهم · OK يضغط · اطلع لفوق للأدوات");
+        say(browser ? "حرّك المؤشر بالأسهم · OK يضغط · الحافة تحت وفوق تنزّل وتصعّد الصفحة · اطلع لفوق للعنوان والأدوات" : "حرّك المؤشر بالأسهم · OK يضغط · اطلع لفوق للأدوات");
+    }
+
+    private void openAddr() {
+        setTool(false); addrOn = true;
+        String u = web.getUrl(); addr.setText(u == null ? "" : u); addr.setVisibility(View.VISIBLE);
+        addr.setFocusable(true); addr.setFocusableInTouchMode(true); addr.requestFocus(); addr.selectAll();
+        try { ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(addr, InputMethodManager.SHOW_IMPLICIT); } catch (Throwable ignored) { }
+    }
+    private void closeAddr() {
+        addrOn = false;
+        try { ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(addr.getWindowToken(), 0); } catch (Throwable ignored) { }
+        addr.clearFocus(); addr.setVisibility(View.GONE); cursor.invalidate();
+    }
+    private void goAddr() {
+        String q = addr.getText().toString().trim(); closeAddr(); if (q.length() == 0) return;
+        String u;
+        if (q.matches("(?i)^https?://.*")) u = q;
+        else if (!q.contains(" ") && q.matches("^[^\\s]+\\.[a-zA-Z]{2,}(/.*)?$")) u = "https://" + q;
+        else { try { u = "https://www.google.com/search?q=" + java.net.URLEncoder.encode(q, "UTF-8"); } catch (Throwable t) { u = "https://www.google.com/"; } }
+        web.loadUrl(u);
     }
 
     /* ---------------------------------------------------------------- views */
@@ -216,7 +250,7 @@ public class SiteActivity extends Activity {
         bar.setGravity(Gravity.CENTER);
         bar.setPadding(dp(16), dp(10), dp(16), dp(10));
         bar.setBackgroundColor(Color.parseColor("#F015181B"));
-        String[] names = {"رجوع", "تحديث", "الصفحة الأولى", "تكبير", "تصغير", "المؤشر: عادي", "حفظ القناة", "إغلاق"};
+        String[] names = {"رجوع", "تحديث", "الصفحة الأولى", "تكبير", "تصغير", "المؤشر: عادي", browser ? "العنوان / بحث" : "حفظ القناة", "إغلاق"};
         for (String n : names) {
             TextView t = tx(17, IVORY, plex);
             t.setPadding(dp(16), dp(10), dp(16), dp(10));
@@ -322,6 +356,7 @@ public class SiteActivity extends Activity {
 
     private final Runnable hideBanner = new Runnable() { public void run() { banner.setVisibility(View.GONE); } };
     private void onStream(String[] it) {
+        if (browser) return;
         String key = it[0].replaceAll("\\?.*$", "");
         for (int i = 0; i < found.size(); i++) if (found.get(i)[0].replaceAll("\\?.*$", "").equals(key)) { found.get(i)[0] = it[0]; foundT.set(i, SystemClock.uptimeMillis()); return; }
         found.add(it); foundT.add(SystemClock.uptimeMillis());
@@ -395,7 +430,7 @@ public class SiteActivity extends Activity {
             case 3: web.zoomIn(); break;
             case 4: web.zoomOut(); break;
             case 5: speed = (speed + 1) % 3; paintBar(); break;
-            case 6: openSave(); break;
+            case 6: if (browser) openAddr(); else openSave(); break;
             default: finish();
         }
     }
@@ -481,6 +516,11 @@ public class SiteActivity extends Activity {
         int code = e.getKeyCode();
         if (e.getAction() == KeyEvent.ACTION_UP) return super.dispatchKeyEvent(e);
         if (dlgOn) { if (dialogKey(code)) return true; return super.dispatchKeyEvent(e); }
+        if (addrOn) {
+            if (code == KeyEvent.KEYCODE_BACK) { closeAddr(); return true; }
+            if ((code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) && e.getRepeatCount() == 0) { goAddr(); return true; }
+            return super.dispatchKeyEvent(e);
+        }
         if (toolMode) {
             switch (code) {
                 case KeyEvent.KEYCODE_DPAD_RIGHT: toolSel = (toolSel + barBtns.size() - 1) % barBtns.size(); paintBar(); return true;

@@ -790,9 +790,33 @@ async function openUpdates() {
       <p class="sub" style="margin:4px 0 0">${!CONN.connected ? 'اتصل بالشاشة حتى نشوف نسختها' : tvVer ? 'منصّبة: بناء <span class="num">' + tvVer + '</span>' : 'مو منصّبة على هالشاشة'}${tv ? ' · الأحدث: <span class="num">' + tv.num + '</span>' : ''}</p></div>
       ${tv && tvVer && tv.num > tvVer ? '<span class="tag">تحديث جديد</span>' : ''}</div>
       ${CONN.connected && tv ? `<button class="btn ${tvVer && tv.num <= tvVer ? 'sec' : 'pri'} full" id="upTv" style="margin-top:14px">${ic('layers')} ${tvVer ? (tv.num > tvVer ? 'حدّث الواجهة' : 'إعادة تنصيب الواجهة') : 'نصّب الواجهة'}</button>` : ''}</div>
+    ${CONN.connected && tvVer ? `<div class="panel"><h2 style="margin:0">الواجهة الرسمية للشاشة</h2>
+      <p class="sub" style="margin:6px 0 10px">يعطّل واجهة الجهاز الأصلية (Google TV وغيرها) حتى تصير مدير الشاشات هي الواجهة الوحيدة: زر الهوم والتشغيل يفتحونها بدون تضارب. تگدر ترجعها بأي وقت.</p>
+      <button class="btn pri full" id="homeOn">${ic('layers')} اجعلها الواجهة الرسمية</button>
+      <button class="btn sec full" id="homeOff" style="margin-top:10px">رجّع واجهة الجهاز الأصلية</button></div>` : ''}
     <p class="sub">التحديثات تنزل من صفحة المشروع على GitHub. الواجهة تحافظ على تصميمك وإعداداتك بعد التحديث.</p>`;
+  const ho = $('#homeOn'), hf = $('#homeOff');
+  if (ho) ho.onclick = () => officialHome(true);
+  if (hf) hf.onclick = () => officialHome(false);
   const a = $('#upApp'); if (a) a.onclick = selfUpdateUi;
   const t = $('#upTv'); if (t) t.onclick = async () => { dlOpen('أحدّث واجهة الشاشة'); try { const r = await run('launcherUpdate'); dlFinish('<p class="sub">تم التحديث ' + esc(r.tag || '') + ' ✓</p><button class="btn pri full" onclick="dlClose();openUpdates()">تمام</button>'); } catch (e) { dlClose(); toast(errText(e)); } };
+}
+/* «الواجهة الرسمية»: the device's own home screens are switched off (never removed) so the launcher is the only one; switching them back on undoes it */
+const STOCK_HOME = ['com.google.android.apps.tv.launcherx', 'com.google.android.tvlauncher', 'com.google.android.leanbacklauncher', 'com.google.android.tvrecommendations',
+  'com.mitv.tvhome', 'com.mitv.tvhome.atv', 'com.tcl.tvlauncher', 'com.tcl.launcherpro', 'com.tcl.waterfall.overseas', 'com.hisense.vidaa.launcher', 'com.jamdeo.tv.vod', 'com.realtek.launcher', 'com.android.tv.launcher', 'com.droidlogic.launcher', 'com.amlogic.launcher'];
+async function officialHome(on) {
+  busy(on ? 'أخلي مدير الشاشات الواجهة الرسمية…' : 'أرجّع واجهة الجهاز…');
+  try {
+    const all = String(await sh('pm list packages')).split('\n').map(l => l.replace('package:', '').trim());
+    if (on && all.indexOf('com.cleantv.launcher') < 0) { unbusy(); toast('نصّب الواجهة أول'); return; }
+    const found = STOCK_HOME.filter(p => all.indexOf(p) >= 0);
+    let done = 0;
+    for (const p of found) { try { const o = String(await sh((on ? 'pm disable-user --user 0 ' : 'pm enable ') + p)); if (/disabled|enabled|new state/i.test(o)) done++; } catch (e) {} }
+    if (on) { try { await sh('cmd package set-home-activity com.cleantv.launcher/.MainActivity'); } catch (e) {} try { await sh('am start -a android.intent.action.MAIN -c android.intent.category.HOME'); } catch (e) {} }
+    else { try { await sh('am start -a android.intent.action.MAIN -c android.intent.category.HOME'); } catch (e) {} }
+    unbusy();
+    toast(on ? (found.length ? 'صارت مدير الشاشات الواجهة الرسمية ✓ (' + done + ' من ' + found.length + ')' : 'ما لقيت واجهة ثانية، مدير الشاشات هي الوحيدة ✓') : 'رجعت واجهة الجهاز الأصلية ✓');
+  } catch (e) { unbusy(); toast(errText(e)); }
 }
 /* the phone app's own update: a big 0..100 progress while it downloads, then Android's install window */
 async function selfUpdateUi() {

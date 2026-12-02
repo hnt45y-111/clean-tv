@@ -173,7 +173,7 @@
     $('hm').textContent = c.hm; $('ampm').textContent = c.p;
     $('greg').textContent = fmtGreg.format(now);
     $('hijri').textContent = hijriText(now);
-    applyTimeTint();
+    applyTimeTint(); renderWisdom();
     if (typeof effSkin === 'function' && applySkin.last !== undefined && effSkin() !== applySkin.last) applySkin();
     if (window.NX && NX.on()) NX.refresh();
   }
@@ -231,9 +231,10 @@
 
   // ---------- Wisdom (every 15 minutes) ----------
   var Q_MS = 5 * 60000, lastWisdom = -1;
+  function qms() { var v = +((typeof settings !== 'undefined' && settings.wisdomSec) || 60); return Math.max(20, v) * 1000; }
   function renderWisdom() {
     var list = window.WISDOM || []; if (!list.length) return;
-    var i = Math.floor(Date.now() / Q_MS) % list.length;
+    var i = (Math.floor(Date.now() / qms()) + (wisdomShift || 0)) % list.length;
     if (i === lastWisdom) return; lastWisdom = i;
     var w = list[i], el = $('wText');
     $('wKind').textContent = w[2] === 'ayah' ? 'آية قرآنية' : w[2] === 'verse' ? (window.FAITH && FAITH.rel === 'christian' ? 'من الكتاب المقدس' : 'من الكتاب') : w[2] === 'saying' ? 'حكمة اليوم' : 'حديث شريف';
@@ -442,7 +443,7 @@
     if (picker.target) opts = [{ kind: 'add', html: '＋ إضافة من الجهاز<small>اختار صورة من التلفزيون</small>' }, { kind: 'reset', html: 'الأيقونة الأصلية<small>رجّع أيقونة التطبيق</small>' }];
     var imgs = (picker.target ? mine.concat(allDaily(), bundled) : allDaily().concat(mine, bundled)).map(function (u) { return { kind: 'img', url: u }; });
     picker.items = opts.concat(imgs.slice(0, 60));
-    $('bgModal').querySelector('.m-title').textContent = picker.target ? 'اختار صورة للأيقونة' : 'الخلفيات';
+    $('bgModal').querySelector('.m-title').textContent = picker.target === '__me' ? 'اختار صورتك (تطلع دائرية بأعلى الشاشة)' : picker.target ? 'اختار صورة للأيقونة' : 'الخلفيات';
     $('bgGridInner').innerHTML = picker.items.map(function (it, i) {
       var nxSkin = window.NX && NX.on() && settings.nxBg !== 'photo';
       var sel = (it.kind === 'skin' && nxSkin) || (it.kind === 'auto' && !bgPinned && !nxSkin) || (it.kind === 'img' && bgPinned === it.url && !nxSkin);
@@ -479,7 +480,7 @@
       if (it.kind === 'add') { addFromDevice(); return; }
       if (picker.target) {
         if (it.kind === 'reset') delete customIcons[picker.target]; else customIcons[picker.target] = it.url;
-        save('customIcons', customIcons); closeModal(); renderApps(); toast('تم تغيير الأيقونة'); return;
+        save('customIcons', customIcons); closeModal(); renderApps(); if (window.NX && NX.on()) NX.refresh(true); if (typeof renderOs === 'function') try { renderOs(); } catch (e) {} toast(picker.target === '__me' ? 'تم تغيير صورتك' : 'تم تغيير الأيقونة'); return;
       }
       bgPinned = it.url; save('bgPinned', bgPinned); setBg(bgPinned); if (settings.nxBg !== 'photo') { settings.nxBg = 'photo'; saveSettings(); } closeModal(); toast('تم تثبيت الخلفية'); return;
     } else if (k === 'back') { closeModal(); return; }
@@ -496,7 +497,7 @@
   }
   window.onImagePicked = function (path) {
     if (!path) { toast('ما تم اختيار صورة'); return; }
-    if (picker.target) { customIcons[picker.target] = path; save('customIcons', customIcons); loadMine(); closeModal(); renderApps(); toast('تم تغيير الأيقونة'); return; }
+    if (picker.target) { customIcons[picker.target] = path; save('customIcons', customIcons); loadMine(); closeModal(); renderApps(); if (window.NX && NX.on()) NX.refresh(true); toast(picker.target === '__me' ? 'تم تغيير صورتك' : 'تم تغيير الأيقونة'); return; }
     loadMine(); bgPinned = path; save('bgPinned', path); setBg(path); if (settings.nxBg !== 'photo') { settings.nxBg = 'photo'; saveSettings(); } closeModal(); toast('تمت إضافة الصورة وتثبيتها خلفية');
   };
 
@@ -640,6 +641,9 @@
   /* v26: «إعدادات الواجهة» sits with the apps and opens the interface settings like an app of its own */
   var UI_PKG = '__ui';
   var UI_APP = { pkg: UI_PKG, label: 'إعدادات الواجهة', color: '#5A3420', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#F6EAD0' stroke-width='1.8' stroke-linecap='round'><path d='M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12'/><circle cx='16' cy='6' r='2'/><circle cx='10' cy='12' r='2'/><circle cx='18' cy='18' r='2'/></svg>") };
+  /* «المتصفح»: a pointer browser moved with the arrows (the TV has no mouse) */
+  var WEB_PKG = '__web';
+  var WEB_APP = { pkg: WEB_PKG, label: 'المتصفح', color: '#2D6A8A', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EFE7D4' stroke-width='1.6' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'/></svg>").replace(/%2523/g, '%23') };
   function sortApps(list) {
     var ord = order || DEFAULT_ORDER;
     if (!list.some(function (a) { return a.pkg === LIVE_PKG; })) list.push(LIVE_APP);
@@ -647,6 +651,7 @@
     if (!list.some(function (a) { return a.pkg === VOD_PKG; })) list.push(VOD_APP);
     if (!list.some(function (a) { return a.pkg === CHAT_PKG; })) list.push(CHAT_APP);
     if (!list.some(function (a) { return a.pkg === UI_PKG; })) list.push(UI_APP);
+    if (HAS_ANDROID && A.openBrowser && !list.some(function (a) { return a.pkg === WEB_PKG; })) list.push(WEB_APP);
     function rank(p) { var i = ord.indexOf(p); return i < 0 ? (p === LIVE_PKG ? -3 : p === VOD_PKG ? -2 : p === CHAT_PKG ? -1 : p === UI_PKG ? 1000 : 999) : i; }
     var cI = ord.indexOf(CHAT_PKG), uiR = cI >= 0 ? cI + .5 : -.5;
     return list.sort(function (a, b) { return (a.pkg === UI_PKG ? uiR : rank(a.pkg)) - (b.pkg === UI_PKG ? uiR : rank(b.pkg)) || a.label.localeCompare(b.label, 'ar'); });
@@ -709,6 +714,7 @@
     if (pkg === VOD_PKG) { if (window.Vod) window.Vod.open(); return; }
     if (pkg === CHAT_PKG) { if (window.Chat) window.Chat.open(); return; }
     if (pkg === UI_PKG) { if (window.NXS) NXS.open(); return; }
+    if (pkg === WEB_PKG) { if (HAS_ANDROID && A.openBrowser) A.openBrowser(''); return; }
     if (!kidsBeforeLaunch()) return;
     pushRecent(pkg);
     var la = apps.filter(function (a) { return a.pkg === pkg; })[0]; logWatch('app', la ? appName(la) : pkg);
@@ -795,7 +801,7 @@
   var heroI = 0;
   function osSkin() { return OS[settings.skin] ? settings.skin : null; }
   function osCfg() { return settings.os || {}; }
-  function osLtr() { var k = osSkin(); return !!k && osCfg().rtl !== true; }
+  function osLtr() { var k = osSkin(); if (!k) return false; if (settings.appAlign === 'right') return false; if (settings.appAlign === 'left') return true; return osCfg().rtl !== true; }
   function osGrid() {
     var k = osSkin(); if (!k) return 0;
     return +osCfg().grid || OS[k].grid || 0;
@@ -815,7 +821,7 @@
     if (it.t === 'clk') return '<span class="osb-clk" data-oclk></span>';
     if (it.id && (oc.barOff || []).indexOf(it.id) >= 0) return '';
     var on = oc.page ? oc.page === it.id : it.on;
-    var inner = it.t === 'av' ? (oc.avatar ? '<span class="osb-av"><img src="' + esc(oc.avatar) + '" alt=""></span>' : '<span class="osb-av">' + esc((settings.owner || 'م').trim().charAt(0)) + '</span>') : it.t === 'tab' ? '' : (OSI[it.ic] || ICONS[it.ic] || '');
+    var inner = it.t === 'av' ? (ownerPic() ? '<span class="osb-av"><img src="' + esc(ownerPic()) + '" alt=""></span>' : '<span class="osb-av">' + esc((settings.owner || 'م').trim().charAt(0)) + '</span>') : it.t === 'tab' ? '' : (OSI[it.ic] || ICONS[it.ic] || '');
     if (it.t === 'tab') inner = '<span class="osb-l">' + esc(lab) + '</span>' + (it.ic ? '<i class="osb-ti">' + (OSI[it.ic] || '') + '</i>' : '');
     else if (it.t === 'pill') inner += '<span class="osb-l">' + esc(lab) + '</span>';
     else inner += '<span class="osb-tip">' + esc(lab) + '</span>';
@@ -1107,6 +1113,36 @@
     try { if (PREVIEW && window.parent.__pvFetch) return window.parent.__pvFetch(url); } catch (e) {}
     return window.__saverFetch(url);
   }
+  /* the news by subject: each subject tries its sources in turn (the first that answers wins) */
+  var GN = function (t) { return 'https://news.google.com/rss/headlines/section/topic/' + t + '?hl=ar&gl=IQ&ceid=IQ:ar'; };
+  var NEWS_CATS = {
+    all: ['كل الأخبار', []],
+    general: ['أخبار عامة', ['https://feeds.bbci.co.uk/arabic/rss.xml', 'https://news.google.com/rss?hl=ar&gl=IQ&ceid=IQ:ar']],
+    politics: ['أخبار سياسية', ['https://arabic.rt.com/rss/middle_east/', 'https://feeds.bbci.co.uk/arabic/middleeast/rss.xml', GN('WORLD')]],
+    sport: ['أخبار رياضية', ['https://arabic.rt.com/rss/sport/', 'https://feeds.bbci.co.uk/arabic/sports/rss.xml', GN('SPORTS')]],
+    economy: ['أخبار اقتصادية', ['https://arabic.rt.com/rss/business/', 'https://feeds.bbci.co.uk/arabic/business/rss.xml', GN('BUSINESS')]]
+  };
+  function plainText(h) {
+    h = String(h || ''); if (!h) return '';
+    var d = document.createElement('div'); d.innerHTML = h.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ''); return (d.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  function parseFeed(x, dfmt) {
+    var out = []; if (!x) return out;
+    var doc = new DOMParser().parseFromString(x, 'text/xml');
+    Array.prototype.forEach.call(doc.getElementsByTagName('item'), function (it) {
+      var g = function (n) { return ((it.getElementsByTagName(n)[0] || {}).textContent || '').trim(); };
+      var th = it.getElementsByTagName('media:thumbnail')[0] || it.getElementsByTagName('thumbnail')[0] || it.getElementsByTagName('media:content')[0] || it.getElementsByTagName('enclosure')[0];
+      var t = g('title').replace(/\s+-\s+[^-]+$/, ''), sm = plainText(g('description'));
+      if (sm.indexOf(t) === 0 || sm.length < 25) sm = '';   /* Google's text is just the headline again */
+      var d = g('pubDate');
+      if (t) out.push({ t: t, s: sm.slice(0, 600), img: th ? (th.getAttribute('url') || '') : '', d: d && dfmt ? dfmt.format(new Date(d)) : '' });
+    });
+    return out;
+  }
+  function feedAny(urls, dfmt, i) {
+    i = i || 0; if (i >= urls.length) return Promise.resolve([]);
+    return getTextAny(urls[i]).then(function (x) { var r = parseFeed(x, dfmt); return r.length ? r : feedAny(urls, dfmt, i + 1); }, function () { return feedAny(urls, dfmt, i + 1); });
+  }
   function newsSrc() { var n = settings.news || {}, s = n.src || 'auto'; if (s === 'auto') s = settings.team && settings.team.ids ? 'club' : 'arabic'; if (s === 'club' && !(settings.team && settings.team.ids)) s = 'arabic'; return s; }
   function newsOn() { var n = settings.news || {}; return !!n.on || (!!(window.NX && NX.has(settings.skin)) && n.on !== false); }
   function renderNews() {
@@ -1128,17 +1164,20 @@
     if (c && c.items && c.items.length) { newsItems = c.items; renderNews(); }
     if (!force && c && Date.now() - c.t < 30 * 60000) return;
     var dfmt = new Intl.DateTimeFormat('ar-IQ-u-nu-arab', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: TZ });
-    var job = src === 'club'
+    var cat = n.cat || 'all';
+    if (src !== 'club' && cat !== 'all') { key += '_' + cat; newsLabel = NEWS_CATS[cat][0]; }
+    var c2 = load(key, null); if (c2 && c2.items && c2.items.length && c2 !== c) { newsItems = c2.items; renderNews(); if (!force && Date.now() - c2.t < 30 * 60000) return; }
+    var job = src !== 'club' && cat !== 'all' ? feedAny(NEWS_CATS[cat][1], dfmt) : src === 'club'
       ? getTextAny('https://site.api.espn.com/apis/site/v2/sports/soccer/' + (NEWS_LG[id] || 'all') + '/news?team=' + id + '&limit=10').then(function (t) {
           var j = null; try { j = JSON.parse(t); } catch (e) {}
-          return ((j && j.articles) || []).map(function (a) { return { t: a.headline, img: a.images && a.images[0] ? a.images[0].url : '', d: a.published ? dfmt.format(new Date(a.published)) : '' }; });
+          return ((j && j.articles) || []).map(function (a) { return { t: a.headline, s: a.description || '', img: a.images && a.images[0] ? a.images[0].url : '', d: a.published ? dfmt.format(new Date(a.published)) : '' }; });
         })
       : getTextAny('https://feeds.bbci.co.uk/arabic/rss.xml').then(function (x) {
           if (!x) return [];
           var doc = new DOMParser().parseFromString(x, 'text/xml'), out = [];
           Array.prototype.forEach.call(doc.getElementsByTagName('item'), function (it) {
             var th = it.getElementsByTagName('media:thumbnail')[0] || it.getElementsByTagName('thumbnail')[0], d = (it.getElementsByTagName('pubDate')[0] || {}).textContent;
-            out.push({ t: ((it.getElementsByTagName('title')[0] || {}).textContent || '').trim(), img: th ? (th.getAttribute('url') || '').replace(/\/\d+\//, '/480/') : '', d: d ? dfmt.format(new Date(d)) : '' });
+            out.push({ t: ((it.getElementsByTagName('title')[0] || {}).textContent || '').trim(), s: plainText((it.getElementsByTagName('description')[0] || {}).textContent), img: th ? (th.getAttribute('url') || '').replace(/\/\d+\//, '/480/') : '', d: d ? dfmt.format(new Date(d)) : '' });
           });
           return out;
         });
@@ -1299,7 +1338,7 @@
     $('sClock').textContent = c.hm;
     $('sDate').textContent = fmtGreg.format(now) + ' م';
     $('sHijri').textContent = hijriText(now) + ' هـ';
-    if (AYAT.length) { var a = AYAT[Math.floor(Date.now() / Q_MS) % AYAT.length]; $('sAyah').textContent = '﴿ ' + a[0] + ' ﴾'; $('sSrc').textContent = a[1]; }
+    if (AYAT.length) { var a = AYAT[Math.floor(Date.now() / qms()) % AYAT.length]; $('sAyah').textContent = '﴿ ' + a[0] + ' ﴾'; $('sSrc').textContent = a[1]; }
     var m = Math.floor(Date.now() / 60000);
     if (m !== saverMove) {
       saverMove = m;
@@ -1464,7 +1503,8 @@
     var ot = document.querySelector('#row-occasions .row-title');
     if (ot) ot.innerHTML = F.rel === 'christian' ? 'الأعياد والمناسبات المسيحية <small>حسب التقويم الميلادي</small>' : F.rel === 'muslim' && F.sect === 'sunni' ? 'المناسبات الإسلامية <small>حسب التقويم الهجري</small>' : F.rel === 'muslim' ? 'مناسبات أهل البيت (ع) <small>المواليد والوفيات والمناسبات الدينية</small>' : 'المناسبات';
     try { applyTickerBox(); } catch (e) {}
-    var ow = document.querySelector('#timeblock .owner'); if (ow) ow.textContent = (settings.owner && settings.owner.indexOf('مؤمل') < 0 ? settings.owner : '') || 'مدير الشاشات';
+    var ow = document.querySelector('#timeblock .owner'); if (ow) ow.textContent = ownerName() || 'مدير الشاشات';
+    document.body.classList.toggle('al-left', settings.appAlign === 'left'); document.body.classList.toggle('al-right', settings.appAlign === 'right');
 
     var mt = document.querySelector('#row-matches .row-title');
     if (mt && mt.firstChild) mt.firstChild.nodeValue = settings.team ? 'مباريات ' + (settings.team.matchLabel || settings.team.name || '') + ' ' : 'المباريات القادمة ';
@@ -1631,8 +1671,12 @@
     var terms = (settings.tickerNames || []).slice(0, 5).concat((settings.tickerLeagues || []).slice(0, 2).map(function (s) { return TKL_NAME[s]; })).filter(Boolean);
     var q = terms.length ? terms.map(function (t) { return '"' + t + '"'; }).join(' OR ') + ' كرة القدم' : 'كرة القدم';
     if (sportNews.key === q && Date.now() - sportNews.at < 20 * 60000) return Promise.resolve(sportNews.list);
-    return getTextAny('https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:2d') + '&hl=ar&gl=IQ&ceid=IQ:ar').then(function (x) {
-      var out = [];
+    var low = terms.map(function (t) { return String(t).toLowerCase(); });
+    return feedAny(NEWS_CATS.sport[1].slice(0, 2), null).then(function (rich) {
+      rich = rich.filter(function (r) { return r.s && (!low.length || low.some(function (t) { return (r.t + ' ' + r.s).toLowerCase().indexOf(t) >= 0; })); });
+      if (rich.length >= 3) { sportNews = { at: Date.now(), key: q, list: rich.slice(0, 8).map(function (r) { return r.t + ' — ' + r.s.slice(0, 260); }) }; return sportNews.list; }
+      return getTextAny('https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:2d') + '&hl=ar&gl=IQ&ceid=IQ:ar').then(function (x) {
+      var out = rich.map(function (r) { return r.t + ' — ' + r.s.slice(0, 260); });
       if (x) {
         var doc = new DOMParser().parseFromString(x, 'text/xml');
         Array.prototype.forEach.call(doc.getElementsByTagName('item'), function (it) {
@@ -1642,7 +1686,7 @@
       }
       sportNews = { at: Date.now(), key: q, list: out.slice(0, 8) };
       return sportNews.list;
-    }).catch(function () { return sportNews.list; });
+    }); }).catch(function () { return sportNews.list; });
   }
   function refreshLive() {
     if (settings.ticker === false) { liveList = []; liveNews = []; liveNote = ''; renderTicker(); return; }
@@ -1743,19 +1787,60 @@
     t.classList.toggle('on', on); document.body.classList.toggle('tickeron', on);
     pushStrip(on, tp.plain);
     if (!on) { clearInterval(tk.t); tk = { sig: '', pages: [], i: 0, t: 0 }; t.innerHTML = ''; return; }
-    var dir = settings.tickerDir === 'ltr' ? 'ltr' : 'rtl', sig = dir + tp.pages.map(function (p) { return p.badge + p.html; }).join('');
+    var dir = settings.tickerDir === 'ltr' ? 'ltr' : 'rtl', sig = dir + (settings.tickerMode || '') + (settings.skin || '') + (settings.tickerLook || '') + tp.pages.map(function (p) { return p.badge + p.html; }).join('');
     if (sig === tk.sig) return;   /* nothing changed: leave what is on screen alone */
     clearInterval(tk.t); tk = { sig: sig, pages: tp.pages, i: 0, t: 0 };
-    t.setAttribute('data-dir', dir);
+    t.setAttribute('data-dir', dir); tickerSkin(t);
+    if (settings.tickerMode !== 'pages') {
+      /* one long crawl that keeps moving, in the direction the user picked */
+      var lastB = '', run = tp.pages.map(function (p) { var bb = p.badge !== lastB ? '<b class="lt-bdg">' + esc(p.badge) + '</b>' : ''; lastB = p.badge; return bb + p.html; }).join('<span class="lt-sep">◆</span>');
+      t.innerHTML = '<div class="lt-badge"><i></i><b>' + esc(tp.pages[0].badge) + '</b></div><div class="lt-win mq"><div class="lt-run mq">' + run + '</div></div>';
+      tk.sig = sig; startCrawl(t, dir);
+      return;
+    }
     t.innerHTML = '<div class="lt-badge"><i></i><b></b></div><div class="lt-win"><div class="lt-run"></div></div>';
     tickPage();
     if (tp.pages.length > 1) tk.t = setInterval(tickPage, 7000);
+  }
+  var crawlAnim = null;
+  function startCrawl(t, dir) {
+    var win = t.querySelector('.lt-win'), r = t.querySelector('.lt-run'); if (!win || !r) return;
+    try { if (crawlAnim) crawlAnim.cancel(); } catch (e) {}
+    setTimeout(function () {
+      var V = win.clientWidth, W = r.scrollWidth, sp = Math.max(40, +(settings.tickerSpeed || 110));
+      var from = dir === 'ltr' ? -W : V, to = dir === 'ltr' ? V : -W, ms = Math.round((V + W) / sp * 1000);
+      if (r.animate) crawlAnim = r.animate([{ transform: 'translateX(' + from + 'px)' }, { transform: 'translateX(' + to + 'px)' }], { duration: ms, iterations: Infinity, easing: 'linear' });
+      else { r.style.transition = 'none'; r.style.transform = 'translateX(' + from + 'px)'; }
+    }, 60);
+  }
+  /* the strip borrows the colours of the skin on screen: its panels, its text, its focus colour */
+  function tickerSkin(t) {
+    t.style.removeProperty('--tkbg'); t.style.removeProperty('--tkfg'); t.style.removeProperty('--tkac');
+    if (settings.tickerLook === 'plain') return;
+    try {
+      var nx = window.NX && NX.on() ? document.getElementById('nx') : null, src = nx || document.body;
+      var pn = (nx && (nx.querySelector('.pn') || nx.querySelector('.card'))) || document.querySelector('.box, .card, #wisdom'), cs = window.getComputedStyle(src);
+      var bg = pn ? window.getComputedStyle(pn).backgroundColor : '', fg = cs.color, f = nx && nx.querySelector('.nxi.nxf, .nxi'), ac = f ? window.getComputedStyle(f).outlineColor || window.getComputedStyle(f).borderTopColor : '';
+      if (bg && !/rgba\([^)]*,\s*0\)|transparent/.test(bg)) t.style.setProperty('--tkbg', bg.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, 'rgba($1,$2,$3,.94)'));
+      if (fg) t.style.setProperty('--tkfg', fg);
+      if (ac && !/rgba\([^)]*,\s*0\)|transparent/.test(ac)) t.style.setProperty('--tkac', ac);
+    } catch (e) {}
   }
   setTimeout(refreshLive, 3000);
   setInterval(function () { if (!PREVIEW) refreshLive(); }, 90000);
 
   // ---------- Generic list modal ----------
   var lm = { rows: [], idx: 0, onBack: null };
+  /* one story, whole: the headline then its text, a few lines per row so it can be read from the sofa */
+  function openStory(n) {
+    var back = lm.rowsFn, bt = $('lmTitle').textContent, bs = $('lmSub').textContent, bi = lm.idx;
+    openList(n.t, (n.d || '') + ' · ' + (newsLabel || ''), function () {
+      var txt = n.s || 'ماكو تفاصيل أكثر لهذا الخبر من المصدر', parts = [], cur = '';
+      txt.replace(/([.!؟?،])\s+/g, '$1\n').split('\n').forEach(function (w) { if ((cur + ' ' + w).length > 120 && cur) { parts.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; });
+      if (cur) parts.push(cur);
+      return parts.map(function (p) { return { label: p, value: '', act: function () { return false; } }; });
+    }, function () { openList(bt, bs, back); lm.idx = bi; renderList(); });
+  }
   function openList(title, sub, rowsFn, onBack) {
     lm.rowsFn = rowsFn; lm.onBack = onBack || null; lm.idx = 0;
     $('lmTitle').textContent = title; $('lmSub').textContent = sub || '';
@@ -1767,7 +1852,7 @@
     if (lm.idx >= lm.rows.length) lm.idx = lm.rows.length - 1;
     $('lmInner').innerHTML = lm.rows.map(function (r, i) {
       if (r.head) return '<div class="lrow head">' + esc(r.label) + '</div>';
-      return '<div class="lrow' + (i === lm.idx ? ' focus' : '') + '"><span>' + esc(r.label) + '</span><span class="v">' + esc(r.value == null ? '' : r.value) + '</span></div>';
+      return '<div class="lrow' + (i === lm.idx ? ' focus' : '') + (r.desc ? ' two' : '') + '"><span>' + esc(r.label) + (r.desc ? '<small class="ld">' + esc(r.desc) + '</small>' : '') + '</span><span class="v">' + esc(r.value == null ? '' : r.value) + '</span></div>';
     }).join('');
     var el = qa('#lmInner .lrow')[lm.idx], shift = el ? Math.max(0, el.offsetTop - 520) : 0;
     $('lmInner').style.transform = 'translateY(' + (-shift) + 'px)';
@@ -1897,6 +1982,11 @@
       } },
       { id: 'apps', t: 'التطبيقات', ic: 'grid', sub: 'OK للإخفاء والإظهار · ← → لتغيير المكان', rows: function () {
         var r = [];
+        r.push({ label: 'شكل أيقونات التطبيقات', desc: 'أيقونة كل تطبيق الحقيقية، أو رسمة الواجهة · شكل المربع يبقى نفسه', value: settings.iconMode === 'app' ? 'أيقونة التطبيق نفسه' : 'رسمة الواجهة',
+          act: function () { settings.iconMode = settings.iconMode === 'app' ? 'skin' : 'app'; saveSettings(); renderApps(); if (window.NX && NX.on()) NX.refresh(true); } });
+        r.push({ label: 'جهة التطبيقات', desc: 'من وين تبدي التطبيقات: يمين أو يسار الشاشة', value: { '': 'تلقائي', right: 'من اليمين', left: 'من اليسار' }[settings.appAlign || ''],
+          act: function (k) { settings.appAlign = cycle(['', 'right', 'left'], settings.appAlign || '', k === 'ArrowRight' ? -1 : 1); saveSettings(); applySkin(); if (window.NX && NX.on()) NX.refresh(true); } });
+        if (!(window.NX && NX.on())) r.push({ label: 'تعديل أماكن العناصر وأحجامها', desc: 'حرّك وكبّر وصغّر كل جزء من الشاشة', value: '›', act: function () { NXS.close(); openEdit(); return false; } });
         if (window.NX && NX.on()) r.push({ label: 'تغيير أماكن التطبيقات على الشاشة نفسها', desc: 'تلتقط التطبيق وتحركه بالأسهم أو باللمس وتشوف النتيجة مباشرة', value: '›', act: function () { NXS.close(); NX.edit(true); return false; } });
         r.push({ head: true, label: 'الترتيب والإظهار' });
         apps.forEach(function (a, i) {
@@ -1922,10 +2012,16 @@
             if (k >= 0) l.splice(k, 1); else l.push(id); settings.topTools = l; saveSettings(); renderTopbar(); nav.refresh(); if (window.NX) NX.refresh(true);
           } });
         });
+        r.push({ head: true, label: 'اسمك وصورتك (أعلى الشاشة)' });
+        r.push({ label: 'الاسم اللي يطلع فوق', desc: 'بدل اسم الواجهة', value: ownerName() || 'اسم الواجهة', act: function () { NXS.close(); askText('اكتب الاسم اللي يطلع بأعلى الشاشة', ownerName(), function (v) { settings.owner = v; saveSettings(); applySkin(); if (window.NX && NX.on()) NX.refresh(true); try { renderOs(); } catch (e) {} toast(v ? 'صار الاسم: ' + v : 'رجع اسم الواجهة'); publishState(); }); return false; } });
+        r.push({ label: 'صورتك (دائرية، يمين الاسم)', desc: 'بدل رسمة التلفزيون', value: ownerPic() ? 'صورة مختارة ›' : '›', act: function () { NXS.close(); openPicker('__me'); return false; } });
+        if (customIcons.__me) r.push({ label: 'شيل صورتك', value: '✕', act: function () { delete customIcons.__me; save('customIcons', customIcons); if (window.NX && NX.on()) NX.refresh(true); try { renderOs(); } catch (e) {} toast('انشالت الصورة'); } });
         r.push({ head: true, label: 'العناصر' });
         var n = settings.news || {};
         r.push({ label: 'الأخبار', value: onOff(newsOn()), act: function () { settings.news = Object.assign({}, settings.news || {}, { on: !newsOn() }); saveSettings(); refreshNews(true); } });
         r.push({ label: 'مصدر الأخبار', value: { auto: 'تلقائي', arabic: 'بي بي سي عربي', club: 'أخبار فريقك' }[n.src || 'auto'], act: function (k) { settings.news = Object.assign({}, settings.news || {}, { src: cycle(['auto', 'arabic', 'club'], n.src || 'auto', k === 'ArrowRight' ? -1 : 1) }); saveSettings(); refreshNews(true); } });
+        r.push({ label: 'نوع الأخبار', desc: 'بكل الواجهات · OK على الخبر يفتحه كامل بالتفاصيل', value: NEWS_CATS[n.cat || 'all'][0], act: function (k) { settings.news = Object.assign({}, settings.news || {}, { cat: cycle(['all', 'general', 'politics', 'sport', 'economy'], n.cat || 'all', k === 'ArrowRight' ? -1 : 1) }); saveSettings(); refreshNews(true); } });
+        r.push({ label: 'تبديل الآية والحديث', desc: 'يتبدل لحاله بكل الواجهات', value: 'كل ' + intervalText(+(settings.wisdomSec || 60)), act: function (k) { settings.wisdomSec = cycle([30, 60, 120, 300, 600], +(settings.wisdomSec || 60), k === 'ArrowRight' ? -1 : 1); saveSettings(); renderWisdom(); if (window.NX && NX.on()) NX.refresh(); } });
         r.push({ label: 'إظهار حالة الإنترنت', value: onOff(settings.netLabel !== false), act: function () { settings.netLabel = settings.netLabel === false; saveSettings(); renderNetQuality(); } });
         if (window.NX && NX.on()) {
           r.push({ head: true, label: 'الودجت والتطبيقات (أماكنها)' });
@@ -1941,7 +2037,12 @@
         return pickRows(function (l) { return /الأذان|التاريخ الهجري|مدينة/.test(l) && !/الظهور فوق/.test(l); });
       } },
       { id: 'sport', t: 'الرياضة والأخبار', ic: 'ball', sub: 'شريط النتائج والتنبيهات', rows: function () {
-        return pickRows(function (l) { return /الشريط|أخبار رياضية|تنبيهات المباريات/.test(l); });
+        var r = pickRows(function (l) { return /الشريط|شريط|أخبار رياضية|تنبيهات المباريات/.test(l); });
+        r.push({ head: true, label: 'حركة الشريط وشكله' });
+        r.push({ label: 'حركة الشريط', value: settings.tickerMode === 'pages' ? 'صفحات تتبدل' : 'يمشي باستمرار', act: function () { settings.tickerMode = settings.tickerMode === 'pages' ? 'scroll' : 'pages'; saveSettings(); tk.sig = ''; renderTicker(); } });
+        r.push({ label: 'سرعة الشريط', value: { 70: 'بطيء', 110: 'عادي', 160: 'سريع' }[+(settings.tickerSpeed || 110)] || 'عادي', act: function (k) { settings.tickerSpeed = cycle([70, 110, 160], +(settings.tickerSpeed || 110), k === 'ArrowRight' ? -1 : 1); saveSettings(); tk.sig = ''; renderTicker(); } });
+        r.push({ label: 'شكل الشريط', value: settings.tickerLook === 'plain' ? 'الأصلي (أحمر وأسود)' : 'نفس ألوان الواجهة', act: function () { settings.tickerLook = settings.tickerLook === 'plain' ? '' : 'plain'; saveSettings(); tk.sig = ''; renderTicker(); } });
+        return r;
       } },
       { id: 'quran', t: 'القرآن الكريم', ic: 'book', sub: 'القارئ والتشغيل', rows: function () {
         return [{ label: 'فتح القرآن الكريم', value: '›', act: function () { NXS.close(); openQuran(); return false; } }].concat(pickRows(function (l) { return /القرآن|السورة التالية/.test(l); }));
@@ -1975,6 +2076,13 @@
         var r = [{ label: 'الإصدار', value: appVersion(), act: function () {} }];
         r = r.concat(pickRows(function (l) { return /الظهور فوق|تحديث التطبيق/.test(l); }).map(function (x) { if (/تحديث التطبيق/.test(x.label)) x.value = update.available ? 'إصدار جديد متوفر!' : appVersion(); return x; }));
         r.push({ label: 'إعدادات الجهاز', value: '›', act: function () { if (HAS_ANDROID) A.openSettings(); } });
+        var hi = {}; try { hi = HAS_ANDROID && A.homeInfo ? JSON.parse(A.homeInfo()) : {}; } catch (e) {}
+        r.push({ head: true, label: 'الواجهة الرسمية (بدون تضارب مع واجهة الجهاز)' });
+        r.push({ label: 'حالة الواجهة الرسمية', desc: hi.mine ? 'مدير الشاشات هي واجهة الجهاز' + (hi.others && hi.others.length ? ' · واجهة الجهاز الأصلية بعدها موجودة' : ' · ماكو واجهة ثانية') : 'زر الهوم يروح لواجهة ثانية · OK حتى تختار مدير الشاشات',
+          value: hi.mine && !(hi.others && hi.others.length) ? '✓ رسمية' : '›', act: function () { if (HAS_ANDROID && A.openHomeSettings) A.openHomeSettings(); return false; } });
+        r.push({ label: 'زر الهوم يرجع لهاي الواجهة دائماً', desc: hi.guard ? 'شغّال عن طريق خدمة «Clean TV Power»' : 'يحتاج تفعيل خدمة «Clean TV Power» من إمكانية الوصول · OK للتفعيل', value: hi.guard && hi.guardOn !== false ? '✓ شغّال' : 'متوقف',
+          act: function () { if (!hi.guard) { if (HAS_ANDROID) A.openAccessibility(); toast('فعّل «Clean TV Power» وارجع', 5000); return false; } if (HAS_ANDROID && A.setPref) A.setPref('homeGuard', hi.guardOn === false ? '1' : '0'); } });
+        r.push({ label: 'إلغاء واجهة الجهاز الأصلية نهائياً', desc: 'من تطبيق «مدير الشاشة» بالموبايل ← التحديثات ← «اجعلها الواجهة الرسمية» (يعطّل واجهة Google TV وتگدر ترجعها)', value: 'ℹ', act: function () { toast('افتح «مدير الشاشة» بالموبايل ← التحديثات ← اجعلها الواجهة الرسمية', 7000); return false; } });
         return r;
       } }
     ];
@@ -2541,8 +2649,22 @@
     if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') return k;
     return null;
   }
+  var askCb = null;
+  function askText(title, val, cb) {
+    var m = $('askBox');
+    if (!m) { m = document.createElement('div'); m.id = 'askBox'; m.className = 'modal'; m.innerHTML = '<div class="ask-c"><div class="ask-t"></div><input id="askIn" type="text" maxlength="30" autocomplete="off"><div class="ask-h">اكتب بالكيبورد واضغط OK للحفظ · رجوع للإلغاء</div></div>'; document.body.appendChild(m); }
+    m.querySelector('.ask-t').textContent = title; var i = $('askIn'); i.value = val || ''; askCb = cb;
+    closeModal(); m.classList.add('on'); layer = 'ask'; setTimeout(function () { try { i.focus(); } catch (e) {} }, 60);
+  }
+  function askKey(k) {
+    var i = $('askIn'); if (!i) { layer = 'main'; return; }
+    if (k === 'ok') { var v = i.value.trim(), cb = askCb; i.blur(); askCb = null; closeModal(); if (cb) cb(v); }
+    else if (k === 'back') { i.blur(); askCb = null; closeModal(); }
+    else i.focus();
+  }
   function handleKey(k) {
     lastInput = Date.now();
+    if (layer === 'ask') return askKey(k);
     if (layer === 'bedtime') { endBedtime(); return; }
     if (layer === 'wiz') return wizKey(k);
     if (layer === 'prof') return profKey(k);
@@ -2669,6 +2791,8 @@
   var wisdomShift = 0;
   /* a long app name would make its tile taller than the others and push its icon up: names are cut to one short line */
   function shortLabel(t) { t = String(t || '').replace('الأفلام والمسلسلات', 'أفلام ومسلسلات'); if (t.length <= 16) return t; var c = t.slice(0, 15), sp = c.lastIndexOf(' '); return (sp > 7 ? c.slice(0, sp) : c.slice(0, 14)) + '…'; }
+  function ownerName() { var n = String(settings.owner || '').trim(); return n.indexOf('مؤمل') >= 0 ? '' : n; }
+  function ownerPic() { return customIcons.__me || (settings.os && settings.os.avatar) || ''; }
   function nxData() {
     var now = new Date(), F = window.FAITH || { rel: 'muslim', sect: 'shia', shia: true, muslim: true };
     var hm = fmtL.hm.format(now), m12 = hm.match(/(\d+):(\d+)\s*([AP]M)?/) || [0, '12', '00', 'AM'], h24 = fmtL.h24.format(now).replace(/^24/, '00');
@@ -2694,7 +2818,7 @@
         hi: dd.temperature_2m_max ? Math.round(dd.temperature_2m_max[0]) + '°' : '', lo: dd.temperature_2m_min ? Math.round(dd.temperature_2m_min[0]) + '°' : '' };
     }
     /* ayah / hadith of the moment */
-    var wl = window.WISDOM || [], w = wl.length ? wl[(Math.floor(Date.now() / Q_MS) + wisdomShift) % wl.length] : null;
+    var wl = window.WISDOM || [], w = wl.length ? wl[(Math.floor(Date.now() / qms()) + wisdomShift) % wl.length] : null;
     var verse = w ? { text: w[0], src: w[1], kind: w[2] === 'ayah' ? 'ayah' : 'say' } : null;
     var wt = !w ? '' : w[2] === 'ayah' ? 'آية اليوم' : w[2] === 'verse' ? 'من الكتاب المقدس' : w[2] === 'saying' ? 'حكمة اليوم' : 'حديث شريف';
     /* occasions */
@@ -2713,7 +2837,7 @@
     if (!kids.on) { var bi = -1; vis.forEach(function (a, i) { if (a.pkg === LIVE_PKG || a.pkg === VOD_PKG || a.pkg === CHAT_PKG) bi = i; }); vis.splice(bi + 1, 0, UI_APP); }   /* always there, right after قنواتي / الأفلام / تواصل */
     var appsL = vis.map(function (a) {
       var isNew = (a.pkg === LIVE_PKG && window.Live && window.Live.hasNew && window.Live.hasNew()) || (a.pkg === VOD_PKG && window.Vod && window.Vod.hasNew && window.Vod.hasNew()) || (a.pkg === CHAT_PKG && window.Chat && window.Chat.unread && window.Chat.unread() > 0);
-      return { pkg: a.pkg, label: shortLabel(appName(a)), isNew: !!isNew, custom: customIcons[a.pkg] || '' };
+      return { pkg: a.pkg, label: shortLabel(appName(a)), isNew: !!isNew, custom: customIcons[a.pkg] || (settings.iconMode === 'app' && a.icon ? a.icon : '') };
     });
     var qIds = (settings.topTools && settings.topTools.length ? settings.topTools.slice() : ['search', 'msgs', 'wifi', 'power']).filter(function (id) { return TOP_TOOLS[id] && id !== 'edit' && id !== 'channels' && !(id === 'saver' && settings.saverOn === false); });
     if (IS_TV && inputsOn() && qIds.indexOf('tvinput') < 0) qIds.unshift('tvinput');
@@ -2734,6 +2858,7 @@
       time: { hm: m12[1] + ':' + m12[2], ap: m12[3] === 'PM' ? 'م' : 'ص', h24: h24, hh: ('0' + m12[1]).slice(-2), mm: m12[2], h: H },
       h12: H % 12, mi: Mi, nowMin: H * 60 + Mi, day: fmtL.wd.format(now), greg: fmtL.greg.format(now), hijri: fmtL.hij.format(hShift(now)).replace(/\s*هـ\s*$/, ''),
       month: fmtL.mon.format(now), dom: fmtL.dom.format(now), city: city, net: navigator.onLine === false ? 'غير متصل' : 'متصل',
+      owner: { name: ownerName(), pic: ownerPic() }, align: settings.appAlign === 'left' ? 'l' : settings.appAlign === 'right' ? 'r' : '',
       prayers: F.muslim ? pr : [], next: nextP, wx: wx, verse: verse, wisdomTitle: wt, occ: occ,
       occTitle: F.rel === 'christian' ? 'الأعياد والمناسبات' : F.shia ? 'مناسبات أهل البيت (ع)' : 'المناسبات الإسلامية',
       live: live, matches: ms.filter(function (m) { return !live || m.h !== live.h; }), news: nw, apps: appsL, quick: quick,
@@ -2790,7 +2915,7 @@
     }
     else if (id === 'news') {
       openList('الأخبار', newsLabel || 'آخر الأخبار', function () {
-        var rows = newsItems.map(function (n) { return { label: n.t, value: n.d || '', act: function () {} }; });
+        var rows = newsItems.map(function (n) { return { label: n.t, desc: n.s ? n.s.slice(0, 140) + (n.s.length > 140 ? '…' : '') : '', value: n.d || '', act: function () { openStory(n); return false; } }; });
         if (!rows.length) rows.push({ label: 'الأخبار تطلع هنا أول ما يتصل الإنترنت', value: '', act: function () {} });
         rows.push({ label: 'تحديث الأخبار', value: '↻', act: function () { refreshNews(true); toast('جاري التحديث…'); } });
         return rows;

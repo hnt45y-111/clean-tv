@@ -194,5 +194,71 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) { }
         }
         @JavascriptInterface public String version() { return "17.0"; }
+        @JavascriptInterface public int build() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Throwable t) { return 0; } }
+        /** the app's own update: the APK comes down with a 0..100 line on the page, then Android's install window opens */
+        @JavascriptInterface public void selfUpdate(final String url) { new Thread(() -> doUpdate(url)).start(); }
+    }
+
+    private static final String INSTALL_ACTION = "com.cleantv.mobile.INSTALL_STATUS";
+    private final android.content.BroadcastReceiver installReceiver = new android.content.BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            int st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+            if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent ok = i.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (ok != null) { ok.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); try { startActivity(ok); } catch (Throwable ignored) { } }
+            } else if (st != android.content.pm.PackageInstaller.STATUS_SUCCESS) {
+                String m = i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+                js("window.onUpd && window.onUpd(-1," + JSONObject.quote(m == null ? "" : m) + ")");
+            }
+        }
+    };
+    private boolean recvOn;
+    private void doUpdate(String url) {
+        java.io.File f = new java.io.File(getCacheDir(), "update.apk");
+        try {
+            long have = 0, total = -1; int tries = 0;
+            if (f.exists()) f.delete();
+            while (true) {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+                    if (have > 0) c.setRequestProperty("Range", "bytes=" + have + "-");
+                    int code = c.getResponseCode();
+                    if (code == 200 && have > 0) { have = 0; f.delete(); }
+                    if (code != 200 && code != 206) throw new java.io.IOException("HTTP " + code);
+                    long len = c.getContentLengthLong(); if (total < 0 && len > 0) total = have + len;
+                    InputStream in = c.getInputStream(); java.io.FileOutputStream out = new java.io.FileOutputStream(f, have > 0);
+                    byte[] buf = new byte[65536]; int n, last = -1;
+                    while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); have += n; int p = total > 0 ? (int) (have * 100 / total) : -1; if (p != last) { last = p; js("window.onUpd && window.onUpd(" + Math.min(99, Math.max(0, p)) + ")"); } }
+                    out.close(); in.close(); c.disconnect();
+                    break;
+                } catch (Throwable t) { if (++tries >= 4) throw t; Thread.sleep(1500L * tries); }
+            }
+            if (total > 0 && f.length() != total) throw new java.io.IOException("ناقص");
+            js("window.onUpd && window.onUpd(100)");
+            runOnUiThread(() -> {
+                try {
+                    if (!recvOn) {
+                        android.content.IntentFilter inf = new android.content.IntentFilter(INSTALL_ACTION);
+                        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, inf, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(installReceiver, inf);
+                        recvOn = true;
+                    }
+                    new Thread(() -> {
+                        try {
+                            android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+                            android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                            int id = pi.createSession(sp);
+                            android.content.pm.PackageInstaller.Session se = pi.openSession(id);
+                            java.io.OutputStream o = se.openWrite("app", 0, f.length()); java.io.FileInputStream fi = new java.io.FileInputStream(f);
+                            byte[] b = new byte[65536]; int k; while ((k = fi.read(b)) > 0) o.write(b, 0, k);
+                            se.fsync(o); o.close(); fi.close();
+                            Intent it = new Intent(INSTALL_ACTION).setPackage(getPackageName());
+                            int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0);
+                            se.commit(android.app.PendingIntent.getBroadcast(MainActivity.this, 4343, it, fl).getIntentSender()); se.close();
+                        } catch (Throwable t) { js("window.onUpd && window.onUpd(-1," + JSONObject.quote(String.valueOf(t.getMessage())) + ")"); }
+                    }).start();
+                } catch (Throwable t) { js("window.onUpd && window.onUpd(-1,'')"); }
+            });
+        } catch (Throwable t) { js("window.onUpd && window.onUpd(-1," + JSONObject.quote(String.valueOf(t.getMessage())) + ")"); }
     }
 }

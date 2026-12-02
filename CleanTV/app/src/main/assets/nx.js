@@ -122,6 +122,8 @@
     }).join('') + '</div></div>';
   }
   function appIcon(a, s, w) { return a.custom ? '<img class="cust" src="' + esc(a.custom) + '" alt="">' : ic(glyph(a), s, w); }
+  function meAv(d, cls) { var o = d.owner || {}; return '<span class="nx-av ' + (cls || '') + '">' + (o.pic ? '<img src="' + esc(o.pic) + '" alt="">' : '<b>' + esc((o.name || 'م').trim().charAt(0)) + '</b>') + '</span>'; }
+  function meName(d, dflt) { return esc((d.owner && d.owner.name) || dflt); }
   function quick(d, tile) { return d.quick.map(function (q) { return F('q:' + q.id, 'qk', tile(q)); }).join(''); }
   function match(d) {
     var m = d.live || (d.matches && d.matches[0]) || null;
@@ -145,7 +147,7 @@
   T.sh56 = function (d) {
     var m = match(d), v = verse(d);
     return '<div class="s56-top">' +
-      '<div class="s56-logo"><div class="mini">' + ic('tv', 40, 2) + '</div><div><b>شاشة ٥٦</b><small>' + B('day') + ' · ' + B('greg') + ' · ' + B('hijri') + '</small></div></div>' +
+      '<div class="s56-logo">' + meAv(d, 's56-av') + '<div><b>' + meName(d, 'شاشة ٥٦') + '</b><small>' + B('day') + ' · ' + B('greg') + ' · ' + B('hijri') + '</small></div></div>' +
       '<div class="s56-q">' + quick(d, function (q) { return ic(q.g, 26, 2) + '<span>' + esc(q.l) + '</span>'; }) + '</div>' +
       F('w:wx', 's56-wx', ic(wxIc(d), 40, 2) + '<b>' + B('temp') + '</b><span>' + esc(d.city) + '</span>') +
       '<div class="s56-flip" dir="ltr"><div class="fl">' + B('hh') + '</div><i>:</i><div class="fl">' + B('mm') + '</div></div></div>' +
@@ -216,7 +218,7 @@
   };
   T.malab = function (d) {
     var m = match(d);
-    return '<div class="ml-top"><div class="chip sk"><div>' + ic('ball', 30, 2) + ' <span>الملعب</span></div></div><div class="ml-q">' + quick(d, function (q) { return '<div class="sk2">' + ic(q.g, 24, 2) + ' ' + esc(q.l) + '</div>'; }) + '</div>' +
+    return '<div class="ml-top"><div class="chip sk"><div>' + meAv(d, 'sm') + ' <span>' + meName(d, 'الملعب') + '</span></div></div><div class="ml-q">' + quick(d, function (q) { return '<div class="sk2">' + ic(q.g, 24, 2) + ' ' + esc(q.l) + '</div>'; }) + '</div>' +
       '<div class="ml-r">' + F('w:wx', 'chip sk', '<div>' + ic(wxIc(d), 26, 2) + ' ' + B('temp') + '</div>') + '<div class="chip sk"><div><b>' + B('time') + '</b> ' + B('day') + ' · ' + B('hijri') + '</div></div></div></div>' +
       F('w:match', 'ml-board sk pn', '<div><div class="in"><div class="tm"><div class="badge h">' + esc((m.h || '?').charAt(0)) + '</div>' + esc(m.h || 'ماكو مباراة') + '</div><div class="sc">' + score(m) + '</div><div class="tm a">' + esc(m.a) + '<div class="badge a">' + esc((m.a || '?').charAt(0)) + '</div></div></div>' +
         '<div class="meta">' + (m.state === 'in' ? '<span class="m">● ' + esc(m.clk) + '</span>' : '') + '<span>' + esc(m.lg) + '</span></div></div>') +
@@ -288,7 +290,7 @@
   T.ataba = function (d) {
     var v = verse(d);
     return '<svg class="at-dome" width="1120" height="520" viewBox="0 0 1120 520" fill="#D8B66A"><rect x="80" y="120" width="40" height="400"/><path d="M100 40l14 80h-28z"/><rect x="1000" y="120" width="40" height="400"/><path d="M1020 40l14 80h-28z"/><path d="M300 520V300c0-150 120-230 260-250 140 20 260 100 260 250v220z"/><rect x="545" y="0" width="30" height="60"/><rect x="200" y="380" width="720" height="140"/></svg>' +
-      '<div class="at-top"><div><h1>العتبة</h1><p>' + B('hijri') + ' هـ · ' + B('day') + ' ' + B('greg') + '</p></div><div class="at-q">' + quick(d, function (q) { return ic(q.g, 24, 1.6) + ' ' + esc(q.l); }) + '</div>' + F('w:wx', 'at-wx', ic(wxIc(d), 30, 1.6) + ' ' + B('temp')) + '<div class="t">' + B('time') + ' <span>' + B('ampm') + '</span></div></div>' +
+      '<div class="at-top"><div><h1>' + meAv(d, 'sm') + ' ' + meName(d, 'العتبة') + '</h1><p>' + B('hijri') + ' هـ · ' + B('day') + ' ' + B('greg') + '</p></div><div class="at-q">' + quick(d, function (q) { return ic(q.g, 24, 1.6) + ' ' + esc(q.l); }) + '</div>' + F('w:wx', 'at-wx', ic(wxIc(d), 30, 1.6) + ' ' + B('temp')) + '<div class="t">' + B('time') + ' <span>' + B('ampm') + '</span></div></div>' +
       '<div class="at-arches">' + prs(d).map(function (p, i) { return F('w:pray', 'ar' + (p.on ? ' on' : ''), '<span>' + esc(p.n) + '</span><b>' + N(p.t) + '</b>' + (p.on ? '<i>بعد ' + B('left') + '</i>' : '')); }).join('') + '</div>' +
       '<div class="at-mid">' + F('w:verse', 'card pn vc', '<div class="lbl">' + esc(d.wisdomTitle) + '</div><div class="v">' + vq(v) + '</div><div class="ref">' + esc(v.src) + '</div><div class="dua">' + esc(d.dua) + '</div>') +
       F('w:occ', 'card pn', '<div class="lbl">' + esc(d.occTitle) + '</div>' + occ(d, 4).map(function (o) { return '<div class="oc"><span><i class="dot ' + o.kind + '"></i>' + esc(o.name) + '</span><small>' + esc(N(o.left)) + '</small></div>'; }).join('')) + '</div>' +
@@ -299,7 +301,7 @@
     for (var i = 0; i < cal.start; i++) cells += '<div class="d x"></div>';
     cal.days.forEach(function (x) { cells += '<div class="d' + (x.today ? ' today' : '') + (x.mark ? ' ' + x.mark : '') + '">' + AR(x.h) + '<small>' + AR(x.g) + '</small></div>'; });
     var v = verse(d);
-    return '<div class="hj-mast"><div class="r">' + B('day') + ' ' + B('greg') + '<br><b class="gr">' + B('hijri') + ' هـ</b></div><h1>التقويم الهجري</h1><div class="t">' + B('time') + ' ' + B('ampm') + '</div></div>' +
+    return '<div class="hj-mast"><div class="r">' + B('day') + ' ' + B('greg') + '<br><b class="gr">' + B('hijri') + ' هـ</b></div><h1>' + meName(d, 'التقويم الهجري') + '</h1><div class="t">' + B('time') + ' ' + B('ampm') + '</div></div>' +
       '<div class="hj-g"><div class="col pn">' + F('w:pray', 'hj-pr', '<div class="k">مواقيت الصلاة · ' + esc(d.city) + '</div>' + prs(d).map(function (p) { return '<div class="pr' + (p.on ? ' on' : '') + '">' + esc(p.n) + '<i></i>' + N(p.t) + '</div>'; }).join('') + '<div class="nx">● ' + esc(d.next.n) + ' بعد ' + B('left') + '</div>') +
       F('w:verse', 'dua', esc(d.dua)) + '</div>' +
       '<div class="col pn">' + F('w:occ', 'hj-cal', '<div class="k">' + esc(cal.name) + ' <span class="lg">● مولد <i>●</i> استشهاد</span></div><div class="cal">' + cells + '</div>') + '</div>' +
@@ -353,16 +355,27 @@
   function render(force) {
     if (!on || !C) return;
     var d = C.data(); d.greet = greet(d);
+    if (root.getAttribute('data-al') !== (d.align || '')) root.setAttribute('data-al', d.align || '');
     var h = (T[skinId] || T.sh56)(d) + xHtml(d);
     if (force || h !== html) {
       var rs = []; Array.prototype.forEach.call(root.querySelectorAll('.nx-rail'), function (r) { rs.push(r.getAttribute('data-s')); });
       html = h; root.innerHTML = h;
       Array.prototype.forEach.call(root.querySelectorAll('.nx-rail'), function (r, i) { var v = rs[i]; if (v != null && !force) { r.setAttribute('data-s', v); r.style.transition = 'none'; r.style.transform = (r.getAttribute('data-v') ? 'translateY(' : 'translateX(') + v + 'px)'; setTimeout(function () { r.style.transition = ''; }, 30); } });
       focusEl(moved && fk && root.querySelector('[data-a="' + cssq(fk) + '"]') || firstApp(), true);
-      applyPos();
+      applyPos(); fitVerse(d);
       if (grab) { var g = root.querySelector('[data-a="' + cssq(grab) + '"]'); if (g) { focusEl(g, true); g.classList.add('nxg'); } }
     }
     bindings(d);
+  }
+  /* the longer verses and hadiths: the text gets smaller until it fits its box, whatever the skin */
+  function fitVerse(d) {
+    var v = d.verse; if (!v || !v.text || v.text.length < 60) return;
+    var box = root.querySelector('[data-a="w:verse"]'); if (!box) return;
+    var key = v.text.slice(0, 12), best = null, all = box.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) if (all[i].textContent.indexOf(key) >= 0 && (!best || best.contains(all[i]))) best = all[i];
+    if (!best) return;
+    var fs = parseFloat(window.getComputedStyle(best).fontSize) || 30, n = 0;
+    while (n++ < 12 && (box.scrollHeight > box.clientHeight + 2 || best.scrollHeight > best.clientHeight + 2 && best.clientHeight > 0) && fs > 14) { fs = fs * 0.9; best.style.fontSize = fs + 'px'; best.style.lineHeight = '1.45'; }
   }
   function cssq(s) { return String(s).replace(/["\\]/g, '\\$&'); }
   function greet(d) { var h = d.time.h; return h < 5 ? 'ليلة طيبة' : h < 12 ? 'صباح الخير' : h < 17 ? 'طاب يومك' : 'مساء الخير'; }
@@ -397,7 +410,7 @@
     if (L + s < m) s = m - L;
     else if (L + w + s > W - m) s = W - m - L - w;
     /* RTL: the row starts at the right edge and runs off to the left, so it only ever slides right (never leaves a gap at the start) */
-    if (s < 0) s = 0;
+    if (window.getComputedStyle(rail).direction === 'ltr') { if (s > 0) s = 0; } else if (s < 0) s = 0;
     rail.setAttribute('data-s', s); rail.style.transform = 'translateX(' + s + 'px)';
   }
   function move(k) {
