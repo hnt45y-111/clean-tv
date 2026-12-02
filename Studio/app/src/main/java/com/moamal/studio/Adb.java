@@ -290,6 +290,31 @@ public class Adb extends AbsAdbConnectionManager {
         }
     }
 
+    /** Install an APK on the TV safely: send it first, check it arrived whole (size and MD5), then install it from there.
+     *  A file that arrives damaged is sent again instead of reaching the installer. */
+    String installVerified(File apk, String extra) throws Exception {
+        String tmp = "/data/local/tmp/msm_up.apk", md5 = md5(apk), size = String.valueOf(apk.length());
+        try {
+            for (int i = 0; i < 3; i++) {
+                push(apk, tmp);
+                String got = sh("stat -c %s " + tmp + " 2>/dev/null; md5sum " + tmp + " 2>/dev/null");
+                boolean sizeOk = got.contains(size), md5Ok = !got.matches("(?s).*[0-9a-f]{32}.*") || got.contains(md5);
+                if (sizeOk && md5Ok) return sh("pm install -r -d " + (extra == null ? "" : extra + " ") + tmp + " 2>&1").trim();
+            }
+            throw new Exception("الملف ما وصل كامل للشاشة، تأكد من الشبكة وجرّب مرة ثانية");
+        } finally {
+            try { sh("rm -f " + tmp); } catch (Throwable ignored) { }
+        }
+    }
+
+    static String md5(File f) throws Exception {
+        java.security.MessageDigest d = java.security.MessageDigest.getInstance("MD5");
+        try (InputStream in = new FileInputStream(f)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) d.update(b, 0, n); }
+        StringBuilder sb = new StringBuilder();
+        for (byte x : d.digest()) sb.append(String.format("%02x", x));
+        return sb.toString();
+    }
+
     /** Send a file to the TV using the ADB sync protocol. */
     void push(File src, String remote) throws Exception {
         if (UsbAdb.active()) {

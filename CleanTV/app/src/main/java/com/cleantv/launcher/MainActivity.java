@@ -255,7 +255,10 @@ public class MainActivity extends Activity {
                     try { startActivity(confirm); } catch (Throwable ignored) { }
                 }
             } else if (status != PackageInstaller.STATUS_SUCCESS) {
-                callJs("window.onUpdateStatus && window.onUpdateStatus('fail')");
+                String msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                /* the quiet install did not go through: hand the update to the system's own installer */
+                if (status != PackageInstaller.STATUS_FAILURE_ABORTED && lastApk != null && lastApk.equals(Updater.file(MainActivity.this)) && Updater.ready(MainActivity.this) && Updater.openSystem(MainActivity.this)) return;
+                callJs("window.onUpdateStatus && window.onUpdateStatus('fail'," + org.json.JSONObject.quote(msg == null ? "" : msg) + ")");
             }
         }
     };
@@ -264,10 +267,11 @@ public class MainActivity extends Activity {
     static boolean installFromPhone(final File apk) {
         final MainActivity m = self;
         if (m == null) return false;
-        m.runOnUiThread(() -> { try { m.installApk(apk); } catch (Throwable t) { m.callJs("window.toastMsg && window.toastMsg('ما گدرت أنصب التطبيق')"); } });
+        m.runOnUiThread(() -> { try { lastApk = apk; m.installApk(apk); } catch (Throwable t) { m.callJs("window.toastMsg && window.toastMsg('ما گدرت أنصب التطبيق')"); } });
         return true;
     }
 
+    private static File lastApk;
     private void installApk(File apk) throws Exception {
         PackageInstaller pi = getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -300,6 +304,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         foreground = false;
+        if (Updater.running && Updater.pct >= 0) Overlay.showProgress(this, Updater.pct, "تحديث واجهة مدير الشاشات · " + Updater.pct + "%");
         super.onPause();
     }
 
@@ -307,6 +312,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         foreground = true;
+        Overlay.hideProgress(this);   /* back on the launcher: the page draws its own progress line */
         PowerService.lastInput = System.currentTimeMillis();
         if (web != null && Media.prefs(this).getString("pendingCfg", null) != null) web.loadUrl(pageUrl());
         else if (web != null) {
@@ -959,32 +965,21 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void installUpdate(final String url) {
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        File out = new File(getCacheDir(), "update.apk");
-                        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-                        con.setInstanceFollowRedirects(true);
-                        con.setConnectTimeout(15000);
-                        con.setReadTimeout(60000);
-                        con.setRequestProperty("User-Agent", "CleanTV/4.0");
-                        InputStream in = con.getInputStream();
-                        OutputStream os = new FileOutputStream(out);
-                        byte[] buf = new byte[65536];
-                        int n;
-                        while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
-                        os.close();
-                        in.close();
-                        con.disconnect();
-                        callJs("window.onUpdateStatus && window.onUpdateStatus('installing')");
-                        installApk(out);
-                    } catch (Throwable t) {
-                        callJs("window.onUpdateStatus && window.onUpdateStatus('fail')");
-                    }
+        public void installUpdate(final String url) { Updater.start(MainActivity.this, url); }
+
+        /** v26: the download state for the page: -1 nothing, 0..99 downloading, 100 ready to install */
+        @JavascriptInterface
+        public int updateState() { return Updater.ready(MainActivity.this) ? 100 : Updater.running ? Math.max(0, Updater.pct) : -1; }
+
+        @JavascriptInterface
+        public void installReady() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    File f = Updater.file(MainActivity.this);
+                    lastApk = f;
+                    try { installApk(f); } catch (Throwable t) { if (!Updater.openSystem(MainActivity.this)) callJs("window.onUpdateStatus && window.onUpdateStatus('fail','ما گدرت أفتح التثبيت')"); }
                 }
-            }).start();
+            });
         }
 
         @JavascriptInterface
