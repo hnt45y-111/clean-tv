@@ -58,13 +58,6 @@ public class MainActivity extends Activity {
     private String twOpenCode = "";
     private android.media.MediaRecorder twRec;
     private java.io.File twRecFile;
-    /* voice notes: smart remotes hand their microphone to the voice-input source, many boxes give silence on the plain MIC source.
-       The recorder starts on VOICE_RECOGNITION, and if nothing at all is heard in the first two seconds it moves to the next source. */
-    private static final int[] TW_SRC = { android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, android.media.MediaRecorder.AudioSource.MIC, android.media.MediaRecorder.AudioSource.CAMCORDER };
-    private int twSrcIx = 0, twRecMax = 0; private long twRecAt = 0;
-    private final android.os.Handler twH = new android.os.Handler(android.os.Looper.getMainLooper());
-    /** the chat is open: the remote's microphone / search button records a voice note instead of opening the assistant */
-    static volatile boolean twVoiceKeys = false;
     private android.speech.SpeechRecognizer twSr;
     private static final int PICK_FILE = 42, REQ_MIC = 43;
     /** «تواصل»: new messages arrived while the page is showing: it fetches them. */
@@ -320,7 +313,6 @@ public class MainActivity extends Activity {
             web.requestFocus();
             web.evaluateJavascript("window.onAppResume && window.onAppResume()", null);
             web.evaluateJavascript("window.Live && Live.refresh && Live.refresh()", null);
-            try { Tawasul.kick(this); } catch (Throwable ignored) { }
             web.evaluateJavascript("window.__twDrain && window.__twDrain()", null);
             if (twOpenCode.length() > 0) {
                 final String tc = twOpenCode; twOpenCode = "";
@@ -403,57 +395,9 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    /** opens the recorder on TW_SRC[twSrcIx] (or the next source that opens) and watches the level */
-    private boolean twOpenRec() {
-        for (; twSrcIx < TW_SRC.length; twSrcIx++) {
-            android.media.MediaRecorder r = null;
-            try {
-                twRecFile = new java.io.File(getCacheDir(), "tw-voice.m4a");
-                if (twRecFile.exists()) twRecFile.delete();
-                r = new android.media.MediaRecorder();
-                r.setAudioSource(TW_SRC[twSrcIx]);
-                r.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4);
-                r.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
-                r.setAudioEncodingBitRate(64000); r.setAudioSamplingRate(44100); r.setAudioChannels(1);
-                r.setOutputFile(twRecFile.getAbsolutePath());
-                r.prepare(); r.start();
-                twRec = r; twRecAt = System.currentTimeMillis();
-                r.getMaxAmplitude(); // the first reading only resets the meter
-                twH.postDelayed(twLevel, 250);
-                return true;
-            } catch (Throwable t) { try { if (r != null) r.release(); } catch (Throwable ignored) { } twRec = null; }
-        }
-        twSrcIx = 0;
-        return false;
-    }
-    private final Runnable twLevel = new Runnable() { @Override public void run() {
-        synchronized (twH) {
-            if (twRec == null) return;
-            try { twRecMax = Math.max(twRecMax, twRec.getMaxAmplitude()); } catch (Throwable ignored) { }
-            if (twRecMax == 0 && System.currentTimeMillis() - twRecAt > 2000 && twSrcIx + 1 < TW_SRC.length) {
-                try { twRec.stop(); } catch (Throwable ignored) { }
-                try { twRec.release(); } catch (Throwable ignored) { }
-                twRec = null; twSrcIx++;
-                if (!twOpenRec()) callJs("window.__twRecLost && window.__twRecLost()");
-                return;
-            }
-            twH.postDelayed(this, 250);
-        }
-    } };
-
-    /* the remote's microphone / search button while the chat is open: hold it to record, let go to send (or press once to start and again to send).
-       Only these keys are looked at, and only after the page has left them unhandled; every other key goes straight to the page as before. */
-    private static boolean twVoiceKey(int k) { return k == android.view.KeyEvent.KEYCODE_SEARCH || k == android.view.KeyEvent.KEYCODE_VOICE_ASSIST || k == android.view.KeyEvent.KEYCODE_ASSIST; }
-    @Override
-    public boolean onKeyUp(int keyCode, android.view.KeyEvent ev) {
-        if (twVoiceKeys && twVoiceKey(keyCode)) { callJs("window.__twVoiceKey && window.__twVoiceKey('up')"); return true; }
-        return super.onKeyUp(keyCode, ev);
-    }
-
     @Override
     public boolean onKeyDown(int keyCode, android.view.KeyEvent ev) {
         if (keyCode == android.view.KeyEvent.KEYCODE_TV_INPUT) { js("window.__tvInput && window.__tvInput()"); return true; }
-        if (twVoiceKeys && twVoiceKey(keyCode)) { if (ev.getRepeatCount() == 0) callJs("window.__twVoiceKey && window.__twVoiceKey('down')"); return true; }
         return super.onKeyDown(keyCode, ev);
     }
 
@@ -617,30 +561,34 @@ public class MainActivity extends Activity {
         /** Starts a voice note from the microphone (the remote's, if the system routes it). false = asked for the permission first. */
         @JavascriptInterface public boolean twRecStart() {
             if (!twMic()) return false;
-            twRecMax = 0; twSrcIx = 0;
-            synchronized (twH) { return twOpenRec(); }
+            try {
+                twRecFile = new java.io.File(getCacheDir(), "tw-voice.m4a");
+                twRec = new android.media.MediaRecorder();
+                /* smart remotes hand their microphone to the voice-input source; the plain MIC source records silence on many TVs */
+                try { twRec.setAudioSource(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION); }
+                catch (Throwable t) { twRec.release(); twRec = new android.media.MediaRecorder(); twRec.setAudioSource(android.media.MediaRecorder.AudioSource.MIC); }
+                twRec.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4);
+                twRec.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC);
+                twRec.setAudioEncodingBitRate(48000); twRec.setAudioSamplingRate(32000);
+                twRec.setOutputFile(twRecFile.getAbsolutePath());
+                twRec.prepare(); twRec.start();
+                return true;
+            } catch (Throwable t) { try { if (twRec != null) twRec.release(); } catch (Throwable ignored) { } twRec = null; return false; }
         }
-        /** Stops and returns the voice note as base64 (m4a), "" if nothing was recorded, or "SILENT" if the microphone gave no sound at all. */
-        @JavascriptInterface public String twRecStop() { synchronized (twH) {
-            twH.removeCallbacksAndMessages(null);
+        /** Stops and returns the voice note as base64 (m4a), or "" if nothing was recorded. */
+        @JavascriptInterface public String twRecStop() {
             if (twRec == null) return "";
             String out = "";
-            try { twRecMax = Math.max(twRecMax, twRec.getMaxAmplitude()); } catch (Throwable ignored) { }
             try {
                 twRec.stop(); twRec.release(); twRec = null;
-                if (twRecMax == 0) { try { twRecFile.delete(); } catch (Throwable ignored) { } return "SILENT"; }
                 java.io.FileInputStream in = new java.io.FileInputStream(twRecFile); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
                 byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) bo.write(b, 0, n); in.close();
                 out = android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
             } catch (Throwable t) { try { if (twRec != null) twRec.release(); } catch (Throwable ignored) { } twRec = null; }
             try { if (twRecFile != null) twRecFile.delete(); } catch (Throwable ignored) { }
             return out;
-        } }
+        }
         @JavascriptInterface public void twRecCancel() { twRecStop(); }
-        @JavascriptInterface public void twVoiceKeys(boolean on) { twVoiceKeys = on; }
-        /** how long ago the background listener last heard from the relay (ms, -1 = never); twKick replaces it if it stopped or hung */
-        @JavascriptInterface public long twBeatAge() { return Tawasul.beatAge(); }
-        @JavascriptInterface public void twKick() { Tawasul.kick(MainActivity.this); }
         /** Speech to text through the system's recognizer (needs the Google speech service on the screen). The answer comes to window.__twStt(text, error). */
         @JavascriptInterface public void twListen() {
             if (!twMic()) { callJs("window.__twStt && window.__twStt('','perm')"); return; }

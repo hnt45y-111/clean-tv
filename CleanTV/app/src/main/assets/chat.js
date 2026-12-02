@@ -174,22 +174,8 @@
     clearInterval(st.recTimer); st.rec = false;
     var b64 = ''; try { b64 = send ? A.twRecStop() : (A.twRecCancel(), ''); } catch (e) {}
     st.bi = 1; draw();
-    if (b64 === 'SILENT') { toast(NOSOUND); return; }
     if (send && b64) sendBlob(b64blob(b64, 'audio/mp4'), 'audio', 'voice-' + Date.now() + '.m4a', 'audio/mp4'); else if (send) toast('ما انسجّل شي');
   }
-  var NOSOUND = 'ما وصل صوت من المايك، فما انرسلت. اضغط زر المايك بالريموت وخلّيه مضغوط وانت تحچي، وفلّته حتى تنرسل';
-  /* the recorder could not reopen on another microphone source */
-  window.__twRecLost = function () { if (!st.rec) return; clearInterval(st.recTimer); st.rec = false; draw(); toast(NOSOUND); };
-  /* the remote's microphone button (Tawasul.java passes it only while the chat is open): hold to talk, or press once to start and again to send */
-  var vkAt = 0;
-  window.__twVoiceKey = function (dir) {
-    if (!st.on) return;
-    if (!st.cur) { if (dir === 'down') toast('اختار الشخص أول، وبعدين اضغط زر المايك'); return; }
-    if (dir === 'down') {
-      if (st.rec) { recStop(true); vkAt = 0; return; }
-      st.f = 'bar'; st.bi = 2; recStart(); vkAt = st.rec ? Date.now() : 0;
-    } else if (dir === 'up' && st.rec && vkAt && Date.now() - vkAt > 900) { vkAt = 0; recStop(true); }
-  };
   function playAudio(m) {
     if (audio) { try { audio.pause(); } catch (e) {} audio = null; }
     if (st.playing === m.id) { st.playing = ''; draw(); return; }
@@ -262,7 +248,6 @@
   function open(code) {
     st.on = true; st.f = 'list'; st.li = 0; st.cur = ''; st.status = ''; st.mode = '';
     $('chatModal').classList.add('on'); if (window.__setLayer) window.__setLayer('chat');
-    try { A.twVoiceKeys && A.twVoiceKeys(true); } catch (e) {}
     note(null);
     draw();
     boot(function (e) {
@@ -275,7 +260,6 @@
     if (audio) { try { audio.pause(); } catch (e) {} audio = null; st.playing = ''; }
     if (st.rec) recStop(false);
     st.on = false; $('chatModal').classList.remove('on'); if (window.__closeChat) window.__closeChat();
-    try { A.twVoiceKeys && A.twVoiceKeys(false); } catch (e) {}
     topRefresh();
   }
   function key(k) {
@@ -396,14 +380,11 @@
       for (var i = got.length - 1; i >= 0; i--) if (got[i].from === last && got[i].msg.kind === 'audio') { playAudio(got[i].msg); break; }
     }, 1200);
   }
-  /* the background listener (Tawasul.java) is checked every 20 seconds: if it stopped or has not heard from the relay for over
-     a minute it is restarted, and meanwhile the page asks the relay itself so nothing waits for the chat to be opened */
+  /* while the screen shows the launcher, the page also asks the relay every 20 seconds (one short request), so a new message
+     shows on the home screen even when the background listener has stopped; the same message never shows twice */
   var selfBusy = false;
   setInterval(function () {
     if (document.hidden || !ready() || !TW.S.registered || selfBusy) return;
-    var age = -1; try { age = A.twBeatAge ? +A.twBeatAge() : -1; } catch (e) { age = -1; }
-    if (age >= 0 && age < 75000) return;
-    try { A.twKick && A.twKick(); } catch (e) {}
     selfBusy = true;
     TW.pollOnce(0, function (e, got) { selfBusy = false; if (!e && got && got.length) { topRefresh(); shown(got); } });
   }, 20000);
