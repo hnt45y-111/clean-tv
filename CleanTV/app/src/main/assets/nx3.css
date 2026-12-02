@@ -73,3 +73,7 @@
 #nx .q3st.on { color: var(--q); text-shadow: 0 0 14px var(--q); }
 #nx .q3s .nxi.nxf:not(.app) { outline: 5px solid var(--q); outline-offset: 5px; }
 body.nx-photo #nxArt { display: none; }
+
+/* the light mode (weak screens): no blur, no big shadows, no masks */
+body.lite #nx .q3g { box-shadow: none; background: rgba(10,14,24,.8); } body.lite #nx .q3g.q3lt { background: rgba(255,255,255,.85); } body.lite #nx .q3orb, body.lite #nx .q3card, body.lite #nx .q3tk { box-shadow: none; }
+body.lite #nxArt .q3ph { -webkit-mask-image: none; mask-image: none; opacity: .9; } body.lite #nx .q3cr { filter: none; } body.lite #nxArt .q3arch { box-shadow: none; }
