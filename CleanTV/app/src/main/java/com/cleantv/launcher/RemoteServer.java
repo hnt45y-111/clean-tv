@@ -170,6 +170,24 @@ public class RemoteServer extends Thread {
             }
             int len = 0;
             try { len = Integer.parseInt(h.containsKey("content-length") ? h.get("content-length") : "0"); } catch (Throwable ignored) { }
+            /* v26: an app sent from the phone goes straight to a file (an APK is bigger than the 20 MB kept in memory), checked for size, then installed */
+            if (target.startsWith("/api/install") && len > 0 && len <= 300 * 1024 * 1024) {
+                int qi = target.indexOf('?');
+                Map<String, String> q0 = parseQuery(qi >= 0 ? target.substring(qi + 1) : "");
+                String tk = h.containsKey("x-token") ? h.get("x-token") : q0.get("t");
+                if (!tokenOk(tk)) { send(out, 401, "application/json", "{\"error\":\"pair first\"}".getBytes(StandardCharsets.UTF_8)); s.close(); return; }
+                s.setSoTimeout(60000);
+                File f = new File(ctx.getCacheDir(), "phone.apk");
+                long got = 0;
+                try (FileOutputStream fo = new FileOutputStream(f)) {
+                    byte[] buf = new byte[65536];
+                    while (got < len) { int n = in.read(buf, 0, (int) Math.min(buf.length, len - got)); if (n < 0) break; fo.write(buf, 0, n); got += n; }
+                }
+                if (got != len) { send(out, 400, "application/json", "{\"ok\":false,\"error\":\"الملف ما وصل كامل\"}".getBytes(StandardCharsets.UTF_8)); s.close(); return; }
+                boolean ok = MainActivity.installFromPhone(f);
+                send(out, 200, "application/json", ("{\"ok\":" + ok + "}").getBytes(StandardCharsets.UTF_8));
+                s.close(); return;
+            }
             if (len > 20 * 1024 * 1024) { send(out, 413, "application/json", "{\"error\":\"too big\"}".getBytes(StandardCharsets.UTF_8)); s.close(); return; }
             byte[] body = new byte[Math.max(0, len)];
             int off = 0;
