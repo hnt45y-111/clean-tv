@@ -791,8 +791,14 @@ async function openUpdates() {
       ${tv && tvVer && tv.num > tvVer ? '<span class="tag">تحديث جديد</span>' : ''}</div>
       ${CONN.connected && tv ? `<button class="btn ${tvVer && tv.num <= tvVer ? 'sec' : 'pri'} full" id="upTv" style="margin-top:14px">${ic('layers')} ${tvVer ? (tv.num > tvVer ? 'حدّث الواجهة' : 'إعادة تنصيب الواجهة') : 'نصّب الواجهة'}</button>` : ''}</div>
     <p class="sub">التحديثات تنزل من صفحة المشروع على GitHub. الواجهة تحافظ على تصميمك وإعداداتك بعد التحديث.</p>`;
-  const a = $('#upApp'); if (a) a.onclick = async () => { busy('أنزل التحديث…'); try { await run('selfUpdate'); unbusy(); toast('وافق على التثبيت'); } catch (e) { unbusy(); toast(errText(e)); } };
-  const t = $('#upTv'); if (t) t.onclick = async () => { busy('أحدّث واجهة الشاشة…'); try { const r = await run('launcherUpdate'); unbusy(); toast('تم ' + (r.tag || '')); openUpdates(); } catch (e) { unbusy(); toast(errText(e)); } };
+  const a = $('#upApp'); if (a) a.onclick = selfUpdateUi;
+  const t = $('#upTv'); if (t) t.onclick = async () => { dlOpen('أحدّث واجهة الشاشة'); try { const r = await run('launcherUpdate'); dlFinish('<p class="sub">تم التحديث ' + esc(r.tag || '') + ' ✓</p><button class="btn pri full" onclick="dlClose();openUpdates()">تمام</button>'); } catch (e) { dlClose(); toast(errText(e)); } };
+}
+/* the phone app's own update: a big 0..100 progress while it downloads, then Android's install window */
+async function selfUpdateUi() {
+  dlOpen('أنزّل تحديث مدير الشاشة');
+  try { await run('selfUpdate'); dlFinish('<p class="sub">نزل التحديث كامل ✓ اضغط «تحديث» بنافذة أندرويد</p><button class="btn pri full" onclick="dlClose()">تمام</button>'); }
+  catch (e) { dlClose(); toast(errText(e)); }
 }
 async function autoCheckUpdate() {
   try {
@@ -801,7 +807,7 @@ async function autoCheckUpdate() {
       kvSet('updSeen', app.num);
       sheet(`<h2>نسخة جديدة من التطبيق</h2><p class="sub">نزلت نسخة أحدث من مدير الشاشة. تريد تحدّث هسه؟</p>
         <button class="btn pri full" id="auGo">${ic('save')} حدّث هسه</button><button class="btn ghost full" onclick="closeSheet()">بعدين</button>`);
-      $('#auGo').onclick = async () => { closeSheet(); busy('أنزل التحديث…'); try { await run('selfUpdate'); unbusy(); } catch (e) { unbusy(); toast(errText(e)); } };
+      $('#auGo').onclick = () => { closeSheet(); selfUpdateUi(); };
     }
   } catch (e) {}
 }

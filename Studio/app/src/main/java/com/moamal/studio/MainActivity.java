@@ -619,6 +619,7 @@ public class MainActivity extends Activity {
                 }
             }
         }
+        if (total > 0 && to.length() != total) throw new Exception("التنزيل ما كمل، تأكد من الإنترنت وجرّب مرة ثانية");
         return to;
     }
 
@@ -644,10 +645,12 @@ public class MainActivity extends Activity {
         File apk = download(url, new File(getCacheDir(), "launcher.apk"));
         String oldHome = x.sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1").trim();
         prog("أثبّت الواجهة على الشاشة…");
-        String r = x.install(apk, null);
+        String r = x.installVerified(apk, null);
         if (!r.contains("Success")) {
+            /* only a copy signed with another key needs the old one removed first (that also clears its settings) */
+            if (!r.contains("UPDATE_INCOMPATIBLE") && !r.contains("SIGNATURES")) throw new Exception("فشل التثبيت: " + r);
             x.sh("pm uninstall com.cleantv.launcher");
-            r = x.install(apk, null);
+            r = x.installVerified(apk, null);
             if (!r.contains("Success")) throw new Exception("فشل التثبيت: " + r);
         }
         prog("أضبط الصلاحيات وأجعلها الواجهة الرئيسية…");
@@ -1213,7 +1216,7 @@ public class MainActivity extends Activity {
                     result = new String(Adb.readAll(new java.io.FileInputStream(f)), StandardCharsets.UTF_8);
                 } else if ("install".equals(mode)) {
                     prog("أثبّت " + name + " على الشاشة…");
-                    String r = live().install(f, null);
+                    String r = live().installVerified(f, null);
                     if (!r.contains("Success")) throw new Exception(r);
                     result = name;
                 } else {

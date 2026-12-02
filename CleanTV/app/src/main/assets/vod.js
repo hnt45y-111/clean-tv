@@ -60,6 +60,18 @@
       return res;
     }, function () { return null; });
   }
+  function mkM(o) { return { t: 'xm', n: String(o.name || '').trim(), id: o.stream_id, ext: o.container_extension || 'mp4', img: o.stream_icon || '' }; }
+  function mkS(o) { return { t: 'xs', n: String(o.name || '').trim(), id: o.series_id, img: o.cover || '' }; }
+  /* a very big account: the whole list at once is too much for the TV, so each category is fetched when it is opened */
+  function lazy(cats) { return { lazy: true, done: {}, busy: {}, cats: cats.map(function (o) { return { id: String(o.category_id), n: o.category_name || 'بدون تصنيف' }; }), items: [] }; }
+  function lazyLoad(tab, src, cid) {
+    var x = xt(); if (!x || src.busy[cid]) return; src.busy[cid] = 1; st.msg = 'جاري تحميل القسم…';
+    xtJson(x, tab === 'm' ? 'get_vod_streams' : 'get_series', '&category_id=' + encodeURIComponent(cid)).then(function (arr) {
+      src.busy[cid] = 0; src.done[cid] = 1; st.msg = (arr && arr.length) ? '' : 'القسم فاضي أو السيرفر ما رد' + (D.err ? ': ' + D.err : '');
+      (arr || []).forEach(function (o) { var it = (tab === 'm' ? mkM : mkS)(o); it.c = cid; src.items.push(it); });
+      st.key = ''; draw();
+    });
+  }
   function mergeP(a, b) { return !b ? a : !a ? b : { cats: a.cats.concat(b.cats), items: a.items.concat(b.items) }; }
   function pull(force) {
     var x = xt();
@@ -73,12 +85,12 @@
     if (D.busy) return D.busyP || Promise.resolve(); D.busy = true; D.err = ''; st.msg = 'جاري تحميل الأفلام والمسلسلات من حسابك…'; draw();
     return D.busyP = Promise.all([xtJson(x, 'get_vod_categories'), xtJson(x, 'get_vod_streams'), xtJson(x, 'get_series_categories'), xtJson(x, 'get_series'), pullLinks()]).then(function (r) {
       D.busy = false; D.k = key;
-      D.m = pack(r[0], r[1], function (o) { return { t: 'xm', n: String(o.name || '').trim(), id: o.stream_id, ext: o.container_extension || 'mp4', img: o.stream_icon || '' }; });
-      D.s = pack(r[2], r[3], function (o) { return { t: 'xs', n: String(o.name || '').trim(), id: o.series_id, img: o.cover || '' }; });
-      if (r[4]) { D.m = mergeP(D.m, r[4].m); D.s = mergeP(D.s, r[4].s); }
+      D.m = (r[1] == null && r[0] && r[0].length) ? lazy(r[0]) : pack(r[0], r[1], mkM);
+      D.s = (r[3] == null && r[2] && r[2].length) ? lazy(r[2]) : pack(r[2], r[3], mkS);
+      if (r[4]) { if (!D.m.lazy) D.m = mergeP(D.m, r[4].m); if (!D.s.lazy) D.s = mergeP(D.s, r[4].s); }
       var n = D.m.items.length + D.s.items.length;
       if (n) { try { localStorage.setItem('vodXt2', JSON.stringify({ k: key, t: Date.now(), m: D.m, s: D.s })); } catch (e) { try { localStorage.removeItem('vodXt2'); } catch (e2) {} } }
-      if (force) toast(n ? 'تم التحديث: ' + D.m.items.length + ' فيلم · ' + D.s.items.length + ' مسلسل' : 'تعذّر التحديث' + (D.err ? ': ' + D.err : ''));
+      if (force && (D.m.lazy || D.s.lazy)) toast('الحساب كبير: الأقسام تنزل وحدة وحدة لما تفتحها'); else if (force) toast(n ? 'تم التحديث: ' + D.m.items.length + ' فيلم · ' + D.s.items.length + ' مسلسل' : 'تعذّر التحديث' + (D.err ? ': ' + D.err : ''));
       st.msg = ''; st.key = ''; draw(); D.busyP = null;
     });
   }
@@ -98,6 +110,14 @@
     var tab = TABS[st.tab].id, src = tab === 'm' ? D.m : tab === 's' ? D.s : null;
     if (st.sub) { st.cats = []; return; }
     if (tab === 'fav') { st.cats = []; st.list = favs(); return; }
+    if (src && src.lazy) {
+      st.cats = src.cats.slice(); if (st.ci >= st.cats.length) st.ci = 0;
+      var lc = st.cats[st.ci] ? st.cats[st.ci].id : null;
+      if (lc != null && !src.done[lc]) lazyLoad(tab, src, lc);
+      var ll = src.items.filter(function (i) { return i.c === lc; });
+      if (st.q) { var lw = st.q.toLowerCase(); ll = src.items.filter(function (i) { return i.n.toLowerCase().indexOf(lw) >= 0; }); }
+      st.list = ll; return;
+    }
     st.cats = src ? [{ id: '*', n: 'الكل (' + src.items.length + ')' }].concat(src.cats) : [];
     if (st.ci >= st.cats.length) st.ci = 0;
     var cid = st.cats[st.ci] ? st.cats[st.ci].id : '*', all = src ? src.items : [];

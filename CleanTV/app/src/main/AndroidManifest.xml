@@ -118,6 +118,11 @@
             </intent-filter>
         </service>
         <provider
+            android:name=".UpdateProvider"
+            android:authorities="com.cleantv.launcher.update"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <provider
             android:name=".BgProvider"
             android:authorities="com.cleantv.launcher.files"
             android:exported="true"

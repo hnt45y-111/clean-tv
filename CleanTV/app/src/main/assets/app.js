@@ -1845,7 +1845,7 @@
       { label: 'عنوان التحكم بالمتصفح', value: HAS_ANDROID && A.remoteUrl ? A.remoteUrl() : '', act: function () {} },
       { head: true, label: 'النظام' },
       { label: 'الظهور فوق التطبيقات (للأذان والتنبيهات)', value: HAS_ANDROID && A.hasOverlay() ? 'مفعّل' : 'غير مفعّل', act: function () { if (HAS_ANDROID && !A.hasOverlay()) A.openOverlaySettings(); } },
-      { label: 'تحديث التطبيق', value: update.available ? 'نسخة جديدة متوفرة!' : 'النسخة ' + nf.format(bn), act: function () { if (update.available) startUpdate(); else { toast('جاري الفحص…'); checkUpdate(true); } } }
+      { label: 'تحديث التطبيق', value: update.available ? 'نسخة جديدة متوفرة!' : 'النسخة ' + nf.format(bn), act: function () { if (update.available || updState() >= 0) startUpdate(); else { toast('جاري الفحص…'); checkUpdate(true); } } }
     ];
   }
   function openSettings(cat) { if (window.NXS) NXS.open(cat); }
@@ -2003,10 +2003,35 @@
       if (layer === 'list') renderList();
     });
   }
-  function startUpdate() { if (window.NXS && NXS.isOpen && NXS.isOpen()) NXS.close(); layer = 'main'; toast('جاري تنزيل التحديث… لا تطفي التلفزيون', 8000); A.installUpdate(update.url); }
-  window.onUpdateStatus = function (s) {
-    if (s === 'installing') toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000);
-    else if (s === 'fail') toast('فشل التحديث، نجرّب مرة ثانية بعدين', 5000);
+  function updState() { try { return A.updateState ? A.updateState() : -1; } catch (e) { return -1; } }
+  function startUpdate() {
+    if (window.NXS && NXS.isOpen && NXS.isOpen()) NXS.close(); layer = 'main';
+    var st = updState();
+    if (st === 100) return askInstall();
+    if (st >= 0) { toast('التحديث ينزل هسه · ' + st + '%', 3000); return; }
+    toast('بدأ تنزيل التحديث، تگدر تكمّل استعمال الشاشة', 5000); updBar(0); A.installUpdate(update.url);
+  }
+  /* the progress line along the top of the screen while the update downloads (other apps get the same line from Android) */
+  function updBar(p) {
+    var el = $('updBar');
+    if (p < 0) { if (el) el.parentNode.removeChild(el); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'updBar'; el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(10,12,18,.88);color:#fff;font:700 18px/1.4 sans-serif;text-align:center;pointer-events:none'; el.innerHTML = '<div style="height:7px;background:rgba(255,255,255,.15)"><div id="updFill" style="height:7px;width:0;background:#E07A2E;transition:width .4s"></div></div><div id="updTxt" style="padding:3px 0"></div>'; document.body.appendChild(el); }
+    $('updFill').style.width = p + '%';
+    $('updTxt').textContent = p >= 100 ? 'التحديث جاهز ✓' : 'تحديث واجهة مدير الشاشات · ' + p + '%';
+  }
+  function askInstall() {
+    updBar(100);
+    if (window.NXS && NXS.isOpen && NXS.isOpen()) NXS.close();
+    openList('التحديث جاهز ✓', 'نزل التحديث كامل. اضغط «تثبيت» وبعدها وافق بنافذة النظام', function () {
+      return [{ label: 'تثبيت', value: '⬇', act: function () { closeModal(); updBar(-1); toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000); A.installReady(); return false; } },
+              { label: 'بعدين', value: '', act: function () { closeModal(); return false; } }];
+    });
+  }
+  window.onUpdateProgress = function (p) { updBar(p); };
+  window.onUpdateStatus = function (s, msg) {
+    if (s === 'ready') { if (layer === 'main') askInstall(); else updBar(100); }
+    else if (s === 'installing') toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000);
+    else if (s === 'fail') { updBar(-1); toast('فشل التحديث' + (msg ? ': ' + msg : '، جرّب مرة ثانية'), 7000); }
   };
 
   // ---------- Search ----------
@@ -2564,8 +2589,12 @@
     if (typing && k !== 'ok' && k !== 'back' && k !== 'ArrowDown' && k !== 'ArrowUp') { lastInput = Date.now(); return; }
     if (typing && k === 'back' && e.key === 'Backspace') { lastInput = Date.now(); return; }
     if (!k) { lastInput = Date.now(); if (saverOn) stopSaver(); return; }
-    e.preventDefault(); handleKey(k);
+    e.preventDefault();
+    /* one press = one move: a remote that sends the same arrow twice in a blink, or a held key repeating faster than the screen can draw, is not two presses */
+    if (k.indexOf('Arrow') === 0) { var nt = Date.now(); if (nt - lastArrowT < (e.repeat ? 130 : 55)) return; lastArrowT = nt; }
+    handleKey(k);
   });
+  var lastArrowT = 0;
 
   window.__refreshBadges = function () { renderApps(); };
   window.__appsChanged = function () { loadApps(true); };
@@ -2610,6 +2639,7 @@
   };
   window.onAppResume = function () {
     lastInput = Date.now(); if (saverOn) stopSaver();
+    var us = updState(); if (us === 100 && layer === 'main') setTimeout(askInstall, 600); else if (us >= 0) updBar(us);
     kidsOnResume(); renderApps();
     tick(); renderAdhan(); renderWisdom(); loadApps(false); refreshMatches(false); refreshDaily(); refreshWeather(false); renderNowPlaying();
   };

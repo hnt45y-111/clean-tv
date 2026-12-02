@@ -61,6 +61,13 @@
   var lastErr = '';
   function xjson(x, a, extra) { return fetchText(xapi(x, a, extra)).then(function (t) { if (/^ERR:/.test(t)) { lastErr = t.slice(4); return null; } try { return JSON.parse(t); } catch (e) { return null; } }); }
   function cred(x) { return encodeURIComponent(x.user) + '/' + encodeURIComponent(x.pass) + '/'; }
+  /* the panel refused its API (or it is not Xtream at all): the same account's plain list is the other door */
+  var m3Memo = null;
+  function xm3u(x) {
+    if (m3Memo && m3Memo.k === x.host + x.user) return m3Memo.p;
+    var p = fetchText(x.host + '/get.php?username=' + encodeURIComponent(x.user) + '&password=' + encodeURIComponent(x.pass) + '&type=m3u_plus&output=ts').then(function (t) { if (String(t).indexOf('#EXT') < 0) { if (/^ERR:/.test(t)) lastErr = t.slice(4); return []; } return parseM3U(t); });
+    m3Memo = { k: x.host + x.user, p: p }; return p;
+  }
 
   /* ---------------------------------------------------------------- data */
   var LIVE = { user: [], loaded: false }, VOD = { m: [], s: [], loaded: false };
@@ -73,6 +80,7 @@
     if (x && x.live) jobs.push(Promise.all([xjson(x, 'get_live_categories'), xjson(x, 'get_live_streams')]).then(function (r) {
       var names = {}; (r[0] || []).forEach(function (o) { names[o.category_id] = o.category_name; });
       (r[1] || []).forEach(function (o) { items.push({ n: String(o.name || '').trim(), u: x.host + '/live/' + cred(x) + o.stream_id + '.ts', l: o.stream_icon || '', g: names[o.category_id] || 'بدون تصنيف' }); });
+      if (!(r[1] || []).length) return xm3u(x).then(function (pl) { pl.forEach(function (o) { if (!/\/(movie|series)\//i.test(o.u)) items.push(o); }); });
     }));
     var inline = []; lines.forEach(function (l) { if (/^https?:\/\/\S+$/.test(l)) jobs.push(fetchText(l).then(function (t) { if (String(t).indexOf('#EXT') >= 0) items = items.concat(parseM3U(t)).filter(Boolean); })); else inline.push(l); });
     if (inline.join('').indexOf('#EXT') >= 0) items = items.concat(parseM3U(inline.join('\n')));
@@ -86,6 +94,7 @@
       var cm = {}, cs = {}; (r[0] || []).forEach(function (o) { cm[o.category_id] = o.category_name; }); (r[2] || []).forEach(function (o) { cs[o.category_id] = o.category_name; });
       (r[1] || []).forEach(function (o) { m.push({ t: 'xm', n: String(o.name || '').trim(), u: x.host + '/movie/' + cred(x) + o.stream_id + '.' + (o.container_extension || 'mp4'), img: o.stream_icon || '', g: cm[o.category_id] || 'بدون تصنيف', rt: parseFloat(o.rating) || 0, add: +o.added || 0 }); });
       (r[3] || []).forEach(function (o) { s.push({ t: 'xs', n: String(o.name || '').trim(), id: o.series_id, img: o.cover || '', g: cs[o.category_id] || 'بدون تصنيف', rt: parseFloat(o.rating) || 0, add: +o.last_modified || 0, pl: String(o.plot || '').slice(0, 400) }); });
+      if (!(r[1] || []).length && !(r[3] || []).length) return xm3u(x).then(function (pl) { pl.forEach(function (o) { if (/\/movie\//i.test(o.u)) m.push({ t: 'ml', n: o.n, u: o.u, img: o.l || '', g: o.g || 'أفلام' }); else if (/\/series\//i.test(o.u)) s.push({ t: 'ml', n: o.n, u: o.u, img: o.l || '', g: o.g || 'مسلسلات' }); }); });
     }));
     L.forEach(function (u) { jobs.push(fetchText(u).then(function (t) {
       if (String(t).indexOf('#EXT') < 0) { lastErr = String(t).indexOf('ERR:') === 0 ? String(t).slice(4) : 'الرابط ما يرجّع قائمة M3U'; return; }

@@ -207,4 +207,46 @@ public class Overlay {
         try { ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).removeView(strip); } catch (Throwable ignored) { }
         strip = null; stripBadge = null; stripText = null;
     }
+
+    /* v26: the update's progress line, along the top edge, above any app */
+    private static View prog; private static TextView progText; private static android.widget.ProgressBar progBar;
+    static void showProgress(final Context ctx, final int pct, final String label) {
+        final Context c = ctx.getApplicationContext();
+        if (!allowed(c)) return;
+        H.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (prog != null) { progText.setText(label); progBar.setProgress(pct); return; }
+                    LinearLayout box = new LinearLayout(c);
+                    box.setOrientation(LinearLayout.VERTICAL);
+                    box.setBackgroundColor(Color.argb(225, 10, 12, 18));
+                    progBar = new android.widget.ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+                    progBar.setMax(100); progBar.setProgress(pct);
+                    try { progBar.setProgressTintList(android.content.res.ColorStateList.valueOf(skin(c, "nxAcc", "#E07A2E"))); } catch (Throwable ignored) { }
+                    box.addView(progBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(c, 8)));
+                    progText = text(c, label, 15, Color.WHITE, true);
+                    int pad = dp(c, 4);
+                    progText.setPadding(pad, pad, pad, pad);
+                    box.addView(progText);
+                    WindowManager.LayoutParams p = params(Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0);
+                    p.width = WindowManager.LayoutParams.MATCH_PARENT;
+                    ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).addView(box, p);
+                    prog = box;
+                } catch (Throwable ignored) { }
+            }
+        });
+    }
+
+    static void hideProgress(final Context ctx) {
+        final Context c = ctx.getApplicationContext();
+        H.post(new Runnable() {
+            @Override
+            public void run() {
+                if (prog == null) return;
+                try { ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).removeView(prog); } catch (Throwable ignored) { }
+                prog = null; progText = null; progBar = null;
+            }
+        });
+    }
 }
