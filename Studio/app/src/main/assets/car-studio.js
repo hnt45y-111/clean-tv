@@ -541,12 +541,12 @@ designEditor = function () {
   carLog().then(() => {});
   $('#dTitle').textContent = D.name;
   $('#designBody').innerHTML = `
-    <div class="pvdock" id="pvDock"><div class="pv" id="carPv" style="aspect-ratio:1024/600"><iframe id="pvf" title="معاينة واجهة السيارة" style="width:1024px;height:600px;left:0;top:0;right:auto;bottom:auto;transform-origin:0 0;-webkit-transform-origin:0 0"></iframe></div>
-    <div class="seg" id="dSeg" style="overflow-x:auto"><button data-tab="brand">الشركات</button><button data-tab="el">الويدجتات</button><button data-tab="theme">الشكل</button><button data-tab="bg">الخلفية</button><button data-tab="set">التطبيقات</button><button data-tab="car">السيارة</button></div></div>
+    <div class="pv" id="carPv" style="aspect-ratio:1024/600"><iframe id="pvf" title="معاينة واجهة السيارة" style="width:1024px;height:600px;left:0;top:0;right:auto;bottom:auto;transform-origin:0 0;-webkit-transform-origin:0 0"></iframe></div>
     <div class="hint">${ic('info')} معاينة شاشة السيارة. الأرقام تجريبية لحد ما تتطبق.</div>
+    <div class="seg" id="dSeg" style="overflow-x:auto"><button data-tab="brand">الشركات</button><button data-tab="el">الويدجتات</button><button data-tab="theme">الشكل</button><button data-tab="bg">الخلفية</button><button data-tab="set">التطبيقات</button><button data-tab="car">السيارة</button></div>
     <div id="dPanel"></div><div style="height:70px"></div>`;
   carLoadPreview($('#pvf'));
-  carFitPreview(); setTimeout(carFitPreview, 300); setTimeout(() => { if (typeof dockH === 'function') dockH(); }, 320);
+  carFitPreview(); setTimeout(carFitPreview, 300);
   $('#dSeg').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; tap(); D.tab = b.dataset.tab; carEditorPanels(); };
   carEditorPanels();
   addDock();

@@ -33,22 +33,7 @@
       if (st.on && st.cur === from && st.f !== 'list') { TW.markRead(from); scrollEnd(); if (m.kind === 'audio' && autoOn()) setTimeout(function () { playAudio(m); }, 300); }
     });
   }
-  function topRefresh() { if (window.__twTop) window.__twTop(); if (!unread()) note(null); }
-  /* a new message on the home screen: a card that stays (on every interface) until the chat is opened; a tap opens it */
-  function note(n) {
-    var el = $('twNote');
-    if (!n) { if (el) el.className = ''; return; }
-    if (!el) {
-      el = document.createElement('div'); el.id = 'twNote';
-      el.addEventListener('click', function () { open(el.getAttribute('data-from') || ''); });
-      ($('stage') || document.body).appendChild(el);
-    }
-    var u = unread(), m = n.msg || {}, t = m.kind === 'image' ? '📷 صورة' : m.kind === 'audio' ? '🎤 رسالة صوتية' : m.kind === 'file' ? '📎 ' + (m.name || 'ملف') : String(m.text || '');
-    el.setAttribute('data-from', n.from);
-    el.innerHTML = '<i>💬</i><div><b>' + esc(TW.contactName(n.from)) + (u > 1 ? ' <em>' + ar(u) + ' رسائل جديدة</em>' : '') + '</b><p>' + esc(t.length > 90 ? t.slice(0, 90) + '…' : t) + '</p><small>افتحها من زر «الرسائل» أو تطبيق «تواصل»</small></div>';
-    el.className = 'on';
-  }
-  window.__twNote = note;
+  function topRefresh() { if (window.__twTop) window.__twTop(); }
   function unread() { return ready() ? TW.unreadTotal() : 0; }
   function autoOn() { return ready() && TW.pref('autoPlay', false) && !TW.quietNow(); }
   /* what the Android side needs (quiet hours, muted people, contacts, screenshot permission) */
@@ -248,7 +233,6 @@
   function open(code) {
     st.on = true; st.f = 'list'; st.li = 0; st.cur = ''; st.status = ''; st.mode = '';
     $('chatModal').classList.add('on'); if (window.__setLayer) window.__setLayer('chat');
-    note(null);
     draw();
     boot(function (e) {
       if (e) { toast('ما قدرت أتصل بـ«تواصل»: ' + (e.error || '')); }
@@ -361,41 +345,21 @@
     if (!q.length) { topRefresh(); return; }
     var got = TW.ingest(q);
     topRefresh();
-    shown(got);
-  };
-  /* what the screen does with new messages, whichever way they came (the background listener, or the page's own check below) */
-  function shown(got) {
-    if (!got || !got.length) return;
+    if (!got.length) return;
     var last = got[got.length - 1].from, auto = true; try { auto = A.twAutoOn ? A.twAutoOn() : true; } catch (e) {}
     var cm = TW.findContact(last), quiet = (cm && cm.muted) || TW.quietNow();
-    /* the screensaver gives way to a new message (not in the quiet hours or from a muted person) */
-    if (!quiet && window.__wake) window.__wake();
     if (st.on && !st.cur && st.f === 'list') openChat(last);
     else if (!st.on && auto && !quiet) open(last);
-    else if (!st.on) note(got[got.length - 1]);
+    else if (!st.on) toast('رسالة جديدة من ' + TW.contactName(last));
     else if (st.cur !== last) toast('رسالة جديدة من ' + TW.contactName(last));
     /* a voice note plays by itself if the owner asked for that (not in quiet hours) */
     if (autoOn() && !(cm && cm.muted)) setTimeout(function () {
       if (!st.on || st.cur !== last) return;
       for (var i = got.length - 1; i >= 0; i--) if (got[i].from === last && got[i].msg.kind === 'audio') { playAudio(got[i].msg); break; }
     }, 1200);
-  }
-  /* while the screen shows the launcher, the page also asks the relay every 20 seconds (one short request), so a new message
-     shows on the home screen even when the background listener has stopped; the same message never shows twice */
-  var selfBusy = false;
-  setInterval(function () {
-    if (document.hidden || !ready() || !TW.S.registered || selfBusy) return;
-    selfBusy = true;
-    TW.pollOnce(0, function (e, got) { selfBusy = false; if (!e && got && got.length) { topRefresh(); shown(got); } });
-  }, 20000);
+  };
   window.__twOpen = function (code) { open(code); };
   setInterval(function () { if (st.on && ready()) { TW.purgeLocal(); draw(); } }, 60000);
   renderPins(); pushPrefs();
-  /* after a restart: unread messages are shown on the home screen straight away */
-  if (ready() && unread()) {
-    var best = null;
-    TW.S.contacts.forEach(function (c) { if (!TW.S.unread[c.code]) return; var m = TW.lastOf(c.code); if (m && (!best || Date.parse(m.ts) > Date.parse(best.msg.ts))) best = { from: c.code, msg: m }; });
-    if (best) note(best);
-  }
   window.Chat = { open: open, key: key, unread: unread, close: close };
 })();
