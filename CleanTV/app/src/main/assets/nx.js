@@ -353,14 +353,10 @@
   function render(force) {
     if (!on || !C) return;
     var d = C.data(); d.greet = greet(d);
-    var h = (T[skinId] || T.sh56)(d) + xHtml(d);
+    var h = (T[skinId] || T.sh56)(d);
     if (force || h !== html) {
-      var rs = []; Array.prototype.forEach.call(root.querySelectorAll('.nx-rail'), function (r) { rs.push(r.getAttribute('data-s')); });
       html = h; root.innerHTML = h;
-      Array.prototype.forEach.call(root.querySelectorAll('.nx-rail'), function (r, i) { var v = rs[i]; if (v != null && !force) { r.setAttribute('data-s', v); r.style.transition = 'none'; r.style.transform = (r.getAttribute('data-v') ? 'translateY(' : 'translateX(') + v + 'px)'; setTimeout(function () { r.style.transition = ''; }, 30); } });
       focusEl(moved && fk && root.querySelector('[data-a="' + cssq(fk) + '"]') || firstApp(), true);
-      applyPos();
-      if (grab) { var g = root.querySelector('[data-a="' + cssq(grab) + '"]'); if (g) { focusEl(g, true); g.classList.add('nxg'); } }
     }
     bindings(d);
   }
@@ -376,23 +372,11 @@
     if (!quiet) moved = true;
     var old = root.querySelector('.nxi.nxf'); if (old && old !== el) old.classList.remove('nxf');
     el.classList.add('nxf'); fk = el.getAttribute('data-a');
-    scrollInto(el); flow(el);
+    scrollInto(el);
     try { localStorage.setItem('nxFocus', fk); } catch (e) {}
-  }
-  /* cover-flow rows: every card learns how far it is from the focused one (data-o), the style does the rest */
-  function flow(el) {
-    var rail = el.parentNode; if (!rail || !rail.getAttribute || !rail.getAttribute('data-flow')) return;
-    var k = Array.prototype.indexOf.call(rail.children, el);
-    Array.prototype.forEach.call(rail.children, function (c, i) { var o = i - k; c.setAttribute('data-o', o < -4 ? -4 : o > 4 ? 4 : o); });
   }
   function scrollInto(el) {
     var rail = el.parentNode; if (!rail || !rail.classList || !rail.classList.contains('nx-rail')) return;
-    if (rail.getAttribute('data-v')) {   /* a column / grid that scrolls up and down */
-      var vt = rail.parentNode, vH = vt.clientHeight, vT = el.offsetTop, vh = el.offsetHeight, vs = +(rail.getAttribute('data-s') || 0), vm = 20;
-      if (vT + vs < vm) vs = vm - vT; else if (vT + vh + vs > vH - vm) vs = vH - vm - vT - vh;
-      if (vs > 0) vs = 0;
-      rail.setAttribute('data-s', vs); rail.style.transform = 'translateY(' + vs + 'px)'; return;
-    }
     var tr = rail.parentNode, W = tr.clientWidth, L = el.offsetLeft, w = el.offsetWidth, s = +(rail.getAttribute('data-s') || 0), m = 70;
     if (L + s < m) s = m - L;
     else if (L + w + s > W - m) s = W - m - L - w;
@@ -424,157 +408,15 @@
     if (kind === 'app') C.launch(id);
     else if (kind === 'q') C.top(id);
     else if (kind === 'w') C.widget(id.replace(/\d+$/, ''), skinId);
-    else if (kind === 'x') C.widget(cur.getAttribute('data-t'), skinId);
-  }
-
-  /* ---------------------------------------------------------------- touch: tap a part to open it, drag the apps row to scroll it */
-  function upTo(t, cls) { while (t && t !== root && t.nodeType === 1) { if (t.classList.contains(cls)) return t; t = t.parentNode; } return null; }
-  var drag = null;
-  function railLimit(rail) {
-    if (rail.getAttribute('data-v')) return Math.min(0, rail.parentNode.clientHeight - rail.scrollHeight - 20);   /* how far the row can slide right before its last tile leaves the end */
-    var last = rail.lastChild, W = rail.parentNode.clientWidth; if (!last) return 0;
-    return Math.max(0, 40 - last.offsetLeft);
-  }
-  var wdrag = null;
-  function touchStart(e) {
-    if (editing && e.touches && e.touches.length === 1) {
-      var w = upTo(e.target, 'nxi');
-      if (w && /^(w|x):/.test(w.getAttribute('data-a'))) { var P = posAll(); wdrag = { el: w, x: e.touches[0].clientX, y: e.touches[0].clientY, o: w.__o || (w.getAttribute('data-x') ? [0, 0] : P[posKey(w)]) || [0, 0], on: false, k: (rect(w).width / (w.offsetWidth || 1)) || 1 }; }
-      else wdrag = null; drag = null; return;
-    }
-    var tr = upTo(e.target, 'nx-track'); if (!tr || !e.touches || e.touches.length !== 1) { drag = null; return; }
-    var rail = tr.firstChild;
-    drag = { rail: rail, x: e.touches[0].clientX, y: e.touches[0].clientY, s: +(rail.getAttribute('data-s') || 0), on: false, k: tr.getBoundingClientRect().width / (tr.offsetWidth || 1) };
-  }
-  function touchMove(e) {
-    if (wdrag && e.touches) {
-      var ddx = (e.touches[0].clientX - wdrag.x) / wdrag.k, ddy = (e.touches[0].clientY - wdrag.y) / wdrag.k;
-      if (!wdrag.on && Math.abs(ddx) + Math.abs(ddy) > 14) { wdrag.on = true; focusEl(wdrag.el); wdrag.el.classList.add('nxg'); wdrag.el.style.transition = 'none'; }
-      if (wdrag.on) { e.preventDefault(); wdrag.el.__o = [wdrag.o[0] + ddx, wdrag.o[1] + ddy]; setOff(wdrag.el, wdrag.el.__o[0], wdrag.el.__o[1]); }
-      return;
-    }
-    if (!drag || !e.touches) return;
-    var dx = (e.touches[0].clientX - drag.x) / drag.k, dy = (e.touches[0].clientY - drag.y) / drag.k;
-    var vert = !!drag.rail.getAttribute('data-v');
-    if (!drag.on && (vert ? Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) : Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy))) { drag.on = true; drag.rail.style.transition = 'none'; }
-    if (!drag.on) return;
-    e.preventDefault();
-    var s = vert ? Math.min(0, Math.max(railLimit(drag.rail), drag.s + dy)) : Math.max(0, Math.min(railLimit(drag.rail), drag.s + dx));
-    drag.rail.setAttribute('data-s', s); drag.rail.style.transform = vert ? 'translateY(' + s + 'px)' : 'translateX(' + s + 'px)';
-  }
-  function touchEnd() {
-    if (wdrag) { if (wdrag.on) { wdrag.el.style.transition = ''; wdrag.el.classList.remove('nxg'); savePos(wdrag.el); window.__tSwiped = Date.now(); } wdrag = null; return; }
-    if (drag && drag.on) { drag.rail.style.transition = ''; window.__tSwiped = Date.now(); } drag = null; }
-
-
-  /* ---------------------------------------------------------------- edit mode: move any widget, add new ones, re-order the apps */
-  var editing = false, grab = '', ed = null, XT = {
-    clock: ['الساعة والتاريخ', 'clock'], pray: ['الصلاة القادمة', 'mosque'], wx: ['الطقس', 'sun'], match: ['المباراة', 'ball'],
-    news: ['آخر الأخبار', 'news'], verse: ['آية أو حكمة', 'book'], occ: ['المناسبات', 'star'], tasbih: ['المسبحة', 'bead']
-  };
-  XT.clock[1] = 'timer';
-  function posAll() { try { return C.pos() || {}; } catch (e) { return {}; } }
-  function posKey(el) { return skinId + '|' + (el.getAttribute('data-x') ? 'x' + el.getAttribute('data-x') : el.getAttribute('data-a')); }
-  function setOff(el, dx, dy) {
-    var b = el.__b; if (!b) { var cs = getComputedStyle(el); b = el.__b = { p: cs.position, l: cs.left, t: cs.top, r: cs.right }; }
-    if (b.p === 'absolute' || b.p === 'fixed') {
-      if (b.l !== 'auto') el.style.left = (parseFloat(b.l) + dx) + 'px'; else if (b.r !== 'auto') el.style.right = (parseFloat(b.r) - dx) + 'px';
-      el.style.top = (parseFloat(b.t) + dy) + 'px';
-    } else { if (b.p === 'static') el.style.position = 'relative'; el.style.left = dx + 'px'; el.style.top = dy + 'px'; }
-  }
-  function applyPos() {
-    var P = posAll(), els = root.querySelectorAll('.nxi[data-a^="w:"]');
-    for (var i = 0; i < els.length; i++) { var o = P[posKey(els[i])]; if (o) setOff(els[i], o[0], o[1]); }
-  }
-  function extras() { try { return (C.extra() || {})[skinId] || []; } catch (e) { return []; } }
-  function xBody(x, d) {
-    var m = match(d), v = verse(d), t = x.t;
-    if (t === 'clock') return '<div class="xt">' + B('time') + '</div><div class="xs">' + B('day') + ' · ' + B('greg') + '<br>' + B('hijri') + ' هـ</div>';
-    if (t === 'pray') return '<h5>' + ic('mosque', 22, 1.8) + ' الصلاة القادمة</h5><div class="xt">' + esc(d.next.n) + '</div><div class="xs">بعد ' + B('left') + ' · ' + N(d.next.t) + '</div>';
-    if (t === 'wx') return '<h5>' + ic(wxIc(d), 22, 1.8) + ' ' + esc(d.city) + '</h5><div class="xt">' + B('temp') + '</div><div class="xs">' + esc(d.wx ? d.wx.d : '') + '</div>';
-    if (t === 'match') return '<h5>' + ic('ball', 22, 1.8) + ' ' + esc(m.lg) + '</h5><div class="xs">' + esc(m.h) + ' ' + (m.state === 'in' ? N(m.hs) + ' – ' + N(m.as) : '×') + ' ' + esc(m.a) + '</div><div class="xs">' + (m.state === 'in' ? '● مباشر ' + esc(N(m.clk)) : esc(N(m.when))) + '</div>';
-    if (t === 'news') return '<h5>' + ic('news', 22, 1.8) + ' الأخبار</h5>' + (news(d, 2).map(function (n) { return '<div class="xs">' + esc(n.t) + '</div>'; }).join('') || '<div class="xs">الأخبار تطلع هنا أول ما يتصل الإنترنت</div>');
-    if (t === 'verse') return '<h5>' + ic('book', 22, 1.8) + ' ' + esc(d.wisdomTitle) + '</h5><div class="xs">' + vq(v) + '</div>';
-    if (t === 'occ') return '<h5>' + ic('star', 22, 1.8) + ' المناسبات</h5>' + occ(d, 2).map(function (o) { return '<div class="xs">' + esc(o.name) + ' · ' + esc(o.left) + '</div>'; }).join('');
-    return '<h5>' + ic('bead', 22, 1.8) + ' المسبحة</h5><div class="xt">' + N(d.tasbih.n) + '</div><div class="xs">' + esc(d.tasbih.list[d.tasbih.i][0]) + '</div>';
-  }
-  function xHtml(d) {
-    return extras().map(function (x) {
-      return '<div class="nxi nx-x pn" data-a="x:' + x.id + '" data-x="' + x.id + '" data-t="' + x.t + '" style="left:' + x.x + 'px;top:' + x.y + 'px">' + xBody(x, d) + '</div>';
-    }).join('');
-  }
-  function edBar() {
-    if (ed) return ed;
-    ed = document.createElement('div'); ed.id = 'nxEd';
-    ed.innerHTML = '<div class="et"><b>وضع تعديل الشاشة</b><span id="nxEdH"></span></div><div class="eb">' +
-      '<button data-k="ArrowRight">▶</button><button data-k="ArrowUp">▲</button><button data-k="ArrowDown">▼</button><button data-k="ArrowLeft">◀</button>' +
-      '<button data-k="ok" class="pri">التقاط / تثبيت</button><button data-k="del">حذف الودجت</button><button data-k="reset">إرجاع الأماكن</button><button data-k="back" class="pri">تم</button></div>';
-    (root.parentNode || document.body).appendChild(ed);
-    ed.addEventListener('click', function (e) { var k = e.target && e.target.getAttribute && e.target.getAttribute('data-k'); if (k) { e.stopPropagation(); NX.key(k); } });
-    return ed;
-  }
-  function edHint() {
-    var h = document.getElementById('nxEdH'); if (!h) return;
-    h.textContent = grab ? (/^app:/.test(grab) ? 'حرّك التطبيق بالأسهم ◀ ▶ ثم OK للتثبيت' : 'حرّك الودجت بالأسهم ثم OK للتثبيت') : 'روح للودجت أو التطبيق بالأسهم، OK للالتقاط · رجوع للخروج';
-  }
-  function curEl() { return root.querySelector('.nxi.nxf'); }
-  function savePos(el) {
-    var o = el.__o || [0, 0];
-    if (el.getAttribute('data-x')) {
-      var X = C.extra() || {}, l = X[skinId] || [], id = el.getAttribute('data-x');
-      l.forEach(function (x) { if ('' + x.id === id) { x.x = Math.max(0, Math.round(x.x + o[0])); x.y = Math.max(0, Math.round(x.y + o[1])); } });
-      C.setX(X); el.__o = null; render(true); return;
-    }
-    var P = posAll(); P[posKey(el)] = o; C.setPos(P);
-  }
-  function nudge(el, dx, dy) {
-    var P = posAll(), o = el.__o || (el.getAttribute('data-x') ? 0 : P[posKey(el)]) || [0, 0], r = rect(el), k = (r.width / (el.offsetWidth || 1)) || 1;
-    var nx = o[0] + dx, ny = o[1] + dy;
-    if (r.left + dx * k < -r.width * .7 || r.right + dx * k > 1920 * k + r.width * .7) nx = o[0];
-    if (r.top + dy * k < -20 || r.bottom + dy * k > 1100 * k) ny = o[1];
-    el.__o = [nx, ny]; setOff(el, nx, ny);
-  }
-  function editKey(k) {
-    var cur = curEl();
-    if (k === 'back') { if (grab) { drop(); return; } NX.edit(false); return; }
-    if (k === 'reset') { var P = posAll(), x; for (x in P) if (x.indexOf(skinId + '|') === 0) delete P[x]; C.setPos(P); var X = C.extra() || {}; X[skinId] = []; C.setX(X); grab = ''; render(true); edHint(); C.toast('رجعت أماكن هذي الواجهة'); return; }
-    if (k === 'del') { if (cur && cur.getAttribute('data-x')) { var X2 = C.extra() || {}, id = cur.getAttribute('data-x'); X2[skinId] = (X2[skinId] || []).filter(function (x) { return '' + x.id !== id; }); C.setX(X2); grab = ''; render(true); focusEl(firstApp(), true); } else C.toast('الحذف للودجتات المضافة فقط'); return; }
-    if (k === 'ok') {
-      if (grab) { drop(); return; }
-      if (!cur) return; var a = cur.getAttribute('data-a');
-      if (/^(w|x|app):/.test(a)) { grab = a; cur.classList.add('nxg'); edHint(); } else C.toast('هذا الزر ما ينتقل، اختار ودجت أو تطبيق');
-      return;
-    }
-    if (!grab) { move(k); return; }
-    if (!cur) return;
-    if (/^app:/.test(grab)) { if (k === 'ArrowRight' || k === 'ArrowLeft') { C.moveApp(grab.slice(4), k === 'ArrowRight' ? -1 : 1); } return; }
-    var st = 30; nudge(cur, k === 'ArrowRight' ? st : k === 'ArrowLeft' ? -st : 0, k === 'ArrowDown' ? st : k === 'ArrowUp' ? -st : 0);
-  }
-  function drop() {
-    var cur = curEl(); if (cur && cur.__o) savePos(cur);
-    if (cur) cur.classList.remove('nxg'); grab = ''; edHint();
   }
 
   /* ---------------------------------------------------------------- public */
-  var ARTS = {};
   var NX = {
-    list: LIST, names: NAMES, vars: VARS, icon: ic, glyph: glyph, P: P,
-    /* nx2.js adds its interfaces here: {list:[[id,name,desc,kind]], vars:{}, T:{}, dig:{}, art:{id:html}} */
-    reg: function (def) {
-      (def.list || []).forEach(function (x) { LIST.push(x); NAMES[x[0]] = x[1]; });
-      var k; for (k in (def.vars || {})) VARS[k] = def.vars[k];
-      for (k in (def.T || {})) T[k] = def.T[k];
-      for (k in (def.dig || {})) DIG[k] = def.dig[k];
-      for (k in (def.art || {})) ARTS[k] = def.art[k];
-    },
-    h: { B: B, F: F, apps: apps, appIcon: appIcon, quick: quick, match: match, wxIc: wxIc, verse: verse, vq: vq, occ: occ, news: news, prs: prs, score: score, esc: esc, AR: AR, N: function (s) { return N(s); }, ic: ic },
+    list: LIST, names: NAMES, vars: VARS, icon: ic, glyph: glyph,
     has: function (id) { return !!NAMES[id]; },
     init: function (api) {
       C = api;
       root = $('nx'); art = $('nxArt'); veil = $('nxVeil');
-      root.addEventListener('touchstart', touchStart, { passive: true });
-      root.addEventListener('touchmove', touchMove, { passive: false });
-      root.addEventListener('touchend', touchEnd, { passive: true }); root.addEventListener('touchcancel', touchEnd, { passive: true });
     },
     /* id = one of the fifteen, or null for the classic / makers' looks */
     use: function (id, photo) {
@@ -582,8 +424,8 @@
       on = !!(id && NAMES[id]); skinId = on ? id : '';
       document.body.classList.toggle('nx-on', on);
       document.body.classList.toggle('nx-photo', on && !!photo);
-      if (on) { root.setAttribute('data-s', id); art.setAttribute('data-s', id); veil.setAttribute('data-s', id); document.body.setAttribute('data-nx', id); art.innerHTML = ARTS[id] || ''; }
-      else { root.innerHTML = ''; html = ''; art.innerHTML = ''; document.body.removeAttribute('data-nx'); if (editing) NX.edit(false); }
+      if (on) { root.setAttribute('data-s', id); art.setAttribute('data-s', id); veil.setAttribute('data-s', id); document.body.setAttribute('data-nx', id); }
+      else { root.innerHTML = ''; html = ''; document.body.removeAttribute('data-nx'); }
       NX.paintVars(id);
       if (on && was !== id) { try { fk = localStorage.getItem('nxFocus') || ''; } catch (e) {} if (!/^app:/.test(fk)) fk = ''; }
       if (on) render(true);
@@ -603,40 +445,12 @@
     id: function () { return skinId; },
     refresh: function (force) { render(force); },
     key: function (k) {
-      if (editing) return editKey(k);
       if (k === 'ok') ok();
       else if (k === 'back') { focusEl(firstApp(), true); moved = false; var r = root.querySelector('.nx-rail'); if (r) { r.setAttribute('data-s', 0); r.style.transform = ''; } }
       else move(k);
     },
     home: function () { fk = ''; moved = false; render(true); },
-    /* a tap: focus the part under the finger and open it (true when the tap landed on a part) */
-    tap: function (t) {
-      if (!on) return false;
-      var el = upTo(t, 'nxi'); if (!el) return false;
-      if (editing) { if (grab && el.getAttribute('data-a') !== grab) drop(); focusEl(el); editKey('ok'); return true; }
-      var keepScroll = el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('nx-rail');
-      if (keepScroll) { var old = root.querySelector('.nxi.nxf'); if (old) old.classList.remove('nxf'); el.classList.add('nxf'); fk = el.getAttribute('data-a'); moved = true; }
-      else focusEl(el);
-      ok(); return true;
-    },
-    focusKey: function () { return fk; },
-    edit: function (v) {
-      editing = !!v && on; grab = '';
-      document.body.classList.toggle('nx-edit', editing);
-      if (editing) { edBar(); edHint(); focusEl(firstApp(), true); render(true); }
-      else if (ed) { var cur = curEl(); if (cur) cur.classList.remove('nxg'); }
-    },
-    editing: function () { return editing; },
-    types: XT,
-    addX: function (t) {
-      var X = C.extra() || {}, l = X[skinId] || [], id = Date.now() % 1e7;
-      l.push({ id: id, t: t, x: 760, y: 360 }); X[skinId] = l; C.setX(X);
-      NX.edit(true); render(true);
-      var el = root.querySelector('[data-x="' + id + '"]'); if (el) { focusEl(el, true); grab = 'x:' + id; el.classList.add('nxg'); edHint(); }
-    },
-    extras: extras,
-    delX: function (id) { var X = C.extra() || {}; X[skinId] = (X[skinId] || []).filter(function (x) { return '' + x.id !== '' + id; }); C.setX(X); render(true); },
-    resetPos: function () { editKey('reset'); }
+    focusKey: function () { return fk; }
   };
   window.NX = NX;
 })();

@@ -44,27 +44,21 @@ public class PollJob extends JobService {
     }
     @Override public boolean onStopJob(JobParameters p) { return true; }
 
-    static void check(Context c) throws Exception { check(c, 0); }
-
-    /** wait = seconds the relay may hold the request open (the listening service uses 25: a message arrives the moment it is sent). */
-    static void check(Context c, int wait) throws Exception {
+    static void check(Context c) throws Exception {
         SharedPreferences sp = MainActivity.prefs(c);
         String code = sp.getString("code", ""), token = sp.getString("token", "");
         if (code.length() != 10 || token.length() < 20) return;
-        JSONObject req = new JSONObject().put("code", code).put("token", token).put("wait", wait);
+        JSONObject req = new JSONObject().put("code", code).put("token", token).put("wait", 0);
         String since = sp.getString("bgSince", "");
         if (since.length() > 0) req.put("since", since);
         HttpURLConnection h = (HttpURLConnection) new URL(BASE + "/inbox").openConnection();
-        h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(15000); h.setReadTimeout(25000 + wait * 1000);
+        h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(15000); h.setReadTimeout(25000);
         h.setRequestProperty("Content-Type", "application/json");
         try (OutputStream o = h.getOutputStream()) { o.write(req.toString().getBytes(StandardCharsets.UTF_8)); }
-        if (h.getResponseCode() != 200) throw new java.io.IOException("inbox " + h.getResponseCode());
+        if (h.getResponseCode() != 200) return;
         StringBuilder sb = new StringBuilder();
         try (InputStream in = h.getInputStream()) { byte[] b = new byte[8192]; int n; while ((n = in.read(b)) > 0) sb.append(new String(b, 0, n, StandardCharsets.UTF_8)); }
-        JSONObject res = new JSONObject(sb.toString());
-        /* first run: remember where we are, without notifying about the last 24 hours the page already shows */
-        if (since.length() == 0) { sp.edit().putString("bgSince", res.optString("now", "")).apply(); return; }
-        JSONArray msgs = res.optJSONArray("msgs");
+        JSONArray msgs = new JSONObject(sb.toString()).optJSONArray("msgs");
         if (msgs == null || msgs.length() == 0) return;
         JSONArray queue = new JSONArray(sp.getString("queue", "[]"));
         String last = since;

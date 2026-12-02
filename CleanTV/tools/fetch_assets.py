@@ -46,14 +46,6 @@ fonts = {
   'Marhey.ttf': 'ofl/marhey/Marhey%5Bwght%5D.ttf',
   'Rakkas.ttf': 'ofl/rakkas/Rakkas-Regular.ttf',
   'Lemonada.ttf': 'ofl/lemonada/Lemonada%5Bwght%5D.ttf',
-  # faces of the twenty newer interfaces (v26.1)
-  'Teko.ttf': 'ofl/teko/Teko%5Bwght%5D.ttf',
-  'Lalezar.ttf': 'ofl/lalezar/Lalezar-Regular.ttf',
-  'ArefRuqaa-Regular.ttf': 'ofl/arefruqaa/ArefRuqaa-Regular.ttf',
-  'ArefRuqaa-Bold.ttf': 'ofl/arefruqaa/ArefRuqaa-Bold.ttf',
-  'Katibeh.ttf': 'ofl/katibeh/Katibeh-Regular.ttf',
-  'BalooBhaijaan2.ttf': 'ofl/baloobhaijaan2/BalooBhaijaan2%5Bwght%5D.ttf',
-  'Anton.ttf': 'ofl/anton/Anton-Regular.ttf',
 }
 kufi = get('https://raw.githubusercontent.com/google/fonts/main/ofl/reemkufi/ReemKufi%5Bwght%5D.ttf') or \
        get('https://raw.githubusercontent.com/google/fonts/main/ofl/reemkufi/ReemKufi-Regular.ttf')

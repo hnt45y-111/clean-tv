@@ -174,7 +174,6 @@
     $('greg').textContent = fmtGreg.format(now);
     $('hijri').textContent = hijriText(now);
     applyTimeTint();
-    if (typeof effSkin === 'function' && applySkin.last !== undefined && effSkin() !== applySkin.last) applySkin();
     if (window.NX && NX.on()) NX.refresh();
   }
   /* a living backdrop: the colour of the sky right now, over the user's own picture or skin — dawn, noon glare, sunset, night */
@@ -648,8 +647,7 @@
     if (!list.some(function (a) { return a.pkg === CHAT_PKG; })) list.push(CHAT_APP);
     if (!list.some(function (a) { return a.pkg === UI_PKG; })) list.push(UI_APP);
     function rank(p) { var i = ord.indexOf(p); return i < 0 ? (p === LIVE_PKG ? -3 : p === VOD_PKG ? -2 : p === CHAT_PKG ? -1 : p === UI_PKG ? 1000 : 999) : i; }
-    var cI = ord.indexOf(CHAT_PKG), uiR = cI >= 0 ? cI + .5 : -.5;
-    return list.sort(function (a, b) { return (a.pkg === UI_PKG ? uiR : rank(a.pkg)) - (b.pkg === UI_PKG ? uiR : rank(b.pkg)) || a.label.localeCompare(b.label, 'ar'); });
+    return list.sort(function (a, b) { return rank(a.pkg) - rank(b.pkg) || a.label.localeCompare(b.label, 'ar'); });
   }
   var DEMO_FALLBACK = [['يوتيوب', '#e50914'], ['نتفلكس', '#b20710'], ['شاهد', '#1fb36a'], ['المتجر', '#01875f'], ['ديزني', '#113ccf'], ['سبوتيفاي', '#1db954'], ['الملفات', '#5b6b8c'], ['الإعدادات', '#607d8b'], ['كودي', '#17b2e7'], ['VLC', '#ff8800']];
   function loadApps(force) {
@@ -1201,7 +1199,7 @@
     }
     powerFocus();
   }
-  function closeModal() { qa('.modal').forEach(function (m) { m.classList.remove('on'); }); layer = (window.NXS && NXS.isOpen && NXS.isOpen()) ? 'nxs' : 'main'; }
+  function closeModal() { qa('.modal').forEach(function (m) { m.classList.remove('on'); }); layer = 'main'; }
 
   // ---------- Layout editor ----------
   var EDITABLES = [
@@ -1425,16 +1423,9 @@
   function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
   function darken(c, f) { return 'rgb(' + Math.round(c[0] * f) + ',' + Math.round(c[1] * f) + ',' + Math.round(c[2] * f) + ')'; }
   var lastTeamKey = null;
-  /* quiet hours: when they are on and it is night, the home takes the calm night interface chosen in the settings */
-  function inQuietNow() { var h = Math.floor(nowHoursBaghdad()), a = settings.quietHour != null ? settings.quietHour : 23, e = settings.quietEndHour != null ? settings.quietEndHour : 7; return a > e ? (h >= a || h < e) : (h >= a && h < e); }
-  function effSkin() {
-    var sk = settings.skin || 'classic';
-    if (skinSaved === null && settings.quietOn && settings.nightSkinOn !== false && inQuietNow()) { var n = settings.nightSkin || 'nt_moon'; if (window.NX && NX.has(n)) return n; }
-    return sk;
-  }
   function applySkin() {
     document.body.classList.toggle('lite', liteOn());
-    var b = document.body, sk = effSkin(), st = b.style; applySkin.last = sk;
+    var b = document.body, sk = settings.skin || 'classic', st = b.style;
     var nxId = window.NX && NX.has(sk) ? sk : null;
     if (!nxId && !/^(classic|tizen|oneui|webos|vidaa|googletv|androidtv|firetv|roku|patchwall)$/.test(sk)) sk = 'classic';
     if (nxId) sk = 'classic';   /* a design that names a look this version no longer has opens as the classic one */
@@ -1858,7 +1849,6 @@
   }
   var OS_NAMES = [['classic', 'الكلاسيكية'], ['tizen', 'سامسونگ Tizen'], ['oneui', 'سامسونگ One UI'], ['webos', 'إل جي webOS'], ['vidaa', 'هايسنس VIDAA'], ['googletv', 'Google TV'], ['androidtv', 'Android TV'], ['firetv', 'Fire TV'], ['roku', 'Roku'], ['patchwall', 'شاومي PatchWall']];
   var skinSaved = null;
-  var skinFolder;
   function previewSkin(id) { if (skinSaved === null) skinSaved = settings.skin || 'classic'; settings.skin = id; applySkin(); }
   function restoreSkin() { if (skinSaved !== null) { settings.skin = skinSaved; skinSaved = null; applySkin(); } }
   function pickRows(test) { return settingsRows().filter(function (r) { return !r.head && test(r.label); }); }
@@ -1870,21 +1860,14 @@
         var cur = skinSaved !== null ? skinSaved : (settings.skin || 'classic'), rows = [];
         function add(id, name, desc) { rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : '', focus: function () { previewSkin(id); },
           act: function (k) { if (k !== 'ok') return; skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); } }); }
-        var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
-        var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
-        function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
-        function inFolder(f) { return NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); }
-        if (skinFolder === undefined) skinFolder = folderOf(cur);
-        if (!skinFolder) {
-          FOLD.forEach(function (f) { var n = f[0] === 'os' ? OS_NAMES.length : inFolder(f[0]).length; rows.push({ label: f[1], desc: f[2] + ' · ' + nf.format(n) + ' واجهة', value: folderOf(cur) === f[0] ? '● فيه المختارة ›' : '›', act: function () { skinFolder = f[0]; if (window.NXS) NXS.setRow(1); } }); });
-        } else {
-          var fm = FOLD.filter(function (f) { return f[0] === skinFolder; })[0] || FOLD[0];
-          rows.push({ label: '‹ كل المجلدات', desc: fm[1], value: '', act: function () { skinFolder = null; if (window.NXS) NXS.setRow(0); } });
-          if (skinFolder === 'os') OS_NAMES.forEach(function (x) { add(x[0], x[1], x[0] === 'classic' ? 'الشكل الأصلي لمدير الشاشات' : 'نفس ترتيب شاشة الشركة، بالعربي'); });
-          else inFolder(skinFolder).forEach(function (x) { add(x[0], x[1], x[2]); });
-        }
+        rows.push({ head: true, label: 'الواجهات الجديدة' });
+        NX.list.filter(function (x) { return x[3] === 'new'; }).forEach(function (x) { add(x[0], x[1], x[2]); });
+        rows.push({ head: true, label: 'الواجهات الدينية' });
+        NX.list.filter(function (x) { return x[3] === 'faith'; }).forEach(function (x) { add(x[0], x[1], x[2]); });
+        rows.push({ head: true, label: 'الكلاسيكية وواجهات الشركات' });
+        OS_NAMES.forEach(function (x) { add(x[0], x[1], x[0] === 'classic' ? 'الشكل الأصلي لمدير الشاشات' : 'نفس ترتيب شاشة الشركة، بالعربي'); });
         return rows;
-      }, leave: function () { restoreSkin(); skinFolder = undefined; } },
+      }, leave: restoreSkin },
       { id: 'bg', t: 'الخلفية', ic: 'pic', sub: 'رسم الواجهة أو صورك · تتبدل بكل الواجهات', rows: function () {
         var r = [];
         if (window.NX && NX.has(settings.skin)) r.push({ label: 'نوع الخلفية', desc: 'رسم الواجهة نفسها، أو الصور (العتبات، الطبيعة، صورك…)', value: settings.nxBg === 'photo' ? 'الصور' : 'رسم الواجهة',
@@ -1896,9 +1879,7 @@
         return r;
       } },
       { id: 'apps', t: 'التطبيقات', ic: 'grid', sub: 'OK للإخفاء والإظهار · ← → لتغيير المكان', rows: function () {
-        var r = [];
-        if (window.NX && NX.on()) r.push({ label: 'تغيير أماكن التطبيقات على الشاشة نفسها', desc: 'تلتقط التطبيق وتحركه بالأسهم أو باللمس وتشوف النتيجة مباشرة', value: '›', act: function () { NXS.close(); NX.edit(true); return false; } });
-        r.push({ head: true, label: 'الترتيب والإظهار' });
+        var r = [{ head: true, label: 'الترتيب والإظهار' }];
         apps.forEach(function (a, i) {
           r.push({ label: appName(a), value: hidden.indexOf(a.pkg) >= 0 ? 'مخفي' : 'ظاهر', act: function (k) {
             if (k === 'ok') { var x = hidden.indexOf(a.pkg); if (x >= 0) hidden.splice(x, 1); else hidden.push(a.pkg); save('appHidden', hidden); renderApps(); return; }
@@ -1927,13 +1908,8 @@
         r.push({ label: 'الأخبار', value: onOff(newsOn()), act: function () { settings.news = Object.assign({}, settings.news || {}, { on: !newsOn() }); saveSettings(); refreshNews(true); } });
         r.push({ label: 'مصدر الأخبار', value: { auto: 'تلقائي', arabic: 'بي بي سي عربي', club: 'أخبار فريقك' }[n.src || 'auto'], act: function (k) { settings.news = Object.assign({}, settings.news || {}, { src: cycle(['auto', 'arabic', 'club'], n.src || 'auto', k === 'ArrowRight' ? -1 : 1) }); saveSettings(); refreshNews(true); } });
         r.push({ label: 'إظهار حالة الإنترنت', value: onOff(settings.netLabel !== false), act: function () { settings.netLabel = settings.netLabel === false; saveSettings(); renderNetQuality(); } });
-        if (window.NX && NX.on()) {
-          r.push({ head: true, label: 'الودجت والتطبيقات (أماكنها)' });
-          r.push({ label: 'تعديل أماكن الودجت والتطبيقات', desc: 'التقط أي ودجت أو تطبيق وحرّكه بالأسهم أو بإصبعك · OK للتثبيت', value: '›', act: function () { NXS.close(); NX.edit(true); return false; } });
-          Object.keys(NX.types).forEach(function (t) { r.push({ label: 'إضافة ودجت: ' + NX.types[t][0], desc: 'يظهر بنص الشاشة وتحركه وين ما تريد', value: '＋', act: function () { NXS.close(); NX.addX(t); return false; } }); });
-          NX.extras().forEach(function (x) { r.push({ label: 'حذف الودجت المضاف: ' + NX.types[x.t][0], value: '✕', act: function () { NX.delX(x.id); toast('انحذف الودجت'); NXS.refresh && NXS.refresh(); } }); });
-          r.push({ label: 'إرجاع أماكن هذي الواجهة', desc: 'يرجع الودجت للأماكن الأصلية ويشيل المضاف', value: '↺', act: function () { NX.resetPos(); toast('رجعت الأماكن الأصلية'); } });
-        } else r.push({ label: 'تعديل أماكن العناصر وأحجامها', desc: 'حرّك وكبّر وصغّر كل جزء', value: '›', act: function () { NXS.close(); openEdit(); return false; } });
+        r.push({ label: 'تعديل أماكن العناصر وأحجامها', desc: 'للواجهة الكلاسيكية: حرّك وكبّر وصغّر كل جزء', value: '›', act: function () {
+          NXS.close(); if (window.NX && NX.on()) { toast('هذي الأداة للواجهة الكلاسيكية: اختارها أول من قسم «الواجهة»', 5000); return false; } openEdit(); return false; } });
         r.push({ head: true, label: 'الشكل والتفاعل' });
         return r.concat(pickRows(function (l) { return /صوت النقر|أيقونات الأعلى|زر المداخل|الوضع الخفيف/.test(l); }));
       } },
@@ -1952,10 +1928,6 @@
         r.push({ label: 'تشغيل شاشة التوقف الآن', value: '›', act: function () { NXS.close(); startSaver(); return false; } });
         r.push({ head: true, label: 'ساعات الهدوء (بدون تنبيهات)' });
         r.push({ label: 'ساعات الهدوء', value: onOff(settings.quietOn), act: function () { settings.quietOn = !settings.quietOn; saveSettings(); } });
-        r.push({ label: 'واجهة ليلية وقت الهدوء', desc: 'تتغير الواجهة تلقائياً لواجهة ليلية هادئة خلال ساعات الهدوء وترجع بعدها', value: onOff(settings.nightSkinOn !== false), act: function () { settings.nightSkinOn = settings.nightSkinOn === false; saveSettings(); applySkin(); } });
-        r.push({ label: 'الواجهة الليلية', desc: 'اختار الواجهة اللي تظهر بالليل', value: (window.NX && NX.names[settings.nightSkin || 'nt_moon']) || '', act: function (k) {
-          var ids = NX.list.filter(function (x) { return x[3] === 't3'; }).map(function (x) { return x[0]; }), i = Math.max(0, ids.indexOf(settings.nightSkin || 'nt_moon'));
-          settings.nightSkin = ids[(i + (k === 'ArrowRight' ? -1 : 1) + ids.length) % ids.length]; saveSettings(); applySkin(); toast('الواجهة الليلية: ' + NX.names[settings.nightSkin]); } });
         r.push({ label: 'تبدأ الساعة', value: nf.format(settings.quietHour != null ? settings.quietHour : 23), act: function (k) { settings.quietHour = ((settings.quietHour != null ? settings.quietHour : 23) + (k === 'ArrowRight' ? -1 : 1) + 24) % 24; saveSettings(); } });
         r.push({ label: 'تنتهي الساعة', value: nf.format(settings.quietEndHour != null ? settings.quietEndHour : 7), act: function (k) { settings.quietEndHour = ((settings.quietEndHour != null ? settings.quietEndHour : 7) + (k === 'ArrowRight' ? -1 : 1) + 24) % 24; saveSettings(); } });
         return r;
@@ -1984,10 +1956,9 @@
   var update = { available: false, n: 0, url: '' };
   function checkUpdate(manual) {
     if (!HAS_ANDROID) return;
-    getJSON('https://api.github.com/repos/hnt45y-111/clean-tv/releases?per_page=40').then(function (list) {
-      /* the repo also holds the phone apps' releases (studio-, mobile-, tawasul-…): the newest one is not always the TV's, so take the newest build-* */
-      var j = null; if (list && list.length) for (var q = 0; q < list.length; q++) if (/^build-/.test(String(list[q].tag_name))) { j = list[q]; break; }
-      if (!j) { if (manual) toast(list && list.length ? 'عندك آخر نسخة ✅' : 'ما گدرت أفحص التحديث، تأكد من الإنترنت'); return; }
+    getJSON('https://api.github.com/repos/hnt45y-111/clean-tv/releases/latest').then(function (j) {
+      if (!j || !j.tag_name) { if (manual) toast('ما گدرت أفحص التحديث، تأكد من الإنترنت'); return; }
+      if (!/^build-/.test(String(j.tag_name))) { if (manual) toast('عندك آخر نسخة ✅'); return; }
       var n = parseInt(String(j.tag_name).replace(/\D/g, ''), 10) || 0, mine = A.buildNumber();
       var asset = (j.assets || []).filter(function (a) { return /\.apk$/.test(a.name); })[0];
       if (n > mine && asset) {
@@ -2003,7 +1974,7 @@
       if (layer === 'list') renderList();
     });
   }
-  function startUpdate() { if (window.NXS && NXS.isOpen && NXS.isOpen()) NXS.close(); layer = 'main'; toast('جاري تنزيل التحديث… لا تطفي التلفزيون', 8000); A.installUpdate(update.url); }
+  function startUpdate() { toast('جاري تنزيل التحديث… لا تطفي التلفزيون', 8000); A.installUpdate(update.url); }
   window.onUpdateStatus = function (s) {
     if (s === 'installing') toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000);
     else if (s === 'fail') toast('فشل التحديث، نجرّب مرة ثانية بعدين', 5000);
@@ -2578,28 +2549,6 @@
     tvAction('tvinput');
   };
   window.remoteKey = function (k) { handleKey(k); };
-  /* ---------- touch screens: a tap opens what is under the finger (touch.js listens, this knows the screens) ---------- */
-  function tapAt(t) {
-    function up(sel) { var e = t; while (e && e !== document.body && e.nodeType === 1) { if (e.matches && e.matches(sel)) return e; e = e.parentNode; } return null; }
-    lastInput = Date.now();
-    if (saverOn) { stopSaver(); return true; }
-    if (layer === 'nxs') return window.NXS.tap(t);
-    var el;
-    if (layer === 'main') {
-      if (window.NX && NX.on() && mode === 'normal') return NX.tap(t);
-      el = up('#content .item'); if (!el) return false;
-      var rows = qa('#content .row');
-      for (var r = 0; r < rows.length; r++) { var i = qa('.item', rows[r]).indexOf(el); if (i >= 0) { nav.goRow(r, i); nav.ok(); return true; } }
-      return false;
-    }
-    if (layer === 'list') { el = up('#lmInner .lrow'); if (el && !el.classList.contains('head')) { lm.idx = qa('#lmInner .lrow').indexOf(el); renderList(); listKey('ok'); } return !!el; }
-    if (layer === 'quran') { el = up('#qmInner .qitem'); if (el) { qm.idx = qa('#qmInner .qitem').indexOf(el); quranFocus(); quranKey('ok'); } return !!el; }
-    if (layer === 'bg') { el = up('#bgGridInner .mitem'); if (el) { picker.idx = +el.getAttribute('data-i') || 0; pickerFocus(); pickerKey('ok'); } return !!el; }
-    if (layer === 'power') { el = up('#powerBox .pbtn'); if (el) { power.idx = qa('#powerBox .pbtn').indexOf(el); powerFocus(); powerKey('ok'); } return !!el; }
-    if (layer === 'search') { el = up('#searchInput'); if (el) { el.focus(); return true; } }
-    return false;
-  }
-  window.__touchApi = { tap: tapAt, key: function (k) { handleKey(k); }, home: function () { window.onHomePressed(); }, layer: function () { return layer; } };
   window.onBackKey = function () { handleKey('back'); };
   window.onHomePressed = function () {
     lastInput = Date.now(); if (saverOn) stopSaver();
@@ -2637,8 +2586,6 @@
   function leftL(n) { return n === 0 ? 'اليوم' : n === 1 ? 'غداً' : n === 2 ? 'بعد يومين' : 'بعد ' + n + (n <= 10 ? ' أيام' : ' يوم'); }
   var NX_TOP_G = { search: 'search', msgs: 'chat', wifi: 'wifi', power: 'power', tvinput: 'input', sleep: 'timer', saver: 'moon', settings: 'gear', mute: 'mute', tvpic: 'pic', tvsound: 'vol', tvdim: 'dim', net: 'globe', bt: 'bt', mem: 'broom', channels: 'tv', edit: 'edit' };
   var wisdomShift = 0;
-  /* a long app name would make its tile taller than the others and push its icon up: names are cut to one short line */
-  function shortLabel(t) { t = String(t || '').replace('الأفلام والمسلسلات', 'أفلام ومسلسلات'); if (t.length <= 16) return t; var c = t.slice(0, 15), sp = c.lastIndexOf(' '); return (sp > 7 ? c.slice(0, sp) : c.slice(0, 14)) + '…'; }
   function nxData() {
     var now = new Date(), F = window.FAITH || { rel: 'muslim', sect: 'shia', shia: true, muslim: true };
     var hm = fmtL.hm.format(now), m12 = hm.match(/(\d+):(\d+)\s*([AP]M)?/) || [0, '12', '00', 'AM'], h24 = fmtL.h24.format(now).replace(/^24/, '00');
@@ -2679,11 +2626,10 @@
     if (!live) live = ms.filter(function (m) { return m.state === 'in'; })[0] || null;
     var nw = (newsOn() ? newsItems : []).map(function (n) { return { t: n.t, img: n.img, d: n.d ? String(n.d).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }) : '', src: newsLabel }; });
     /* apps (with «إعدادات الواجهة») and the quick buttons */
-    var vis = visibleApps().filter(function (a) { return a.pkg !== UI_PKG; });
-    if (!kids.on) { var bi = -1; vis.forEach(function (a, i) { if (a.pkg === LIVE_PKG || a.pkg === VOD_PKG || a.pkg === CHAT_PKG) bi = i; }); vis.splice(bi + 1, 0, UI_APP); }   /* always there, right after قنواتي / الأفلام / تواصل */
+    var vis = visibleApps(); if (!vis.some(function (a) { return a.pkg === UI_PKG; }) && !kids.on) vis = vis.concat([UI_APP]);
     var appsL = vis.map(function (a) {
       var isNew = (a.pkg === LIVE_PKG && window.Live && window.Live.hasNew && window.Live.hasNew()) || (a.pkg === VOD_PKG && window.Vod && window.Vod.hasNew && window.Vod.hasNew()) || (a.pkg === CHAT_PKG && window.Chat && window.Chat.unread && window.Chat.unread() > 0);
-      return { pkg: a.pkg, label: shortLabel(appName(a)), isNew: !!isNew, custom: customIcons[a.pkg] || '' };
+      return { pkg: a.pkg, label: appName(a), isNew: !!isNew, custom: customIcons[a.pkg] || '' };
     });
     var qIds = (settings.topTools && settings.topTools.length ? settings.topTools.slice() : ['search', 'msgs', 'wifi', 'power']).filter(function (id) { return TOP_TOOLS[id] && id !== 'edit' && id !== 'channels' && !(id === 'saver' && settings.saverOn === false); });
     if (IS_TV && inputsOn() && qIds.indexOf('tvinput') < 0) qIds.unshift('tvinput');
@@ -2786,18 +2732,7 @@
     data: nxData, launch: function (pkg) { launchApp(pkg); }, top: topAct, widget: nxWidget,
     cats: nxsCats, setLayer: function (l) { layer = l; }, getLayer: function () { return layer; }, version: function () { return appVersion(); },
     skinName: function () { var k = settings.skin || 'classic'; if (window.NX && NX.has(k)) return NX.names[k]; for (var i = 0; i < OS_NAMES.length; i++) if (OS_NAMES[i][0] === k) return OS_NAMES[i][1]; return 'الكلاسيكية'; },
-    restoreSkin: restoreSkin, refreshNav: function () { nav.refresh(); },
-    pos: function () { return settings.nxPos || {}; }, setPos: function (p) { settings.nxPos = p; saveSettings(); },
-    extra: function () { return settings.nxExtra || {}; }, setX: function (x) { settings.nxExtra = x; saveSettings(); },
-    toast: function (t) { toast(t); },
-    /* edit mode on the home: move an app one place (dir -1 = towards the start) */
-    moveApp: function (pkg, dir) {
-      var shown = visibleApps().filter(function (a) { return a.pkg !== UI_PKG; }).map(function (a) { return a.pkg; }), j = shown.indexOf(pkg), t = j + dir;
-      if (j < 0 || t < 0 || t >= shown.length) return;
-      shown.splice(j, 1); shown.splice(t, 0, pkg);
-      order = shown.concat(apps.map(function (a) { return a.pkg; }).filter(function (p) { return shown.indexOf(p) < 0; }));
-      save('appOrder', order); apps = sortApps(apps); renderApps();
-    }
+    restoreSkin: restoreSkin, refreshNav: function () { nav.refresh(); }
   };
   if (window.NXS) NXS.init(nxApi);
   if (window.NX) { NX.init(nxApi); applySkin(); }

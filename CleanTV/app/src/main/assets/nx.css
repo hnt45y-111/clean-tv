@@ -710,20 +710,3 @@ body[data-nx] #chatModal { font-family: var(--s-font); }
 body[data-nx] .qitem.focus, body[data-nx] #quranModal .qitem.focus { background: var(--s-acc) !important; color: var(--s-on-acc) !important; }
 body[data-nx] #quranModal, body[data-nx] #bgModal, body[data-nx] #searchModal, body[data-nx] #powerModal { background: var(--s-dk); font-family: var(--s-font); }
 body[data-nx] .mitem.focus .thumb { border-color: var(--s-acc); }
-
-/* ================================================================ edit mode · added widgets */
-#nx .nx-x { position: absolute; width: 380px; padding: 18px 24px; background: var(--s-panel); color: var(--s-ink); border: 2px solid var(--s-line); border-radius: var(--s-r); box-shadow: 0 14px 34px rgba(0,0,0,.35); font-family: var(--s-font); z-index: 3; }
-#nx .nx-x h5 { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; margin-bottom: 8px; color: var(--s-acc); }
-#nx .nx-x .xt { font-size: 64px; font-weight: 800; line-height: 1.05; font-family: var(--s-head); }
-#nx .nx-x .xs { font-size: 22px; line-height: 1.5; color: var(--s-ink2); }
-#nx .nx-x.nxf { outline: 5px solid var(--s-acc); outline-offset: 5px; }
-body.nx-edit #nx .nxi[data-a^="w:"], body.nx-edit #nx .nxi.nx-x, body.nx-edit #nx .nxi.app { outline: 3px dashed rgba(255,255,255,.8); outline-offset: 4px; }
-body.nx-edit.s-light #nx .nxi[data-a^="w:"], body.nx-edit.s-light #nx .nxi.nx-x, body.nx-edit.s-light #nx .nxi.app { outline-color: rgba(0,0,0,.55); }
-#nx .nxi.nxg { outline: 6px solid #FFC857 !important; outline-offset: 8px !important; box-shadow: 0 0 0 14px rgba(255,200,87,.3), 0 20px 50px rgba(0,0,0,.5) !important; z-index: 30 !important; }
-#nxEd { display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 80; width: 1560px; padding: 12px 26px; border-radius: 30px; background: rgba(14,17,28,.94); color: #fff; font-family: 'Tajawal', sans-serif; direction: rtl; align-items: center; justify-content: space-between; gap: 24px; box-shadow: 0 16px 50px rgba(0,0,0,.55); border: 2px solid rgba(255,200,87,.6); }
-body.nx-edit #nxEd { display: flex; }
-#nxEd .et { display: flex; flex-direction: column; gap: 2px; }
-#nxEd .et b { font-size: 26px; color: #FFC857; } #nxEd .et span { font-size: 21px; opacity: .85; }
-#nxEd .eb { display: flex; gap: 10px; align-items: center; }
-#nxEd button { font-family: inherit; font-size: 22px; font-weight: 700; color: #fff; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.25); border-radius: 18px; min-width: 64px; height: 60px; padding: 0 20px; cursor: pointer; }
-#nxEd button.pri { background: #FFC857; color: #1a1305; border-color: #FFC857; }

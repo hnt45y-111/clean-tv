@@ -11,12 +11,11 @@
   function build() {
     if (el) return;
     el = document.createElement('div'); el.id = 'nxs';
-    el.innerHTML = '<div class="xs-head"><div class="xs-ic">' + ic('sliders', 40) + '</div><div><h1>إعدادات الواجهة</h1><p id="xsSub"></p></div><div class="xs-ver" id="xsVer"></div><div class="xs-x" title="إغلاق">✕</div></div>' +
+    el.innerHTML = '<div class="xs-head"><div class="xs-ic">' + ic('sliders', 40) + '</div><div><h1>إعدادات الواجهة</h1><p id="xsSub"></p></div><div class="xs-ver" id="xsVer"></div></div>' +
       '<div class="xs-body"><nav class="xs-rail" id="xsRail"></nav><section class="xs-list"><h2 id="xsTitle"></h2><p id="xsDesc"></p><div class="xs-rows"><div id="xsRows"></div></div></section>' +
       '<aside class="xs-pv"><div class="xs-pv-l">' + ic('tv', 22) + ' المعاينة المباشرة <span id="xsPvName"></span></div><div class="xs-frame"><div id="xsPv"></div></div>' +
       '<div class="xs-keys"><span><b>↑↓</b> تنقّل</span><span><b>← →</b> تغيير القيمة</span><span><b>OK</b> اختيار</span><span><b>رجوع</b> للأقسام والخروج</span></div></aside></div>';
     $('stage').appendChild(el);
-    wireTouch();
   }
   function drawRail() {
     $('xsRail').innerHTML = cats.map(function (c, i) {
@@ -82,44 +81,10 @@
   function hide() {
     open = false; clearInterval(clockT);
     if (el) el.classList.remove('on');
-    var pv = $('xsPv'); if (pv) pv.innerHTML = '';   /* the copy of the home screen is dropped (memory, and no second set of ids) */
     document.body.classList.remove('nxs-on');
     if (cats[ci] && cats[ci].leave) cats[ci].leave();
   }
-  /* touch: tap a section or a row; drag the rows up and down; the × in the corner closes */
-  function upTo(t, cls) { while (t && t !== el && t.nodeType === 1) { if (t.classList.contains(cls)) return t; t = t.parentNode; } return null; }
-  var dr = null;
-  function wireTouch() {
-    var box = el.querySelector('.xs-rows');
-    box.addEventListener('touchstart', function (e) { var r = $('xsRows'); if (!e.touches || e.touches.length !== 1) return; var m = /translateY\((-?[\d.]+)px\)/.exec(r.style.transform || ''); dr = { y: e.touches[0].clientY, s: m ? +m[1] : 0, on: false, k: box.getBoundingClientRect().height / (box.offsetHeight || 1) }; }, { passive: true });
-    box.addEventListener('touchmove', function (e) {
-      if (!dr || !e.touches) return; var dy = (e.touches[0].clientY - dr.y) / dr.k;
-      if (!dr.on && Math.abs(dy) > 10) { dr.on = true; $('xsRows').style.transition = 'none'; }
-      if (!dr.on) return; e.preventDefault();
-      var r = $('xsRows'), min = Math.min(0, box.clientHeight - r.scrollHeight - 20), s = Math.max(min, Math.min(0, dr.s + dy));
-      r.style.transform = 'translateY(' + s + 'px)';
-    }, { passive: false });
-    var end = function () { if (dr && dr.on) { $('xsRows').style.transition = ''; window.__tSwiped = Date.now(); } dr = null; };
-    box.addEventListener('touchend', end, { passive: true }); box.addEventListener('touchcancel', end, { passive: true });
-  }
-  function tapAt(t) {
-    if (upTo(t, 'xs-x')) { NXS.close(); return true; }
-    var c = upTo(t, 'xs-cat');
-    if (c) { var cs = $('xsRail').children, i = Array.prototype.indexOf.call(cs, c); if (i >= 0) { col = 'cat'; enterCat(i); drawRail(); } return true; }
-    var r = upTo(t, 'xs-row');
-    if (r) {
-      var all = $('xsRows').children, j = Array.prototype.indexOf.call(all, r); if (j < 0 || !rows[j] || rows[j].head) return true;
-      var keep = $('xsRows').style.transform;
-      col = 'row'; ri = j; drawRail(); drawRows(); $('xsRows').style.transform = keep;
-      if (rows[ri].focus) { rows[ri].focus(); head(); snap(); }
-      /* a tap is OK: a value that cycles moves on to the next one */
-      act('ok'); if (open) $('xsRows').style.transform = keep;
-      return true;
-    }
-    return !!upTo(t, 'xs-body') || !!upTo(t, 'xs-head');
-  }
   var NXS = {
-    tap: function (t) { return open ? tapAt(t) : false; },
     init: function (api) { C = api; },
     open: function (cat) {
       if (!C) return;
@@ -133,7 +98,6 @@
     isOpen: function () { return open; },
     /* the apps section moves a row with the app it carries */
     moveRow: function (d) { ri += d; },
-    setRow: function (i) { ri = i; },
     key: function (k) {
       if (col === 'cat') {
         if (k === 'ArrowDown') enterCat(Math.min(cats.length - 1, ci + 1));

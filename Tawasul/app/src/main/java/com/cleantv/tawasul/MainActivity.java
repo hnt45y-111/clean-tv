@@ -81,19 +81,6 @@ public class MainActivity extends Activity {
         handle(getIntent());
         web.loadUrl("file:///android_asset/index.html");
         PollJob.schedule(this);
-        ListenService.start(this);
-    }
-
-    /** once: let the listening service keep running when the phone saves battery */
-    @SuppressLint("BatteryLife")
-    private void askBattery() {
-        try {
-            if (Build.VERSION.SDK_INT < 23 || prefs(this).getBoolean("battAsked", false)) return;
-            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
-            if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
-            prefs(this).edit().putBoolean("battAsked", true).apply();
-            runOnUiThread(() -> { try { startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); } catch (Throwable ignored) { } });
-        } catch (Throwable ignored) { }
     }
 
     private void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
@@ -168,9 +155,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void creds(String code, String token) {
             prefs(MainActivity.this).edit().putString("code", code).putString("token", token).apply();
             PollJob.schedule(MainActivity.this);
-            ListenService.start(MainActivity.this);
             PushService.sync(MainActivity.this);
-            askBattery();
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF));
         }
