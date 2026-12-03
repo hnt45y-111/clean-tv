@@ -141,6 +141,7 @@
     for (i = 0; i < items.length; i++) if (k[i].className !== items[i].c) k[i].className = items[i].c;
   }
   function draw() {
+    try { if (window.__hubData) window.__hubData(); } catch (e) {}
     if (!$('vodModal')) return;
     compute();
     $('vdTitle').textContent = appName();

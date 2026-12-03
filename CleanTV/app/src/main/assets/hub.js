@@ -291,7 +291,7 @@
     if (m.getAttribute('data-skin') !== 'live') { m.setAttribute('data-skin', 'live'); full = true; }
     if ($('lvRoot') && $('lvRoot').getAttribute('data-m') !== sk) full = true;
     if (sk === 'live') { if (full || !$('lvRoot')) buildLive(); drawLive(); }
-    else { if (full || !$('lvRoot')) buildGv(); drawGv(); }
+    else { if (full || !$('lvRoot')) buildGv(); try { drawGv(); } catch (e) { if (window.console) console.error('gv', e); } }
     drawPop();
   }
   function clockStr() { var d = new Date(); return { hm: two(d.getHours()) + ':' + two(d.getMinutes()), en: DAY_EN[d.getDay()] + ' · ' + d.getDate() + ' ' + MON_EN[d.getMonth()] + ' ' + d.getFullYear(), ar12: (d.getHours() % 12 || 12) + ':' + two(d.getMinutes()) + ' ' + (d.getHours() < 12 ? 'ص' : 'م') }; }
@@ -1024,7 +1024,9 @@
     var c = null; folders().forEach(function (f) { if (!c) itemsOf(f).forEach(function (x) { if (!c && x.u === u && x.n === n) c = x; }); });
     var on2 = a.toggleFav(c || { n: n, u: u }); favSet = null; memo.items.fav = null; return on2 ? '1' : '0';
   };
-  window.Hub = { open: open, close: close, key: key, draw: draw, on: on, typing: function () { return !!st.typing; }, esid: esid };
+  /* the films / series arrived (or changed) after the screen opened: draw the folders again */
+  window.__hubData = function () { if (!on() || st.tab === 'live') return; var sv = vsrc(st.tab); if (st.vf > 0 && !(sv && sv.items.length)) st.vf = 0; gvKey0 = ''; redraw(true); };
+    window.Hub = { open: open, close: close, key: key, draw: draw, on: on, typing: function () { return !!st.typing; }, esid: esid };
   function hook() {
     if (window.Live && !window.Live._open) { window.Live._open = window.Live.open; window.Live.open = function () { open('live'); }; window.Live.search = function (v) { open('live'); st.q = v || ''; redraw(true); }; }
     if (window.Vod && !window.Vod._open) { window.Vod._open = window.Vod.open; window.Vod.open = function () { open('m'); }; }
