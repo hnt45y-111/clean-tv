@@ -40,7 +40,7 @@
   /* ================================================================ state */
   var TABS = [{ id: 'home', n: 'الرئيسية', ic: 'home' }, { id: 'm', n: 'أفلام', ic: 'film' }, { id: 's', n: 'مسلسلات', ic: 'tv' }, { id: 'live', n: 'بث مباشر', ic: 'live' }, { id: 'my', n: 'قائمتي', ic: 'heart' }];
   /* the gold live screen has its own top bar: the logo (back to الرئيسية), then these */
-  var LTOP = [{ id: 'logo' }, { id: 'live', n: 'بث مباشر', ic: 'live' }, { id: 'm', n: 'أفلام', ic: 'film' }, { id: 's', n: 'مسلسلات', ic: 'tv' }, { id: 'guide', n: 'الدليل', ic: 'cal' }, { id: 'set', n: 'الإعدادات', ic: 'gear' }];
+  var LTOP = [{ id: 'logo' }, { id: 'live', n: 'بث مباشر', ic: 'live' }, { id: 'm', n: 'أفلام', ic: 'film' }, { id: 's', n: 'مسلسلات', ic: 'tv' }, { id: 'my', n: 'قائمتي', ic: 'heart' }, { id: 'guide', n: 'الدليل', ic: 'cal' }, { id: 'set', n: 'الإعدادات', ic: 'gear' }];
   var RAIL = [{ id: 'search', ic: 'search' }, { id: 'home', ic: 'home' }, { id: 'm', ic: 'film' }, { id: 's', ic: 'tv' }, { id: 'live', ic: 'live' }, { id: 'my', ic: 'heart' }, { id: 'set', ic: 'gear' }];
   var st = { tab: 'live', z: 'ch', ti: 1, ri: 0, hb: 0, r: 0, rc: [], fi: 0, chi: 0, fo: 0, co: 0, mv: false, q: '', sub: null, pop: null, pi: 0 };
   var memo = { k: '', folders: [], items: {}, nos: null };
@@ -214,8 +214,8 @@
     var a = V(); if (!a || !a.xt()) return INFO[k];
     (it.t === 'xm' ? a.json('get_vod_info', '&vod_id=' + it.id) : a.json('get_series_info', '&series_id=' + it.id)).then(function (j) {
       var inf = (j && j.info) || {}; INFO[k] = { inf: inf, eps: it.t === 'xs' ? (j && j.episodes) || {} : null };
-      if (on() && heroKey === k) drawHero(true);
-      if (st.sub && vfk(st.sub.it) === k) { buildSeasons(); drawRows(true); }
+      if (on() && st.tab !== 'live') { gvKey0 = ''; redraw(); }
+      if (st.sub && vfk(st.sub.it) === k) { buildSeasons(); redraw(true); }
     });
     return INFO[k];
   }
@@ -287,10 +287,11 @@
   function redraw(full) { if (full) rafFull = true; if (rafQ) return; rafQ = true; (window.requestAnimationFrame || setTimeout)(function () { rafQ = false; var f = rafFull; rafFull = false; draw(f); }); }
   function draw(full) {
     if (!on()) return;
-    var m = $('hubModal'), sk = st.tab === 'live' ? 'live' : 'vod';
-    if (m.getAttribute('data-skin') !== sk) { m.setAttribute('data-skin', sk); full = true; }
+    var m = $('hubModal'), sk = st.tab === 'live' ? 'live' : 'gv';
+    if (m.getAttribute('data-skin') !== 'live') { m.setAttribute('data-skin', 'live'); full = true; }
+    if ($('lvRoot') && $('lvRoot').getAttribute('data-m') !== sk) full = true;
     if (sk === 'live') { if (full || !$('lvRoot')) buildLive(); drawLive(); }
-    else { if (full || !$('vdRoot')) buildVod(); drawVod(full); }
+    else { if (full || !$('lvRoot')) buildGv(); drawGv(); }
     drawPop();
   }
   function clockStr() { var d = new Date(); return { hm: two(d.getHours()) + ':' + two(d.getMinutes()), en: DAY_EN[d.getDay()] + ' · ' + d.getDate() + ' ' + MON_EN[d.getMonth()] + ' ' + d.getFullYear(), ar12: (d.getHours() % 12 || 12) + ':' + two(d.getMinutes()) + ' ' + (d.getHours() < 12 ? 'ص' : 'م') }; }
@@ -298,7 +299,7 @@
   /* ---------------------------------------------------------------- بث مباشر (gold) */
   var CR = 7, FR = 10;
   function buildLive() {
-    var h = '<div id="lvRoot">' +
+    var h = '<div id="lvRoot" data-m="live">' +
       '<div class="lt-top"><div class="lt-nav" id="ltNav"></div><div class="lt-clock"><b id="ltHm"></b><span id="ltDate"></span></div></div>' +
       '<div class="lt-folds" id="ltFolds"></div>' +
       '<div class="lt-mid"><div class="lt-search" id="ltSearch"><i>' + IC.search + '</i><span id="ltQ">ابحث عن قناة أو رقم...</span></div><div class="lt-rows" id="ltRows">';
@@ -324,7 +325,7 @@
     LTOP.forEach(function (t, i) {
       var f = st.z === 'top' && st.ti === i ? ' focus' : '';
       if (t.id === 'logo') nh += '<div class="lt-brand' + f + '"><span>ق</span><b>قنواتي</b></div>';
-      else nh += '<div class="lt-tab' + (t.id === 'live' ? ' on' : '') + f + '"><i>' + IC[t.ic] + '</i>' + t.n + '</div>';
+      else nh += '<div class="lt-tab' + (t.id === st.tab ? ' on' : '') + f + '"><i>' + IC[t.ic] + '</i>' + t.n + '</div>';
     });
     var nav = $('ltNav'); if (nav._h !== nh) { nav._h = nh; nav.innerHTML = nh; }
     /* folders */
@@ -395,6 +396,172 @@
       nn.all.slice(0, 3).forEach(function (p, i) { cards += '<div class="lt-card' + (i === 0 && p.s <= Date.now() ? ' on' : '') + '"><small>' + ltr(hm(p.s)) + '</small><b>' + esc(p.t) + '</b></div>'; });
     }
     $('lvPvTime').innerHTML = t; $('lvPvDesc').textContent = d; $('lvPvGh').innerHTML = gh; $('lvPvCards').innerHTML = cards;
+  }
+
+  /* ---------------------------------------------------------------- أفلام / مسلسلات / قائمتي: the same gold screen as بث مباشر
+     folders on the right, the posters of the chosen folder in the middle, the details on the left */
+  var GC = 4, GR = 3, gvKey0 = '';
+  function gvFolders() {
+    if (st.sub) return st.sub.rows.map(function (R) { return { id: 'sn' + R.season, n: R.n, l: R.l, season: R.season }; });
+    var out = [], a = V(), t = st.tab;
+    var cn = cont().filter(function (o) { return t === 'my' || (t === 'm' ? o.t !== 'xs' : o.t === 'xs'); });
+    var fv = a ? a.favs() : [];
+    if (t === 'my') {
+      out.push({ id: 'fm', n: 'أفلامي', l: fv.filter(function (f) { return f.t !== 'xs'; }) });
+      out.push({ id: 'fs', n: 'مسلسلاتي', l: fv.filter(function (f) { return f.t === 'xs'; }) });
+      out.push({ id: 'cont', n: 'متابعة المشاهدة', l: cn, cont: 1 });
+      return out;
+    }
+    if (cn.length) out.push({ id: 'cont', n: 'متابعة المشاهدة', l: cn, cont: 1 });
+    var f2 = fv.filter(function (f) { return t === 'm' ? f.t !== 'xs' : f.t === 'xs'; });
+    if (f2.length) out.push({ id: 'fav', n: 'المفضلة', l: f2 });
+    var sv = vsrc(t); if (!sv) return out;
+    out.push({ id: 'new', n: 'الأحدث', l: newest(t, 80) });
+    sv.cats.forEach(function (ct) {
+      if (sv.lazy) { var done = sv.done[ct.id]; out.push({ id: ct.id, n: ct.n, lazy: done ? 0 : ct.id, get: function () { return sv.items.filter(function (i) { return i.c === ct.id; }); } }); }
+      else { var l = sv.byCat ? sv.byCat[ct.id] : null; if (!l) { sv.byCat = sv.byCat || {}; l = sv.byCat[ct.id] = sv.items.filter(function (i) { return i.c === ct.id; }); } if (l.length) out.push({ id: ct.id, n: ct.n, l: l }); }
+    });
+    return out;
+  }
+  function gvItems(F) { if (!F) return []; if (F.l) return F.l; if (F.lazy && !F._asked) { F._asked = 1; V().lazyLoad(st.tab, F.lazy, function () { redraw(); }); } return F.get ? F.get() : []; }
+  function gvList() {
+    if (st.q && !st.sub) { var q = st.q.toLowerCase(), out = []; (st.tab === 'my' ? ['m', 's'] : [st.tab]).forEach(function (t) { var s2 = vsrc(t); if (s2) s2.items.forEach(function (i) { if (out.length < 300 && String(i.n).toLowerCase().indexOf(q) >= 0) out.push(i); }); }); return out; }
+    return gvItems(gvFolders()[st.vf]);
+  }
+  function buildGv() {
+    var h = '<div id="lvRoot" data-m="gv">' +
+      '<div class="lt-top"><div class="lt-nav" id="ltNav"></div><div class="lt-clock"><b id="ltHm"></b><span id="ltDate"></span></div></div>' +
+      '<div class="lt-folds" id="ltFolds"></div>' +
+      '<div class="lt-mid"><div class="lt-search" id="ltSearch"><i>' + IC.search + '</i><span id="ltQ"></span></div><div class="gv-grid" id="gvGrid">';
+    for (var i = 0; i < GC * GR; i++) h += '<div class="gv-c"><span class="gv-im"><b></b><img alt=""></span><b class="gv-n"></b><i class="gv-pr"><u></u></i><i class="lt-st">' + IC.star + '</i></div>';
+    h += '</div></div>' +
+      '<div class="lt-pv"><div class="lt-vid gv-vid" id="gvVid"><img id="gvBg" alt=""><img id="gvPo" alt=""></div>' +
+      '<div class="lt-pvh"><b id="lvPvName"></b></div><p class="lt-pvt" id="lvPvTime"></p><p class="lt-pvd gv-d" id="lvPvDesc"></p><div class="lt-gc" id="lvPvCards"></div></div>' +
+      '<div class="lt-keys"><span><kbd>OK</kbd>تشغيل</span><span><i class="k r"></i>المفضلة</span><span><i class="k g"></i>تحديث</span><span><i class="k y"></i>بحث</span><span><kbd>▲▼◀▶</kbd>تنقّل</span></div>' +
+      '</div>';
+    $('hbBody').innerHTML = h;
+    var img = $('gvGrid').querySelectorAll('img');
+    for (var j = 0; j < img.length; j++) { img[j].onload = function () { this.parentNode.classList.add('im'); }; img[j].onerror = function () { this.parentNode.classList.remove('im'); this.removeAttribute('src'); }; }
+    gvKey0 = '';
+  }
+  function drawGv() {
+    var fs = gvFolders();
+    if (st.vf >= fs.length) st.vf = Math.max(0, fs.length - 1);
+    var c = clockStr(); $('ltHm').textContent = c.hm; $('ltDate').textContent = c.en;
+    var nh = '';
+    LTOP.forEach(function (t, i) {
+      var f = st.z === 'top' && st.ti === i ? ' focus' : '';
+      if (t.id === 'logo') nh += '<div class="lt-brand' + f + '"><span>ق</span><b>قنواتي</b></div>';
+      else if (t.id !== 'guide') nh += '<div class="lt-tab' + (t.id === st.tab ? ' on' : '') + f + '"><i>' + IC[t.ic] + '</i>' + t.n + '</div>';
+      else nh += '<div class="lt-tab off"></div>';
+    });
+    var nav = $('ltNav'); if (nav._h !== nh) { nav._h = nh; nav.innerHTML = nh; }
+    /* folders */
+    st.vfo = st.vfo || 0; if (st.vf < st.vfo) st.vfo = st.vf; if (st.vf >= st.vfo + FR) st.vfo = st.vf - FR + 1;
+    var fh = st.sub ? '<div class="lt-f gv-sh"><span>' + esc(st.sub.it.n) + '</span><em></em></div>' : '';
+    for (var i = st.vfo; i < Math.min(fs.length, st.vfo + (st.sub ? FR - 1 : FR)); i++) {
+      var F = fs[i], cnt = F.l ? F.l.length : F.lazy ? '' : gvItems(F).length;
+      fh += '<div class="lt-f' + (i === st.vf ? ' on' : '') + (st.z === 'fold' && i === st.vf ? ' focus' : '') + '"><span>' + esc(F.n) + '</span><em>' + (cnt === '' ? '…' : Number(cnt).toLocaleString('en-US')) + '</em></div>';
+    }
+    if (!fs.length) fh += '<div class="lt-empty">' + (st.sub ? 'جاري جلب الحلقات…' : hasVod() ? 'جاري التحميل…' : 'أضف حساب IPTV من مدير الشاشة') + '</div>';
+    var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; }
+    $('ltSearch').className = 'lt-search' + (st.z === 'search' ? ' focus' : '') + (st.q ? ' has' : '');
+    $('ltQ').textContent = st.q ? st.q : (st.tab === 's' ? 'ابحث عن مسلسل...' : st.tab === 'm' ? 'ابحث عن فيلم...' : 'ابحث عن فيلم أو مسلسل...');
+    /* the grid */
+    var list = gvList(), FV = {}; if (V()) V().favs().forEach(function (f) { FV[vfk(f)] = 1; });
+    var F0 = fs[st.vf], isCont = F0 && F0.cont && !st.q;
+    if (st.vi >= list.length) st.vi = Math.max(0, list.length - 1);
+    var row = Math.floor(st.vi / GC); if (row < st.vo) st.vo = row; if (row >= st.vo + GR) st.vo = row - GR + 1;
+    var cells = $('gvGrid').children;
+    for (var j = 0; j < cells.length; j++) {
+      var el = cells[j], ix = st.vo * GC + j, it = list[ix];
+      if (!it) { el.style.visibility = 'hidden'; el._k = ''; continue; }
+      el.style.visibility = '';
+      var k = vfk(it) + (it.ep || '');
+      if (el._k !== k) {
+        el._k = k; var im = el.children[0];
+        im.children[0].textContent = String(it.n).replace(/^ال/, '').slice(0, 2);
+        if ((im.children[1].getAttribute('src') || '') !== (it.img || '')) { im.classList.remove('im'); if (it.img) im.children[1].setAttribute('src', it.img); else im.children[1].removeAttribute('src'); }
+        el.children[1].textContent = it.n;
+      }
+      var pg = isCont ? progOf(it) : null; el.children[2].style.display = pg ? '' : 'none'; if (pg) el.children[2].firstChild.style.width = pg.p + '%';
+      el.children[3].style.visibility = FV[vfk(it)] ? '' : 'hidden';
+      var cls = 'gv-c' + (st.z === 'ch' && ix === st.vi ? ' focus' : '');
+      if (el.className !== cls) el.className = cls;
+    }
+    var em = $('ltEmpty');
+    if (!list.length) {
+      if (!em) { em = document.createElement('div'); em.id = 'ltEmpty'; em.className = 'lt-empty'; $('gvGrid').parentNode.appendChild(em); }
+      em.textContent = st.q ? 'ماكو نتيجة بهذا الاسم' : F0 && F0.lazy ? 'جاري التحميل…' : F0 && F0.id === 'fav' || F0 && (F0.id === 'fm' || F0.id === 'fs') ? 'فاضية: اضغط الزر الأحمر على أي فيلم أو مسلسل' : !hasVod() ? 'أضف حساب IPTV من مدير الشاشة' : 'ماكو شي بهذا القسم';
+    } else if (em) em.parentNode.removeChild(em);
+    gvPv(list[st.vi], isCont);
+  }
+  function gvPv(it, isCont) {
+    var k = it ? vfk(it) + (it.ep || '') + (st.sub ? 's' : '') : '';
+    var inf = it ? (it.t === 'xe' ? INFO[vfk(st.sub.it)] : infoOf(it)) : null, ii = inf && inf.inf || {};
+    var sig2 = k + '|' + (inf && inf.busy ? 1 : 0) + '|' + (ii.plot || ii.description || '').length;
+    if (sig2 === gvKey0) return; gvKey0 = sig2;
+    var bg = $('gvBg'), po = $('gvPo');
+    if (!it) { $('lvPvName').textContent = ''; $('lvPvTime').textContent = ''; $('lvPvDesc').textContent = ''; $('lvPvCards').innerHTML = ''; bg.removeAttribute('src'); po.removeAttribute('src'); return; }
+    var back = (ii.backdrop_path && ii.backdrop_path[0]) || '', pimg = it.img || ii.cover || ii.movie_image || '';
+    if (back) { bg.className = 'wide'; bg.src = back; } else if (pimg) { bg.className = ''; bg.src = pimg; } else bg.removeAttribute('src');
+    if (pimg && !back) po.src = pimg; else po.removeAttribute('src');
+    $('lvPvName').textContent = st.sub && it.t === 'xe' ? st.sub.it.n : it.n;
+    var meta = [];
+    if (it.t === 'xe') meta.push(it.n, it.du || '');
+    else { meta.push(it.t === 'xs' ? 'مسلسل' : 'فيلم'); if (it.y || ii.releasedate || ii.releaseDate) meta.push(String(it.y || ii.releasedate || ii.releaseDate).slice(0, 4)); if (ii.genre) meta.push(ii.genre); if (ii.duration) meta.push(ii.duration); if (it.r && +it.r) meta.push('★ ' + (+it.r).toFixed(1)); }
+    $('lvPvTime').textContent = meta.filter(function (x) { return x; }).join(' · ');
+    $('lvPvDesc').textContent = ii.plot || ii.description || (inf && inf.busy ? 'جاري جلب التفاصيل…' : '');
+    var cards = '';
+    var pg = isCont ? progOf(it) : null;
+    if (it.t === 'xs' && !st.sub) cards = '<div class="lt-card on"><small>OK</small><b>' + (isCont && it.last ? 'كمّل: ' + esc(it.ep || '') : 'عرض المواسم والحلقات') + '</b></div>';
+    else if (pg && pg.left) cards = '<div class="lt-card on"><small>OK</small><b>كمّل من حيث وقفت</b></div>';
+    else cards = '<div class="lt-card on"><small>OK</small><b>تشغيل</b></div>';
+    if (ii.cast) cards += '<div class="lt-card"><small>التمثيل</small><b>' + esc(ii.cast) + '</b></div>';
+    $('lvPvCards').innerHTML = cards;
+  }
+  function gvOpen() {
+    var list = gvList(), it = list[st.vi], F = gvFolders()[st.vf]; if (!it) return;
+    if (it.t === 'xe') return playVod(it, list, st.vi, st.sub.it.n + ' • الموسم ' + F.season, st.sub.it);
+    if (it.t === 'xs') { if (F && F.cont && it.last && !st.q) return playVod(it.last, [it.last], 0, it.n, it); return openSeries(it); }
+    return playVod(it, null, 0);
+  }
+  function gvKey(k) {
+    var fs = gvFolders(), list = gvList(), n = list.length;
+    if (k === 'back') {
+      if (st.q) { st.q = ''; $('hbSearch').value = ''; st.vi = 0; st.vo = 0; return redraw(); }
+      if (st.sub) { var b = st.sub.back; st.sub = null; st.vf = b.vf; st.vi = b.vi; st.vo = b.vo; st.vfo = b.vfo; st.z = 'ch'; return redraw(true); }
+      if (st.z === 'ch') { st.z = 'fold'; return redraw(); }
+      if (st.z !== 'top') { st.z = 'top'; st.ti = LTOP.map(function (t) { return t.id; }).indexOf(st.tab); return redraw(); }
+      return close();
+    }
+    if (st.z === 'top') {
+      if (k === 'ArrowLeft') { st.ti = Math.min(LTOP.length - 1, st.ti + 1); if (LTOP[st.ti].id === 'guide') st.ti = Math.min(LTOP.length - 1, st.ti + 1); }
+      else if (k === 'ArrowRight') { st.ti = Math.max(0, st.ti - 1); if (LTOP[st.ti].id === 'guide') st.ti--; }
+      else if (k === 'ArrowDown') st.z = 'fold';
+      else if (k === 'ok') { var t = LTOP[st.ti]; if (t.id === 'logo' || t.id === st.tab) { st.z = 'fold'; return redraw(); } return goTab(t.id); }
+      return redraw();
+    }
+    if (st.z === 'fold') {
+      if (k === 'ArrowUp') { if (st.vf > 0) { st.vf--; st.vi = 0; st.vo = 0; } else st.z = 'top'; }
+      else if (k === 'ArrowDown') { if (st.vf < fs.length - 1) { st.vf++; st.vi = 0; st.vo = 0; } }
+      else if (k === 'ArrowLeft' || k === 'ok') { st.z = n ? 'ch' : 'search'; }
+      return redraw();
+    }
+    if (st.z === 'search') {
+      if (k === 'ok') return startSearch();
+      if (k === 'ArrowDown') { if (n) st.z = 'ch'; }
+      else if (k === 'ArrowUp') st.z = 'top';
+      else if (k === 'ArrowRight') st.z = 'fold';
+      return redraw();
+    }
+    var col = st.vi % GC;
+    if (k === 'ArrowLeft') { if (col < GC - 1 && st.vi < n - 1) st.vi++; }
+    else if (k === 'ArrowRight') { if (col > 0) st.vi--; else st.z = 'fold'; }
+    else if (k === 'ArrowUp') { if (st.vi >= GC) st.vi -= GC; else st.z = 'search'; }
+    else if (k === 'ArrowDown') { if (st.vi + GC < n) st.vi += GC; else if (Math.floor(st.vi / GC) < Math.floor((n - 1) / GC)) st.vi = n - 1; }
+    else if (k === 'ok') return gvOpen();
+    redraw();
   }
   function searchCh(q) {
     q = String(q).toLowerCase().replace(/^\s+|\s+$/g, ''); var out = [], seen = {}, num = /^\d+$/.test(q), nos = numbers();
@@ -580,7 +747,7 @@
   }
   /* a series opens in place: its seasons become the rows */
   function openSeries(it) {
-    st.sub = { it: it, rows: [], v: 0 }; st.r = 0; st.rc = []; st.z = 'hero'; st.hb = 0;
+    st.sub = { it: it, rows: [], v: 0, back: { vf: st.vf, vi: st.vi, vo: st.vo, vfo: st.vfo } }; st.vf = 0; st.vi = 0; st.vo = 0; st.vfo = 0; st.z = 'fold';
     var info = infoOf(it); if (info && info.eps) buildSeasons();
     rowsDirty(); redraw(true);
   }
@@ -661,8 +828,7 @@
   function toggleFavV(it) { if (!it || it.t === 'xe') return; var on2 = V().toggleFav(it); rowsDirty(); toast(on2 ? '⭐ انضاف لقائمتي: ' + it.n : 'انشال من قائمتي: ' + it.n); }
   function favCur() {
     if (st.tab === 'live') { var c = liveList()[st.chi]; if (c) toggleFavCh(c); return; }
-    var H = heroItem(getRows()); if (!H) return;
-    if (H.k === 'ch') toggleFavCh(H.it); else toggleFavV(H.it);
+    var it = gvList()[st.vi]; if (it) toggleFavV(it);
   }
   function refresh() {
     var a = L(), v = V(); toast('جاري تحديث القنوات والأفلام…');
@@ -691,16 +857,16 @@
   function goTab(id) {
     if (id === 'set') return openPop('set');
     if (id === 'guide') return openPop('guide');
-    if (id === 'search') { if (st.tab === 'live') st.tab = 'home'; return startSearch(); }
-    st.tab = id; st.q = ''; st.sub = null; st.mv = false; st.r = 0; st.rc = []; st.hb = 0;
+    if (id === 'search') return startSearch();
+    if (id === 'home') id = 'm';
+    if (id === 'guide' || id === 'set') return;
+    st.tab = id; st.q = ''; st.sub = null; st.mv = false; st.r = 0; st.rc = []; st.hb = 0; st.vf = 0; st.vi = 0; st.vo = 0; st.vfo = 0;
     if (id !== 'live') pvStop(); else pvKey = '';
     if ((id === 'm' || id === 's' || id === 'home') && V() && hasVod()) V().pull();
     /* the gold bar and the red bar list their tabs in different orders: the focus follows the tab that was picked, never the old index */
-    var lv = id === 'live', ok = lv ? /^(top|fold|ch|search)$/ : /^(top|rail|hero|rows)$/;
-    if (!ok.test(st.z)) st.z = 'top';
-    var bar = lv ? LTOP : TABS, ti = bar.map(function (t) { return t.id; }).indexOf(id);
-    st.ti = ti < 0 ? (lv ? 1 : 0) : ti;
-    if (st.z === 'rail') { st.ri = RAIL.map(function (r) { return r.id; }).indexOf(id); if (st.ri < 0) st.ri = 1; }
+    if (!/^(top|fold|ch|search)$/.test(st.z)) st.z = 'top';
+    var ti = LTOP.map(function (t) { return t.id; }).indexOf(id);
+    st.ti = ti < 0 ? 1 : ti;
     redraw(true);
   }
   function key(k) {
@@ -709,7 +875,7 @@
       if (k === 'ok' || k === 'back' || k === 'ArrowDown' || k === 'ArrowUp') {
         if (k === 'back') { st.q = ''; $('hbSearch').value = ''; }
         endSearch(); st.chi = 0; st.co = 0; st.r = 0; st.rc = []; rowsDirty();
-        if (st.tab === 'live') st.z = st.q ? 'ch' : 'search'; else st.z = st.q ? 'rows' : 'top';
+        st.z = st.q ? 'ch' : 'search'; st.vi = 0; st.vo = 0;
         redraw(true);
       }
       return;
@@ -718,10 +884,11 @@
     if (/^d\d$/.test(k)) return digit(k.charAt(1));
     if (k === 'red') { favCur(); return redraw(); }
     if (k === 'green') { if (st.tab === 'live') return openPop('guide'); return refresh(); }
+    if (k === 'blue' && st.tab !== 'live') return;
     if (k === 'yellow') return startSearch();
     if (k === 'blue') { if (st.tab === 'live') { st.mv = !st.mv; if (st.z !== 'fold' && st.z !== 'ch') st.z = 'fold'; } return redraw(); }
     if (st.tab === 'live') return liveKey(k);
-    return vodKey(k);
+    return gvKey(k);
   }
   function liveKey(k) {
     var fs = folders(), list = liveList();
@@ -821,14 +988,14 @@
   var tick = null, watch = null;
   function open(tab) {
     var m = $('hubModal'); if (!m) return;
-    st.tab = tab || st.tab || 'live'; st.sub = null; st.mv = false; st.pop = null; st.q = '';
-    st.z = st.tab === 'live' ? 'ch' : 'hero'; st.hb = 0; st.r = 0; st.rc = []; pvKey = '';
+    st.tab = tab || st.tab || 'live'; if (st.tab === 'home') st.tab = 'm'; st.sub = null; st.vf = 0; st.vi = 0; st.vo = 0; st.vfo = 0; st.mv = false; st.pop = null; st.q = '';
+    st.z = st.tab === 'live' ? 'ch' : 'fold'; st.hb = 0; st.r = 0; st.rc = []; pvKey = '';
     try { logoPull(); } catch (e) {}
     try { if (L()) L().pull(false); if (window.Live && window.Live.prefetch) window.Live.prefetch(); if (V() && hasVod()) V().pull(); } catch (e) {}
     m.classList.add('on'); m.removeAttribute('data-skin'); endSearch();
     if (window.__setLayer) window.__setLayer('hub');
     try { localStorage.setItem('lvSeenSig', String(Date.now())); } catch (e) {}
-    clearInterval(tick); tick = setInterval(function () { if (!on()) { clearInterval(tick); return; } if (st.tab === 'live') { var c = clockStr(); if ($('ltHm')) $('ltHm').textContent = c.hm; liveRows(true); livePv(true); } else if ($('vhTime')) $('vhTime').textContent = clockStr().ar12; }, 30000);
+    clearInterval(tick); tick = setInterval(function () { if (!on()) { clearInterval(tick); return; } var c = clockStr(); if ($('ltHm')) $('ltHm').textContent = c.hm; if (st.tab === 'live') { liveRows(true); livePv(true); } }, 30000);
     draw(true);
     /* lists that arrive later (the account, a slow link) redraw the screen: only a cheap signature is compared */
     clearInterval(watch); var n = 0, s0 = sig(), v0 = V() ? V().data().k + (vsrc('m') ? vsrc('m').items.length : 0) : '';

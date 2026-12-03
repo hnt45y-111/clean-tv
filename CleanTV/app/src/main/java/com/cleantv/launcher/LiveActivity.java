@@ -701,7 +701,7 @@ public class LiveActivity extends Activity {
     }
     private LinearLayout.LayoutParams lpw(float w, float hgt) { return new LinearLayout.LayoutParams(w < 0 ? (int) w : P(w), hgt < 0 ? (int) hgt : P(hgt)); }
     private View div() { View v = new View(this); v.setBackgroundColor(Color.parseColor("#2EFFFFFF")); return v; }
-    private static final int LG = Color.parseColor("#E8C65A"), LRED = Color.parseColor("#E52B2B"), VRED = Color.parseColor("#F0233C"), VCYAN = Color.parseColor("#2BB6FF");
+    private static final int LG = Color.parseColor("#E8C65A"), LRED = Color.parseColor("#E52B2B"), VRED = Color.parseColor("#D9A62E"), VCYAN = Color.parseColor("#E8C65A");
 
     private FrameLayout topBar, liveTop, vodTop, knob;
     private LinearLayout liveBox, vodBox, ctlRow, sheet, sheetTabs, hintRow, nextCard;
@@ -792,7 +792,7 @@ public class LiveActivity extends Activity {
         bk.addView(new Icon(this, "back", IVORY), new FrameLayout.LayoutParams(P(30), P(30), Gravity.CENTER));
         LinearLayout.LayoutParams bkp = lpw(64, 64); bkp.topMargin = P(2); vr.addView(bk, bkp);
         LinearLayout tcol = new LinearLayout(this); tcol.setOrientation(LinearLayout.VERTICAL); tcol.setGravity(Gravity.RIGHT);
-        titleV = T(52, IVORY, reem); title2V = T(26, Color.parseColor("#B8BCC8"), tjM);
+        titleV = T(52, IVORY, reem); title2V = T(26, Color.parseColor("#B5B0A5"), tjM);
         tcol.addView(titleV); LinearLayout.LayoutParams t2 = new LinearLayout.LayoutParams(-2, -2); t2.topMargin = P(10); tcol.addView(title2V, t2);
         LinearLayout.LayoutParams tcp = new LinearLayout.LayoutParams(-2, -2); tcp.rightMargin = P(28); vr.addView(tcol, tcp);
         FrameLayout.LayoutParams vrp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT); vrp.rightMargin = P(80); vrp.topMargin = P(56);
@@ -873,7 +873,7 @@ public class LiveActivity extends Activity {
         FrameLayout.LayoutParams stp0 = new FrameLayout.LayoutParams(P(120), P(40), Gravity.LEFT | Gravity.TOP); sk.addView(seekTip, stp0);
         seekTrack = track(VRED, Color.parseColor("#4DFFFFFF"), 3);
         FrameLayout.LayoutParams stp = new FrameLayout.LayoutParams(-1, P(7), Gravity.LEFT | Gravity.TOP); stp.topMargin = P(66); sk.addView(seekTrack, stp);
-        knob = new FrameLayout(this); GradientDrawable kn = new GradientDrawable(); kn.setShape(GradientDrawable.OVAL); kn.setColor(IVORY); kn.setStroke(P(5), Color.parseColor("#80F0233C")); knob.setBackground(kn);
+        knob = new FrameLayout(this); GradientDrawable kn = new GradientDrawable(); kn.setShape(GradientDrawable.OVAL); kn.setColor(IVORY); kn.setStroke(P(5), Color.parseColor("#80D9A62E")); knob.setBackground(kn);
         FrameLayout.LayoutParams knp = new FrameLayout.LayoutParams(P(34), P(34), Gravity.LEFT | Gravity.TOP); knp.topMargin = P(53); sk.addView(knob, knp);
         vodBox.addView(sk, lpw(-1, 92));
         FrameLayout tms = new FrameLayout(this); tms.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -894,15 +894,15 @@ public class LiveActivity extends Activity {
 
         // the «next episode» card (left, over the seek bar)
         nextCard = new LinearLayout(this); nextCard.setOrientation(LinearLayout.VERTICAL);
-        nextCard.setBackground(rr(Color.parseColor("#F2161821"), 20, Color.parseColor("#26FFFFFF"), 1)); nextCard.setClipToOutline(true);
-        FrameLayout ni = new FrameLayout(this); ni.setBackgroundColor(Color.parseColor("#0B0D14"));
+        nextCard.setBackground(rr(Color.parseColor("#F2191510"), 20, Color.parseColor("#4D8A7A55"), 1.5f)); nextCard.setClipToOutline(true);
+        FrameLayout ni = new FrameLayout(this); ni.setBackgroundColor(Color.parseColor("#0F0D0A"));
         nextImg = new ImageView(this); nextImg.setScaleType(ImageView.ScaleType.CENTER_CROP); ni.addView(nextImg, new FrameLayout.LayoutParams(-1, -1));
         TextView ntag = pill("الحلقة التالية", 21, IVORY, rr(VRED, 8, 0, 0), 40, 12);
         FrameLayout.LayoutParams ntp2 = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT); ntp2.setMargins(0, P(16), P(16), 0); ni.addView(ntag, ntp2);
         nextCard.addView(ni, lpw(-1, 200));
         nextBar = track(VRED, Color.parseColor("#4DFFFFFF"), 0); nextCard.addView(nextBar, lpw(-1, 5));
         nextT1 = T(28, IVORY, tjX); nextT1.setSingleLine(true); nextT1.setEllipsize(android.text.TextUtils.TruncateAt.END); nextT1.setPadding(P(22), P(26), P(22), 0);
-        nextT2 = T(22, Color.parseColor("#A9ADB8"), tjM); nextT2.setPadding(P(22), P(16), P(22), P(24));
+        nextT2 = T(22, Color.parseColor("#B5B0A5"), tjM); nextT2.setPadding(P(22), P(16), P(22), P(24));
         nextCard.addView(nextT1); nextCard.addView(nextT2);
         nextCard.setVisibility(View.GONE);
         FrameLayout.LayoutParams ncp = new FrameLayout.LayoutParams(P(430), -2, Gravity.BOTTOM | Gravity.LEFT); ncp.setMargins(P(80), 0, 0, P(300));
@@ -948,7 +948,7 @@ public class LiveActivity extends Activity {
                 String tag = optTag.get(p); tg.setText(tag); tg.setVisibility(tag.length() > 0 ? View.VISIBLE : View.GONE);
                 tg.setTextColor(foc ? Color.parseColor("#6A6478") : Color.parseColor("#A9A3BC"));
                 rd.setVisibility(act ? View.VISIBLE : View.INVISIBLE);
-                rd.set(on ? "radio1" : "radio0", on ? (foc ? (vod ? Color.parseColor("#1497E0") : Color.parseColor("#B8901F")) : acc) : foc ? Color.parseColor("#8A8598") : Color.parseColor("#99FFFFFF"));
+                rd.set(on ? "radio1" : "radio0", on ? (foc ? Color.parseColor("#B8901F") : acc) : foc ? Color.parseColor("#8A8598") : Color.parseColor("#99FFFFFF"));
                 r.setBackground(foc ? rr(IVORY, 16, 0, 0) : null);
                 return r;
             }

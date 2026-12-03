@@ -196,3 +196,26 @@
 #hbPop.red .pp-i.on .pp-r { border-color: #e50914; background: #e50914; }
 .pp-k { margin-top: 18px; font-size: 18px; color: #8e887c; }
 .pp-k kbd { background: #24211b; color: #e6e0d4; margin: 0 6px; }
+
+/* أفلام / مسلسلات / قائمتي inside the same gold screen as بث مباشر */
+.gv-grid { display: flex; flex-wrap: wrap; gap: 14px 20px; }
+.gv-c { position: relative; width: 150px; height: 238px; border-radius: 14px; padding: 0; color: #f4efe6; }
+.gv-im { background: linear-gradient(160deg, #241f16, #14120d); position: relative; display: flex; align-items: center; justify-content: center; width: 150px; height: 196px; border-radius: 12px; overflow: hidden; border: 1.5px solid #2c2820; font-size: 40px; font-weight: 800; color: rgba(233,185,73,.55); }
+.gv-im img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.gv-im.im img { opacity: 1; } .gv-im.im b { visibility: hidden; }
+.gv-n { display: block; margin-top: 8px; font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; color: #d8d2c6; }
+.gv-pr { position: absolute; bottom: 48px; right: 10px; left: 10px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.55); overflow: hidden; }
+.gv-pr u { display: block; height: 100%; background: #d9a62e; }
+.gv-c .lt-st { position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; filter: drop-shadow(0 1px 3px #000); }
+.gv-c.focus .gv-im { border-color: #d9a62e; box-shadow: 0 0 0 3px #d9a62e, 0 10px 30px rgba(217,166,46,.28); }
+.gv-c.focus .gv-n { color: #e9b949; font-weight: 800; }
+.gv-vid { background: #0b0a08; }
+.gv-vid img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#gvBg { object-fit: cover; filter: blur(18px) brightness(.45); transform: scale(1.15); }
+#gvBg.wide { filter: none; transform: none; }
+#gvPo { position: relative; width: auto; height: 88%; top: auto; left: auto; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); object-fit: contain; }
+#gvPo:not([src]), #gvBg:not([src]) { display: none; }
+.gv-d { height: 124px; }
+.lt-f.gv-sh { color: #e9b949; font-weight: 800; border-bottom: 1px solid rgba(217,166,46,.3); border-radius: 0; }
+.lt-tab.off { display: none; }
+#lvRoot[data-m=gv] .lt-card { width: auto; min-width: 247px; max-width: 520px; }
