@@ -143,12 +143,34 @@
 
   /* ================================================================ programme guide: only what the subscription gives */
   var EPG = {}, epgQ = [], epgBusy = 0;
+  /* a free channel has no guide of its own: when the IPTV subscription has the same channel (MBC, beIN…), its guide is borrowed, matched by name */
+  function nk(s) {
+    return String(s || '').toLowerCase().replace(/^[^|:]{1,6}[|:]\s*/, '').replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+      .replace(/\b(fhd|uhd|hd|sd|4k|hevc|h265|tv|live|backup|arabic|ar|channel)\b|ال|قناة|تلفزيون/g, ' ').replace(/[^a-z0-9\u0621-\u064a]+/g, '');
+  }
+  var xtIdx = null, xtIdxK = '';
+  function esid(c) {
+    if (!c) return '';
+    if (c.sid) return c.sid;
+    var a = L(); if (!a || !a.xt()) return '';
+    var k0 = sig();
+    if (!xtIdx || xtIdxK !== k0) {
+      xtIdx = {}; xtIdxK = k0;
+      a.custom().lists.forEach(function (Ls) { if (Ls.key === 'xt') Ls.items.forEach(function (x) { if (!x.sid) return; var k = nk(x.n); if (k.length > 2 && !xtIdx[k]) xtIdx[k] = x.sid; }); });
+    }
+    if (c._es !== undefined && c._esK === xtIdxK) return c._es;
+    var ks = [nk(c.n)]; if (c.i) ks.push(nk(String(c.i).split('.')[0].replace(/([a-z])([A-Z0-9])/g, '$1 $2')));
+    var hit = '';
+    for (var i = 0; i < ks.length && !hit; i++) if (ks[i].length > 2 && xtIdx[ks[i]]) hit = xtIdx[ks[i]];
+    c._es = hit; c._esK = xtIdxK;
+    return hit;
+  }
   function epgOf(c) {
-    if (!c || !c.sid) return null;
-    var e = EPG[c.sid];
+    var sid = esid(c); if (!sid) return null;
+    var e = EPG[sid];
     if (e && (e.busy || Date.now() - e.t < 15 * 60000)) return e;
-    EPG[c.sid] = { t: 0, busy: 1, l: e ? e.l : null }; epgQ.push(c.sid); epgRun();
-    return EPG[c.sid];
+    EPG[sid] = { t: 0, busy: 1, l: e ? e.l : null }; epgQ.push(sid); epgRun();
+    return EPG[sid];
   }
   function epgRun() {
     var a = L(), x = a && a.xt(); if (!x || !window.__xtFetch) return;
@@ -202,7 +224,7 @@
     fs.forEach(function (f) { if (!f.pin) total += f.cnt || 0; });
     function add(c) {
       var k = chKey(c);
-      if (pos[k] === undefined) { pos[k] = chans.length; chans.push({ n: c.n, u: c.u, i: c.i || '', s: a.subOf(c), r: c.r || '', ua: c.ua || '', l: logoOf(c), yt: a.isYT(c.u), no: nos[k] || 0, sid: c.sid || '', f: FK[k] ? 1 : 0 }); }
+      if (pos[k] === undefined) { pos[k] = chans.length; chans.push({ n: c.n, u: c.u, i: c.i || '', s: a.subOf(c), r: c.r || '', ua: c.ua || '', l: logoOf(c), yt: a.isYT(c.u), no: nos[k] || 0, sid: esid(c) || '', f: FK[k] ? 1 : 0 }); }
       return pos[k];
     }
     fs.forEach(function (f) {
@@ -326,7 +348,7 @@
       var el = R[j], C = list[st.co + j];
       if (!C) { el.style.visibility = 'hidden'; el._k = ''; continue; }
       el.style.visibility = '';
-      var k = chKey(C), nn = C.sid ? nowNext(C) : null;
+      var k = chKey(C), es = esid(C), nn = es ? nowNext(C) : null;
       if (el._k !== k) {
         el._k = k;
         el.children[0].textContent = noOf(C);
@@ -335,7 +357,7 @@
         if ((im.getAttribute('src') || '') !== u) { lg.classList.remove('im'); if (u) im.setAttribute('src', u); else im.removeAttribute('src'); }
         el.children[2].children[0].textContent = C.n;
       }
-      var sub = nn && nn.now ? nn.now.t : C.sid && (!nn || (!nn.none && !nn.next)) ? 'جاري جلب الدليل…' : L().subOf(C);
+      var sub = nn && nn.now ? nn.now.t : es && (!nn || (!nn.none && !nn.next)) ? 'جاري جلب الدليل…' : L().subOf(C);
       if (el._s !== sub) { el._s = sub; el.children[2].children[1].textContent = sub; }
       var bar = el.children[2].children[2], w = nn && nn.now ? pct(nn.now) : -1;
       bar.style.display = w < 0 ? 'none' : ''; if (w >= 0) bar.firstChild.style.width = w + '%';
@@ -361,11 +383,11 @@
       if (pvOn !== c.u) { if (pvOn) pvStop(); setPvState('', ''); }
       if (st.z === 'ch' || st.z === 'fold' || st.z === 'search') pvSoon(c);
     }
-    var nn = c.sid ? nowNext(c) : null, t = '', d = '', gh = '', cards = '';
+    var nn = esid(c) ? nowNext(c) : null, t = '', d = '', gh = '', cards = '';
     if (nn && nn.now) {
       t = 'الآن · ' + ltr(hm(nn.now.s) + ' - ' + hm(nn.now.e)) + ' · متبقي ' + Math.max(1, Math.round((nn.now.e - Date.now()) / 60000)) + ' دقيقة';
       d = nn.now.d || ''; $('lvPvBar').style.width = pct(nn.now) + '%';
-    } else { $('lvPvBar').style.width = '0'; t = esc(L().subOf(c)); d = !c.sid ? (c.xt ? 'هذي القناة ما إلها دليل برامج بالاشتراك' : 'دليل البرامج يجي من اشتراك IPTV') : !nn || (!nn.none && !nn.next) ? 'جاري جلب دليل البرامج…' : nn.none ? 'الاشتراك ما يوفر دليل برامج لهذي القناة' : ''; }
+    } else { $('lvPvBar').style.width = '0'; t = esc(L().subOf(c)); d = !esid(c) ? 'ماكو دليل برامج لهذي القناة' : !nn || (!nn.none && !nn.next) ? 'جاري جلب دليل البرامج…' : nn.none ? 'ماكو دليل برامج لهذي القناة' : ''; }
     if (nn && nn.all.length) {
       gh = '<i>' + IC.cal + '</i>دليل البرامج - ' + esc(c.n);
       nn.all.slice(0, 3).forEach(function (p, i) { cards += '<div class="lt-card' + (i === 0 && p.s <= Date.now() ? ' on' : '') + '"><small>' + ltr(hm(p.s)) + '</small><b>' + esc(p.t) + '</b></div>'; });
@@ -468,7 +490,7 @@
     if (!H) { el.innerHTML = '<h1 class="vh-t">' + (st.tab === 'm' || st.tab === 's' ? (hasVod() ? 'جاري التحميل…' : 'أضف اشتراك IPTV') : 'قنواتي') + '</h1><p class="vh-d">' + (hasVod() || st.tab === 'home' || st.tab === 'my' ? '' : 'الأفلام والمسلسلات تجي من اشتراك IPTV أو رابط قائمة من مزوّدك. أضفه من تطبيق «مدير الشاشة» ← قنواتي الخاصة ← حساب IPTV') + '</p>'; setBg(''); return; }
     var it = H.it, tag = '', meta = [], badges = '', desc = '';
     if (H.k === 'ch') {
-      var nn = it.sid ? nowNext(it) : null;
+      var nn = esid(it) ? nowNext(it) : null;
       tag = 'بث مباشر' + (noOf(it) ? ' • القناة ' + noOf(it) : '');
       meta.push(esc(L().subOf(it)));
       desc = nn && nn.now ? 'الآن: ' + nn.now.t + (nn.next ? ' — التالي: ' + nn.next.t : '') : '';
@@ -543,7 +565,7 @@
   }
   function card(R, it, f, fav) {
     if (R.k === 'ch') {
-      var nn = it.sid ? nowNext(it) : null;
+      var nn = esid(it) ? nowNext(it) : null;
       return '<div class="vh-card ch' + (f ? ' focus' : '') + '">' + logoHtml(it, 'vh-clg') + '<div class="vh-cx"><small>' + (noOf(it) ? ltr(noOf(it)) + ' • ' : '') + esc(nn && nn.now ? nn.now.t : L().subOf(it)) + '</small><b>' + esc(it.n) + '</b></div>' + (nn && nn.now ? '<i class="vh-pr"><u style="width:' + pct(nn.now) + '%"></u></i>' : '') + (fav ? '<i class="vh-fv">' + IC.star + '</i>' : '') + '</div>';
     }
     var pg = R.cont ? progOf(it) : null, sub = '';
@@ -581,11 +603,11 @@
       return l;
     }
     if (st.pop === 'guide') {
-      var c = liveList()[st.chi], nn = c && c.sid ? nowNext(c) : null;
+      var c = liveList()[st.chi], nn = c && esid(c) ? nowNext(c) : null;
       if (!c) return [{ n: 'اختار قناة أول' }];
-      if (!c.sid) return [{ n: 'دليل البرامج يجي من اشتراك IPTV، وهذي القناة ما إلها دليل' }];
+      if (!esid(c)) return [{ n: 'ماكو دليل برامج لهذي القناة' }];
       if (!nn || (!nn.all.length && !nn.none)) return [{ n: 'جاري جلب دليل البرامج…' }];
-      if (!nn.all.length) return [{ n: 'الاشتراك ما يوفر دليل برامج لهذي القناة' }];
+      if (!nn.all.length) return [{ n: 'ماكو دليل برامج لهذي القناة' }];
       return nn.all.map(function (p) { return { n: p.t, t: hm(p.s) + ' - ' + hm(p.e), d: p.d, on: p.s <= Date.now() }; });
     }
     return [];
@@ -646,11 +668,13 @@
     setTimeout(function () { memo.ver = (memo.ver || 0) + 1; rowsDirty(); redraw(true); }, 3000);
   }
   function startSearch() {
-    var b = $('hbSearch'); b.value = st.q || ''; b.classList.add('on'); st.typing = true; pvStop();
+    var b = $('hbSearch'); b.disabled = false; b.value = st.q || ''; b.classList.add('on'); st.typing = true; pvStop();
     if (st.tab === 'live') st.z = 'search';
     setTimeout(function () { try { b.focus(); } catch (e) {} }, 30);
   }
-  function endSearch() { var b = $('hbSearch'); st.typing = false; try { b.blur(); } catch (e) {} b.classList.remove('on'); }
+  function endSearch() { var b = $('hbSearch'); st.typing = false; try { b.blur(); } catch (e) {} b.classList.remove('on'); b.disabled = true; }
+  /* the hidden search box must never keep the TV's focus (the WebView gives it back after the player): OK would open the keyboard instead of playing */
+  function unfocus() { var ae = document.activeElement; if (ae && ae.tagName === 'INPUT' && ae.id === 'hbSearch') { try { ae.blur(); } catch (e) {} } var b = $('hbSearch'); if (b) b.disabled = true; }
   function digit(n) {
     if (st.tab !== 'live') return;
     st.num = (st.num || '') + n; clearTimeout(st.numT);
@@ -672,6 +696,7 @@
     redraw(true);
   }
   function key(k) {
+    if (!st.typing) unfocus();
     if (st.typing) {
       if (k === 'ok' || k === 'back' || k === 'ArrowDown' || k === 'ArrowUp') {
         if (k === 'back') { st.q = ''; $('hbSearch').value = ''; }
@@ -792,7 +817,7 @@
     st.z = st.tab === 'live' ? 'ch' : 'hero'; st.hb = 0; st.r = 0; st.rc = []; pvKey = '';
     try { logoPull(); } catch (e) {}
     try { if (L()) L().pull(false); if (window.Live && window.Live.prefetch) window.Live.prefetch(); if (V() && hasVod()) V().pull(); } catch (e) {}
-    m.classList.add('on'); m.removeAttribute('data-skin');
+    m.classList.add('on'); m.removeAttribute('data-skin'); endSearch();
     if (window.__setLayer) window.__setLayer('hub');
     try { localStorage.setItem('lvSeenSig', String(Date.now())); } catch (e) {}
     clearInterval(tick); tick = setInterval(function () { if (!on()) { clearInterval(tick); return; } if (st.tab === 'live') { var c = clockStr(); if ($('ltHm')) $('ltHm').textContent = c.hm; liveRows(true); livePv(true); } else if ($('vhTime')) $('vhTime').textContent = clockStr().ar12; }, 30000);
@@ -812,18 +837,20 @@
   }
   document.addEventListener('DOMContentLoaded', function () {
     var b = $('hbSearch');
+    if (b) b.disabled = true;
+    if (b) b.addEventListener('blur', function () { if (st.typing) setTimeout(function () { if (st.typing && document.activeElement !== b) { endSearch(); redraw(true); } }, 300); });
     if (b) b.addEventListener('input', function () { st.q = b.value.replace(/^\s+|\s+$/g, ''); st.chi = 0; st.co = 0; st.r = 0; st.rc = []; rowsDirty(); redraw(true); });
   });
   /* back from the full player: the preview starts again on the same channel */
   var prevResume = window.onAppResume;
-  window.onAppResume = function () { try { if (prevResume) prevResume.apply(this, arguments); } catch (e) {} if (on() && st.tab === 'live') { pvOn = ''; pvKey = ''; memo.ver = (memo.ver || 0) + 1; redraw(); } };
+  window.onAppResume = function () { try { if (prevResume) prevResume.apply(this, arguments); } catch (e) {} if (on()) { st.typing = false; unfocus(); } if (on() && st.tab === 'live') { pvOn = ''; pvKey = ''; memo.ver = (memo.ver || 0) + 1; redraw(); } };
   /* the player's star button: add the playing channel to the favourites */
   window.__liveFav = function (u, n) {
     var a = L(); if (!a) return '';
     var c = null; folders().forEach(function (f) { if (!c) itemsOf(f).forEach(function (x) { if (!c && x.u === u && x.n === n) c = x; }); });
     var on2 = a.toggleFav(c || { n: n, u: u }); favSet = null; memo.items.fav = null; return on2 ? '1' : '0';
   };
-  window.Hub = { open: open, close: close, key: key, draw: draw, on: on };
+  window.Hub = { open: open, close: close, key: key, draw: draw, on: on, typing: function () { return !!st.typing; }, esid: esid };
   function hook() {
     if (window.Live && !window.Live._open) { window.Live._open = window.Live.open; window.Live.open = function () { open('live'); }; window.Live.search = function (v) { open('live'); st.q = v || ''; redraw(true); }; }
     if (window.Vod && !window.Vod._open) { window.Vod._open = window.Vod.open; window.Vod.open = function () { open('m'); }; }
