@@ -2779,6 +2779,7 @@
     var us = updState(); if (us === 100 && layer === 'main') setTimeout(askInstall, 600); else if (us >= 0) updBar(us);
     kidsOnResume(); renderApps();
     tick(); renderAdhan(); renderWisdom(); loadApps(false); refreshMatches(false); refreshDaily(); refreshWeather(false); renderNowPlaying();
+    try { if (window.__hubResume) window.__hubResume(); } catch (e) {}
   };
 
   window.__greetKey = function () { return true; };
