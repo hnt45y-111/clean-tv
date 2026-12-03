@@ -219,3 +219,7 @@
 .lt-f.gv-sh { color: #e9b949; font-weight: 800; border-bottom: 1px solid rgba(217,166,46,.3); border-radius: 0; }
 .lt-tab.off { display: none; }
 #lvRoot[data-m=gv] .lt-card { width: auto; min-width: 247px; max-width: 520px; }
+/* films and series: no preview box, the grid takes its place */
+#lvRoot[data-m=gv] .lt-pv { display: none; }
+#lvRoot[data-m=gv] .lt-mid { left: 60px; width: auto; }
+#lvRoot[data-m=gv] .gv-grid { gap: 14px 22px; }

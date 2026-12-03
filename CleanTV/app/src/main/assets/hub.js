@@ -400,7 +400,7 @@
 
   /* ---------------------------------------------------------------- أفلام / مسلسلات / قائمتي: the same gold screen as بث مباشر
      folders on the right, the posters of the chosen folder in the middle, the details on the left */
-  var GC = 4, GR = 3, gvKey0 = '';
+  var GC = 8, GR = 3, gvKey0 = '';
   function gvFolders() {
     if (st.sub) return st.sub.rows.map(function (R) { return { id: 'sn' + R.season, n: R.n, l: R.l, season: R.season }; });
     var out = [], a = V(), t = st.tab;
@@ -494,7 +494,6 @@
       if (!em) { em = document.createElement('div'); em.id = 'ltEmpty'; em.className = 'lt-empty'; $('gvGrid').parentNode.appendChild(em); }
       em.textContent = st.q ? 'ماكو نتيجة بهذا الاسم' : F0 && F0.lazy ? 'جاري التحميل…' : F0 && F0.id === 'fav' || F0 && (F0.id === 'fm' || F0.id === 'fs') ? 'فاضية: اضغط الزر الأحمر على أي فيلم أو مسلسل' : !hasVod() ? 'أضف حساب IPTV من مدير الشاشة' : 'ماكو شي بهذا القسم';
     } else if (em) em.parentNode.removeChild(em);
-    gvPv(list[st.vi], isCont);
   }
   function gvPv(it, isCont) {
     var k = it ? vfk(it) + (it.ep || '') + (st.sub ? 's' : '') : '';
