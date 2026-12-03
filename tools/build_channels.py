@@ -330,8 +330,39 @@ T = [
  ('آي فيلم عربي', 'int', 'movies', '', 'ir', r'^iFilm\ Arabic', r'live\.presstv\.co\.uk'),
  ('الحرية', 'int', 'ent', '', 'us', r'^Al\ Horreya\ TV', r'media\.smc\-host\.com'),
  ('ناو نيوز عربي', 'int', 'news', '', 'us', r'^NOW\ News\ Arabic', r'live\.nowtelly\.com'),
+ # Iran (Persian)
+ ('آي فيلم (فارسي)', 'ir', 'movies', '', 'ir', r'^iFilm Persian', r'presstv\\.co\\.uk'),
+ ('IRIB 1 (شبكة يك)', 'ir', 'ent', '', 'ir_telewebion', r'^IRIB1 ', r'telewebion'),
+ ('IRIB 2 (شبكة دو)', 'ir', 'ent', '', 'ir_telewebion', r'^IRIB2 ', r'telewebion'),
+ ('IRIB 3 (شبكة سه)', 'ir', 'sport', '', 'ir_telewebion', r'^IRIB3 ', r'telewebion'),
+ ('IRIB 4 (شبكة چهار)', 'ir', 'docs', '', 'ir_telewebion', r'^IRIB4 ', r'telewebion'),
+ ('آي آر آي إن إن (خبر)', 'ir', 'news', '', 'ir_telewebion', r'^IRINN Live', r'telewebion'),
+ ('نسيم', 'ir', 'ent', '', 'ir_telewebion', r'^Nasim ', r'telewebion'),
+ ('نمايش (أفلام)', 'ir', 'movies', '', 'ir_telewebion', r'^Namayesh ', r'telewebion'),
+ ('تماشا (مسلسلات)', 'ir', 'movies', '', 'ir_telewebion', r'^Tamasha ', r'telewebion'),
+ ('أفق', 'ir', 'ent', '', 'ir_telewebion', r'^Ofogh ', r'telewebion'),
+ ('أميد', 'ir', 'ent', '', 'ir_telewebion', r'^Omid ', r'telewebion'),
+ ('بويا ونهال (أطفال)', 'ir', 'kids', '', 'ir_telewebion', r'^Pooya & Nahal', r'telewebion'),
+ ('بويا بلس (أطفال)', 'ir', 'kids', '', 'ir_telewebion', r'^Pooya TV Plus', r'telewebion'),
+ ('ورزش (رياضة)', 'ir', 'sport', '', 'ir_telewebion', r'^Varzesh ', r'telewebion'),
+ ('مستند (وثائقي)', 'ir', 'docs', '', 'ir_telewebion', r'^Mostanad ', r'telewebion'),
+ ('سلامت (صحة)', 'ir', 'docs', '', 'ir_telewebion', r'^Salamat ', r'telewebion'),
+ ('آموزش (تعليم)', 'ir', 'docs', '', 'ir_telewebion', r'^Amouzesh ', r'telewebion'),
+ ('قرآن (إيران)', 'ir', 'quran', '', 'ir_telewebion', r'^Quran ', r'telewebion'),
+ ('رضوي', 'ir', 'quran', '', 'ir_telewebion', r'^Razavi TV', r'telewebion'),
+ ('سپهر', 'ir', 'ent', '', 'ir_telewebion', r'^Sepehr ', r'telewebion'),
+ ('جهان بين', 'ir', 'ent', '', 'ir_telewebion', r'^Jahanbin ', r'telewebion'),
+ ('طهران', 'ir', 'ent', '', 'ir_telewebion', r'^Tehran ', r'telewebion'),
+ ('خراسان رضوي', 'ir', 'ent', '', 'ir_telewebion', r'^Khorasan Razavi', r'telewebion'),
+ ('أصفهان', 'ir', 'ent', '', 'ir_telewebion', r'^Isfahan ', r'telewebion'),
+ ('فارس (شيراز)', 'ir', 'ent', '', 'ir_telewebion', r'^Fars ', r'telewebion'),
+ ('كيش', 'ir', 'ent', '', 'ir_telewebion', r'^Kish ', r'telewebion'),
+ ('خليج فارس', 'ir', 'ent', '', 'ir_telewebion', r'^Khalij-e Fars', r'telewebion'),
+ ('نور', 'ir', 'quran', '', 'ir_telewebion', r'^Noor ', r'telewebion'),
+ ('البرز', 'ir', 'ent', '', 'ir_telewebion', r'^Alborz ', r'telewebion'),
+ ('كرمان', 'ir', 'ent', '', 'ir_telewebion', r'^Kerman ', r'telewebion'),
 ]
-GROUPS = [('iq', 'العراق'), ('sa', 'السعودية'), ('ae', 'الإمارات'), ('qa', 'قطر'), ('kw', 'الكويت'), ('om', 'عُمان'), ('bh', 'البحرين'), ('jo', 'الأردن'), ('lb', 'لبنان'), ('ps', 'فلسطين'), ('sy', 'سوريا'), ('ye', 'اليمن'), ('sd', 'السودان'), ('mr', 'موريتانيا'), ('so', 'الصومال'), ('eg', 'مصر'), ('ma', 'المغرب'), ('dz', 'الجزائر'), ('tn', 'تونس'), ('ly', 'ليبيا'), ('int', 'دولية')]
+GROUPS = [('iq', 'العراق'), ('sa', 'السعودية'), ('ae', 'الإمارات'), ('qa', 'قطر'), ('kw', 'الكويت'), ('om', 'عُمان'), ('bh', 'البحرين'), ('jo', 'الأردن'), ('lb', 'لبنان'), ('ps', 'فلسطين'), ('sy', 'سوريا'), ('ye', 'اليمن'), ('sd', 'السودان'), ('mr', 'موريتانيا'), ('so', 'الصومال'), ('eg', 'مصر'), ('ma', 'المغرب'), ('dz', 'الجزائر'), ('tn', 'تونس'), ('ly', 'ليبيا'), ('ir', 'إيران'), ('int', 'دولية')]
 logos = {}
 if os.path.exists(LOGOS):
     for r in csv.DictReader(open(LOGOS, encoding='utf-8')):
