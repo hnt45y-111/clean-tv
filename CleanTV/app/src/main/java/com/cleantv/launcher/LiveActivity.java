@@ -133,6 +133,7 @@ public class LiveActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         d = getResources().getDisplayMetrics().density;
+        openedAt = android.os.SystemClock.uptimeMillis();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try {
             String raw = PACK != null ? PACK : getIntent().getStringExtra("list");
@@ -595,6 +596,7 @@ public class LiveActivity extends Activity {
     }
 
     private int keyRepeat;
+    private long lastOk, openedAt;
     private boolean handleKey(int code) {
         if (sheetOpen) return sheetKey(code);
         if (panelOpen) return panelKey(code);
@@ -650,8 +652,8 @@ public class LiveActivity extends Activity {
             case KeyEvent.KEYCODE_PROG_RED: { int ch = idx; boolean on = !favs.get(ch); favs.set(ch, on); MainActivity.js("window.__liveFav && window.__liveFav(" + JSONObject.quote(urls.get(ch)) + "," + JSONObject.quote(names.get(ch)) + ")"); flash(on ? "⭐ انضافت للمفضلة" : "انشالت من المفضلة"); return true; }
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (digits.length() > 0) { h.removeCallbacks(digitGo); digitGo.run(); return true; }
-                if (panel.getVisibility() != View.VISIBLE || panel.getAlpha() < 0.5f) { showPanel(5000); return true; }
-                openSheet("القناة"); return true;
+                if (System.currentTimeMillis() - lastOk < 600) { lastOk = 0; openSheet("القناة"); return true; }
+                lastOk = System.currentTimeMillis(); showPanel(5000); return true;
             case KeyEvent.KEYCODE_BACK:
                 if (digits.length() > 0) { digits = ""; numBox.setVisibility(View.GONE); return true; }
                 finish(); return true;
@@ -662,6 +664,7 @@ public class LiveActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int code = e.getKeyCode();
+        if (e.getDownTime() < openedAt) return true;
         if (e.getAction() == KeyEvent.ACTION_DOWN) { keyRepeat = e.getRepeatCount(); if (handleKey(code)) { downHandled = code; return true; } }
         else if (e.getAction() == KeyEvent.ACTION_UP && downHandled == code) { downHandled = -1; return true; }
         return super.dispatchKeyEvent(e);
@@ -829,8 +832,8 @@ public class LiveActivity extends Activity {
         logo = new ImageView(this); logo.setScaleType(ImageView.ScaleType.FIT_CENTER); logo.setPadding(P(8), P(8), P(8), P(8));
         logoBox.addView(logo, new FrameLayout.LayoutParams(-1, -1));
         chs.addView(logoBox, lpw(92, 92));
-        LinearLayout ncol = new LinearLayout(this); ncol.setOrientation(LinearLayout.VERTICAL); ncol.setPadding(P(26), 0, 0, 0);
-        nameV = T(40, IVORY, tjX); nameV.setSingleLine(true); nameV.setEllipsize(android.text.TextUtils.TruncateAt.END); nameV.setMaxWidth(P(300));
+        LinearLayout ncol = new LinearLayout(this); ncol.setOrientation(LinearLayout.VERTICAL); ncol.setPaddingRelative(P(24), 0, 0, 0);
+        nameV = T(38, IVORY, tjX); nameV.setSingleLine(true); nameV.setEllipsize(android.text.TextUtils.TruncateAt.END);
         ncol.addView(nameV);
         LinearLayout chips = new LinearLayout(this);
         int gOl = Color.parseColor("#8CE8C65A");
@@ -840,8 +843,8 @@ public class LiveActivity extends Activity {
         chips.addView(qualV); for (TextView t : new TextView[]{ audChip, epgChip }) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2); p.setMarginStart(P(10)); chips.addView(t, p); }
         subV = T(19, Color.parseColor("#9A958A"), tjM); subV.setSingleLine(true); LinearLayout.LayoutParams svp = new LinearLayout.LayoutParams(-2, -2); svp.setMarginStart(P(12)); svp.gravity = Gravity.CENTER_VERTICAL; chips.addView(subV, svp);
         LinearLayout.LayoutParams cpp = new LinearLayout.LayoutParams(-2, -2); cpp.topMargin = P(16); ncol.addView(chips, cpp);
-        chs.addView(ncol, new LinearLayout.LayoutParams(-2, -2));
-        liveBox.addView(chs, lpw(-2, -2));
+        chs.addView(ncol, new LinearLayout.LayoutParams(0, -2, 1f));
+        liveBox.addView(chs, lpw(500, -2));
         liveBox.addView(div(), lpw(1.5f, 112));
         LinearLayout now = new LinearLayout(this); now.setOrientation(LinearLayout.VERTICAL); now.setPadding(P(36), 0, P(36), 0);
         nowLbl = T(20, LG, tjB); nowLbl.setText("يُعرض الآن"); now.addView(nowLbl);
@@ -1080,13 +1083,13 @@ public class LiveActivity extends Activity {
         if (nowV == null || vod) return;
         String sid = sids.get(ch);
         nextLbl.setText("التالي");
-        if (sid.length() == 0) { epgEmpty(xtH.length() > 0 ? subs.get(ch) : "دليل البرامج يجي من اشتراك IPTV"); return; }
+        if (sid.length() == 0) { epgEmpty("ماكو دليل برامج لهذي القناة"); return; }
         List<Prog> l = epg.get(sid);
         if (l == null) { epgEmpty("جاري جلب دليل البرامج…"); return; }
         long now = System.currentTimeMillis();
         Prog cur = null, nx = null;
         for (Prog p : l) { if (p.e <= now) continue; if (p.s <= now && cur == null) cur = p; else if (p.s > now && nx == null) nx = p; }
-        if (cur == null && nx == null) { epgEmpty("الاشتراك ما يوفر دليل برامج لهذي القناة"); return; }
+        if (cur == null && nx == null) { epgEmpty("ماكو دليل برامج لهذي القناة"); return; }
         nowLbl.setVisibility(View.VISIBLE);
         if (cur != null) {
             nowV.setText(cur.t); startV.setText(hm(cur.s)); endV.setText(hm(cur.e));
@@ -1341,9 +1344,9 @@ public class LiveActivity extends Activity {
                 flash(on ? "⭐ انضافت للمفضلة" : "انشالت من المفضلة");
             } });
             String sid = sids.get(ch); List<Prog> l = sid.length() > 0 ? epg.get(sid) : null;
-            if (sid.length() == 0) opt("دليل البرامج ما متوفر لهذي القناة", false, null);
+            if (sid.length() == 0) opt("ماكو دليل برامج لهذي القناة", false, null);
             else if (l == null) opt("جاري جلب دليل البرامج…", false, null);
-            else if (l.isEmpty()) opt("الاشتراك ما يوفر دليل برامج لهذي القناة", false, null);
+            else if (l.isEmpty()) opt("ماكو دليل برامج لهذي القناة", false, null);
             else for (Prog p : l) { opt(p.t, p.s <= System.currentTimeMillis(), null); optTag.set(optTag.size() - 1, "⁦" + hm(p.s) + "⁩"); }
         } else if ("الصوت".equals(t) || "الترجمة".equals(t) || "الجودة".equals(t)) {
             final int type = "الصوت".equals(t) ? C.TRACK_TYPE_AUDIO : "الترجمة".equals(t) ? C.TRACK_TYPE_TEXT : C.TRACK_TYPE_VIDEO;

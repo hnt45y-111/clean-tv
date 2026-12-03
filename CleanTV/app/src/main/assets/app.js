@@ -2721,7 +2721,7 @@
       }
     }
     var k = keyName(e);
-    var ae = document.activeElement, typing = ae && ae.tagName === 'INPUT';
+    var ae = document.activeElement, typing = ae && ae.tagName === 'INPUT' && !(layer === 'hub' && ae.id === 'hbSearch' && window.Hub && window.Hub.typing && !window.Hub.typing());
     if (typing && k !== 'ok' && k !== 'back' && k !== 'ArrowDown' && k !== 'ArrowUp') { lastInput = Date.now(); return; }
     if (typing && k === 'back' && e.key === 'Backspace') { lastInput = Date.now(); return; }
     if (!k && !typing && layer === 'hub' && !saverOn) { var xk = extKey(e); if (xk) { e.preventDefault(); lastInput = Date.now(); window.Hub.key(xk); return; } }
