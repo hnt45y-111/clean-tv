@@ -648,7 +648,8 @@
     var ord = order || DEFAULT_ORDER;
     if (!list.some(function (a) { return a.pkg === LIVE_PKG; })) list.push(LIVE_APP);
     VOD_APP.label = String((settings && settings.vodName) || '').trim() || 'الأفلام والمسلسلات';
-    if (!list.some(function (a) { return a.pkg === VOD_PKG; })) list.push(VOD_APP);
+    /* films and series are a tab inside «قنواتي» now (hub.js): no tile of their own */
+    list = list.filter(function (a) { return a.pkg !== VOD_PKG; });
     if (!list.some(function (a) { return a.pkg === CHAT_PKG; })) list.push(CHAT_APP);
     if (!list.some(function (a) { return a.pkg === UI_PKG; })) list.push(UI_APP);
     if (HAS_ANDROID && A.openBrowser && !list.some(function (a) { return a.pkg === WEB_PKG; })) list.push(WEB_APP);
@@ -2487,6 +2488,7 @@
   };
   window.__closeVod = function () { var m = document.getElementById('vodModal'); if (m) m.classList.remove('on'); layer = 'main'; if (typeof nav !== 'undefined') nav.refresh(); if (window.Home) window.Home.back(); };
   window.__closeChat = function () { var m = document.getElementById('chatModal'); if (m) m.classList.remove('on'); layer = 'main'; if (typeof nav !== 'undefined') nav.refresh(); };
+  window.__closeHub = function () { layer = 'main'; if (typeof nav !== 'undefined') nav.refresh(); if (window.Home) window.Home.back(); };
   window.__closeLive = function () { var m = document.getElementById('liveModal'); if (m) m.classList.remove('on'); layer = 'main'; if (typeof nav !== 'undefined') nav.refresh(); if (window.Home) window.Home.back(); };
   var nav = (function () {
     var rowEls = qa('#content .row');
@@ -2649,6 +2651,17 @@
     if (k === 'ArrowUp' || k === 'ArrowDown' || k === 'ArrowLeft' || k === 'ArrowRight') return k;
     return null;
   }
+  /* the number keys and the four colour keys of the remote: only the «قنواتي» screen uses them */
+  function extKey(e) {
+    var k = e.key, c = e.keyCode;
+    if (/^[0-9]$/.test(k)) return 'd' + k;
+    if (c >= 96 && c <= 105) return 'd' + (c - 96);
+    if (k === 'ColorF0Red' || c === 403 || c === 183) return 'red';
+    if (k === 'ColorF1Green' || c === 404 || c === 184) return 'green';
+    if (k === 'ColorF2Yellow' || c === 405 || c === 185) return 'yellow';
+    if (k === 'ColorF3Blue' || c === 406 || c === 186) return 'blue';
+    return null;
+  }
   var askCb = null;
   function askText(title, val, cb) {
     var m = $('askBox');
@@ -2675,6 +2688,7 @@
     clickSound(); if (k === 'ok') pressFx();
     if (layer === 'chat') return window.Chat.key(k);
     if (layer === 'home') return window.Home.key(k);
+    if (layer === 'hub') return window.Hub.key(k);
     if (layer === 'live') return window.Live.key(k);
     if (layer === 'vod') return window.Vod.key(k);
     if (layer === 'bg') return pickerKey(k);
@@ -2710,6 +2724,7 @@
     var ae = document.activeElement, typing = ae && ae.tagName === 'INPUT';
     if (typing && k !== 'ok' && k !== 'back' && k !== 'ArrowDown' && k !== 'ArrowUp') { lastInput = Date.now(); return; }
     if (typing && k === 'back' && e.key === 'Backspace') { lastInput = Date.now(); return; }
+    if (!k && !typing && layer === 'hub' && !saverOn) { var xk = extKey(e); if (xk) { e.preventDefault(); lastInput = Date.now(); window.Hub.key(xk); return; } }
     if (!k) { lastInput = Date.now(); if (saverOn) stopSaver(); return; }
     e.preventDefault();
     /* one press = one move: a remote that sends the same arrow twice in a blink, or a held key repeating faster than the screen can draw, is not two presses */
@@ -2725,7 +2740,7 @@
   /* the remote's INPUT / SOURCE button opens the source picker from the home screen (before, it only worked once «المداخل» was opened by hand) */
   window.__tvInput = function () {
     if (!HAS_ANDROID || !IS_TV) return;
-    if (layer !== 'main') { if (layer === 'live' || layer === 'vod' || layer === 'home' || layer === 'chat') return; closeModal(); }
+    if (layer !== 'main') { if (layer === 'live' || layer === 'vod' || layer === 'hub' || layer === 'home' || layer === 'chat') return; closeModal(); }
     tvAction('tvinput');
   };
   window.remoteKey = function (k) { handleKey(k); };
