@@ -44,4 +44,4 @@ jobs:
         working-directory: Files
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "files-${{ github.run_number }}" files.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "مدير الملفات ${{ env.V26 }} · ${{ github.run_number }}" --notes "مدير ملفات للموبايل يرتبط بالشاشة: تصفح وتشغيل وإرسال واستلام وتثبيت التطبيقات" --latest=false
+        run: gh release create "files-${{ github.run_number }}" files.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "مدير الملفات ${{ env.V26 }} · ${{ github.run_number }}" --notes "مدير ملفات للموبايل يرتبط بالشاشة، تصفح وتشغيل وإرسال واستلام وتثبيت التطبيقات" --latest=false
