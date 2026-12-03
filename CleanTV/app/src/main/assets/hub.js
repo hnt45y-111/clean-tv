@@ -55,7 +55,13 @@
   var favSet = null;
   function favKeys() { if (!favSet) { favSet = {}; L().favs().forEach(function (x) { favSet[chKey(x)] = 1; }); } return favSet; }
   /* a cheap signature: what would change the folders (no list is read for it) */
+  var sigC = { t: 0, v: '' };
   function sig() {
+    if (Date.now() - sigC.t < 3000 && sigC.m === (memo.ver || 0) && sigC.s === src()) return sigC.v;
+    sigC.t = Date.now(); sigC.m = memo.ver || 0; sigC.s = src();
+    return (sigC.v = sig0());
+  }
+  function sig0() {
     var a = L(), x = a.xt(), xs = '';
     if (x) { try { xs = String((localStorage.getItem('myXt') || '').length) + a.xtState(); } catch (e) {} }
     var s0 = S();
