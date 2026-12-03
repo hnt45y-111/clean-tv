@@ -174,7 +174,7 @@
   function xtItems(x) {
     var c = xtRead(); if (!c || c.k !== xtKey(x)) return [];
     var ua = xtUa(x);
-    return c.items.map(function (r) { return { n: r[0], u: xtStreamUrl(x, r[1]), ua: ua, grp: c.cats[r[2]], l: r[3], c: 'my', g: guessCat(r[0] + ' ' + c.cats[r[2]]) }; });
+    return c.items.map(function (r) { return { n: r[0], u: xtStreamUrl(x, r[1]), ua: ua, grp: c.cats[r[2]], l: r[3], c: 'my', g: guessCat(r[0] + ' ' + c.cats[r[2]]), sid: /^\d+$/.test(String(r[1])) ? String(r[1]) : '', xt: 1 }; });
   }
   function linksOf(S) {
     var out = [];
@@ -457,6 +457,10 @@
   /* a quiet signal on the app icon: did more channels (the list, or the account) arrive since the last time قنواتي was opened? */
   function liveSig() { var c = (window.CHANNELS || []).length, xc = 0; try { var m = JSON.parse(localStorage.getItem('myXt') || 'null'); if (m && m.items) xc = m.items.length; } catch (e) {} return c + xc; }
   var Live = {
+    /* the merged app (hub.js) reads the channels from here */
+    api: { cats: cats, filter: filter, rawFilter: rawFilter, acctPick: acctPick, custom: custom, subOf: subOf, isYT: isYT, groupsOf: groupsOf, sortBy: sortBy, keyOf: keyOf, favs: favs, toggleFav: toggleFav, isFav: isFav, pushRecent: pushRecent,
+      recents: function () { return jget((window.__pk ? window.__pk('lvRecent') : 'lvRecent')); }, ord: function () { return ORD; }, saveOrd: saveOrd, sites: sitesList, siteHost: siteHost, siteCh: function () { siteCache = null; return siteCh(); },
+      xt: function () { return xtOf((window.__getSettings && window.__getSettings()) || {}); }, xtState: function () { return xtState; }, pull: function (force) { if (force) xtPull((window.__getSettings && window.__getSettings()) || {}, true); else pullUrl(); }, hue: hue, guessCat: guessCat },
     restore: restoreLast,
     prefetch: function () { try { xtPull((window.__getSettings && window.__getSettings()) || {}); } catch (e) {} },
     hasNew: function () { try { return liveSig() > (+localStorage.getItem('lvSeenSig') || 0); } catch (e) { return false; } },

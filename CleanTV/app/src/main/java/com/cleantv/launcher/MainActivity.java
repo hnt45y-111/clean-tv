@@ -665,6 +665,12 @@ public class MainActivity extends Activity {
             startActivity(i);
         }
 
+        /** how far a film / episode was watched ("position,duration" in ms), for the progress line on «متابعة المشاهدة» */
+        @JavascriptInterface
+        public String vodPos(String url) {
+            try { android.content.SharedPreferences p = Media.prefs(MainActivity.this); int k = String.valueOf(url).hashCode(); return p.getLong("vodPos|" + k, 0) + "," + p.getLong("vodDur|" + k, 0); } catch (Throwable t) { return "0,0"; }
+        }
+
         /** «قنواتي» ← مواقع: the in-app browser that finds the stream of the channel you open and saves it */
         /** «المتصفح»: the same pointer browser, with an address / search line, as an app of its own */
         @JavascriptInterface

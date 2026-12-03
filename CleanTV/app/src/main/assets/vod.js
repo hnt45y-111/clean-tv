@@ -60,8 +60,8 @@
       return res;
     }, function () { return null; });
   }
-  function mkM(o) { return { t: 'xm', n: String(o.name || '').trim(), id: o.stream_id, ext: o.container_extension || 'mp4', img: o.stream_icon || '' }; }
-  function mkS(o) { return { t: 'xs', n: String(o.name || '').trim(), id: o.series_id, img: o.cover || '' }; }
+  function mkM(o) { return { t: 'xm', n: String(o.name || '').trim(), id: o.stream_id, ext: o.container_extension || 'mp4', img: o.stream_icon || '', r: o.rating || '', a: +o.added || 0 }; }
+  function mkS(o) { return { t: 'xs', n: String(o.name || '').trim(), id: o.series_id, img: o.cover || '', r: o.rating || '', a: +o.last_modified || 0, y: String(o.releaseDate || o.release_date || '').slice(0, 4), gn: o.genre || '' }; }
   /* a very big account: the whole list at once is too much for the TV, so each category is fetched when it is opened */
   function lazy(cats) { return { lazy: true, done: {}, busy: {}, cats: cats.map(function (o) { return { id: String(o.category_id), n: o.category_name || 'بدون تصنيف' }; }), items: [] }; }
   function lazyLoad(tab, src, cid) {
@@ -252,7 +252,19 @@
   }
   /* a quiet signal on the app icon: did the account bring more films or episodes since the last time this app was opened? */
   function vodSig() { try { return D.m && D.s ? D.m.items.length + D.s.items.length : 0; } catch (e) { return 0; } }
+  /* what the merged app (hub.js) needs: the account, its lists, and the address that plays an item */
+  function urlOf(it) {
+    if (it.t === 'ml') return { n: it.n, u: it.u };
+    var x = xt(); if (!x) return null;
+    var base = x.host + '/', cred = encodeURIComponent(x.user) + '/' + encodeURIComponent(x.pass) + '/', ua = xtUa(x);
+    if (it.t === 'xm') return { n: it.n, ua: ua, u: base + 'movie/' + cred + it.id + '.' + (it.ext || 'mp4') };
+    if (it.t === 'xe') return { n: it.n, ua: ua, u: base + 'series/' + cred + it.id + '.' + (it.ext || 'mp4') };
+    return null;
+  }
   window.Vod = {
+    api: { data: function () { return D; }, pull: pull, xt: xt, json: function (a, extra) { var x = xt(); return x ? xtJson(x, a, extra) : Promise.resolve(null); }, urlOf: urlOf, favs: favs, toggleFav: toggleFav, fk: fk,
+      lazyLoad: function (tab, cid, cb) { var src = tab === 'm' ? D.m : D.s; if (!src || !src.lazy) return cb && cb(); if (src.done[cid]) return cb && cb(); lazyLoad(tab, src, cid); var n = 0, t = setInterval(function () { if (src.done[cid] || ++n > 60) { clearInterval(t); if (cb) cb(); } }, 300); },
+      links: links, cinema: cinemaOn, playCinema: playCinema },
     PKG: '__vod', name: appName,
     prefetch: function () { try { pull(false); } catch (e) {} },
     hasNew: function () { try { return vodSig() > (+localStorage.getItem('vodSeenSig') || 0); } catch (e) { return false; } },
