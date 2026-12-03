@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    Preview preview;
     static void js(final String code) {
         MainActivity m = self;
         if (m != null) m.callJs(code);
@@ -203,6 +204,7 @@ public class MainActivity extends Activity {
         instance = this;
         Tawasul.keepAlive(this);
         setContentView(web);
+        preview = new Preview(this);
         web.loadUrl(pageUrl());
         web.requestFocus();
         try { DeviceTools.rearm(this); } catch (Throwable ignored) { }
@@ -303,6 +305,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (preview != null) preview.stop();
         foreground = false;
         if (Updater.running && Updater.pct >= 0) Overlay.showProgress(this, Updater.pct, "تحديث واجهة مدير الشاشات · " + Updater.pct + "%");
         super.onPause();
@@ -659,11 +662,18 @@ public class MainActivity extends Activity {
         /** «قنواتي»: plays one of the channels in the list (native player, so every kind of stream works) */
         @JavascriptInterface
         public void playLive(String json, int index) {
+            if (preview != null) preview.stop();
             LiveActivity.PACK = json;
             if (Party.on(MainActivity.this)) { try { Party.send(MainActivity.this, new JSONObject().put("t", "start").put("pack", json).put("idx", index)); } catch (Throwable ignored) { } }
             Intent i = new Intent(MainActivity.this, LiveActivity.class).putExtra("idx", index);
             startActivity(i);
         }
+
+        /** «قنواتي»: the channel under the focus plays in the preview box of the page */
+        @JavascriptInterface
+        public void previewPlay(String json) { if (preview != null) preview.play(json); }
+        @JavascriptInterface
+        public void previewStop() { if (preview != null) preview.stop(); }
 
         /** how far a film / episode was watched ("position,duration" in ms), for the progress line on «متابعة المشاهدة» */
         @JavascriptInterface
