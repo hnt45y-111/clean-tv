@@ -87,6 +87,8 @@
     out = a.sortBy(out, ord.cats, function (f) { return f.id; });
     out.unshift({ id: 'fav', n: 'المفضلة', pin: 1, get: function () { return a.favs(); } });
     if (a.recents().length) out.splice(1, 0, { id: 'recent', n: 'آخر ما شاهدت', pin: 1, get: function () { return a.recents(); } });
+    /* قنوات إيران is the fifth folder by default (until the user orders the folders himself) */
+    if ((ord.cats || []).indexOf('ir') < 0) { for (var ii = 0; ii < out.length; ii++) if (out[ii].id === 'ir') { var irf = out.splice(ii, 1)[0]; out.splice(Math.min(4, out.length), 0, irf); break; } }
     memo.k = k; memo.folders = out; memo.items = {}; memo.nos = null; favSet = null;
     return out;
   }
@@ -693,6 +695,12 @@
     st.tab = id; st.q = ''; st.sub = null; st.mv = false; st.r = 0; st.rc = []; st.hb = 0;
     if (id !== 'live') pvStop(); else pvKey = '';
     if ((id === 'm' || id === 's' || id === 'home') && V() && hasVod()) V().pull();
+    /* the gold bar and the red bar list their tabs in different orders: the focus follows the tab that was picked, never the old index */
+    var lv = id === 'live', ok = lv ? /^(top|fold|ch|search)$/ : /^(top|rail|hero|rows)$/;
+    if (!ok.test(st.z)) st.z = 'top';
+    var bar = lv ? LTOP : TABS, ti = bar.map(function (t) { return t.id; }).indexOf(id);
+    st.ti = ti < 0 ? (lv ? 1 : 0) : ti;
+    if (st.z === 'rail') { st.ri = RAIL.map(function (r) { return r.id; }).indexOf(id); if (st.ri < 0) st.ri = 1; }
     redraw(true);
   }
   function key(k) {
@@ -842,8 +850,8 @@
     if (b) b.addEventListener('input', function () { st.q = b.value.replace(/^\s+|\s+$/g, ''); st.chi = 0; st.co = 0; st.r = 0; st.rc = []; rowsDirty(); redraw(true); });
   });
   /* back from the full player: the preview starts again on the same channel */
-  var prevResume = window.onAppResume;
-  window.onAppResume = function () { try { if (prevResume) prevResume.apply(this, arguments); } catch (e) {} if (on()) { st.typing = false; unfocus(); } if (on() && st.tab === 'live') { pvOn = ''; pvKey = ''; memo.ver = (memo.ver || 0) + 1; redraw(); } };
+  /* app.js (loaded after this file) calls this from its own onAppResume */
+  window.__hubResume = function () { if (on()) { st.typing = false; unfocus(); if (window.__setLayer) window.__setLayer('hub'); } if (on() && st.tab === 'live') { pvOn = ''; pvKey = ''; memo.ver = (memo.ver || 0) + 1; redraw(); } };
   /* the player's star button: add the playing channel to the favourites */
   window.__liveFav = function (u, n) {
     var a = L(); if (!a) return '';
