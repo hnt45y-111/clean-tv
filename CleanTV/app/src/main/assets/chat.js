@@ -328,6 +328,7 @@
         else if (id === 'cancel') { recStop(false); return; }
         else if (id === 'noreply') { st.reply = null; st.bi = 0; }
         else if (id === 'quick') { st.f = 'quick'; st.qi = 0; }
+        else if (id === 'file' && window.Files && window.FS && A.twPickPath) { window.Files.open({ pick: 'any', onPick: function (p) { A.twPickPath(p); } }); }
         else if (id === 'file') { try { A.twPick(); } catch (e) { toast('يحتاج الشاشة نفسها'); } }
       }
       draw(); return;

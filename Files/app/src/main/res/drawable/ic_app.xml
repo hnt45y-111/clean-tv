@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the folder of «مدير الملفات»: the same cyan as the app's focus glow -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
+<path android:fillColor="#151B27" android:pathData="M0,0h100v100h-100z"/>
+<group android:scaleX="0.7" android:scaleY="0.7" android:translateX="15" android:translateY="15">
+<path android:fillColor="#22D3EE" android:pathData="M12,28a8,8 0 0 1 8,-8h20l8,9h32a8,8 0 0 1 8,8v39a8,8 0 0 1 -8,8H20a8,8 0 0 1 -8,-8z"/>
+<path android:fillColor="#0EA5C6" android:pathData="M12,40h76v36a8,8 0 0 1 -8,8H20a8,8 0 0 1 -8,-8z"/>
+<path android:strokeColor="#EAFBFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M50,48v22M41,61l9,9 9,-9"/>
+</group>
+</vector>

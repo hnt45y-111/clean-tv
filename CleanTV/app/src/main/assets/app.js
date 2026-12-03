@@ -489,6 +489,7 @@
   function nextBg() { if (bgPinned) { bgPinned = null; save('bgPinned', null); } if (settings.nxBg !== 'photo') { settings.nxBg = 'photo'; saveSettings(); } bgManual++; bgCur = ''; showBg(); }
   function addFromDevice() {
     if (!HAS_ANDROID) { toast('إضافة من الجهاز'); return; }
+    if (window.Files && window.FS) { window.Files.open({ pick: 'image', onPick: function (p) { try { A.importImage(p); } catch (e) { toast('ما تم اختيار صورة'); } } }); return; }
     if (A.pickImage()) return; // result arrives in onImagePicked
     if (!A.hasImagesPermission()) { A.requestImagesPermission(); toast('وافق على إذن الصور، وبعدها اضغط مرة ثانية', 4500); return; }
     loadMine();
@@ -644,6 +645,9 @@
   /* «المتصفح»: a pointer browser moved with the arrows (the TV has no mouse) */
   var WEB_PKG = '__web';
   var WEB_APP = { pkg: WEB_PKG, label: 'المتصفح', color: '#2D6A8A', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EFE7D4' stroke-width='1.6' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18'/></svg>").replace(/%2523/g, '%23') };
+  /* «مدير الملفات»: files of the screen, USB drives and the paired phones (files.js) */
+  var FILES_PKG = '__files';
+  var FILES_APP = { pkg: FILES_PKG, label: 'مدير الملفات', color: '#1E2A3C', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M12 28a8 8 0 0 1 8-8h20l8 9h32a8 8 0 0 1 8 8v39a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z' fill='#22D3EE'/><path d='M12 40h76v36a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z' fill='#0EA5C6'/><path d='M50 48v22M41 61l9 9 9-9' stroke='#EAFBFF' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>") };
   function sortApps(list) {
     var ord = order || DEFAULT_ORDER;
     if (!list.some(function (a) { return a.pkg === LIVE_PKG; })) list.push(LIVE_APP);
@@ -651,6 +655,7 @@
     /* films and series are a tab inside «قنواتي» now (hub.js): no tile of their own */
     list = list.filter(function (a) { return a.pkg !== VOD_PKG; });
     if (!list.some(function (a) { return a.pkg === CHAT_PKG; })) list.push(CHAT_APP);
+    if (HAS_ANDROID && window.FS && !list.some(function (a) { return a.pkg === FILES_PKG; })) list.push(FILES_APP);
     if (!list.some(function (a) { return a.pkg === UI_PKG; })) list.push(UI_APP);
     if (HAS_ANDROID && A.openBrowser && !list.some(function (a) { return a.pkg === WEB_PKG; })) list.push(WEB_APP);
     function rank(p) { var i = ord.indexOf(p); return i < 0 ? (p === LIVE_PKG ? -3 : p === VOD_PKG ? -2 : p === CHAT_PKG ? -1 : p === UI_PKG ? 1000 : 999) : i; }
@@ -714,6 +719,7 @@
     if (pkg === LIVE_PKG) { if (window.Live) window.Live.open(); return; }
     if (pkg === VOD_PKG) { if (window.Vod) window.Vod.open(); return; }
     if (pkg === CHAT_PKG) { if (window.Chat) window.Chat.open(); return; }
+    if (pkg === FILES_PKG) { if (window.Files) window.Files.open(); return; }
     if (pkg === UI_PKG) { if (window.NXS) NXS.open(); return; }
     if (pkg === WEB_PKG) { if (HAS_ANDROID && A.openBrowser) A.openBrowser(''); return; }
     if (!kidsBeforeLaunch()) return;
@@ -2481,6 +2487,8 @@
   // ---------- Main focus navigation ----------
   var layer = 'main';
   window.__setLayer = function (l) { layer = l; };
+  window.__getLayer = function () { return layer; };
+  window.__closeFiles = function () { layer = 'main'; if (typeof nav !== 'undefined') nav.refresh(); };
   window.__getSettings = function () { return settings; };
   window.__fetchText = function (u) {
     var t0 = Date.now();
@@ -2687,6 +2695,7 @@
     if ($('pairBox').classList.contains('on')) { window.hidePair(); return; }
     clickSound(); if (k === 'ok') pressFx();
     if (layer === 'chat') return window.Chat.key(k);
+    if (layer === 'files') return window.Files.key(k);
     if (layer === 'home') return window.Home.key(k);
     if (layer === 'hub') return window.Hub.key(k);
     if (layer === 'live') return window.Live.key(k);
@@ -2711,6 +2720,12 @@
     clearTimeout(lpT); lpT = null; e.preventDefault(); handleKey('ok');
   });
   document.addEventListener('keydown', function (e) {
+    if (keyName(e) === 'ok' && layer === 'files' && !saverOn && window.Files && !window.Files.typing()) {
+      e.preventDefault();
+      if (e.repeat || lpT) return;
+      lpT = setTimeout(function () { lpT = null; lastInput = Date.now(); window.Files.key('long'); }, 650);
+      return;
+    }
     if (keyName(e) === 'ok' && layer === 'main' && !saverOn) {
       var lpEl = document.querySelector('.item.focus[data-lp]');
       if (lpEl) {
@@ -2725,6 +2740,7 @@
     if (typing && k !== 'ok' && k !== 'back' && k !== 'ArrowDown' && k !== 'ArrowUp') { lastInput = Date.now(); return; }
     if (typing && k === 'back' && e.key === 'Backspace') { lastInput = Date.now(); return; }
     if (!k && !typing && layer === 'hub' && !saverOn) { var xk = extKey(e); if (xk) { e.preventDefault(); lastInput = Date.now(); window.Hub.key(xk); return; } }
+    if (!k && !typing && layer === 'files' && !saverOn) { var fk = extKey(e); if (fk) { e.preventDefault(); lastInput = Date.now(); window.Files.key(fk); return; } }
     if (!k) { lastInput = Date.now(); if (saverOn) stopSaver(); return; }
     e.preventDefault();
     /* one press = one move: a remote that sends the same arrow twice in a blink, or a held key repeating faster than the screen can draw, is not two presses */
@@ -2740,7 +2756,7 @@
   /* the remote's INPUT / SOURCE button opens the source picker from the home screen (before, it only worked once «المداخل» was opened by hand) */
   window.__tvInput = function () {
     if (!HAS_ANDROID || !IS_TV) return;
-    if (layer !== 'main') { if (layer === 'live' || layer === 'vod' || layer === 'hub' || layer === 'home' || layer === 'chat') return; closeModal(); }
+    if (layer !== 'main') { if (layer === 'live' || layer === 'vod' || layer === 'hub' || layer === 'home' || layer === 'chat' || layer === 'files') return; closeModal(); }
     tvAction('tvinput');
   };
   window.remoteKey = function (k) { handleKey(k); };
@@ -2780,6 +2796,7 @@
     kidsOnResume(); renderApps();
     tick(); renderAdhan(); renderWisdom(); loadApps(false); refreshMatches(false); refreshDaily(); refreshWeather(false); renderNowPlaying();
     try { if (window.__hubResume) window.__hubResume(); } catch (e) {}
+    try { if (window.Files && window.Files.on()) window.Files.resume(); } catch (e) {}
   };
 
   window.__greetKey = function () { return true; };
