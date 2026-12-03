@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.cleantv.files'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.cleantv.files'
+        minSdk 24
+        targetSdk 34
+        versionCode(project.hasProperty('buildNum') ? project.property('buildNum').toString().toInteger() : 1)
+        versionName '26.0.0'
+    }
+    signingConfigs {
+        fixed {
+            storeFile file('files.keystore')
+            storePassword 'cleantv123'
+            keyAlias 'cleantv'
+            keyPassword 'cleantv123'
+        }
+    }
+    buildTypes { debug { signingConfig signingConfigs.fixed } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // the page, the Java core and the fonts are the TV launcher's own: shared, never duplicated in the repository
+    sourceSets.main.java.srcDirs += '../../CleanTV/fs-shared/java'
+    sourceSets.main.assets.srcDirs += layout.buildDirectory.dir('shared-assets').get().asFile
+}
+tasks.register('copyShared', Copy) {
+    from('../../CleanTV/app/src/main/assets') { include 'files.js', 'files.css', 'qr.js', 'fonts/Tajawal-*.ttf' }
+    into layout.buildDirectory.dir('shared-assets')
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'copyShared' }
+dependencies {
+    // scanning the screen's QR code: Google's code scanner (no camera permission)
+    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+}

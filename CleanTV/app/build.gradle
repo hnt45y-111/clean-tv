@@ -26,6 +26,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    /* «مدير الملفات»: the file code shared with the phone app (Files/) */
+    sourceSets { main { java.srcDirs += '../fs-shared/java' } }
     testOptions {
         unitTests.includeAndroidResources = true
     }

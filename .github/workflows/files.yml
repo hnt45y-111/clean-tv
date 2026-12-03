@@ -1,0 +1,47 @@
+name: Build Files App
+on:
+  push:
+    paths:
+      - 'Files/**'
+      - 'CleanTV/fs-shared/**'
+      - 'CleanTV/app/src/main/assets/files.js'
+      - 'CleanTV/app/src/main/assets/files.css'
+      - '.github/workflows/files.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ImageMagick
+        run: command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+      - name: Fonts (the launcher's own tool)
+        working-directory: CleanTV
+        run: python3 tools/fetch_assets.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Version 26.0.x
+        working-directory: Files
+        run: bash ../tools/v26.sh 1 app/build.gradle
+      - name: Build
+        working-directory: Files
+        run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
+      - name: Rename
+        working-directory: Files
+        run: cp app/build/outputs/apk/debug/app-debug.apk files.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Files-apk
+          path: Files/files.apk
+      - name: Publish release
+        working-directory: Files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "files-${{ github.run_number }}" files.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "مدير الملفات ${{ env.V26 }} · ${{ github.run_number }}" --notes "مدير ملفات للموبايل يرتبط بالشاشة، تصفح وتشغيل وإرسال واستلام وتثبيت التطبيقات" --latest=false

@@ -201,6 +201,19 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "Android");
+        /* «مدير الملفات»: window.FS (the same file code as the phone app) */
+        try {
+            web.addJavascriptInterface(new com.cleantv.fs.FsBridge(new com.cleantv.fs.FsBridge.Host() {
+                @Override public android.app.Activity act() { return MainActivity.this; }
+                @Override public void js(String c) { callJs(c); }
+                @Override public boolean play(String json, int idx) {
+                    if (preview != null) preview.stop();
+                    LiveActivity.PACK = json;
+                    startActivity(new Intent(MainActivity.this, LiveActivity.class).putExtra("idx", idx));
+                    return true;
+                }
+            }), "FS");
+        } catch (Throwable ignored) { }
         instance = this;
         Tawasul.keepAlive(this);
         setContentView(web);
@@ -1250,6 +1263,36 @@ public class MainActivity extends Activity {
             } catch (Throwable t) {
                 return false;
             }
+        }
+
+        /** «مدير الملفات» chose a picture for the wallpaper / an icon: kept in the app's own folder, then the usual onImagePicked */
+        @JavascriptInterface
+        public void importImage(final String src) {
+            new Thread(new Runnable() { @Override public void run() {
+                String path = "";
+                try {
+                    File dir = new File(getFilesDir(), "mybg"); dir.mkdirs();
+                    File out = new File(dir, "my_" + System.currentTimeMillis() + ".jpg");
+                    try (InputStream in = new java.io.FileInputStream(src); OutputStream os = new FileOutputStream(out)) { byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) os.write(buf, 0, n); }
+                    path = "file://" + out.getAbsolutePath();
+                } catch (Throwable ignored) { }
+                callJs("window.onImagePicked && window.onImagePicked(" + JSONObject.quote(path) + ")");
+            } }).start();
+        }
+        /** «تواصل»: a file chosen in «مدير الملفات» goes into the message like one from the system picker */
+        @JavascriptInterface
+        public void twPickPath(final String src) {
+            new Thread(new Runnable() { @Override public void run() {
+                File f = new File(src); String b64 = "";
+                try {
+                    if (f.length() <= 12L * 1024 * 1024) {
+                        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                        try (InputStream in = new java.io.FileInputStream(f)) { byte[] buf = new byte[65536]; int n; while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); }
+                        b64 = android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
+                    } else callJs("window.toastMsg && toastMsg('الملف أكبر من ١٢ ميجا')");
+                } catch (Throwable ignored) { }
+                callJs("window.__twPicked && window.__twPicked(" + JSONObject.quote(b64.length() > 0 ? f.getName() : "") + "," + JSONObject.quote(com.cleantv.fs.FsCore.mime(f.getName())) + "," + JSONObject.quote(b64) + ")");
+            } }).start();
         }
 
         @JavascriptInterface
