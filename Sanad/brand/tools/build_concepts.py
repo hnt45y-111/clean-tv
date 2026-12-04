@@ -1,5 +1,5 @@
 # يبني concepts.html: خمس مقترحات شعار مرتبطة بمسلّة حمورابي (A4 أفقي 297×210 مم)
-# التشغيل من مجلد Sanad/brand:  python3 tools/build_concepts.py && node render_concepts.cjs
+# التشغيل من مجلد Sanad/brand:  python3 tools/build_concepts.py && node render.cjs concepts.html SANAD-Logo-Concepts-Hammurabi.pdf 297 210
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import symbols, HERE

@@ -37,8 +37,8 @@ def symbols():
     W, H = X1 - X0, -YTOP
     letters_d = ' '.join(letters)
     wm = (f'<symbol id="wm" viewBox="{X0} {YTOP} {W:.1f} {H:.1f}">'
-          f'<path fill="var(--m,#1A3A8F)" d="{letters_d}"/>'
-          f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.2f}" fill="var(--a,#E9A21A)"/></symbol>')
+          f'<path fill="var(--m,#1C1E24)" d="{letters_d}"/>'
+          f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.2f}" fill="var(--a,#E3A92B)"/></symbol>')
     # وحدات التركيب: و = ٨ (نفس شبكة الرمز)
     s = 8 / U; ww, wh = W * s, H * s
     lockH_w = 32 + 8 + ww
@@ -49,13 +49,4 @@ def symbols():
     lockV = (f'<symbol id="lockV" viewBox="0 0 {ww:.2f} {lockV_h:.2f}">'
              f'<use href="#mark" x="{(ww-32)/2:.2f}" y="0" width="32" height="36"/>'
              f'<use href="#wm" x="0" y="44" width="{ww:.2f}" height="{wh:.2f}"/></symbol>')
-    print(f'wordmark {ww/8:.3f}و × {wh/8:.3f}و · lockH {lockH_w/8:.3f}و × 4.5و · lockV {ww/8:.3f}و × {lockV_h/8:.3f}و')
     return wm, lockH, lockV, lockH_w, lockV_h, ww, W, H
-
-if __name__ == '__main__':
-    wm, lockH, lockV, lockH_w, lockV_h, ww, W, H = symbols()
-    src = open(os.path.join(HERE, 'guidelines.src.html'), encoding='utf-8').read()
-    out = src.replace('<!--SYMBOLS-->', wm + lockH + lockV)
-    for k, v in {'LOCKH_RATIO': f'{lockH_w/36:.4f}', 'LOCKV_RATIO': f'{ww/lockV_h:.4f}', 'WM_RATIO': f'{W/H:.4f}'}.items():
-        out = out.replace('{{' + k + '}}', v)
-    open(os.path.join(HERE, 'guidelines.html'), 'w', encoding='utf-8').write(out)
