@@ -80,19 +80,50 @@
       D.err = ''; return pullLinks().then(function (r) { D.k = 'links'; D.m = r ? r.m : { cats: [], items: [] }; D.s = r ? r.s : { cats: [], items: [] }; st.msg = ''; st.key = ''; draw(); });
     }
     var key = x.host0 + '|' + x.user;
-    if (!force && D.k === key && D.m) { draw(); return Promise.resolve(); }
-    if (!force) { try { var c = JSON.parse(localStorage.getItem('vodXt2') || 'null'); if (c && c.k === key && Date.now() - c.t < TTL) { D.k = key; D.m = c.m; D.s = c.s; draw(); return Promise.resolve(); } } catch (e) {} }
-    if (D.busy) return D.busyP || Promise.resolve(); D.busy = true; D.err = ''; st.msg = 'جاري تحميل الأفلام والمسلسلات من حسابك…'; draw();
+    /* what was fetched before shows at once (even when old); an old copy is checked again quietly and only what is new changes */
+    if (!force && D.k === key && D.m) { draw(); if (Date.now() - (D.t || 0) > TTL) fetchXt(x, key, 0); return Promise.resolve(); }
+    if (!force) { var c = readCache(key); if (c) { D.k = key; D.m = c.m; D.s = c.s; D.t = c.t || 0; draw(); if (Date.now() - D.t > TTL) fetchXt(x, key, 0); return Promise.resolve(); } }
+    return fetchXt(x, key, force ? 2 : 1);
+  }
+  /* the cache: the page's own storage refuses big accounts (a few megabytes), so the screen keeps a file of it too */
+  var CK = 'vodXt2';
+  function readCache(key) {
+    var raw = '';
+    try { raw = localStorage.getItem(CK) || ''; } catch (e) {}
+    if (!raw) { try { raw = (window.Android && window.Android.cacheGet && window.Android.cacheGet(CK)) || ''; } catch (e) {} }
+    try { var c = raw ? JSON.parse(raw) : null; return c && c.k === key && c.m && c.s ? c : null; } catch (e) { return null; }
+  }
+  function writeCache(o) {
+    var t = JSON.stringify(o, function (k, v) { return k === '_new' || k === 'byCat' || k === 'busy' || k === '_newN' || k === '_bcN' ? undefined : v; });
+    var ok = false;
+    try { if (t.length < 2400000) { localStorage.setItem(CK, t); ok = true; } } catch (e) {}
+    if (!ok) { try { localStorage.removeItem(CK); } catch (e) {} }
+    try { if (window.Android && window.Android.cacheSet) window.Android.cacheSet(CK, ok ? '' : t); } catch (e) {}
+  }
+  function ids(src) { var o = {}; ((src && src.items) || []).forEach(function (i) { o[i.id] = 1; }); return o; }
+  function newCount(old, now) { if (!old || !now) return 0; var o = ids(old), n = 0; (now.items || []).forEach(function (i) { if (!o[i.id]) n++; }); return n; }
+  /* mode: 0 = quiet check in the background, 1 = first load (a message while it comes), 2 = the user pressed «تحديث» */
+  function fetchXt(x, key, mode) {
+    if (D.busy) return D.busyP || Promise.resolve(); D.busy = true; D.err = '';
+    if (mode === 1) { st.msg = 'جاري تحميل الأفلام والمسلسلات من حسابك…'; draw(); }
+    var oldM = D.k === key ? D.m : null, oldS = D.k === key ? D.s : null;
+    var done = function () { D.busy = false; D.busyP = null; };
     return D.busyP = Promise.all([xtJson(x, 'get_vod_categories'), xtJson(x, 'get_vod_streams'), xtJson(x, 'get_series_categories'), xtJson(x, 'get_series'), pullLinks()]).then(function (r) {
-      D.busy = false; D.k = key;
-      D.m = (r[1] == null && r[0] && r[0].length) ? lazy(r[0]) : pack(r[0], r[1], mkM);
-      D.s = (r[3] == null && r[2] && r[2].length) ? lazy(r[2]) : pack(r[2], r[3], mkS);
-      if (r[4]) { if (!D.m.lazy) D.m = mergeP(D.m, r[4].m); if (!D.s.lazy) D.s = mergeP(D.s, r[4].s); }
-      var n = D.m.items.length + D.s.items.length;
-      if (n) { try { localStorage.setItem('vodXt2', JSON.stringify({ k: key, t: Date.now(), m: D.m, s: D.s })); } catch (e) { try { localStorage.removeItem('vodXt2'); } catch (e2) {} } }
-      if (force && (D.m.lazy || D.s.lazy)) toast('الحساب كبير: الأقسام تنزل وحدة وحدة لما تفتحها'); else if (force) toast(n ? 'تم التحديث: ' + D.m.items.length + ' فيلم · ' + D.s.items.length + ' مسلسل' : 'تعذّر التحديث' + (D.err ? ': ' + D.err : ''));
-      st.msg = ''; st.key = ''; draw(); D.busyP = null;
-    });
+      done();
+      var m = (r[1] == null && r[0] && r[0].length) ? lazy(r[0]) : pack(r[0], r[1], mkM);
+      var s = (r[3] == null && r[2] && r[2].length) ? lazy(r[2]) : pack(r[2], r[3], mkS);
+      if (r[4]) { if (!m.lazy) m = mergeP(m, r[4].m); if (!s.lazy) s = mergeP(s, r[4].s); }
+      var n = m.items.length + s.items.length, lz = m.lazy || s.lazy;
+      /* the server did not answer: what is on the screen stays */
+      if (!n && !lz) { if (oldM) { if (mode === 2) toast('تعذّر التحديث' + (D.err ? ': ' + D.err : '') + ' — بقت القائمة السابقة'); st.msg = ''; draw(); return; } }
+      var nm = newCount(oldM, m), ns = newCount(oldS, s);
+      /* a quiet check that found the same lists: leave the screen as it is (no redraw, no jump) */
+      if (mode === 0 && oldM && !lz && !nm && !ns && m.items.length === oldM.items.length && s.items.length === (oldS ? oldS.items.length : 0)) { D.t = Date.now(); writeCache({ k: key, t: D.t, m: D.m, s: D.s }); return; }
+      D.k = key; D.m = m; D.s = s; D.t = Date.now();
+      if (n) writeCache({ k: key, t: D.t, m: m, s: s });
+      if (mode === 2) toast(lz ? 'الحساب كبير: الأقسام تنزل وحدة وحدة لما تفتحها' : !n ? 'تعذّر التحديث' + (D.err ? ': ' + D.err : '') : oldM ? (nm || ns ? 'جديد: ' + nm + ' فيلم · ' + ns + ' مسلسل' : 'ماكو شي جديد') : 'تم: ' + m.items.length + ' فيلم · ' + s.items.length + ' مسلسل');
+      st.msg = ''; st.key = ''; draw();
+    }, function () { done(); st.msg = ''; draw(); });
   }
 
   /* ---------------------------------------------------------------- favourites */

@@ -22,7 +22,7 @@
   var DEF = {
     theme: 'identity', bt: '', side: 'right', wlayout: 'split', cols: 4, owner: 'مدير الشاشات', night: 'auto', layout: 'carplay',
     icons: 'squircle', isize: 'm', labels: 'on', tilebg: 'off', cards: 'glass', cop: 8, rad: 3, fs: 100, dockStyle: 'bar', apphd: 'on',
-    widgets: [{ t: 'speed', l: true, style: 'ring' }, { t: 'media', l: true }],
+    widgets: [{ t: 'speed', l: true, style: 'ring' }, { t: 'bt', l: true }],
     apps: [], dock: ['home', 'maps', 'music', 'phone', 'mirror', 'apps'], volBtns: true, volPos: 'left', brand: null,
     alert: { on: true, city: 60, hw: 120, sound: true }, drive: { on: true, kmh: 20 }, maint: [], dial: [],
     saver: { on: true, min: 5, speed: true, music: true, overApps: true }, bgPack: [], bgDim: 45
@@ -32,6 +32,12 @@
   if (cfg.owner && cfg.owner.indexOf('مؤمل') >= 0) cfg.owner = 'مدير الشاشات';
   if (raw.speedLimit && !raw.alert) cfg.alert = { on: true, city: 60, hw: raw.speedLimit, sound: true };
   if (raw.tiles === 'round' && !raw.icons) cfg.icons = 'circle';
+  /* «البلوتوث» came after: the music card becomes the Bluetooth card once (the same song and buttons, plus the phone, its battery and its calls) */
+  if (!PREVIEW && !load('btW1', false)) {
+    try { localStorage.setItem('btW1', 'true'); } catch (e) {}
+    var hasBt = (cfg.widgets || []).some(function (w) { return w && w.t === 'bt'; });
+    if (!hasBt) { for (var wi = 0; wi < (cfg.widgets || []).length; wi++) if (cfg.widgets[wi] && cfg.widgets[wi].t === 'media') { cfg.widgets[wi] = assign({}, cfg.widgets[wi], { t: 'bt' }); raw.widgets = cfg.widgets; try { localStorage.setItem('carcfg', JSON.stringify(raw)); } catch (e) {} break; } }
+  }
   var settings = load('settings', {}) || {};
   if (!PREVIEW) try { localStorage.setItem('isCar', 'true'); } catch (e) {}
 
@@ -181,7 +187,7 @@
     return null;
   }
   var DOCK = { home: ['الرئيسية', 'home'], maps: ['الخرائط', 'maps'], music: ['الموسيقى', 'music'], phone: ['الاتصال', 'phone'], mirror: ['ربط الموبايل', 'mirror'],
-    radio: ['الراديو', 'radio'], camera: ['الكاميرا', 'camera'], apps: ['التطبيقات', 'apps'], settings: ['الإعدادات', 'settings'], trips: ['رحلاتي', 'trip'], park: ['سيارتي', 'park'] };
+    radio: ['الراديو', 'radio'], camera: ['الكاميرا', 'camera'], apps: ['التطبيقات', 'apps'], settings: ['الإعدادات', 'settings'], trips: ['رحلاتي', 'trip'], park: ['سيارتي', 'park'], bt: ['البلوتوث', 'bt'] };
   function renderDock() {
     $('dock').innerHTML = (cfg.dock || DEF.dock).filter(function (k) { return DOCK[k]; }).map(function (k) {
       return '<button data-dock="' + k + '" class="' + (k === 'home' ? 'home' : '') + '">' + ic(DOCK[k][1]) + '<span>' + DOCK[k][0] + '</span></button>';
@@ -199,10 +205,11 @@
     if (k === 'apps') { if (document.body.classList.contains('driving')) { toast('القائمة تتسكر وكت السياقة'); return; } $('drawer').classList.add('on'); return; }
     if (k === 'trips') { openTrips(); return; }
     if (k === 'park') { openPark(); return; }
+    if (k === 'bt') { openBt(); return; }
     if (k === 'settings') { var s = dockTarget('settings'); if (s) launch(s); else if (HAS) A.openSettings(); return; }
     var p = dockTarget(k); if (p) launch(p); else toast(k === 'mirror' ? 'نصّب تطبيق ربط الموبايل (مثل زي لينك) من «مدير الشاشة»' : 'ما لگيت تطبيق لهذا. اضغط مطوّل حتى تختاره');
   }
-  function closeAll() { $('drawer').classList.remove('on'); $('ov').classList.remove('on'); }
+  function closeAll() { $('drawer').classList.remove('on'); $('ov').classList.remove('on'); btShown = false; btLastH = ''; }
 
   // choose which app a dock button opens (long-press on the car itself)
   function chooseFor(k) {
@@ -219,6 +226,145 @@
     };
   }
 
+  // ---------- البلوتوث: the phone linked to the car (its music, its calls, the devices) ----------
+  /* the Java side (BtHub) pushes every change as window.__btEv(state); the music is the same card data as «الموسيقى»
+     (the phone's player shows on the car and the car's buttons drive it: both stay in step through the Bluetooth link) */
+  var BT = { perm: true }, btTab = 'music', btShown = false, btScanOn = false, btTick = null, btNameEdit = false;
+  function btDemo() {
+    return { perm: true, scanPerm: true, on: true, name: 'سيارتي', hfp: true, scan: false,
+      bonded: [{ n: 'هاتفي', a: '11:22:33:44:55:66', k: 'phone', c: true, b: 80 }, { n: 'سماعة', a: '66:55:44:33:22:11', k: 'audio', c: false, b: -1 }], found: [] };
+  }
+  function btGet() {
+    if (PREVIEW) { BT = PD.bt || btDemo(); return BT; }
+    if (HAS && A.btState) { try { BT = JSON.parse(A.btState()) || BT; } catch (e) {} }
+    else BT = window.__DEMO_BT || btDemo();
+    return BT;
+  }
+  window.__btEv = function (s) { if (s) BT = s; paintBt(); };
+  function btPhone() {
+    var l = (BT.bonded || []).filter(function (d) { return d.c; });
+    return l.filter(function (d) { return d.k === 'phone'; })[0] || l[0] || null;
+  }
+  var BTFAIL = { name: 'الشاشة ما قبلت الاسم الجديد', pair: 'ما صار الاقتران: خلّي الجهاز الثاني مفتوح على البلوتوث', unpair: 'ما گدرت أنسى الجهاز', connect: 'ما گدرت أتصل: افتح البلوتوث بالموبايل وقرّبه', disconnect: 'ما گدرت أفصل',
+    answer: 'ما گدرت أرد: رد من الموبايل', reject: 'ما گدرت أنهي المكالمة', hangup: 'ما گدرت أنهي المكالمة', dial: 'الاتصال من الشاشة ما مدعوم بهذا الجهاز', scan: 'ما گدرت أبحث' };
+  function btCmd(c, a) {
+    if (PREVIEW) return 'ok';
+    if (!HAS || !A.btCmd) { toast('البلوتوث يشتغل على شاشة السيارة نفسها'); return 'none'; }
+    var r = ''; try { r = A.btCmd(c, a == null ? '' : String(a)); } catch (e) { r = 'fail'; }
+    if (r === 'perm') toast('اسمح للتطبيق بالبلوتوث، بعدين اضغط مرة ثانية');
+    else if (r === 'none') toast('هذي الشاشة ما بيها بلوتوث يشتغل مع التطبيقات');
+    else if (r === 'off') toast('شغّل البلوتوث أول');
+    else if (r === 'fail') toast(BTFAIL[c] || 'ما صار');
+    setTimeout(function () { btGet(); paintBt(); }, 700);
+    return r;
+  }
+  function batTxt(b) { return b >= 0 ? nf.format(b) + '٪' : ''; }
+  function dur(ms) { var s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + (s % 60); }
+  function nameOfNo(no) {
+    var d = String(no || '').replace(/\D/g, '').slice(-9); if (!d) return '';
+    var hit = (cfg.dial || []).filter(function (x) { return String(x.num || '').replace(/\D/g, '').slice(-9) === d; })[0];
+    return hit ? hit.n : '';
+  }
+  function btWidget(w) {
+    return '<div class="btw" data-btopen><div class="bth">' + ic('bt') + '<b data-btdev>البلوتوث</b><span data-btbat></span></div>' +
+      '<div class="med" data-btmed>' + (w.style === 'compact' ? '' : '<div class="art" data-art></div>') + '<div class="tx"><div class="t" data-mt>ماكو شي شغّال</div><div class="a" data-ma></div>' +
+      '<div class="pg"><i data-mpg></i></div><div class="mctl"><button data-mc="prev">' + P.prev + '</button><button data-mc="toggle" class="pp" data-mpp>' + P.play + '</button><button data-mc="next">' + P.next + '</button></div></div></div></div>';
+  }
+  /* the full screen: الموسيقى · الاتصال · الأجهزة */
+  function openBt(tab) {
+    btGet(); btTab = tab || btTab; btShown = true; btNameEdit = false;
+    openOv('البلوتوث', '<div id="btx"></div>');
+    $('ovb').onclick = btClick;
+    paintBt(true);
+  }
+  function btStatusLine() {
+    if (BT.none) return 'هذي الشاشة ما بيها بلوتوث';
+    if (BT.perm === false) return 'التطبيق يحتاج إذن البلوتوث';
+    if (!BT.on) return 'البلوتوث مطفي';
+    var p = btPhone(); return p ? 'متصل بـ ' + p.n + (p.b >= 0 ? ' · البطارية ' + batTxt(p.b) : '') : 'ماكو موبايل متصل';
+  }
+  function btHtml() {
+    var p = btPhone(), h = '<div class="bx-top"><div class="bx-st' + (p ? ' on' : '') + '">' + ic('bt') + '<div><b>' + esc(BT.name || 'البلوتوث') + '</b><span>' + esc(btStatusLine()) + '</span></div></div>' +
+      '<div class="bx-tabs">' + [['music', 'الموسيقى'], ['call', 'الاتصال'], ['dev', 'الأجهزة']].map(function (t) { return '<button data-btab="' + t[0] + '"' + (btTab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></div>';
+    if (BT.perm === false) return h + '<div class="bx-empty"><b>اسمح للتطبيق باستعمال البلوتوث</b><button class="bx-btn go" data-bx="perm">السماح</button></div>';
+    if (btTab === 'music') {
+      return h + '<div class="bx-mus"><div class="art" data-art></div><div class="tx"><div class="t" data-mt></div><div class="a" data-ma></div><div class="al" data-mal></div>' +
+        '<div class="pg"><i data-mpg></i></div><div class="tm"><span data-mpos></span><span data-mdur></span></div>' +
+        '<div class="mctl big"><button data-mc="prev">' + P.prev + '</button><button data-mc="toggle" class="pp" data-mpp>' + P.play + '</button><button data-mc="next">' + P.next + '</button></div></div></div>';
+    }
+    if (btTab === 'call') {
+      var q = (cfg.dial || []).slice(0, 6);
+      return h + '<div class="bx-call"><div class="call"><div class="disp" data-cdisp>' + esc(dialNum) + '</div><div class="pad">' + ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].map(function (k) { return '<button data-ckey="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
+        '<div class="acts"><button data-cdel aria-label="مسح">⌫</button><button class="go" data-bx="dial">' + ic('phone') + '</button><button data-copen>جهات الاتصال</button></div></div>' +
+        '<div class="bx-q"><div class="lb">اتصال سريع</div>' + (q.length ? q.map(function (d, k) { return '<button data-btq="' + k + '"><i style="background:' + esc(d.c || DCOL[k % DCOL.length]) + '">' + esc(initials(d.n)) + '</i><b>' + esc(d.n) + '</b><span>' + esc(d.num || '') + '</span></button>'; }).join('') : '<p>أضف أرقام من «مدير الشاشة» ← السيارة ← اتصال سريع</p>') + '</div></div>';
+    }
+    /* الأجهزة */
+    var nm = '<div class="bx-row"><div><b>اسم الشاشة بالبلوتوث</b><span>هذا الاسم يطلع بالموبايل لما تبحث</span></div>' +
+      (btNameEdit ? '<input id="btName" value="' + esc(BT.name || '') + '" maxlength="30"><button class="bx-btn go" data-bx="save">حفظ</button>' : '<em>' + esc(BT.name || '') + '</em><button class="bx-btn" data-bx="rename">تغيير</button>') + '</div>' +
+      '<div class="bx-row"><div><b>البلوتوث</b><span>' + (BT.on ? 'شغّال' : 'مطفي') + '</span></div><button class="bx-sw' + (BT.on ? ' on' : '') + '" data-bx="' + (BT.on ? 'off' : 'on') + '"><i></i></button></div>';
+    var bl = (BT.bonded || []).slice().sort(function (a, b) { return (b.c - a.c) || ((b.k === 'phone') - (a.k === 'phone')); });
+    var dv = '<div class="lb">الأجهزة المحفوظة</div>' + (bl.length ? bl.map(function (d) {
+      return '<div class="bx-dev' + (d.c ? ' on' : '') + '"><span class="ic">' + ic(d.k === 'audio' ? 'music' : 'phone') + '</span><div><b>' + esc(d.n || d.a) + '</b><span>' + (d.p ? 'جاري الاقتران…' : d.c ? 'متصل' + (d.b >= 0 ? ' · البطارية ' + batTxt(d.b) : '') : 'غير متصل') + '</span></div>' +
+        '<button class="bx-btn' + (d.c ? '' : ' go') + '" data-bx="' + (d.c ? 'disconnect' : 'connect') + '" data-a="' + esc(d.a) + '">' + (d.c ? 'فصل' : 'اتصال') + '</button><button class="bx-btn x" data-bx="unpair" data-a="' + esc(d.a) + '" data-n="' + esc(d.n) + '">نسيان</button></div>';
+    }).join('') : '<p class="bx-note">ماكو أجهزة محفوظة بعد</p>');
+    var fl = BT.found || [];
+    var sc = '<div class="lb">أجهزة جديدة<button class="bx-btn' + (BT.scan ? '' : ' go') + '" data-bx="' + (BT.scan ? 'stop' : 'scan') + '">' + (BT.scan ? 'وقف البحث' : 'بحث') + '</button></div>' +
+      (fl.length ? fl.map(function (d) { return '<div class="bx-dev"><span class="ic">' + ic(d.k === 'audio' ? 'music' : 'phone') + '</span><div><b>' + esc(d.n) + '</b><span>' + esc(d.a) + '</span></div><button class="bx-btn go" data-bx="pair" data-a="' + esc(d.a) + '">اقتران</button></div>'; }).join('')
+        : '<p class="bx-note">' + (BT.scan ? 'جاري البحث… خلّي البلوتوث بالموبايل مفتوح' : 'اضغط «بحث» حتى تلگى موبايل أو جهاز جديد. أو ابحث من الموبايل عن «' + esc(BT.name || '') + '»') + '</p>');
+    return h + '<div class="bx-dv">' + nm + dv + sc + '</div>';
+  }
+  var btLastH = '';
+  function paintBt(force) {
+    var p = btPhone();
+    setT('[data-btdev]', BT.none ? 'البلوتوث' : p ? p.n : BT.on === false ? 'البلوتوث مطفي' : 'ماكو موبايل متصل');
+    setT('[data-btbat]', p && p.b >= 0 ? '🔋 ' + batTxt(p.b) : '');
+    each('.btw', function (e) { e.classList.toggle('on', !!p); });
+    paintCall();
+    if (!btShown || !$('ov').classList.contains('on') || !$('btx')) { btShown = false; return; }
+    var ae = document.activeElement; if (!force && ae && ae.id === 'btName') return;
+    var h = btHtml(); if (!force && h === btLastH) return; btLastH = h;
+    $('btx').innerHTML = h; paintLive(); paintMusX();
+  }
+  function paintMusX() {
+    var okm = MED && MED.ok && MED.title;
+    setT('[data-mal]', okm ? MED.album || '' : '');
+    setT('[data-mpos]', okm && MED.dur > 0 ? dur(MED.pos || 0) : ''); setT('[data-mdur]', okm && MED.dur > 0 ? dur(MED.dur) : '');
+  }
+  function btClick(e) {
+    var t = e.target.closest('[data-btab]'); if (t) { btTab = t.getAttribute('data-btab'); paintBt(true); return; }
+    var q = e.target.closest('[data-btq]'); if (q) { var x = (cfg.dial || [])[+q.getAttribute('data-btq')]; if (x) callNo(x.num); return; }
+    var b = e.target.closest('[data-bx]'); if (!b) return;
+    var c = b.getAttribute('data-bx'), a = b.getAttribute('data-a');
+    if (c === 'perm') { btCmd('on'); return; }
+    if (c === 'rename') { btNameEdit = true; paintBt(true); setTimeout(function () { var i = $('btName'); if (i) { i.focus(); try { i.select(); } catch (er) {} } }, 60); return; }
+    if (c === 'save') { var v = ($('btName') || {}).value || ''; v = v.replace(/^\s+|\s+$/g, ''); if (!v) { toast('اكتب الاسم'); return; } btNameEdit = false; if (btCmd('name', v) === 'ok') { BT.name = v; toast('صار اسم الشاشة: ' + v); } paintBt(true); return; }
+    if (c === 'dial') { if (!dialNum) { toast('اكتب الرقم أول'); return; } callNo(dialNum); return; }
+    if (c === 'unpair' && !window.confirm('تنسى «' + (b.getAttribute('data-n') || a) + '»؟ لازم تعيد الاقتران حتى يرجع يتصل')) return;
+    var r = btCmd(c, a);
+    if (r === 'ok') toast({ scan: 'جاري البحث…', pair: 'وافق على الرمز بالموبايل', connect: 'جاري الاتصال…', disconnect: 'انفصل', unpair: 'انمسح الجهاز', on: 'جاري تشغيل البلوتوث', off: 'انطفى البلوتوث' }[c] || 'تم');
+  }
+  /* a call goes out through the phone linked over Bluetooth; when the unit doesn't let apps do that, its own phone app opens with the number */
+  function callNo(n) {
+    if (!n) return;
+    if (BT.hfp && btPhone() && HAS && A.btCmd) { var r = ''; try { r = A.btCmd('dial', n); } catch (e) {} if (r === 'ok') { toast('جاري الاتصال…'); return; } }
+    if (HAS && A.dial && A.dial(n)) return;
+    toast('ما گدرت أتصل');
+  }
+  /* the call card over everything: the caller, answer / end, and how long the call has been going */
+  function paintCall() {
+    var c = BT.call, box = $('btCall'); if (!box) return;
+    if (!c || !c.st) { box.classList.remove('on'); clearInterval(btTick); btTick = null; return; }
+    var nm = c.name || nameOfNo(c.no) || '', no = c.no || '';
+    if (!nm && !no) nm = c.txt || 'رقم مخفي';
+    txt('bcN', nm || no); txt('bcNo', nm && no ? no : '');
+    if (nm && nm !== no) $('bcI').textContent = initials(nm); else $('bcI').innerHTML = ic('phone');
+    box.setAttribute('data-st', c.st);
+    box.classList.add('on');
+    var tick = function () { txt('bcS', c.st === 'in' ? 'مكالمة واردة…' : c.st === 'out' ? 'جاري الاتصال…' : c.st === 'held' ? 'المكالمة معلّقة' : c.at ? dur(Date.now() - c.at) : 'بالمكالمة'); };
+    tick(); if (!btTick) btTick = setInterval(function () { if (BT.call && BT.call.st) { var c2 = BT.call; txt('bcS', c2.st === 'active' && c2.at ? dur(Date.now() - c2.at) : $('bcS').textContent); } }, 1000);
+  }
+  function callBtn(c) { if (c === 'hangup' && BT.call && BT.call.st === 'in') c = 'reject'; if (PREVIEW) return; if (!HAS) { BT.call = null; paintCall(); return; } btCmd(c); }
+
   // ---------- live data ----------
   var LOC = { ok: false, kmh: 0 }, MED = { ok: false };
   window.onLoc = function (l) { LOC = l || LOC; };
@@ -234,7 +380,7 @@
       try { MED = JSON.parse(A.media()); } catch (e) {}
     } else { LOC = window.__DEMO_LOC || LOC; MED = window.__DEMO_MEDIA || MED; }
     tick();
-    paintLive();
+    paintLive(); paintMusX();
   }
   var fT = new Intl.DateTimeFormat('ar-IQ-u-nu-arab', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ });
   var fD = new Intl.DateTimeFormat('ar-IQ-u-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', timeZone: TZ });
@@ -445,6 +591,7 @@
       '<div class="pg"><i data-mpg></i></div><div class="mctl"><button data-mc="prev">' + P.prev + '</button><button data-mc="toggle" class="pp" data-mpp>' + P.play + '</button><button data-mc="next">' + P.next + '</button></div>' +
       '<button class="na" data-na>فعّل قراءة الأغاني</button></div></div>';
     else if (t === 'map') h = '<div class="map" data-map><div class="tiles" data-tiles></div><div class="me"><svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z"/></svg></div><div class="lbx">خريطة مباشرة</div><div class="msg" data-mapmsg>الخريطة تحتاج الموقع والإنترنت</div><div class="osm">© OpenStreetMap</div></div>';
+    else if (t === 'bt') h = btWidget(w);
     else if (t === 'weather') h = '<div>' + lb('الطقس') + '<div class="big" data-temp>—</div><div class="sub" data-wx></div></div>';
     else if (t === 'compass') h = '<div class="ctr cmp">' + compassSvg() + '<div><div class="big" style="font-size:4vh" data-dir>—</div><div class="sub">الاتجاه</div></div></div>';
     else if (t === 'trip') h = '<div data-trip>' + lb('الرحلة') + '<div class="big" data-tkm>٠ كم</div><div class="sub" data-tsub></div></div>';
@@ -461,7 +608,7 @@
   }
   function visibleWidgets() {
     var lay = cfg.layout || 'carplay', all = (cfg.widgets || []).map(function (w, i) { return { w: w, i: i }; });
-    if (driving) all = all.filter(function (x) { return x.w.t === 'speed' || x.w.t === 'media' || x.w.t === 'clock' || x.w.t === 'dial' || x.w.t === 'trip' || x.w.t === 'compass' || x.w.t === 'weather' || x.w.t === 'call' || x.w.t === 'map'; });
+    if (driving) all = all.filter(function (x) { return x.w.t === 'speed' || x.w.t === 'media' || x.w.t === 'clock' || x.w.t === 'dial' || x.w.t === 'trip' || x.w.t === 'compass' || x.w.t === 'weather' || x.w.t === 'call' || x.w.t === 'map' || x.w.t === 'bt'; });
     var max = lay === 'atv' ? 4 : lay === 'mbux' ? 4 : lay === 'carplay' ? 3 : lay === 'cockpit' ? 5 : lay === 'gauge' ? 5 : lay === 'trio' ? 3 : lay === 'split' ? 2 : lay === 'cards' ? 5 : lay === 'hero' ? 3 : cfg.wlayout === 'top' ? 4 : 6;
     return all.slice(0, max);
   }
@@ -770,7 +917,7 @@
   // ---------- events ----------
   var pressT = null, pressed = null, longFired = false, dialNum = '';
   function startPress(e) {
-    var d = e.target.closest && e.target.closest('[data-dock]'); if (!d || PREVIEW) return;
+    var d = e.target.closest && e.target.closest('button[data-dock]'); if (!d || PREVIEW) return;
     var k = d.getAttribute('data-dock'); if (k === 'home' || k === 'apps' || k === 'trips' || k === 'park') return;
     pressed = k; longFired = false; clearTimeout(pressT);
     pressT = setTimeout(function () { longFired = true; chooseFor(pressed); }, 900);
@@ -793,19 +940,21 @@
       checkBanner(); return;
     }
     var a = e.target.closest('[data-pkg]'); if (a) { closeAll(); launch(a.getAttribute('data-pkg')); return; }
-    var d = e.target.closest('[data-dock]'); if (d) { dockAct(d.getAttribute('data-dock')); return; }
+    var d = e.target.closest('button[data-dock]'); if (d) { dockAct(d.getAttribute('data-dock')); return; }
     var v = e.target.closest('[data-vol]'); if (v) { if (HAS && A.volume) A.volume(+v.getAttribute('data-vol')); return; }
     var m = e.target.closest('[data-mc]'); if (m) { if (HAS) A.mediaCmd(m.getAttribute('data-mc')); setTimeout(poll, 400); return; }
     if (e.target.closest('[data-na]')) { if (HAS && A.openNotifAccess) { A.openNotifAccess(); toast('فعّل «واجهة مدير الشاشات» بالقائمة وارجع'); } return; }
     var dl = e.target.closest('[data-dial]'); if (dl) { var x = (cfg.dial || [])[+dl.getAttribute('data-dial')]; if (x && HAS && A.dial) { if (!A.dial(x.num)) toast('ما گدرت أفتح الاتصال'); } return; }
     var ck = e.target.closest('[data-ckey]'); if (ck) { dialNum = (dialNum + ck.getAttribute('data-ckey')).slice(0, 18); setT('[data-cdisp]', dialNum); return; }
     if (e.target.closest('[data-cdel]')) { dialNum = dialNum.slice(0, -1); setT('[data-cdisp]', dialNum); return; }
-    if (e.target.closest('[data-ccall]')) { if (!dialNum) { toast('اكتب الرقم أول'); return; } if (HAS && A.dial && !A.dial(dialNum)) toast('ما گدرت أفتح الاتصال'); return; }
+    if (e.target.closest('[data-ccall]')) { if (!dialNum) { toast('اكتب الرقم أول'); return; } callNo(dialNum); return; }
     if (e.target.closest('[data-copen]')) { var ph = dockTarget('phone'); if (ph) launch(ph); else toast('ما لگيت تطبيق الاتصال'); return; }
     if (e.target.closest('[data-park]')) { openPark(); return; }
     if (e.target.closest('[data-map]')) { dockAct('maps'); return; }
     if (e.target.closest('[data-trip]')) { openTrips(); return; }
     if (e.target.closest('[data-spd]') || e.target.closest('#limPill')) { toggleProf(); return; }
+    var bc = e.target.closest('[data-bcall]'); if (bc) { callBtn(bc.getAttribute('data-bcall')); return; }
+    if (e.target.closest('[data-btopen]')) { openBt(); return; }
     var med = e.target.closest('[data-med]'); if (med) { var p = dockTarget('music'); if (p) launch(p); return; }
     if (e.target.closest('#allBtn')) { $('drawer').classList.add('on'); return; }
     if (e.target.closest('#drClose') || e.target.closest('#ovClose')) closeAll();
@@ -896,6 +1045,7 @@
   })();
 
   applyLook(); renderWidgets(); renderDock(); loadApps(); syncPrefs(); wxLoad(); poll();
+  btGet(); paintBt(); setInterval(function () { if (document.visibilityState !== 'hidden') { btGet(); paintBt(); } }, 5000);
   if (!PREVIEW && HAS && A.hasLocation && !A.hasLocation() && A.askLocation) setTimeout(function () { A.askLocation(); }, 2500);
   setInterval(poll, PREVIEW ? 5000 : 1000);
   setInterval(function () {
