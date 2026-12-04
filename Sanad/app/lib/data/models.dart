@@ -104,3 +104,99 @@ class VaultDoc {
   const VaultDoc(this.name, this.folder, this.when);
   final String name, folder, when;
 }
+
+// ---------------------------------------------------------------- المستندات
+class DocPage {
+  const DocPage(this.heading, this.paragraphs, {this.sub = ''});
+  final String heading, sub;
+  final List<String> paragraphs;
+}
+
+class VaultFile {
+  VaultFile(this.name, this.folder, this.when, {this.pages = const [], this.image = false});
+  final String name, folder, when;
+  final List<DocPage> pages;
+  final bool image;
+}
+
+// ---------------------------------------------------------------- المجتمع
+class Comment {
+  Comment({this.author, this.lawyer, required this.text, this.when = 'الآن', this.likes = 0, this.pinned = false});
+
+  /// null = بدون اسم
+  final String? author;
+  final Lawyer? lawyer;
+  final String text, when;
+  int likes;
+  final bool pinned;
+  bool get byLawyer => lawyer != null;
+}
+
+class Post {
+  Post({required this.id, this.author, required this.topic, required this.title, required this.body, required this.when, List<Comment>? comments, this.likes = 0, this.mine = false})
+      : comments = comments ?? [];
+  final String id, topic, title, body, when;
+
+  /// null = بدون اسم
+  final String? author;
+  final List<Comment> comments;
+  int likes;
+  bool liked = false, commentsOpen = true, reported = false;
+  final bool mine;
+  bool get lawyerAnswered => comments.any((c) => c.byLawyer);
+}
+
+// ---------------------------------------------------------------- المحفظة
+enum TxKind { topup, hold, release, refund, earning, withdraw, fee }
+
+class WalletTx {
+  const WalletTx(this.title, this.amount, this.when, this.kind);
+  final String title, when;
+  final int amount;
+  final TxKind kind;
+}
+
+// ---------------------------------------------------------------- أدوات
+class Offer {
+  const Offer(this.lawyer, this.price, this.days, this.note);
+  final Lawyer lawyer;
+  final int price, days;
+  final String note;
+}
+
+class Article {
+  const Article(this.title, this.topic, this.minutes, this.paragraphs, this.reviewer);
+  final String title, topic, reviewer;
+  final int minutes;
+  final List<String> paragraphs;
+}
+
+class AppNotice {
+  const AppNotice(this.title, this.body, this.when, this.icon);
+  final String title, body, when;
+  final int icon; // 0 موعد، 1 رسالة، 2 دفع، 3 مجتمع، 4 مهلة
+}
+
+// ---------------------------------------------------------------- جهة المحامي
+class LawyerRequest {
+  LawyerRequest({required this.client, required this.topic, required this.summary, required this.type, required this.price, required this.when, this.emergency = false, this.supervised = false, this.distanceKm});
+  final String client, topic, summary, when;
+  final ConsultType type;
+  final int price;
+  final bool emergency, supervised;
+  final double? distanceKm;
+  bool accepted = false, declined = false;
+}
+
+class CourtEvent {
+  const CourtEvent(this.day, this.time, this.title, this.court, {this.conflict = false});
+  final int day;
+  final String time, title, court;
+  final bool conflict;
+}
+
+class Client {
+  const Client(this.name, this.caseTitle, this.next, this.due);
+  final String name, caseTitle, next;
+  final int due;
+}

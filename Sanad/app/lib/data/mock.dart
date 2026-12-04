@@ -17,10 +17,10 @@ abstract final class Mock {
       bio: '٩ سنوات بقضايا الأسرة: نفقة، حضانة، طلاق. أشرح بهدوء وبدون مصطلحات.',
     ),
     Lawyer(
-      id: 'zainab', name: 'زينب الحسني', female: true, specialty: 'أحوال شخصية', governorate: 'بغداد', area: 'الرصافة',
-      court: 'أحوال شخصية · الرصافة', years: 6, rating: 4.8, consultations: 190, replyHours: 3, tone: 2,
+      id: 'zainab', name: 'زينب الحسني', female: true, specialty: 'عمل', governorate: 'بغداد', area: 'الرصافة',
+      court: 'محكمة العمل · الرصافة', years: 6, rating: 4.8, consultations: 190, replyHours: 3, tone: 2,
       prices: {ConsultType.written: 20000, ConsultType.call: 30000, ConsultType.video: 45000},
-      bio: 'محامية أحوال شخصية، ومتابعة قضايا النفقة لحد التنفيذ.', scores: [90, 94, 92, 86],
+      bio: 'حقوق العمّال، ونهاية الخدمة، والفصل من الشغل. وأتابع قضايا الأسرة البسيطة.', scores: [90, 94, 92, 86],
     ),
     Lawyer(
       id: 'haider', name: 'حيدر العبيدي', female: false, specialty: 'جنائي', governorate: 'بغداد', area: 'الكرّادة',
@@ -39,12 +39,6 @@ abstract final class Mock {
       court: 'بداءة المنصور', years: 5, rating: 4.6, consultations: 98, replyHours: 2, tone: 3,
       prices: {ConsultType.written: 20000, ConsultType.call: 30000, ConsultType.video: 40000},
       bio: 'عقود إيجار وبيع، ونزاعات الملكية.', scores: [92, 88, 84, 82],
-    ),
-    Lawyer(
-      id: 'ahmed', name: 'أحمد التميمي', female: false, specialty: 'عمل', governorate: 'البصرة', area: 'العشار',
-      court: 'محكمة العمل · البصرة', years: 10, rating: 4.8, consultations: 260, replyHours: 2, tone: 0,
-      prices: {ConsultType.written: 25000, ConsultType.call: 35000, ConsultType.video: 50000},
-      bio: 'حقوق العمّال، ونهاية الخدمة، والفصل التعسفي.', scores: [94, 90, 92, 86],
     ),
   ];
 
@@ -78,13 +72,6 @@ abstract final class Mock {
     ),
   ];
 
-  static const vault = <VaultDoc>[
-    VaultDoc('عقد الزواج.pdf', 'قضية النفقة', 'أمس'),
-    VaultDoc('هوية الأحوال.jpg', 'الهويات', '٢٨ تشرين الثاني'),
-    VaultDoc('عقد إيجار المحل.pdf', 'عقود', '٢٨ تشرين الثاني'),
-  ];
-
-  static const vaultFolders = [('الهويات', 4), ('قضية النفقة', 7), ('عقود', 5), ('سجلات الاستشارات', 2)];
 
   static const dailyRight = 'إذا وصلك تبليغ، احتفظ بنسخته وتاريخ استلامه. منه تبدي المُهل.';
 }

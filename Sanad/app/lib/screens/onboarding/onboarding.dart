@@ -11,6 +11,8 @@ import '../../theme/colors.dart';
 import '../../theme/theme.dart';
 import '../../widgets/ui.dart';
 import '../shell.dart';
+import '../lawyer/lawyer_shell.dart';
+import '../tools/tools.dart';
 
 Route<R> _r<R>(Widget w) => MaterialPageRoute<R>(builder: (_) => w);
 
@@ -337,11 +339,18 @@ class _RoleScreenState extends State<RoleScreen> {
               OptionCard(icon: Icons.apartment_outlined, title: 'شركة أو محل', subtitle: 'باقة استشارات شهرية', selected: _role == Role.company, onTap: () => setState(() => _role = Role.company)),
               const Spacer(),
               SanadButton('استمرار', onPressed: () {
-                if (_role != Role.citizen) {
-                  comingSoon(context, _role == Role.lawyer ? 'تطبيق المحامي' : 'باقات الشركات');
+                final s = AppScope.read(context)..role = _role;
+                if (_role == Role.lawyer) {
+                  if (s.posts.isEmpty) s.seed();
+                  Navigator.of(context).pushAndRemoveUntil(_r(const LawyerShell()), (_) => false);
                   return;
                 }
-                AppScope.read(context).role = _role;
+                if (_role == Role.company) {
+                  if (s.posts.isEmpty) s.seed();
+                  Navigator.of(context).pushAndRemoveUntil(_r(const HomeShell()), (_) => false);
+                  Navigator.of(context).push(_r(const CompanyScreen()));
+                  return;
+                }
                 Navigator.of(context).push(_r(const SetupScreen()));
               }),
             ]),

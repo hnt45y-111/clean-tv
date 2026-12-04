@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../brand/brand.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
-import '../../data/mock.dart';
+import '../../data/demo.dart';
+import '../../data/models.dart';
+import '../common/common.dart';
 import '../../theme/colors.dart';
 import '../../theme/theme.dart';
 import '../../widgets/ui.dart';
@@ -25,10 +27,10 @@ class _VaultTabState extends State<VaultTab> {
     return Scaffold(
       appBar: SanadHeader(
         title: 'الخزنة',
-        subtitle: '${ar(Mock.vaultFolders.fold<int>(0, (a, f) => a + f.$2))} مستند · مشفّرة',
+        subtitle: '${ar(s.vault.length)} مستند · مشفّرة',
         back: false,
         actions: [
-          IconButton(tooltip: 'إضافة', onPressed: () => comingSoon(context, 'رفع مستند'), icon: const Icon(Icons.add, color: SanadColors.parchment)),
+          IconButton(tooltip: 'إضافة', onPressed: () => _add(context, s), icon: const Icon(Icons.add, color: SanadColors.parchment)),
           if (s.biometricLock) IconButton(tooltip: 'قفل', onPressed: () => setState(() => _unlocked = false), icon: const Icon(Icons.lock_outline, color: SanadColors.parchment)),
         ],
       ),
@@ -41,29 +43,52 @@ class _VaultTabState extends State<VaultTab> {
           crossAxisSpacing: 10,
           childAspectRatio: 1.6,
           children: [
-            for (final (name, n) in Mock.vaultFolders)
+            for (final name in Demo.folders)
               SCard(
-                onTap: () => comingSoon(context, name),
+                onTap: () => push(context, _Folder(name: name)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   const Icon(Icons.folder_outlined, size: 28),
-                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: T.bodyStrong), Text('${ar(n)} ملفات', style: T.small)]),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name, style: T.bodyStrong), Text('${ar(s.vault.where((d) => d.folder == name).length)} ملفات', style: T.small)]),
                 ]),
               ),
           ],
         ),
         const SizedBox(height: 14),
         const SectionTitle('آخر الملفات'),
-        for (final d in Mock.vault)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.description_outlined, color: SanadColors.basalt),
-            title: Text(d.name, style: T.bodyStrong),
-            subtitle: Text('${d.folder} · ${d.when}', style: T.small),
-            trailing: IconButton(tooltip: 'شارك ويا محامي', onPressed: () => comingSoon(context, 'المشاركة المؤقتة'), icon: const Icon(Icons.ios_share, size: 20)),
-          ),
+        for (final d in s.vault.take(5)) DocTile(d),
         const SizedBox(height: 8),
         const NoteBox('كل مستند ينعرض بعلامة مائية باسمك، والمشاركة ويا المحامي تكون لمدة محددة.', tone: NoteTone.light, icon: Icons.lock_outline),
       ]),
+    );
+  }
+
+  void _add(BuildContext context, AppState s) {
+    var folder = 0;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('أضف مستند', style: T.heading),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [for (var i = 0; i < Demo.folders.length; i++) Pill(Demo.folders[i], selected: folder == i, onTap: () => set(() => folder = i))]),
+              const SizedBox(height: 12),
+              for (final (icon, label, img) in const [(Icons.photo_camera_outlined, 'صوّر مستند', true), (Icons.upload_file, 'اختار ملف PDF', false)])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: SanadButton(label, icon: icon, kind: img ? BtnKind.primary : BtnKind.secondary, onPressed: () {
+                    s.addDoc(VaultFile(img ? 'صورة مستند ${ar(s.vault.length + 1)}.jpg' : 'مستند ${ar(s.vault.length + 1)}.pdf', Demo.folders[folder], 'الآن',
+                        image: img, pages: img ? const [] : const [DocPage('مستند مرفوع', ['هذا مستند تجريبي انضاف من جهازك.', 'بالنسخة النهائية يبين المستند الحقيقي هنا، مشفّر.'], sub: 'صفحة ١')]));
+                    Navigator.pop(ctx);
+                    toast(context, 'انحفظ المستند بالخزنة ومشفّر.');
+                  }),
+                ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 
@@ -103,5 +128,34 @@ class _VaultTabState extends State<VaultTab> {
             ),
           ),
         ),
+      );
+}
+
+class _Folder extends StatelessWidget {
+  const _Folder({required this.name});
+  final String name;
+  @override
+  Widget build(BuildContext context) {
+    final docs = AppScope.of(context).vault.where((d) => d.folder == name).toList();
+    return Scaffold(
+      appBar: SanadHeader(title: name, subtitle: '${ar(docs.length)} ملفات'),
+      body: docs.isEmpty
+          ? const EmptyState(title: 'المجلد فاضي', text: 'أضف مستند من زر + بالخزنة.')
+          : ListView(padding: const EdgeInsets.all(16), children: [for (final d in docs) DocTile(d)]),
+    );
+  }
+}
+
+class DocTile extends StatelessWidget {
+  const DocTile(this.d, {super.key});
+  final VaultFile d;
+  @override
+  Widget build(BuildContext context) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(d.image ? Icons.image_outlined : Icons.picture_as_pdf_outlined, color: d.image ? SanadColors.lapis : SanadColors.ember),
+        title: Text(d.name, style: T.bodyStrong),
+        subtitle: Text('${d.folder} · ${d.when}', style: T.small),
+        onTap: () => push(context, DocViewer(file: d)),
+        trailing: IconButton(tooltip: 'شارك ويا محامي', onPressed: () => shareSheet(context, d), icon: const Icon(Icons.ios_share, size: 20)),
       );
 }

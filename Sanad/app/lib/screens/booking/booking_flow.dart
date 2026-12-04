@@ -7,11 +7,16 @@ import '../../theme/theme.dart';
 import '../../widgets/ui.dart';
 import '../chat/chat_screen.dart';
 import '../../core/format.dart';
+import '../wallet/wallet.dart';
 
 /// الحجز بثلاث خطوات: النوع ← الموعد ← الدفع المضمون، ثم التأكيد.
 class BookingFlow extends StatefulWidget {
-  const BookingFlow({super.key, required this.lawyer});
+  const BookingFlow({super.key, required this.lawyer, this.price, this.summary});
   final Lawyer lawyer;
+
+  /// سعر عرض متفق عليه (عروض الأسعار)، أو ٠ ضمن باقة الشركة.
+  final int? price;
+  final String? summary;
   @override
   State<BookingFlow> createState() => _BookingFlowState();
 }
@@ -19,23 +24,25 @@ class BookingFlow extends StatefulWidget {
 class _BookingFlowState extends State<BookingFlow> {
   int _step = 0;
   ConsultType _type = ConsultType.written;
-  final _summary = TextEditingController();
+  late final _summary = TextEditingController(text: widget.summary ?? '');
+  String? _attached;
   int _day = 1;
   String? _slot;
-  int _pay = 0;
+  late int _pay = AppScope.read(context).balance > 0 ? 0 : 1;
   bool _paying = false;
 
   static const _days = [('سبت', '١٣'), ('أحد', '١٤'), ('اثنين', '١٥'), ('ثلاثاء', '١٦'), ('أربعاء', '١٧'), ('خميس', '١٨')];
   static const _slots = ['١٠:٠٠ ص', '١١:٣٠ ص', '١:٠٠ م', '٤:٠٠ م', '٧:٠٠ م', '٨:٣٠ م'];
   static const _taken = {'١٠:٠٠ ص', '٤:٠٠ م'};
-  static const _payments = [(Icons.account_balance_wallet_outlined, 'زين كاش'), (Icons.credit_card, 'FIB'), (Icons.credit_card, 'كي كارد')];
+  static const _payments = [(Icons.savings_outlined, walletMethod), (Icons.account_balance_wallet_outlined, 'زين كاش'), (Icons.credit_card, 'FIB'), (Icons.credit_card, 'كي كارد')];
 
-  int get _price => widget.lawyer.prices[_type]!;
+  int get _price => widget.price ?? widget.lawyer.prices[_type]!;
+  bool get _short => _payments[_pay].$2 == walletMethod && AppScope.read(context).balance < _price;
 
   bool get _canNext => switch (_step) {
         0 => _summary.text.trim().length >= 10,
         1 => !_type.needsSlot || _slot != null,
-        _ => !_paying,
+        _ => !_paying && !_short,
       };
 
   Future<void> _next() async {
@@ -50,9 +57,10 @@ class _BookingFlowState extends State<BookingFlow> {
     final b = s.book(
       lawyer: widget.lawyer,
       type: _type,
-      summary: _summary.text,
+      summary: _attached == null ? _summary.text : '${_summary.text}\n📎 $_attached',
+      price: _price,
       slot: _type.needsSlot ? '${_days[_day].$1} ${_days[_day].$2} · $_slot' : null,
-      payment: _payments[_pay].$2,
+      payment: _price == 0 ? 'باقة الشركة' : _payments[_pay].$2,
     );
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => BookingDone(booking: b)));
   }
@@ -74,7 +82,7 @@ class _BookingFlowState extends State<BookingFlow> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
                 child: _paying
                     ? const Padding(padding: EdgeInsets.all(8), child: SteleLoader(title: 'ندفع بأمان…'))
-                    : SanadButton(_step == 2 ? 'ادفع ${moneyIqd(_price)}' : 'التالي', icon: _step == 2 ? Icons.lock_outline : null, onPressed: _canNext ? _next : null),
+                    : SanadButton(_step == 2 ? (_price == 0 ? 'أكّد الطلب' : 'ادفع ${moneyIqd(_price)}') : 'التالي', icon: _step == 2 ? Icons.lock_outline : null, onPressed: _canNext ? _next : null),
               ),
             ),
           ]),
@@ -103,12 +111,12 @@ class _BookingFlowState extends State<BookingFlow> {
         ),
         const SizedBox(height: 8),
         SCard(
-          onTap: () => comingSoon(context, 'إرفاق من الخزنة'),
+          onTap: _attach,
           child: Row(children: [
-            const Icon(Icons.attach_file),
+            Icon(_attached == null ? Icons.attach_file : Icons.check_circle, color: _attached == null ? null : SanadColors.palm),
             const SizedBox(width: 10),
-            Expanded(child: Text('أرفق مستند من الخزنة', style: T.bodyStrong)),
-            Text('اختياري', style: T.small),
+            Expanded(child: Text(_attached ?? 'أرفق مستند من الخزنة', style: T.bodyStrong)),
+            Text(_attached == null ? 'اختياري' : 'غيّر', style: T.small),
           ]),
         ),
       ];
@@ -154,13 +162,57 @@ class _BookingFlowState extends State<BookingFlow> {
         ],
       ];
 
-  List<Widget> _payStep() => [
+  void _attach() {
+    final docs = AppScope.read(context).vault;
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
+          Text('اختار من الخزنة', style: T.heading),
+          for (final d in docs)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(d.image ? Icons.image_outlined : Icons.picture_as_pdf_outlined),
+              title: Text(d.name, style: T.bodyStrong),
+              subtitle: Text(d.folder, style: T.small),
+              onTap: () {
+                setState(() => _attached = d.name);
+                Navigator.pop(ctx);
+              },
+            ),
+        ]),
+      ),
+    );
+  }
+
+  List<Widget> _payStep() => _price == 0
+      ? [
+          InfoRows([('استشارة ${_type.label}', 'ضمن الباقة'), ('المجموع', moneyIqd(0))], boldLast: true),
+          const SizedBox(height: 10),
+          const NoteBox('هذا الطلب ينحسب من باقة شركتك الشهرية.', tone: NoteTone.palm, icon: Icons.apartment_outlined),
+        ]
+      : [
         InfoRows([('استشارة ${_type.label}', money(_price)), ('رسوم الخدمة', '٠'), ('المجموع', moneyIqd(_price))], boldLast: true),
         const SizedBox(height: 14),
         Text('طريقة الدفع', style: T.label),
         const SizedBox(height: 8),
         for (var i = 0; i < _payments.length; i++) ...[
-          OptionCard(icon: _payments[i].$1, title: _payments[i].$2, selected: _pay == i, onTap: () => setState(() => _pay = i)),
+          OptionCard(
+            icon: _payments[i].$1,
+            title: _payments[i].$2,
+            subtitle: i == 0 ? 'رصيدك: ${moneyIqd(AppScope.of(context).balance)}' : null,
+            selected: _pay == i,
+            onTap: () => setState(() => _pay = i),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (_short) ...[
+          NoteBox('رصيدك ما يكفي. اشحن ببطاقة أو اختار طريقة ثانية.', tone: NoteTone.ember, icon: Icons.info_outline),
+          const SizedBox(height: 6),
+          SanadButton('اشحن رصيدك', kind: BtnKind.gold, icon: Icons.add_card, onPressed: () async {
+            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RedeemScreen()));
+            if (mounted) setState(() {});
+          }),
           const SizedBox(height: 8),
         ],
         const SizedBox(height: 4),

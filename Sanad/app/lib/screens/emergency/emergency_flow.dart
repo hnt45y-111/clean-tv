@@ -9,6 +9,8 @@ import '../../data/mock.dart';
 import '../../theme/colors.dart';
 import '../../theme/theme.dart';
 import '../../widgets/ui.dart';
+import '../../data/models.dart';
+import '../common/common.dart';
 
 /// محامي الطوارئ: نوع الحالة ← الموقع والتأكيد ← البحث ← المحامي بالطريق.
 class EmergencyFlow extends StatefulWidget {
@@ -22,6 +24,26 @@ enum _Stage { type, confirm, searching, onTheWay }
 class _EmergencyFlowState extends State<EmergencyFlow> {
   _Stage _stage = _Stage.type;
   String _kind = '';
+  String _place = 'مركز شرطة الكرّادة';
+  final _em = <ChatMessage>[ChatMessage('أني بالطريق. شنو اسم الشخص الموقوف؟ ولا توقّعون على أي ورقة لحد ما أوصل.', me: false, time: 'الآن')];
+
+  void _pickPlace() => showModalBottomSheet<void>(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            for (final p in const ['مركز شرطة الكرّادة', 'مركز شرطة المنصور', 'مركز شرطة الكاظمية', 'محكمة تحقيق الرصافة'])
+              ListTile(
+                leading: const Icon(Icons.place_outlined),
+                title: Text(p, style: T.bodyStrong),
+                trailing: p == _place ? const Icon(Icons.check, color: SanadColors.palm) : null,
+                onTap: () {
+                  setState(() => _place = p);
+                  Navigator.pop(ctx);
+                },
+              ),
+          ]),
+        ),
+      );
   int _elapsed = 0;
   int _eta = 12;
   Timer? _t;
@@ -116,8 +138,8 @@ class _EmergencyFlowState extends State<EmergencyFlow> {
                 child: Row(children: [
                   const Icon(Icons.place, color: SanadColors.ember),
                   const SizedBox(width: 10),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('مركز شرطة الكرّادة', style: T.bodyStrong), Text('تم تحديده من موقعك', style: T.small)])),
-                  TextButton(onPressed: () => comingSoon(context, 'تغيير الموقع'), child: const Text('غيّر')),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_place, style: T.bodyStrong), Text('تم تحديده من موقعك', style: T.small)])),
+                  TextButton(onPressed: _pickPlace, child: const Text('غيّر')),
                 ]),
               ),
               const SizedBox(height: 10),
@@ -192,9 +214,19 @@ class _EmergencyFlowState extends State<EmergencyFlow> {
             InfoRows([('أجور الحضور', moneyIqd(100000)), ('حالة المبلغ', 'محجوز')]),
             const SizedBox(height: 14),
             Row(children: [
-              Expanded(child: SanadButton('اتصل', icon: Icons.phone_outlined, onPressed: () => comingSoon(context, 'الاتصال'))),
+              Expanded(child: SanadButton('اتصل', icon: Icons.phone_outlined, onPressed: () => push(context, CallScreen(lawyer: l, regular: true)))),
               const SizedBox(width: 10),
-              Expanded(child: SanadButton('راسله', kind: BtnKind.secondary, icon: Icons.chat_bubble_outline, onPressed: () => comingSoon(context, 'مراسلة الطوارئ'))),
+              Expanded(child: SanadButton('راسله', kind: BtnKind.secondary, icon: Icons.chat_bubble_outline, onPressed: () => push(
+                    context,
+                    ThreadScreen(
+                      title: l.name,
+                      subtitle: 'طوارئ · بالطريق',
+                      color: SanadColors.ember,
+                      messages: () => _em,
+                      onSend: (m) => setState(() => _em.add(m)),
+                      replies: const ['وصلت رسالتك. لا توقّعون على أي ورقة لحد ما أوصل.', 'باقي ١٠ دقائق تقريباً.'],
+                    ),
+                  ))),
             ]),
             const SizedBox(height: 10),
             const NoteBox('شارك الموقع ويا أهلك؟ نرسل رابط متابعة برسالة.', tone: NoteTone.light, icon: Icons.share_outlined),

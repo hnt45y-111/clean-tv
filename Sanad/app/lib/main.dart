@@ -4,7 +4,7 @@ import 'core/app_state.dart';
 import 'screens/onboarding/onboarding.dart';
 import 'theme/theme.dart';
 
-void main() => runApp(SanadApp(state: AppState()));
+void main() => runApp(SanadApp(state: AppState().seed()));
 
 class SanadApp extends StatelessWidget {
   const SanadApp({super.key, required this.state, this.home});

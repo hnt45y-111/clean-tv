@@ -9,6 +9,7 @@ import '../../data/models.dart';
 import '../../theme/colors.dart';
 import '../../theme/theme.dart';
 import '../../widgets/ui.dart';
+import '../common/common.dart';
 
 /// محادثة الاستشارة: رسائل، صوت، ملفات، وضع الإنترنت الضعيف، والإنهاء بتحرير المبلغ.
 class ChatScreen extends StatefulWidget {
@@ -80,6 +81,12 @@ class _ChatScreenState extends State<ChatScreen> {
         title: b.lawyer.name,
         subtitle: b.ended ? 'الاستشارة خلصت' : (_lowData ? 'وضع الإنترنت الضعيف' : '• متصل${b.lawyer.female ? 'ة' : ''} · استشارة ${b.type.label}'),
         actions: [
+          if (b.type != ConsultType.written && b.status == EscrowStatus.held)
+            IconButton(
+              tooltip: b.type == ConsultType.video ? 'ابدي الفيديو' : 'اتصل',
+              onPressed: () => push(context, CallScreen(lawyer: b.lawyer, video: b.type == ConsultType.video)),
+              icon: Icon(b.type == ConsultType.video ? Icons.videocam_outlined : Icons.phone_outlined, color: SanadColors.parchment),
+            ),
           IconButton(
             tooltip: 'الاتصال ضعيف؟',
             onPressed: _lowDataSheet,
@@ -93,7 +100,7 @@ class _ChatScreenState extends State<ChatScreen> {
             const NoteBox('المحادثة مشفّرة ومؤرّخة. السجل يحمي الطرفين.', icon: Icons.lock_outline),
             const SizedBox(height: 10),
             if (_lowData) ...[const NoteBox('شغّلنا الوضع الخفيف: الصور تنضغط والصوت بجودة أقل.', tone: NoteTone.light, icon: Icons.signal_cellular_alt_1_bar), const SizedBox(height: 10)],
-            for (final m in msgs) _Bubble(m),
+            for (final m in msgs) ChatBubble(m),
             if (_typing)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
@@ -180,7 +187,7 @@ class _ChatScreenState extends State<ChatScreen> {
               const SizedBox(height: 14),
               SanadButton('اتصل هسه (اتصال عادي)', icon: Icons.phone_outlined, onPressed: () {
                 Navigator.pop(ctx);
-                comingSoon(context, 'الاتصال العادي');
+                push(context, CallScreen(lawyer: b.lawyer, regular: true));
               }),
               const SizedBox(height: 8),
               SanadButton(_lowData ? 'وقّف الوضع الخفيف' : 'شغّل الوضع الخفيف', kind: BtnKind.secondary, onPressed: () {
@@ -193,8 +200,8 @@ class _ChatScreenState extends State<ChatScreen> {
       );
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble(this.m);
+class ChatBubble extends StatelessWidget {
+  const ChatBubble(this.m, {super.key});
   final ChatMessage m;
   @override
   Widget build(BuildContext context) {

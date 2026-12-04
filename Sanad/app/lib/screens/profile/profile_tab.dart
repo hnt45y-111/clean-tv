@@ -3,18 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../brand/brand.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
-import '../../data/models.dart';
 import '../../theme/colors.dart';
 import '../../theme/theme.dart';
 import '../../widgets/ui.dart';
 import '../onboarding/onboarding.dart';
+import '../common/common.dart';
+import '../community/community.dart';
+import '../lawyer/lawyer_shell.dart';
+import '../tools/tools.dart';
+import '../wallet/wallet.dart';
 
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
-    final held = s.bookings.where((b) => b.status == EscrowStatus.held).fold<int>(0, (a, b) => a + b.price);
     return Scaffold(
       appBar: const SanadHeader(title: 'حسابي', back: false),
       body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -33,7 +36,18 @@ class ProfileTab extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         const SectionTitle('المدفوعات'),
-        InfoRows([('محجوز حالياً', moneyIqd(held)), ('عدد الحجوزات', ar(s.bookings.length))]),
+        SCard(
+          onTap: () => push(context, const WalletScreen()),
+          child: Row(children: [
+            const Icon(Icons.savings_outlined),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('محفظتي', style: T.bodyStrong), Text('شحن ببطاقة سند', style: T.small)])),
+            Text(moneyIqd(s.balance), style: T.number),
+            const Icon(Icons.chevron_left),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        InfoRows([('محجوز حالياً', moneyIqd(s.held)), ('عدد الحجوزات', ar(s.bookings.length))]),
         const SizedBox(height: 6),
         const NoteBox('ضمان سند: إذا المحامي ما بدى بالوقت المتفق، فلوسك ترجع كاملة.', tone: NoteTone.palm, icon: Icons.verified_user_outlined),
         const SizedBox(height: 14),
@@ -53,8 +67,34 @@ class ProfileTab extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         SCard(
-          onTap: () => comingSoon(context, 'التحويل لحساب محامي'),
-          child: Row(children: [const Icon(Icons.work_outline), const SizedBox(width: 10), Expanded(child: Text('آني محامي: حوّل حسابي', style: T.bodyStrong)), const Icon(Icons.chevron_left)]),
+          onTap: () => push(context, const CommunityScreen(mine: true)),
+          child: Row(children: [const Icon(Icons.forum_outlined), const SizedBox(width: 10), Expanded(child: Text('منشوراتي بالمجتمع', style: T.bodyStrong)), const Icon(Icons.chevron_left)]),
+        ),
+        const SizedBox(height: 8),
+        SCard(
+          onTap: () => push(context, const CompanyScreen()),
+          child: Row(children: [const Icon(Icons.apartment_outlined), const SizedBox(width: 10), Expanded(child: Text('باقات الشركات', style: T.bodyStrong)), const Icon(Icons.chevron_left)]),
+        ),
+        const SizedBox(height: 8),
+        SCard(
+          color: SanadColors.clay3,
+          onTap: () => Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LawyerShell()), (_) => false),
+          child: Row(children: [
+            const Icon(Icons.work_outline),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('جرّب واجهة المحامي', style: T.bodyStrong), Text('المكتب، الطلبات، التقويم، النماذج، الأرباح', style: T.small)])),
+            const Icon(Icons.chevron_left),
+          ]),
+        ),
+        const SizedBox(height: 8),
+        SCard(
+          onTap: () => push(context, const TextPage(title: 'الشروط والخصوصية', sections: [
+            ('شنو يقدّم سند', 'سند منصة تربطك بمحامين موثّقين. الاستشارة يقدّمها المحامي، وسند يحجز المبلغ لحد ما تخلص الخدمة.'),
+            ('المساعد والحاسبة', 'أدوات توجيه أولي، مو استشارة قانونية ولا حكم.'),
+            ('بياناتك', 'المحادثات والمستندات مشفّرة، وما تنشارك ويا أي جهة بدون إذنك، إلا إذا القانون طلبها.'),
+            ('المجتمع', 'لا تنشر أسماء أو معلومات تكشف أي شخص. المنشورات المخالفة تنحذف.'),
+          ])),
+          child: Row(children: [const Icon(Icons.description_outlined), const SizedBox(width: 10), Expanded(child: Text('الشروط والخصوصية', style: T.bodyStrong)), const Icon(Icons.chevron_left)]),
         ),
         const SizedBox(height: 8),
         SCard(
@@ -63,7 +103,7 @@ class ProfileTab extends StatelessWidget {
         ),
         const SizedBox(height: 28),
         const Center(child: SanadLockup(width: 90, color: SanadColors.parchmentDeep, accent: SanadColors.parchmentDeep)),
-        Center(child: Text('النسخة التجريبية ٠٫١', style: T.small)),
+        Center(child: Text('النسخة التجريبية ٠٫٢ · بدون إنترنت', style: T.small)),
       ]),
     );
   }

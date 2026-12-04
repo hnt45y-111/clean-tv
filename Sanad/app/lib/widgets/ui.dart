@@ -641,9 +641,3 @@ class SuccessMark extends StatelessWidget {
         ),
       );
 }
-
-void comingSoon(BuildContext context, String what) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('«$what» جاية بالمرحلة الثانية.')));
-}
