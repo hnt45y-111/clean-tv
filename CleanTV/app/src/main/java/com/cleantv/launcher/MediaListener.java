@@ -69,11 +69,58 @@ public class MediaListener extends NotificationListenerService {
         return null;
     }
 
+    /* ---- a call shown by the unit's own Bluetooth app (or the dialer): its caller and its answer / hang-up buttons ---- */
+    private static volatile String cKey = "", cName = "", cText = "", cPkg = "";
+    private static volatile android.app.Notification.Action[] cActs;
+    private static volatile long cAt = 0, cSince = 0;
+    private static final java.util.regex.Pattern ANS = java.util.regex.Pattern.compile("(?i)answer|accept|pick ?up|رد|ردّ|إجابة|اجابة|قبول|接听|接聽");
+    private static final java.util.regex.Pattern END = java.util.regex.Pattern.compile("(?i)decline|reject|hang ?up|end|dismiss|رفض|إنهاء|انهاء|إغلاق|挂断|拒接|結束");
+
+    private static boolean onCall(android.service.notification.StatusBarNotification sbn, android.app.Notification n, android.os.Bundle e) {
+        String pkg = sbn.getPackageName();
+        boolean callish = android.app.Notification.CATEGORY_CALL.equals(n.category)
+                || pkg.matches("(?i).*(dialer|incall|telecom|\\.bt$|\\.bt\\.|bluetooth|btphone|phone).*");
+        if (!callish || n.actions == null || n.actions.length == 0) return false;
+        boolean btn = false;
+        for (android.app.Notification.Action x : n.actions) { String t = x.title == null ? "" : x.title.toString(); if (ANS.matcher(t).find() || END.matcher(t).find()) btn = true; }
+        if (!btn && !android.app.Notification.CATEGORY_CALL.equals(n.category)) return false;
+        CharSequence t = e.getCharSequence(android.app.Notification.EXTRA_TITLE), x = e.getCharSequence(android.app.Notification.EXTRA_TEXT);
+        if (!sbn.getKey().equals(cKey)) cSince = System.currentTimeMillis();
+        cKey = sbn.getKey(); cName = t == null ? "" : t.toString(); cText = x == null ? "" : x.toString(); cPkg = pkg; cActs = n.actions; cAt = System.currentTimeMillis();
+        BtHub.push();
+        return true;
+    }
+
+    /** the call the notification shows: {name, no(text), st: in | active, actions} or null */
+    static org.json.JSONObject callInfo() {
+        if (cAt == 0 || cActs == null) return null;
+        try {
+            boolean ans = false; for (android.app.Notification.Action x : cActs) if (x.title != null && ANS.matcher(x.title.toString()).find()) ans = true;
+            String num = cText.replaceAll("[^0-9+*#]", "");
+            return new org.json.JSONObject().put("name", cName).put("no", num.length() >= 3 ? num : "").put("txt", cText).put("st", ans ? "in" : "active").put("in", ans)
+                    .put("at", ans ? 0 : cSince).put("src", "notif").put("pkg", cPkg);
+        } catch (Throwable t) { return null; }
+    }
+
+    /** presses «رد» or «إنهاء» on that notification */
+    static boolean callAction(String cmd) {
+        android.app.Notification.Action[] l = cActs; if (l == null) return false;
+        java.util.regex.Pattern p = "answer".equals(cmd) ? ANS : END;
+        for (android.app.Notification.Action x : l) {
+            if (x.title != null && p.matcher(x.title.toString()).find() && x.actionIntent != null) {
+                try { x.actionIntent.send(); return true; } catch (Throwable ignored) { }
+            }
+        }
+        return false;
+    }
+
     @Override public void onNotificationPosted(android.service.notification.StatusBarNotification sbn) {
         try {
             android.app.Notification n = sbn.getNotification(); if (n == null) return;
             android.os.Bundle e = n.extras; if (e == null) return;
             String pkg = sbn.getPackageName();
+            BtHub.ctx(getApplicationContext());
+            if (onCall(sbn, n, e)) return;
             boolean media = e.containsKey("android.mediaSession") || android.app.Notification.CATEGORY_TRANSPORT.equals(n.category)
                     || pkg.matches("(?i).*(music|\\.bt|bluetooth|audio|player|a2dp|btmusic).*");
             if (!media) return;
@@ -87,6 +134,7 @@ public class MediaListener extends NotificationListenerService {
 
     @Override public void onNotificationRemoved(android.service.notification.StatusBarNotification sbn) {
         try { if (sbn.getPackageName().equals(fPkg)) { fAt = 0; } } catch (Throwable ignored) { }
+        try { if (sbn.getKey().equals(cKey)) { cAt = 0; cActs = null; cKey = ""; BtHub.push(); } } catch (Throwable ignored) { }
     }
 
     private static boolean musicActive(Context c) {

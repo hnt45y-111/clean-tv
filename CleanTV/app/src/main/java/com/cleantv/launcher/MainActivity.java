@@ -351,6 +351,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
+        if (req == 41) { BtHub.start(this); BtHub.push(); }
         if (req == REQ_MIC) callJs("window.__twMic && window.__twMic(" + (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) + ")");
     }
 
@@ -868,6 +869,33 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getPref(String k) { return Media.prefs(MainActivity.this).getString(k, ""); }
 
+        /** big lists (an IPTV account's films and series are megabytes): a file, since the page's storage refuses them and they were fetched again on every open */
+        @JavascriptInterface
+        public void cacheSet(final String k, final String v) {
+            new Thread(() -> {
+                try {
+                    File d = new File(getFilesDir(), "jscache"); d.mkdirs();
+                    File f = new File(d, k.replaceAll("[^A-Za-z0-9_.-]", "_")), t = new File(d, f.getName() + ".tmp");
+                    if (v == null || v.length() == 0) { f.delete(); return; }
+                    try (OutputStream o = new FileOutputStream(t)) { o.write(v.getBytes("UTF-8")); }
+                    if (!t.renameTo(f)) { f.delete(); t.renameTo(f); }
+                } catch (Throwable ignored) { }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public String cacheGet(String k) {
+            try {
+                File f = new File(new File(getFilesDir(), "jscache"), k.replaceAll("[^A-Za-z0-9_.-]", "_"));
+                if (!f.exists()) return "";
+                try (InputStream in = new java.io.FileInputStream(f)) {
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream((int) f.length()); byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                    return bo.toString("UTF-8");
+                }
+            } catch (Throwable t) { return ""; }
+        }
+
         /** Screensaver on the launcher: lower the panel brightness (works on car units / boxes that honour it; TVs ignore it safely). */
         @JavascriptInterface
         public void saverDim(final boolean on) {
@@ -1157,6 +1185,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean mediaCmd(String c) { return MediaListener.control(MainActivity.this, c); }
+
+        /** «البلوتوث» on the car screen: see BtHub */
+        @JavascriptInterface
+        public String btState() { return BtHub.state(MainActivity.this); }
+
+        @JavascriptInterface
+        public String btCmd(String c, String arg) { return BtHub.cmd(MainActivity.this, c == null ? "" : c, arg); }
 
         @JavascriptInterface
         public String loc() { CarSensors.start(MainActivity.this); return CarSensors.state(); }

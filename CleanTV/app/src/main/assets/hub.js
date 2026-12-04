@@ -63,7 +63,7 @@
   }
   function sig0() {
     var a = L(), x = a.xt(), xs = '';
-    if (x) { try { xs = String((localStorage.getItem('myXt') || '').length) + a.xtState(); } catch (e) {} }
+    if (x) { try { xs = String(window.__lvW || 0) + a.xtState(); } catch (e) {} }
     var s0 = S();
     return src() + '|' + (window.CHANNELS || []).length + '|' + xs + '|' + String(s0.myM3u || '').length + '|' + (s0.channelsUrl || '') + '|' + (memo.ver || 0);
   }
@@ -198,7 +198,7 @@
 
   /* ================================================================ films and series */
   function vsrc(t) { var a = V(); if (!a) return null; var d = a.data(); return t === 'm' ? d.m : d.s; }
-  function newest(t, n) { var s = vsrc(t); if (!s || !s.items.length) return []; if (!s._new) s._new = s.items.slice().sort(function (a, b) { return (b.a || 0) - (a.a || 0); }); return s._new.slice(0, n); }
+  function newest(t, n) { var s = vsrc(t); if (!s || !s.items.length) return []; if (!s._new || s._newN !== s.items.length) { s._newN = s.items.length; s._new = null; } if (!s._new) s._new = s.items.slice().sort(function (a, b) { return (b.a || 0) - (a.a || 0); }); return s._new.slice(0, n); }
   function vfk(it) { return it.t + ':' + it.id; }
   function cont() { return jget(pk('hubCont'), []); }
   function noteCont(it) { var k = vfk(it), l = cont().filter(function (o) { return vfk(o) !== k; }); l.unshift({ t: it.t, n: it.n, id: it.id, ext: it.ext, img: it.img, u: it.u, ep: it.ep || '', at: Date.now() }); jset(pk('hubCont'), l.slice(0, 20)); }
@@ -289,10 +289,27 @@
     if (!on()) return;
     var m = $('hubModal'), sk = st.tab === 'live' ? 'live' : 'gv';
     if (m.getAttribute('data-skin') !== 'live') { m.setAttribute('data-skin', 'live'); full = true; }
-    if ($('lvRoot') && $('lvRoot').getAttribute('data-m') !== sk) full = true;
-    if (sk === 'live') { if (full || !$('lvRoot')) buildLive(); drawLive(); }
-    else { if (full || !$('lvRoot')) buildGv(); try { drawGv(); } catch (e) { if (window.console) console.error('gv', e); } }
+    /* the live screen and the posters screen are built once and kept: switching between them puts the kept one back (no rebuild, no images loaded again) */
+    var had = mount(sk);
+    if (!had) { if (sk === 'live') buildLive(); else buildGv(); }
+    else if (full) inval();
+    if (sk === 'live') drawLive();
+    else { try { drawGv(); } catch (e) { if (window.console) console.error('gv', e); } }
     drawPop();
+  }
+  var trees = {};
+  function mount(sk) {
+    var body = $('hbBody'), cur = $('lvRoot');
+    if (cur && cur.getAttribute('data-m') === sk) return true;
+    if (cur && cur.parentNode === body) { trees[cur.getAttribute('data-m')] = cur; body.removeChild(cur); }
+    var t = trees[sk]; if (!t) return false;
+    body.innerHTML = ''; body.appendChild(t); inval(); return true;
+  }
+  /* the drawn parts remember what they show: forget it so the next draw writes everything again (cheap, nothing is rebuilt) */
+  function inval() {
+    ['ltNav', 'ltFolds'].forEach(function (id) { var e = $(id); if (e) e._h = null; });
+    var r = $('ltRows') || $('gvGrid'); if (r) for (var i = 0; i < r.children.length; i++) { r.children[i]._k = ''; r.children[i]._s = null; }
+    gvKey0 = '';
   }
   function clockStr() { var d = new Date(); return { hm: two(d.getHours()) + ':' + two(d.getMinutes()), en: DAY_EN[d.getDay()] + ' · ' + d.getDate() + ' ' + MON_EN[d.getMonth()] + ' ' + d.getFullYear(), ar12: (d.getHours() % 12 || 12) + ':' + two(d.getMinutes()) + ' ' + (d.getHours() < 12 ? 'ص' : 'م') }; }
 
@@ -401,7 +418,21 @@
   /* ---------------------------------------------------------------- أفلام / مسلسلات / قائمتي: the same gold screen as بث مباشر
      folders on the right, the posters of the chosen folder in the middle, the details on the left */
   var GC = 8, GR = 3, gvKey0 = '';
-  function gvFolders() {
+  /* the folders are worked out once per change (a big account has tens of thousands of films: sorting them on every key press made the screen lag) */
+  var gvMemo = { k: '', v: null };
+  function gvSig() {
+    var a = V(), d = a ? a.data() : {}, f = '', c = '';
+    try { f = localStorage.getItem(pk('vodFav')) || ''; c = localStorage.getItem(pk('hubCont')) || ''; } catch (e) {}
+    var n = function (x) { return x ? x.items.length + '.' + x.cats.length + (x.lazy ? 'z' + Object.keys(x.done).length : '') : '-'; };
+    return st.tab + '|' + (st.sub ? (st.sub.it && st.sub.it.id) + ':' + st.sub.rows.length : '') + '|' + d.k + '|' + n(d.m) + '|' + n(d.s) + '|' + f.length + ':' + f.slice(0, 40) + '|' + c.length + ':' + c.slice(0, 60);
+  }
+  function gvFolders() { var k = gvSig(); if (gvMemo.k !== k) { gvMemo.k = k; gvMemo.v = gvFolders0(); } return gvMemo.v; }
+  function byCatOf(sv) {
+    if (sv.byCat && sv._bcN === sv.items.length) return sv.byCat;
+    var o = {}; sv.items.forEach(function (i) { (o[i.c] || (o[i.c] = [])).push(i); });
+    sv._bcN = sv.items.length; return (sv.byCat = o);
+  }
+  function gvFolders0() {
     if (st.sub) return st.sub.rows.map(function (R) { return { id: 'sn' + R.season, n: R.n, l: R.l, season: R.season }; });
     var out = [], a = V(), t = st.tab;
     var cn = cont().filter(function (o) { return t === 'my' || (t === 'm' ? o.t !== 'xs' : o.t === 'xs'); });
@@ -418,8 +449,8 @@
     var sv = vsrc(t); if (!sv) return out;
     out.push({ id: 'new', n: 'الأحدث', l: newest(t, 80) });
     sv.cats.forEach(function (ct) {
-      if (sv.lazy) { var done = sv.done[ct.id]; out.push({ id: ct.id, n: ct.n, lazy: done ? 0 : ct.id, get: function () { return sv.items.filter(function (i) { return i.c === ct.id; }); } }); }
-      else { var l = sv.byCat ? sv.byCat[ct.id] : null; if (!l) { sv.byCat = sv.byCat || {}; l = sv.byCat[ct.id] = sv.items.filter(function (i) { return i.c === ct.id; }); } if (l.length) out.push({ id: ct.id, n: ct.n, l: l }); }
+      if (sv.lazy) { var done = sv.done[ct.id]; out.push({ id: ct.id, n: ct.n, lazy: done ? 0 : ct.id, get: function () { return byCatOf(sv)[ct.id] || []; } }); }
+      else { var l = byCatOf(sv)[ct.id] || []; if (l.length) out.push({ id: ct.id, n: ct.n, l: l }); }
     });
     return out;
   }
@@ -607,8 +638,8 @@
     var s = vsrc(id); if (!s) return rows;
     var nw = newest(id, 30); if (nw.length) rows.push({ n: id === 'm' ? 'أحدث الأفلام' : 'أحدث المسلسلات', k: 'v', l: nw });
     s.cats.forEach(function (ct) {
-      if (s.lazy) { var done = s.done[ct.id]; rows.push({ n: ct.n, k: 'v', l: done ? s.items.filter(function (i) { return i.c === ct.id; }).slice(0, 60) : [], lazy: done ? 0 : ct.id }); }
-      else { var l = s.byCat ? s.byCat[ct.id] : null; if (!l) { s.byCat = s.byCat || {}; l = s.byCat[ct.id] = s.items.filter(function (i) { return i.c === ct.id; }); } if (l.length) rows.push({ n: ct.n, k: 'v', l: l.slice(0, 60), cnt: l.length }); }
+      if (s.lazy) { var done = s.done[ct.id]; rows.push({ n: ct.n, k: 'v', l: done ? (byCatOf(s)[ct.id] || []).slice(0, 60) : [], lazy: done ? 0 : ct.id }); }
+      else { var l = byCatOf(s)[ct.id] || []; if (l.length) rows.push({ n: ct.n, k: 'v', l: l.slice(0, 60), cnt: l.length }); }
     });
     return rows;
   }
@@ -861,7 +892,7 @@
     if (id === 'guide' || id === 'set') return;
     st.tab = id; st.q = ''; st.sub = null; st.mv = false; st.r = 0; st.rc = []; st.hb = 0; st.vf = 0; st.vi = 0; st.vo = 0; st.vfo = 0;
     if (id !== 'live') pvStop(); else pvKey = '';
-    if ((id === 'm' || id === 's' || id === 'home') && V() && hasVod()) V().pull();
+    if (id !== 'live' && V() && hasVod()) V().pull();
     /* the gold bar and the red bar list their tabs in different orders: the focus follows the tab that was picked, never the old index */
     if (!/^(top|fold|ch|search)$/.test(st.z)) st.z = 'top';
     var ti = LTOP.map(function (t) { return t.id; }).indexOf(id);
