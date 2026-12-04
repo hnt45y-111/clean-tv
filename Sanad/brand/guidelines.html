@@ -2,780 +2,858 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>سَنَد — دليل الهوية البصرية</title>
+<title>سَنَد — الهوية البصرية</title>
 <style>
+@font-face { font-family: Kufi; font-weight: 700; src: url(fonts/noto-kufi-arabic-arabic-700-normal.woff2); }
+@font-face { font-family: Kufi; font-weight: 800; src: url(fonts/noto-kufi-arabic-arabic-800-normal.woff2); }
+@font-face { font-family: Kufi; font-weight: 700; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2); unicode-range: U+0000-00FF; }
+@font-face { font-family: Kufi; font-weight: 800; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2); unicode-range: U+0000-00FF; }
+@font-face { font-family: Naskh; font-weight: 400; src: url(fonts/amiri-arabic-400-normal.woff2); }
+@font-face { font-family: Naskh; font-weight: 700; src: url(fonts/amiri-arabic-700-normal.woff2); }
 @font-face { font-family: Plex; font-weight: 400; src: url(fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: Plex; font-weight: 500; src: url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: Plex; font-weight: 600; src: url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
 @font-face { font-family: Plex; font-weight: 700; src: url(fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2); unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
-@font-face { font-family: Plex; font-weight: 400; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027, U+2190-21FF; }
-@font-face { font-family: Plex; font-weight: 500; src: url(fonts/ibm-plex-sans-latin-500-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027, U+2190-21FF; }
-@font-face { font-family: Plex; font-weight: 600; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027, U+2190-21FF; }
-@font-face { font-family: Plex; font-weight: 700; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027, U+2190-21FF; }
-@font-face { font-family: PlexLatin; font-weight: 400; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2); }
-@font-face { font-family: PlexLatin; font-weight: 500; src: url(fonts/ibm-plex-sans-latin-500-normal.woff2); }
-@font-face { font-family: PlexLatin; font-weight: 600; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2); }
-@font-face { font-family: PlexLatin; font-weight: 700; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2); }
+@font-face { font-family: Plex; font-weight: 400; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027; }
+@font-face { font-family: Plex; font-weight: 500; src: url(fonts/ibm-plex-sans-latin-500-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027; }
+@font-face { font-family: Plex; font-weight: 600; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027; }
+@font-face { font-family: Plex; font-weight: 700; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027; }
+@font-face { font-family: Lat; font-weight: 400; src: url(fonts/ibm-plex-sans-latin-400-normal.woff2); }
+@font-face { font-family: Lat; font-weight: 600; src: url(fonts/ibm-plex-sans-latin-600-normal.woff2); }
+@font-face { font-family: Lat; font-weight: 700; src: url(fonts/ibm-plex-sans-latin-700-normal.woff2); }
 
 @page { size: 210mm 297mm; margin: 0; }
 * { box-sizing: border-box; }
-html, body { margin: 0; font-family: Plex, sans-serif; color: #0F2A44; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-p { margin: 0; line-height: 1.75; font-size: 10pt; color: #33475B; }
-h1, h2, h3, h4 { margin: 0; font-weight: 700; color: #0F2A44; }
-.lat { font-family: PlexLatin, sans-serif; direction: ltr; unicode-bidi: isolate; }
+html, body { margin: 0; font-family: Plex, sans-serif; color: #16181D; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+p { margin: 0; font-size: 9.5pt; line-height: 1.8; color: #3A3F4A; }
+b { font-weight: 600; color: #16181D; }
+.k { font-family: Kufi, sans-serif; font-weight: 800; }
+.q { font-family: Naskh, serif; }
+.lat { font-family: Lat, sans-serif; direction: ltr; unicode-bidi: isolate; }
+.lapis { color: #1A3A8F; } .sun { color: #E9A21A; } .clay { color: #A8532F; } .muted { color: #5E6472; }
 
-.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; break-after: page; background: #F7F4EE; padding: 24mm 18mm 24mm; }
-.page.dark { background: #0F2A44; color: #F7F4EE; }
-.hd { display: flex; align-items: baseline; gap: 4mm; margin-bottom: 9mm; }
-.hd .n { font-family: PlexLatin; font-weight: 600; font-size: 10pt; color: #C9A24B; letter-spacing: .3mm; }
-.hd h2 { font-size: 22pt; }
-.hd .rule { flex: 1; height: .3mm; background: #E6DFD0; align-self: center; }
-.ft { position: absolute; left: 18mm; right: 18mm; bottom: 11mm; display: flex; justify-content: space-between; font-size: 7.5pt; color: #5B6B7A; border-top: .25mm solid #E6DFD0; padding-top: 2.5mm; }
-.ft .pg { font-family: PlexLatin; font-weight: 600; color: #0F2A44; }
-.dark .ft { border-color: #1E3F63; color: #8FA0B2; }
-.dark .ft .pg { color: #C9A24B; }
-.lead { font-size: 12pt; line-height: 1.8; color: #0F2A44; }
-.cap { font-size: 7.5pt; color: #5B6B7A; line-height: 1.6; }
-.lbl { font-size: 8pt; font-weight: 600; color: #C9A24B; letter-spacing: .2mm; margin-bottom: 1.5mm; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
-.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6mm; }
-.card { background: #fff; border-radius: 3mm; padding: 6mm; }
-.box { background: #fff; border-radius: 3mm; display: flex; align-items: center; justify-content: center; position: relative; }
-.note { border-right: .8mm solid #C9A24B; padding: 2mm 4mm; background: #fff; border-radius: 0 2mm 2mm 0; }
-.mark { display: block; }
-svg { overflow: visible; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; break-after: page; background: #F3EDE2; padding: 22mm 18mm 26mm; }
+.page.lap { background: #1A3A8F; color: #F3EDE2; }
+.page.bas { background: #16181D; color: #F3EDE2; }
+.page.lap p, .page.bas p { color: #C9D2EA; }
 
-/* logo lockups */
-.lock-h { display: inline-flex; align-items: center; direction: rtl; }
-.lock-h .wm { font-weight: 700; line-height: 1; }
-.lock-v { display: inline-flex; flex-direction: column; align-items: center; }
+/* رأس الفصل */
+.eyebrow { font-size: 7.5pt; font-weight: 600; color: #A8532F; letter-spacing: .15mm; display: flex; align-items: center; gap: 2.5mm; margin-bottom: 3mm; }
+.eyebrow i { display: block; width: 2.4mm; height: 2.4mm; border-radius: 50%; background: #E9A21A; }
+h2.t { font-family: Kufi; font-weight: 800; font-size: 26pt; line-height: 1.35; color: #1A3A8F; margin: 0 0 4mm; }
+.lap h2.t, .bas h2.t { color: #F3EDE2; }
+.lead { font-size: 11pt; line-height: 1.85; color: #3A3F4A; max-width: 150mm; }
+.lap .lead, .bas .lead { color: #D3DAEE; }
+.lbl { font-size: 7.5pt; font-weight: 600; color: #A8532F; margin-bottom: 2mm; }
+.cap { font-size: 7pt; line-height: 1.6; color: #5E6472; }
+.lap .cap, .bas .cap { color: #8C9FD0; }
+.rule { height: .25mm; background: #D5C8B0; }
+
+/* التذييل */
+.fo { position: absolute; left: 18mm; right: 18mm; bottom: 10mm; display: flex; justify-content: space-between; align-items: center; font-size: 6.5pt; color: #5E6472; }
+.fo .pg { font-family: Kufi; font-weight: 800; font-size: 9pt; color: #1A3A8F; }
+.fo .id { display: flex; align-items: center; gap: 2mm; }
+.lap .fo, .bas .fo { color: #8C9FD0; } .lap .fo .pg, .bas .fo .pg { color: #E9A21A; }
+
+.panel { background: #FBF8F2; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; }
+.c { display: flex; align-items: center; justify-content: center; }
+svg { overflow: visible; display: block; }
 </style>
 </head>
 <body>
 
-<!-- الرمز: بوابة/قوس على عمودين، ودائرة ذهبية في مركز القوس. شبكة 32×36 وحدة -->
 <svg width="0" height="0" style="position:absolute">
   <defs>
+    <!-- الرمز: بوابة على عمودين وشمس العدل بمركز القوس. شبكة ٣٢×٣٦ (و = ٨) -->
     <symbol id="mark" viewBox="8 4 32 36">
-      <path fill="var(--m, #0F2A44)" d="M8 40V20A16 16 0 0 1 40 20V40H32V20A8 8 0 0 0 16 20V40Z"/>
-      <circle cx="24" cy="20" r="4" fill="var(--a, #C9A24B)"/>
+      <path fill="var(--m, #1A3A8F)" d="M8 40V20A16 16 0 0 1 40 20V40H32V20A8 8 0 0 0 16 20V40Z"/>
+      <circle cx="24" cy="20" r="4" fill="var(--a, #E9A21A)"/>
     </symbol>
-    <pattern id="arches" width="12" height="12" patternUnits="userSpaceOnUse">
-      <path d="M2 12V6A4 4 0 0 1 10 6V12" fill="none" stroke="var(--p, #1E3F63)" stroke-width="1.2"/>
-      <circle cx="6" cy="6" r="1" fill="var(--pa, #C9A24B)"/>
+    <symbol id="wm" viewBox="45.0 -813.0 2012.0 813.0"><path fill="var(--m,#1A3A8F)" d="M45 -134H380Q368 -183 352.5 -221.5Q337 -260 320 -287Q293 -333 249.0 -370.5Q205 -408 141 -437L216 -586Q309 -550 375.0 -487.0Q441 -424 484.0 -335.5Q527 -247 551 -134H689Q694 -134 694 -130V-5Q694 0 689 0H45Z M679 0Q674 0 674 -5V-130Q674 -134 679 -134H802V-499H971V-134H1101Q1106 -134 1106 -130V-5Q1106 0 1101 0Z M1829 0Q1787 0 1747.5 -20.5Q1708 -41 1673 -77Q1643 -38 1599.5 -19.0Q1556 0 1499 0H1091Q1086 0 1086 -5V-130Q1086 -134 1091 -134H1210V-421H1381V-134H1458Q1509 -134 1530.5 -160.0Q1552 -186 1552 -250V-421H1722V-236Q1722 -223 1721.5 -210.5Q1721 -198 1719 -187Q1744 -157 1766.0 -145.5Q1788 -134 1825 -134H1887V-499H2057V0Z"/><circle cx="860.5" cy="-734.5" r="74.85" fill="var(--a,#E9A21A)"/></symbol><symbol id="lockH" viewBox="0 0 120.64 36"><use href="#mark" x="88.64" y="0" width="32" height="36"/><use href="#wm" x="0" y="3.41" width="80.64" height="32.59"/></symbol><symbol id="lockV" viewBox="0 0 80.64 76.59"><use href="#mark" x="24.32" y="0" width="32" height="36"/><use href="#wm" x="0" y="44" width="80.64" height="32.59"/></symbol>
+
+    <!-- الآجر المزجّج: طابوقة ٨ × ٤ مم، تكرار ٢٤ × ٨ مم -->
+    <pattern id="glazeLapis" width="24" height="8" patternUnits="userSpaceOnUse" patternTransform="scale(3.7795)">
+      <rect x="0" y="0" width="8" height="4" fill="#1A3A8F"/><rect x="8" y="0" width="8" height="4" fill="#1D3F98"/><rect x="16" y="0" width="8" height="4" fill="#173686"/>
+      <rect x="-4" y="4" width="8" height="4" fill="#1C3D94"/><rect x="20" y="4" width="8" height="4" fill="#1C3D94"/><rect x="4" y="4" width="8" height="4" fill="#163483"/><rect x="12" y="4" width="8" height="4" fill="#1B3B90"/>
+      <path d="M0 0H24M0 4H24M0 8H24M8 0V4M16 0V4M24 0V4M0 0V4M4 4V8M12 4V8M20 4V8" stroke="#2B4DA8" stroke-width=".22"/>
     </pattern>
+    <pattern id="sunDots" width="48" height="32" patternUnits="userSpaceOnUse" patternTransform="scale(3.7795)">
+      <circle cx="12" cy="10" r="1" fill="#E9A21A"/><circle cx="36" cy="26" r="1" fill="#E9A21A"/>
+    </pattern>
+    <pattern id="brickStone" width="24" height="8" patternUnits="userSpaceOnUse" patternTransform="scale(3.7795)">
+      <path d="M0 0H24M0 4H24M0 8H24M8 0V4M16 0V4M0 0V4M24 0V4M4 4V8M12 4V8M20 4V8" stroke="#E2D8C5" stroke-width=".22" fill="none"/>
+    </pattern>
+    <pattern id="brickBasalt" width="24" height="8" patternUnits="userSpaceOnUse" patternTransform="scale(3.7795)">
+      <path d="M0 0H24M0 4H24M0 8H24M8 0V4M16 0V4M0 0V4M24 0V4M4 4V8M12 4V8M20 4V8" stroke="#262A33" stroke-width=".22" fill="none"/>
+    </pattern>
+    <pattern id="brickClay" width="24" height="8" patternUnits="userSpaceOnUse" patternTransform="scale(3.7795)">
+      <rect width="24" height="8" fill="#A8532F"/>
+      <rect x="8" y="0" width="8" height="4" fill="#AD5933"/><rect x="4" y="4" width="8" height="4" fill="#A24F2C"/>
+      <path d="M0 0H24M0 4H24M0 8H24M8 0V4M16 0V4M0 0V4M24 0V4M4 4V8M12 4V8M20 4V8" stroke="#B8673F" stroke-width=".22" fill="none"/>
+    </pattern>
+    <!-- سطور المسلّة: سطر كل ٥ مم -->
+    <pattern id="stele" width="10" height="5" patternUnits="userSpaceOnUse" patternTransform="scale(3.7795)">
+      <path d="M0 4.9H10" stroke="#DED3BF" stroke-width=".18"/>
+    </pattern>
+    <clipPath id="archClip" clipPathUnits="objectBoundingBox"><path d="M0 1V.5A.5 .5 0 0 1 1 .5V1Z"/></clipPath>
   </defs>
 </svg>
 
-<!-- 01 الغلاف -->
-<section class="page dark" style="padding:0">
-  <svg style="position:absolute;inset:0;width:210mm;height:297mm;opacity:.35"><rect width="100%" height="100%" fill="url(#arches)" style="--p:#1E3F63;--pa:#1E3F63"/></svg>
-  <div style="position:absolute;inset:0;background:linear-gradient(180deg, rgba(15,42,68,.2) 0%, #0F2A44 62%)"></div>
-  <div style="position:absolute;top:70mm;left:0;right:0;display:flex;flex-direction:column;align-items:center">
-    <svg class="mark" style="width:48mm;height:54mm;--m:#F7F4EE"><use href="#mark"/></svg>
-    <div style="font-weight:700;font-size:64pt;line-height:1;margin-top:10mm;color:#F7F4EE">سند</div>
-    <div class="lat" style="font-weight:600;font-size:13pt;letter-spacing:3.2mm;margin-top:4mm;color:#C9A24B;padding-left:3.2mm">SANAD</div>
+<!-- ============ ١. الغلاف ============ -->
+<section class="page lap" style="padding:0">
+  <svg style="position:absolute;inset:0;width:210mm;height:297mm"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg>
+  <!-- بوابة كبيرة تطلع من أسفل الصفحة -->
+  <svg style="position:absolute;left:25mm;bottom:-34mm;width:160mm;height:180mm;--m:#F3EDE2"><use href="#mark"/></svg>
+  <div style="position:absolute;top:24mm;right:18mm;left:18mm;display:flex;justify-content:space-between;align-items:flex-start">
+    <svg style="width:60.32mm;height:18mm;--m:#F3EDE2"><use href="#wm" x="0" y="0" width="100%" height="100%"/></svg>
+    <div style="text-align:left;font-size:7.5pt;color:#C9D2EA;line-height:1.7">الهوية البصرية<br><span class="lat">v1.0 · 2026</span></div>
   </div>
-  <div style="position:absolute;bottom:34mm;left:18mm;right:18mm;text-align:center">
-    <div style="font-size:20pt;font-weight:600;color:#F7F4EE">دليل الهوية البصرية</div>
-    <div style="font-size:10pt;color:#8FA0B2;margin-top:3mm">الإصدار الأول · كانون الأول ٢٠٢٦</div>
+  <div style="position:absolute;top:62mm;right:18mm;width:120mm">
+    <div class="k" style="font-size:30pt;line-height:1.45;color:#F3EDE2">من أرض أوّل قانون مكتوب،<br>يرجع القانون للناس.</div>
   </div>
 </section>
 
-<!-- 02 المحتويات -->
+<!-- ============ ٢. المحتويات ============ -->
 <section class="page">
-  <div class="hd"><span class="n">00</span><h2>المحتويات</h2><span class="rule"></span></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 12mm;margin-top:6mm">
-    <div>
-      <div class="lbl">الأساس</div>
-      <div class="toc">
-        <p><b>01</b> الفكرة والقيم ........................ 3</p>
-        <p><b>02</b> شخصية العلامة ونبرة الكلام ......... 4</p>
-      </div>
-      <div class="lbl" style="margin-top:8mm">الشعار</div>
-      <p><b>03</b> بناء الرمز ............................... 5</p>
-      <p><b>04</b> أشكال الشعار .......................... 6</p>
-      <p><b>05</b> المساحة الآمنة والحد الأدنى ........... 7</p>
-      <p><b>06</b> الشعار على الخلفيات .................. 8</p>
-      <p><b>07</b> استعمالات ممنوعة ..................... 9</p>
+  <svg style="position:absolute;inset:0;width:210mm;height:297mm"><rect width="100%" height="100%" fill="url(#stele)"/></svg>
+  <div style="position:relative">
+    <div class="eyebrow"><i></i>دليل الهوية</div>
+    <h2 class="t">المحتويات</h2>
+    <div style="margin-top:12mm;display:flex;flex-direction:column;gap:7mm">
+      <div style="display:grid;grid-template-columns:22mm 1fr;gap:4mm;border-top:.25mm solid #D5C8B0;padding-top:4mm"><div class="k" style="font-size:22pt;color:#E9A21A;line-height:1">أ</div><div><div class="k" style="font-size:14pt;color:#1A3A8F">الجوهر</div><p>البيان · فكرة الرمز · الشخصية ونبرة الكلام <span class="muted">— ص ٣–٥</span></p></div></div>
+      <div style="display:grid;grid-template-columns:22mm 1fr;gap:4mm;border-top:.25mm solid #D5C8B0;padding-top:4mm"><div class="k" style="font-size:22pt;color:#E9A21A;line-height:1">ب</div><div><div class="k" style="font-size:14pt;color:#1A3A8F">الشعار</div><p>بناء الرمز · الكلمة · أشكال الشعار · المساحة الآمنة والحد الأدنى <span class="muted">— ص ٦–٩</span></p></div></div>
+      <div style="display:grid;grid-template-columns:22mm 1fr;gap:4mm;border-top:.25mm solid #D5C8B0;padding-top:4mm"><div class="k" style="font-size:22pt;color:#E9A21A;line-height:1">ج</div><div><div class="k" style="font-size:14pt;color:#1A3A8F">الألوان</div><p>ألوان الرافدين · الدرجات والألوان الوظيفية · الشعار على الألوان · استعمالات ممنوعة <span class="muted">— ص ١٠–١٣</span></p></div></div>
+      <div style="display:grid;grid-template-columns:22mm 1fr;gap:4mm;border-top:.25mm solid #D5C8B0;padding-top:4mm"><div class="k" style="font-size:22pt;color:#E9A21A;line-height:1">د</div><div><div class="k" style="font-size:14pt;color:#1A3A8F">الخطوط</div><p>ثلاث أصوات · التسلسل الطباعي <span class="muted">— ص ١٤–١٥</span></p></div></div>
+      <div style="display:grid;grid-template-columns:22mm 1fr;gap:4mm;border-top:.25mm solid #D5C8B0;padding-top:4mm"><div class="k" style="font-size:22pt;color:#E9A21A;line-height:1">هـ</div><div><div class="k" style="font-size:14pt;color:#1A3A8F">النظام البصري</div><p>الآجر · نافذة البوابة وسطور المسلّة والشمس · الأيقونات · الصور <span class="muted">— ص ١٦–١٩</span></p></div></div>
+      <div style="display:grid;grid-template-columns:22mm 1fr;gap:4mm;border-top:.25mm solid #D5C8B0;padding-top:4mm"><div class="k" style="font-size:22pt;color:#E9A21A;line-height:1">و</div><div><div class="k" style="font-size:14pt;color:#1A3A8F">التطبيقات</div><p>أيقونة التطبيق والشاشات · المطبوعات الرسمية · السوشال ميديا واللافتات والشارات <span class="muted">— ص ٢٠–٢٢</span></p></div></div>
     </div>
-    <div>
-      <div class="lbl">العناصر</div>
-      <p><b>08</b> الألوان الأساسية ..................... 10</p>
-      <p><b>09</b> الألوان الوظيفية والنسب ............. 11</p>
-      <p><b>10</b> الخطوط ................................ 12</p>
-      <p><b>11</b> التسلسل الطباعي ..................... 13</p>
-      <p><b>12</b> الأشكال والزوايا ..................... 14</p>
-      <p><b>13</b> الأيقونات .............................. 15</p>
-      <p><b>14</b> النقشة والصور ........................ 16</p>
-      <div class="lbl" style="margin-top:8mm">أمثلة الاستعمال</div>
-      <p><b>15</b> أيقونة التطبيق والشاشات ............. 17</p>
-      <p><b>16</b> المطبوعات الرسمية .................... 18</p>
-      <p><b>17</b> التواصل الاجتماعي والواجهات ......... 19</p>
+    <div style="margin-top:16mm;display:flex;gap:4mm;align-items:flex-start;background:#FBF8F2;padding:5mm 6mm">
+      <div style="width:2.4mm;height:2.4mm;border-radius:50%;background:#E9A21A;flex:none;margin-top:2mm"></div>
+      <p style="font-size:8.5pt"><b>عن القياسات:</b> كل قياس مكتوب بالمليمتر بهذا الدليل مرسوم بحجمه الحقيقي إذا انطبع الملف على ورق A4 بنسبة ١٠٠٪ (بدون «ملاءمة للصفحة»). النماذج المصغّرة مكتوب جنبها مقياس الرسم.</p>
     </div>
   </div>
-  <div class="note" style="position:absolute;bottom:30mm;left:18mm;right:18mm">
-    <p style="font-size:9pt"><b>ملاحظة عن القياسات:</b> كل قياس مكتوب بالمليمتر في هذا الدليل مرسوم بحجمه الحقيقي عند طباعة الملف على ورق A4 بنسبة ١٠٠٪ بدون تصغير أو «ملاءمة للصفحة». النماذج المصغّرة مكتوب جنبها مقياس الرسم.</p>
-  </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">02</span></div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٢</span></div>
 </section>
 
-<!-- 03 الفكرة -->
+<!-- ============ ٣. البيان ============ -->
 <section class="page">
-  <div class="hd"><span class="n">01</span><h2>الفكرة والقيم</h2><span class="rule"></span></div>
-  <p class="lead" style="margin-bottom:7mm"><b>سَنَد</b> حلقة وصل بين الناس والمحامين. الاسم بيه معنيين: «السَّنَد» هو اللي تستند عليه وقت الشدة، و«السَّنَد» بالقانون هو الوثيقة اللي تثبت الحق. والهوية مبنية على هذا المعنى المزدوج: سند يحميك، وسند يثبت حقك.</p>
-
-  <div class="card" style="display:flex;gap:8mm;align-items:center;margin-bottom:8mm">
-    <svg class="mark" style="width:36mm;height:40.5mm;flex:none"><use href="#mark"/></svg>
-    <div>
-      <div class="lbl">قصة الرمز</div>
-      <p><b>القوس على عمودين</b> شكل مستوحى من مداخل المحاكم وبوابات البيوت البغدادية القديمة. العمود الأول هو المحامي والثاني هو المواطن، والقوس يربطهم ويصير سقف يحمي.</p>
-      <p style="margin-top:2mm"><b>الدائرة الذهبية</b> بمركز القوس هي الإنسان وحقه، محمي بالنص وواضح للعين. القوس والدائرة يشتركون بنفس المركز، يعني الحق هو مركز كل شي.</p>
+  <svg style="position:absolute;inset:0;width:210mm;height:297mm"><rect width="100%" height="100%" fill="url(#stele)"/></svg>
+  <div style="position:relative">
+    <div class="eyebrow"><i></i>أ · الجوهر</div>
+    <div class="q" style="font-size:25pt;line-height:1.75;color:#1A3A8F;margin-top:6mm">«ليأتِ المظلومُ الذي له قضيّة، ولْيُقرأ عليه ما كُتب على مسلّتي، فيتبيّن له حقُّه.»</div>
+    <p style="margin-top:3mm">شريعة حمورابي · الخاتمة (بتصرّف) · بابل، حوالي ١٧٥٠ قبل الميلاد</p>
+    <div style="width:24mm;height:.6mm;background:#E9A21A;margin:12mm 0"></div>
+    <div class="k" style="font-size:20pt;line-height:1.6;color:#16181D">قبل ٣٧٠٠ سنة، بأرض العراق، انكتب القانون على حجر ونُصب بمكان يشوفه الكل، حتى أي إنسان يعرف حقّه.</div>
+    <div class="g2" style="margin-top:12mm;gap:10mm">
+      <p style="font-size:10pt">اليوم صار القانون بعيد عن الناس: كتب ثقيلة، ومصطلحات تخوّف، ومكاتب ما تعرف وين تبديها، وأسعار ما تعرفها إلا بعد ما تتورّط.</p>
+      <p style="font-size:10pt"><b>سَنَد</b> يرجّع الفكرة الأولى: القانون واضح وقريب ومكتوب بلغة الناس، ووراه محامي موثّق تعرف سعره من البداية، ويوقف وياك لحد ما يوصل حقّك.</p>
     </div>
   </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٣</span></div>
+</section>
 
+<!-- ============ ٤. فكرة الرمز ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>أ · الجوهر</div>
+  <h2 class="t">فكرة الرمز</h2>
+  <p class="lead">الرمز يتكوّن من ثلاث أجزاء، وكل جزء إله معنى. لو تجمعهم تطلع بوابة، والبوابة هي المدخل لحقّك.</p>
+
+  <div style="display:grid;grid-template-columns:1fr 8mm 1fr 8mm 1fr 8mm 1.15fr;align-items:center;margin-top:12mm;text-align:center">
+    <div><svg style="width:32mm;height:36mm;margin:0 auto" viewBox="8 4 32 36"><path d="M8 20H16V40H8ZM32 20H40V40H32Z" fill="#1A3A8F"/></svg></div>
+    <div class="k" style="font-size:18pt;color:#D5C8B0">+</div>
+    <div><svg style="width:32mm;height:36mm;margin:0 auto" viewBox="8 4 32 36"><path d="M8 20A16 16 0 0 1 40 20H32A8 8 0 0 0 16 20Z" fill="#1A3A8F"/></svg></div>
+    <div class="k" style="font-size:18pt;color:#D5C8B0">+</div>
+    <div><svg style="width:32mm;height:36mm;margin:0 auto" viewBox="8 4 32 36"><circle cx="24" cy="20" r="4" fill="#E9A21A"/></svg></div>
+    <div class="k" style="font-size:18pt;color:#D5C8B0">=</div>
+    <div><svg style="width:32mm;height:36mm;margin:0 auto"><use href="#mark"/></svg></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 8mm 1fr 8mm 1fr 8mm 1.15fr;margin-top:6mm;text-align:center">
+    <div><div class="k" style="font-size:11pt;color:#1A3A8F">العمودان</div><p class="cap">المحامي والمواطن،<br>يوقفون على نفس الأرض</p></div><div></div>
+    <div><div class="k" style="font-size:11pt;color:#1A3A8F">القوس</div><p class="cap">بوابة عشتار ببابل:<br>مدخل وسقف يحمي</p></div><div></div>
+    <div><div class="k" style="font-size:11pt;color:#E9A21A">الشمس</div><p class="cap">شمس العدل المنقوشة<br>أعلى مسلّة حمورابي</p></div><div></div>
+    <div><div class="k" style="font-size:11pt;color:#1A3A8F">سَنَد</div><p class="cap">الحق بالمركز،<br>والكل يحميه</p></div>
+  </div>
+
+  <div class="rule" style="margin:14mm 0 8mm"></div>
   <div class="lbl">القيم الأربع</div>
-  <div class="grid2" style="gap:5mm">
-    <div class="card"><h3 style="font-size:13pt">ثقة</h3><p>كل محامي موثّق، وكل سعر معروف قبل البدء، وكل اتفاق محفوظ. ما نوعد بشي ما نكدر عليه.</p></div>
-    <div class="card"><h3 style="font-size:13pt">وضوح</h3><p>القانون يوصل للناس بكلام بسيط وبلهجتهم، بدون مصطلحات تخوّف.</p></div>
-    <div class="card"><h3 style="font-size:13pt">قُرب</h3><p>المحامي قريب منك بمحافظتك وبجيبك، وحتى بساعة الطوارئ.</p></div>
-    <div class="card"><h3 style="font-size:13pt">أمان</h3><p>خصوصية القضايا مقدّسة: المستندات مشفّرة، والمعلومات ما تطلع لأي طرف ثالث.</p></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10mm">
+    <div style="display:flex;gap:5mm;padding:4mm 0;border-bottom:.25mm solid #D5C8B0"><div class="k" style="font-size:20pt;color:#1A3A8F;width:26mm">ثقة</div><p>كل محامي موثّق، وكل سعر معروف قبل البدء، وكل اتفاق محفوظ.</p></div>
+    <div style="display:flex;gap:5mm;padding:4mm 0;border-bottom:.25mm solid #D5C8B0"><div class="k" style="font-size:20pt;color:#1A3A8F;width:26mm">وضوح</div><p>القانون بكلام بسيط وبلهجة الناس، بدون مصطلحات تخوّف.</p></div>
+    <div style="display:flex;gap:5mm;padding:4mm 0"><div class="k" style="font-size:20pt;color:#1A3A8F;width:26mm">قُرب</div><p>المحامي بمحافظتك وبجيبك، حتى بساعة الطوارئ.</p></div>
+    <div style="display:flex;gap:5mm;padding:4mm 0"><div class="k" style="font-size:20pt;color:#1A3A8F;width:26mm">أمان</div><p>خصوصية القضية مقدّسة، والمستندات مشفّرة.</p></div>
   </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">03</span></div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٤</span></div>
 </section>
 
-<!-- 04 الشخصية -->
-<section class="page">
-  <div class="hd"><span class="n">02</span><h2>شخصية العلامة ونبرة الكلام</h2><span class="rule"></span></div>
-  <p class="lead" style="margin-bottom:8mm">لو كانت «سند» شخص، فهي محامي متمرّس وهادئ، يسمعك للآخر ويشرحلك بكلام تفتهمه، وبنفس الوقت جدّي ويحترم وقتك.</p>
+<!-- ============ ٥. الشخصية ============ -->
+<section class="page lap" style="padding-top:22mm">
+  <svg style="position:absolute;inset:0;width:210mm;height:297mm;opacity:.55"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg>
+  <div style="position:relative">
+    <div class="eyebrow" style="color:#F2C460"><i></i>أ · الجوهر</div>
+    <h2 class="t">الشخصية ونبرة الكلام</h2>
+    <p class="lead">لو كان «سند» إنسان، فهو محامي ابن بلد: متمرّس وهادئ، يسمعك للآخر، ويشرحلك بكلام تفتهمه، وما يوعدك بشي ما يكدر عليه.</p>
 
-  <div class="lbl">الشخصية بين طرفين</div>
-  <div class="card" style="margin-bottom:8mm">
-    <div style="display:grid;grid-template-columns:28mm 1fr 28mm;gap:3mm 4mm;align-items:center;font-size:9.5pt">
-      <span>رسمي</span><div style="height:2mm;background:#E6DFD0;border-radius:1mm;position:relative"><i style="position:absolute;right:35%;top:-1mm;width:4mm;height:4mm;border-radius:50%;background:#0F2A44"></i></div><span style="text-align:left">ودود</span>
-      <span>تقليدي</span><div style="height:2mm;background:#E6DFD0;border-radius:1mm;position:relative"><i style="position:absolute;right:65%;top:-1mm;width:4mm;height:4mm;border-radius:50%;background:#0F2A44"></i></div><span style="text-align:left">عصري</span>
-      <span>هادئ</span><div style="height:2mm;background:#E6DFD0;border-radius:1mm;position:relative"><i style="position:absolute;right:25%;top:-1mm;width:4mm;height:4mm;border-radius:50%;background:#0F2A44"></i></div><span style="text-align:left">حماسي</span>
-      <span>معقّد</span><div style="height:2mm;background:#E6DFD0;border-radius:1mm;position:relative"><i style="position:absolute;right:85%;top:-1mm;width:4mm;height:4mm;border-radius:50%;background:#0F2A44"></i></div><span style="text-align:left">بسيط</span>
+    <div style="margin-top:10mm;display:grid;grid-template-columns:24mm 1fr 24mm;gap:5mm 5mm;align-items:center;font-size:9pt;color:#D3DAEE">
+      <span>رسمي</span><div style="height:.4mm;background:#3E5DAE;position:relative"><i style="position:absolute;right:58%;top:-1.8mm;width:4mm;height:4mm;border-radius:50%;background:#E9A21A"></i></div><span style="text-align:left">ودود</span>
+      <span>تراثي</span><div style="height:.4mm;background:#3E5DAE;position:relative"><i style="position:absolute;right:52%;top:-1.8mm;width:4mm;height:4mm;border-radius:50%;background:#E9A21A"></i></div><span style="text-align:left">عصري</span>
+      <span>هادئ</span><div style="height:.4mm;background:#3E5DAE;position:relative"><i style="position:absolute;right:22%;top:-1.8mm;width:4mm;height:4mm;border-radius:50%;background:#E9A21A"></i></div><span style="text-align:left">حماسي</span>
+      <span>معقّد</span><div style="height:.4mm;background:#3E5DAE;position:relative"><i style="position:absolute;right:88%;top:-1.8mm;width:4mm;height:4mm;border-radius:50%;background:#E9A21A"></i></div><span style="text-align:left">بسيط</span>
     </div>
-  </div>
 
-  <div class="lbl">نبرة الكلام</div>
-  <div class="grid2" style="gap:5mm;margin-bottom:8mm">
-    <div class="card" style="border-top:1.2mm solid #2E7D5B">
-      <h4 style="font-size:11pt;color:#2E7D5B;margin-bottom:2mm">نكتب هيچ</h4>
-      <p>«وصلك تبليغ من المحكمة؟ صوّره وإحنا نشرحلك شنو المطلوب.»</p>
-      <p style="margin-top:2mm">«عندك ٩ أيام حتى تستأنف. نذكّرك قبلها.»</p>
-      <p style="margin-top:2mm">«السعر ٢٥٬٠٠٠ دينار، ومحجوز لحد ما تخلص الاستشارة.»</p>
-    </div>
-    <div class="card" style="border-top:1.2mm solid #B3261E">
-      <h4 style="font-size:11pt;color:#B3261E;margin-bottom:2mm">ما نكتب هيچ</h4>
-      <p>«يرجى إرفاق المستند المبلَّغ به وفقاً للأصول المرعية.»</p>
-      <p style="margin-top:2mm">«احصل على أفضل محامي بالعراق مضمون ١٠٠٪!»</p>
-      <p style="margin-top:2mm">«قضيتك خسرانة إذا ما تتصل هسه!»</p>
-    </div>
-  </div>
-
-  <div class="lbl">قواعد النبرة</div>
-  <div class="card">
-    <p>١. نحچي بلهجة عراقية مفهومة ومحترمة بواجهة التطبيق، وبالعربية الفصحى المبسّطة بالمراسلات الرسمية.</p>
-    <p>٢. ما نخوّف الناس ولا نعطي وعود بنتيجة القضية.</p>
-    <p>٣. الأرقام والمواعيد والأسعار تنكتب دائماً بشكل صريح.</p>
-    <p>٤. نخاطب المستخدم بصيغة محايدة (إنت/إنتِ حسب اختياره، أو صيغة عامة).</p>
-  </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">04</span></div>
-</section>
-
-<!-- 05 بناء الرمز -->
-<section class="page">
-  <div class="hd"><span class="n">03</span><h2>بناء الرمز</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">الرمز مبني على شبكة من وحدة واحدة نسمّيها <b>(و)</b>، وهي عرض العمود. كل أجزاء الرمز مضاعفات أو أجزاء من هذي الوحدة. بالرسم تحت، <b>و = ١٦ مم</b> بالضبط.</p>
-
-  <div class="card" style="display:flex;justify-content:center;padding:12mm 0 10mm">
-    <!-- 32×36 وحدة شبكة × 2 مم = 64 × 72 مم -->
-    <svg style="width:64mm;height:72mm" viewBox="8 4 32 36">
-      <g stroke="#E6DFD0" stroke-width=".12">
-        <path d="M8 4V40M12 4V40M16 4V40M20 4V40M24 4V40M28 4V40M32 4V40M36 4V40M40 4V40"/>
-        <path d="M8 4H40M8 8H40M8 12H40M8 16H40M8 20H40M8 24H40M8 28H40M8 32H40M8 36H40M8 40H40"/>
-      </g>
-      <use href="#mark" x="8" y="4" width="32" height="36" style="--m:rgba(15,42,68,.88)"/>
-      <g fill="none" stroke="#C9A24B" stroke-width=".18" stroke-dasharray=".7 .5">
-        <circle cx="24" cy="20" r="16"/><circle cx="24" cy="20" r="8"/><circle cx="24" cy="20" r="4"/>
-        <path d="M24 2V42M6 20H42"/>
-      </g>
-      <circle cx="24" cy="20" r=".45" fill="#B3261E"/>
-    </svg>
-  </div>
-  <!-- annotations -->
-  <div class="grid3" style="margin-top:6mm;gap:4mm">
-    <div class="card" style="padding:4mm"><div class="lbl">العرض الكلي</div><p><b>٤و</b> = ٦٤ مم</p></div>
-    <div class="card" style="padding:4mm"><div class="lbl">الارتفاع الكلي</div><p><b>٤٫٥و</b> = ٧٢ مم</p></div>
-    <div class="card" style="padding:4mm"><div class="lbl">عرض العمود</div><p><b>١و</b> = ١٦ مم</p></div>
-    <div class="card" style="padding:4mm"><div class="lbl">نصف قطر القوس الخارجي</div><p><b>٢و</b> = ٣٢ مم</p></div>
-    <div class="card" style="padding:4mm"><div class="lbl">نصف قطر القوس الداخلي</div><p><b>١و</b> = ١٦ مم</p></div>
-    <div class="card" style="padding:4mm"><div class="lbl">قطر الدائرة الذهبية</div><p><b>١و</b> = ١٦ مم</p></div>
-  </div>
-  <div class="note" style="margin-top:6mm"><p style="font-size:9pt">القوس الخارجي والداخلي والدائرة الذهبية كلهم بنفس المركز (النقطة الحمراء)، وأنصاف أقطارهم بنسبة <b>٤ : ٢ : ١</b>. هاي النسبة ثابتة وما تتغيّر بأي حجم.</p></div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">05</span></div>
-</section>
-
-<!-- 06 أشكال الشعار -->
-<section class="page">
-  <div class="hd"><span class="n">04</span><h2>أشكال الشعار</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">للشعار أربع صيغ معتمدة. الصيغة الأفقية هي الأساسية، والباقي حسب المساحة المتوفرة.</p>
-
-  <div class="lbl">أ. الأفقي (الأساسي)</div>
-  <div class="box" style="height:48mm;margin-bottom:6mm">
-    <div class="lock-h" style="gap:5mm">
-      <svg class="mark" style="width:20mm;height:22.5mm"><use href="#mark"/></svg>
-      <div>
-        <div class="wm" style="font-size:52pt;margin-top:-3mm">سند</div>
-        <div class="lat" style="font-size:8.5pt;font-weight:600;letter-spacing:2.1mm;color:#C9A24B;margin-top:1.5mm;text-align:right">SANAD</div>
+    <div class="g2" style="margin-top:12mm;gap:6mm">
+      <div style="background:#F3EDE2;padding:6mm">
+        <div class="k" style="font-size:12pt;color:#2D6A4F;margin-bottom:3mm">نحچي هيچ</div>
+        <p style="color:#16181D">«وصلك تبليغ؟ صوّره، وإحنا نشرحلك شنو المطلوب منك.»</p>
+        <div class="rule" style="margin:3mm 0"></div>
+        <p style="color:#16181D">«باقي ٩ أيام على الاستئناف. نذكّرك قبلها.»</p>
+        <div class="rule" style="margin:3mm 0"></div>
+        <p style="color:#16181D">«السعر ٢٥٬٠٠٠ دينار، ومحجوز لحد ما تخلص الاستشارة.»</p>
+      </div>
+      <div style="background:#0F2459;padding:6mm">
+        <div class="k" style="font-size:12pt;color:#F08A73;margin-bottom:3mm">ما نحچي هيچ</div>
+        <p>«يرجى إرفاق المستند المبلَّغ به وفقاً للأصول المرعية.»</p>
+        <div style="height:.25mm;background:#24407F;margin:3mm 0"></div>
+        <p>«أفضل محامي بالعراق، الفوز مضمون ١٠٠٪!»</p>
+        <div style="height:.25mm;background:#24407F;margin:3mm 0"></div>
+        <p>«قضيتك خسرانة إذا ما تتصل هسه!»</p>
       </div>
     </div>
+    <div style="margin-top:8mm;display:grid;grid-template-columns:1fr 1fr;gap:3mm 8mm">
+      <p>① لهجة عراقية مفهومة بالتطبيق، وفصحى مبسّطة بالمراسلات الرسمية.</p>
+      <p>② ما نخوّف الناس، ولا نوعد بنتيجة قضية.</p>
+      <p>③ الأرقام والمواعيد والأسعار تنكتب صريحة دائماً.</p>
+      <p>④ نخاطب المستخدم باحترام، وبصيغة محايدة إذا ما نعرف جنسه.</p>
+    </div>
+  </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm;--m:#F3EDE2"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٥</span></div>
+</section>
+
+<!-- ============ ٦. بناء الرمز ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>ب · الشعار</div>
+  <h2 class="t">بناء الرمز</h2>
+  <p class="lead">الرمز مبني على وحدة وحدة اسمها <b>(و)</b>، وهي عرض العمود. القوسين والشمس يشتركون بنفس المركز، وأنصاف أقطارهم بنسبة <b>٤ : ٢ : ١</b>. بالرسم تحت: <b>و = ١٦ مم</b>.</p>
+  <div style="display:flex;gap:10mm;margin-top:8mm;align-items:center">
+    <div class="panel c" style="width:104mm;height:118mm;flex:none">
+      <svg style="width:64mm;height:72mm" viewBox="8 4 32 36">
+        <g stroke="#E2D8C5" stroke-width=".12"><path d="M8 4V40M16 4V40M24 4V40M32 4V40M40 4V40M8 4H40M8 12H40M8 20H40M8 28H40M8 36H40M8 40H40"/></g>
+        <use href="#mark" x="8" y="4" width="32" height="36"/>
+        <g fill="none" stroke="#A8532F" stroke-width=".16" stroke-dasharray=".6 .45"><circle cx="24" cy="20" r="16"/><circle cx="24" cy="20" r="8"/><path d="M24 1V43M5 20H43"/></g>
+        <circle cx="24" cy="20" r=".4" fill="#16181D"/>
+        <g font-family="Plex" font-size="1.5" fill="#A8532F" text-anchor="middle">
+          <path d="M8 42.2H16M8 41.6V42.8M16 41.6V42.8" stroke="#A8532F" stroke-width=".12"/><text x="12" y="44.4">١و</text>
+          <path d="M8 46.2H40M8 45.6V46.8M40 45.6V46.8" stroke="#A8532F" stroke-width=".12"/><text x="24" y="48.4">٤و</text>
+          <path d="M42.2 4V40M41.6 4H42.8M41.6 40H42.8" stroke="#A8532F" stroke-width=".12"/><text x="44.6" y="22.5">٤٫٥و</text>
+          <path d="M5.8 20V40M5.2 20H6.4M5.2 40H6.4" stroke="#A8532F" stroke-width=".12"/><text x="3.4" y="30.5">٢٫٥و</text>
+        </g>
+      </svg>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:0">
+      <div style="padding:3.5mm 0;border-bottom:.25mm solid #D5C8B0"><div class="lbl" style="margin:0">العرض الكلي</div><div class="k" style="font-size:13pt;color:#1A3A8F">٤و · ٦٤ مم</div></div>
+      <div style="padding:3.5mm 0;border-bottom:.25mm solid #D5C8B0"><div class="lbl" style="margin:0">الارتفاع الكلي</div><div class="k" style="font-size:13pt;color:#1A3A8F">٤٫٥و · ٧٢ مم</div></div>
+      <div style="padding:3.5mm 0;border-bottom:.25mm solid #D5C8B0"><div class="lbl" style="margin:0">العمود (العرض × الجزء المستقيم)</div><div class="k" style="font-size:13pt;color:#1A3A8F">١و × ٢٫٥و</div></div>
+      <div style="padding:3.5mm 0;border-bottom:.25mm solid #D5C8B0"><div class="lbl" style="margin:0">القوس الخارجي (نصف القطر)</div><div class="k" style="font-size:13pt;color:#1A3A8F">٢و · ٣٢ مم</div></div>
+      <div style="padding:3.5mm 0;border-bottom:.25mm solid #D5C8B0"><div class="lbl" style="margin:0">القوس الداخلي (نصف القطر)</div><div class="k" style="font-size:13pt;color:#1A3A8F">١و · ١٦ مم</div></div>
+      <div style="padding:3.5mm 0"><div class="lbl" style="margin:0">الشمس (القطر)</div><div class="k" style="font-size:13pt;color:#E9A21A">١و · ١٦ مم</div></div>
+    </div>
+  </div>
+  <div style="margin-top:10mm;display:flex;gap:4mm;align-items:flex-start;background:#FBF8F2;padding:5mm 6mm">
+    <div style="width:2.4mm;height:2.4mm;border-radius:50%;background:#E9A21A;flex:none;margin-top:2mm"></div>
+    <p style="font-size:9pt">نفس الوحدة <b>(و)</b> تُستعمل لقياس المسافة بين الرمز والكلمة، والمساحة الآمنة، ونصف قطر زوايا أيقونة التطبيق، وحجم الطابوقة بنقشة الآجر. كل الهوية ترجع لرقم واحد.</p>
+  </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٦</span></div>
+</section>
+
+<!-- ============ ٧. الكلمة ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>ب · الشعار</div>
+  <h2 class="t">الكلمة</h2>
+  <p class="lead">«سند» مكتوبة بالكوفي الهندسي (Noto Kufi Arabic) بعد تعديله: <b>نقطة النون صارت دائرة كاملة بلون الشمس</b>. هيچ الكلمة والرمز يحچون نفس القصة: الشمس فوق البوابة، والشمس فوق الكلمة.</p>
+
+  <div class="panel" style="margin-top:8mm;padding:12mm 0 10mm;position:relative">
+    <!-- و = ١٠ مم: عرض الشعار ١٥٠٫٨ مم، ارتفاعه ٤٥ مم -->
+    <div style="position:relative;width:150.8mm;height:45mm;margin:0 auto">
+      <svg style="position:absolute;inset:0;width:150.8mm;height:45mm"><use href="#lockH" width="100%" height="100%"/></svg>
+      <div style="position:absolute;left:-6mm;right:-6mm;bottom:0;border-top:.2mm dashed #A8532F"></div>
+      <div style="position:absolute;left:-6mm;right:-6mm;bottom:25mm;border-top:.2mm dashed #A8532F"></div>
+      <div style="position:absolute;left:-6mm;right:-6mm;top:0;border-top:.2mm dashed #D5C8B0"></div>
+      <div style="position:absolute;left:-14mm;bottom:-1.6mm;font-size:6.5pt;color:#A8532F">خط القاعدة</div>
+      <div style="position:absolute;left:-14mm;bottom:23.4mm;font-size:6.5pt;color:#A8532F">٢٫٥و</div>
+      <div style="position:absolute;left:-14mm;top:-1.6mm;font-size:6.5pt;color:#5E6472">٤٫٥و</div>
+    </div>
+  </div>
+  <p class="cap" style="margin-top:2mm">بهذا الرسم و = ١٠ مم: الشعار الأفقي عرضه ١٥٠٫٨ مم وارتفاعه ٤٥ مم.</p>
+
+  <div class="g3" style="margin-top:9mm;gap:6mm">
+    <div style="border-top:.6mm solid #1A3A8F;padding-top:3mm"><div class="k" style="font-size:11pt;color:#1A3A8F">جسم الحروف = ٢٫٥و</div><p>الحروف ترتفع لحد خط انطلاق القوس، يعني توقف بنفس طول العمودين.</p></div>
+    <div style="border-top:.6mm solid #E9A21A;padding-top:3mm"><div class="k" style="font-size:11pt;color:#1A3A8F">النقطة = ٠٫٧٥و</div><p>دائرة هندسية كاملة، قطرها ثلاث أرباع قطر شمس الرمز.</p></div>
+    <div style="border-top:.6mm solid #A8532F;padding-top:3mm"><div class="k" style="font-size:11pt;color:#1A3A8F">المسافة = ١و</div><p>بين الرمز والكلمة مسافة عمود واحد بالضبط.</p></div>
+  </div>
+  <div class="g2" style="margin-top:9mm;gap:6mm">
+    <div class="panel c" style="height:38mm"><svg style="width:74.2mm;height:30mm"><use href="#wm" width="100%" height="100%"/></svg></div>
+    <div class="c" style="height:38mm;background:#1A3A8F"><svg style="width:74.2mm;height:30mm;--m:#F3EDE2"><use href="#wm" width="100%" height="100%"/></svg></div>
+  </div>
+  <p class="cap" style="margin-top:2mm">الكلمة وحدها تُستعمل فقط إذا الرمز موجود بنفس المساحة بمكان ثاني (مثل غلاف بيه الرمز كبير).</p>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٧</span></div>
+</section>
+
+<!-- ============ ٨. أشكال الشعار ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>ب · الشعار</div>
+  <h2 class="t">أشكال الشعار</h2>
+  <p class="lead">الأفقي هو الأساسي. الباقي حسب شكل المساحة المتوفرة.</p>
+  <div class="lbl" style="margin-top:7mm">١ · الأفقي (الأساسي)</div>
+  <div class="panel c" style="height:62mm"><svg style="width:105.56mm;height:31.5mm"><use href="#lockH" width="100%" height="100%"/></svg></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm;margin-top:5mm">
+    <div><div class="lbl">٢ · العمودي</div><div class="panel c" style="height:66mm"><svg style="width:45.36mm;height:43.08mm"><use href="#lockV" width="100%" height="100%"/></svg></div></div>
+    <div><div class="lbl">٣ · الرمز وحده</div><div class="panel c" style="height:66mm"><svg style="width:32mm;height:36mm"><use href="#mark"/></svg></div></div>
+    <div><div class="lbl">٤ · الإنكليزي</div><div class="panel c" style="height:66mm;flex-direction:column;gap:5mm">
+      <div style="display:flex;align-items:flex-end;gap:2.4mm;direction:ltr"><svg style="width:9.6mm;height:10.8mm"><use href="#mark"/></svg><span class="lat" style="font-weight:700;font-size:21pt;line-height:.72;color:#1A3A8F;letter-spacing:.6mm">SANAD</span></div>
+    </div></div>
+  </div>
+  <div class="lbl" style="margin-top:8mm">على الأرضيات الأساسية</div>
+  <div class="g3" style="gap:5mm">
+    <div class="c" style="height:30mm;background:#1A3A8F"><svg style="width:50.27mm;height:15mm;--m:#F3EDE2"><use href="#lockH" width="100%" height="100%"/></svg></div>
+    <div class="c" style="height:30mm;background:#16181D"><svg style="width:50.27mm;height:15mm;--m:#F3EDE2"><use href="#lockH" width="100%" height="100%"/></svg></div>
+    <div class="c" style="height:30mm;background:#FFFFFF;outline:.2mm solid #E2D8C5"><svg style="width:50.27mm;height:15mm"><use href="#lockH" width="100%" height="100%"/></svg></div>
+  </div>
+  <p class="cap" style="margin-top:3mm">الرمز يسبق الكلمة باتجاه القراءة: يمين بالعربي، ويسار بالإنكليزي. والشمس ذهبية بكل الصيغ الملوّنة.</p>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٨</span></div>
+</section>
+
+<!-- ============ ٩. المساحة الآمنة ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>ب · الشعار</div>
+  <h2 class="t">المساحة الآمنة والحد الأدنى</h2>
+  <p class="lead">حول الشعار مساحة فارغة تساوي <b>١و</b> من كل الجهات، وما يدخلها نص أو صورة أو حافة.</p>
+  <div class="panel c" style="margin-top:8mm;height:92mm">
+    <!-- و = ٨ مم: الشعار ١٢٠٫٦٤ × ٣٦ مم + ٨ مم من كل جهة -->
+    <div style="position:relative;padding:8mm;background:repeating-linear-gradient(45deg, rgba(168,83,47,.13) 0 .8mm, transparent .8mm 2mm);outline:.2mm dashed #A8532F">
+      <svg style="width:120.64mm;height:36mm;background:#FBF8F2"><use href="#lockH" width="100%" height="100%"/></svg>
+      <div class="c" style="position:absolute;top:0;right:0;width:8mm;height:8mm;background:#A8532F;color:#fff;font-size:7pt">و</div>
+      <div class="c" style="position:absolute;bottom:0;left:0;width:8mm;height:8mm;background:#A8532F;color:#fff;font-size:7pt">و</div>
+    </div>
+  </div>
+  <p class="cap" style="margin-top:2mm">بهذا الرسم و = ٨ مم: المربعات الطينية ٨ × ٨ مم، والشعار ١٢٠٫٦ × ٣٦ مم.</p>
+
+  <div class="lbl" style="margin-top:9mm">الحد الأدنى بالطباعة (مرسوم بحجمه الحقيقي)</div>
+  <div class="g3" style="gap:5mm">
+    <div class="panel" style="height:44mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5mm"><svg style="width:30.16mm;height:9mm"><use href="#lockH" width="100%" height="100%"/></svg><p class="cap" style="text-align:center">الأفقي: عرض <b>٣٠ مم</b><br>(و = ٢ مم)</p></div>
+    <div class="panel" style="height:44mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5mm"><svg style="width:20.16mm;height:19.15mm"><use href="#lockV" width="100%" height="100%"/></svg><p class="cap" style="text-align:center">العمودي: عرض <b>٢٠ مم</b></p></div>
+    <div class="panel" style="height:44mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5mm"><svg style="width:6mm;height:6.75mm"><use href="#mark"/></svg><p class="cap" style="text-align:center">الرمز وحده: عرض <b>٦ مم</b></p></div>
+  </div>
+  <p style="margin-top:6mm;font-size:8.5pt">على الشاشات: أصغر ارتفاع للرمز ٢٤ بكسل، وأصغر عرض للشعار الأفقي ٩٦ بكسل.</p>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٩</span></div>
+</section>
+
+<!-- ============ ١٠. ألوان الرافدين ============ -->
+<section class="page" style="padding:0">
+  <div style="position:absolute;top:0;right:0;left:0;height:62mm;padding:22mm 18mm 0">
+    <div class="eyebrow"><i></i>ج · الألوان</div>
+    <h2 class="t">ألوان الرافدين</h2>
+    <p class="lead" style="margin-top:-2mm">كل لون مأخوذ من مادة حقيقية من تاريخ العراق، مو من جدول ألوان.</p>
+  </div>
+  <div style="position:absolute;top:66mm;bottom:0;left:0;right:0;display:grid;grid-template-columns:2.2fr 1.1fr 1fr 1fr 1fr">
+    <div style="position:relative;overflow:hidden;padding:8mm 6mm;display:flex;flex-direction:column;justify-content:space-between;color:#F3EDE2">
+      <svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg>
+      <div style="position:relative"><div class="k" style="font-size:19pt;line-height:1.4">لازورد بابل</div><p style="color:#D3DAEE;font-size:8.5pt;margin-top:2mm">لون الطابوق المزجّج ببوابة عشتار. هو صوت العلامة الأساسي: الثقة والعمق.</p></div>
+      <div class="lat" style="position:relative;font-size:7.5pt;line-height:1.8;text-align:right;color:#D3DAEE">#1A3A8F<br>RGB 26 58 143<br>CMYK 82 59 0 44</div>
+    </div>
+    <div style="background:#E9A21A;padding:8mm 5mm;display:flex;flex-direction:column;justify-content:space-between">
+      <div><div class="k" style="font-size:14pt;line-height:1.4;color:#16181D">شمس</div><p style="color:#3B2A06;font-size:7.5pt;margin-top:2mm">شمس العدل والتمر الذهبي. لون الحق.</p></div>
+      <div class="lat" style="font-size:7pt;line-height:1.8;text-align:right;color:#3B2A06">#E9A21A<br>RGB 233 162 26<br>CMYK 0 30 89 9</div>
+    </div>
+    <div style="background:#A8532F;padding:8mm 5mm;display:flex;flex-direction:column;justify-content:space-between;color:#fff">
+      <div><div class="k" style="font-size:14pt;line-height:1.4">طين</div><p style="color:#F6DED2;font-size:7.5pt;margin-top:2mm">الطين اللي انكتبت عليه أول الألواح.</p></div>
+      <div class="lat" style="font-size:7pt;line-height:1.8;text-align:right;color:#F6DED2">#A8532F<br>RGB 168 83 47<br>CMYK 0 51 72 34</div>
+    </div>
+    <div style="background:#16181D;padding:8mm 5mm;display:flex;flex-direction:column;justify-content:space-between;color:#F3EDE2">
+      <div><div class="k" style="font-size:14pt;line-height:1.4">بازلت</div><p style="color:#A9AEBA;font-size:7.5pt;margin-top:2mm">حجر المسلّة الأسود. لون النص.</p></div>
+      <div class="lat" style="font-size:7pt;line-height:1.8;text-align:right;color:#A9AEBA">#16181D<br>RGB 22 24 29<br>CMYK 24 17 0 89</div>
+    </div>
+    <div style="background:#F3EDE2;padding:8mm 5mm;display:flex;flex-direction:column;justify-content:space-between;border-right:.25mm solid #E2D8C5">
+      <div><div class="k" style="font-size:14pt;line-height:1.4;color:#16181D">حجر</div><p style="font-size:7.5pt;margin-top:2mm">الحجر الكلسي ولون الرَّق. الأرضية.</p></div>
+      <div class="lat" style="font-size:7pt;line-height:1.8;text-align:right;color:#5E6472">#F3EDE2<br>RGB 243 237 226<br>CMYK 0 2 7 5</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ١١. الدرجات والوظيفية ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>ج · الألوان</div>
+  <h2 class="t">الدرجات والنِّسب</h2>
+  <div class="lbl" style="margin-top:6mm">الدرجات</div>
+  <div style="display:flex;flex-direction:column;gap:2.5mm">
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);height:15mm">
+      <div style="background:#0F2459"></div><div style="background:#1A3A8F"></div><div style="background:#3E5DAE"></div><div style="background:#8C9FD0"></div><div style="background:#D3DAEE"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr)" class="cap"><span class="lat" style="text-align:right">#0F2459</span><span class="lat" style="text-align:right">#1A3A8F</span><span class="lat" style="text-align:right">#3E5DAE</span><span class="lat" style="text-align:right">#8C9FD0</span><span class="lat" style="text-align:right">#D3DAEE</span></div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);height:15mm;margin-top:2mm">
+      <div style="background:#B87A06"></div><div style="background:#E9A21A"></div><div style="background:#F2C460"></div><div style="background:#F8DFA6"></div><div style="background:#FCF1D6"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr)" class="cap"><span class="lat" style="text-align:right">#B87A06</span><span class="lat" style="text-align:right">#E9A21A</span><span class="lat" style="text-align:right">#F2C460</span><span class="lat" style="text-align:right">#F8DFA6</span><span class="lat" style="text-align:right">#FCF1D6</span></div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);height:15mm;margin-top:2mm">
+      <div style="background:#16181D"></div><div style="background:#5E6472"></div><div style="background:#D5C8B0"></div><div style="background:#E7DECD"></div><div style="background:#F3EDE2;outline:.2mm solid #E2D8C5"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr)" class="cap"><span class="lat" style="text-align:right">#16181D</span><span class="lat" style="text-align:right">#5E6472</span><span class="lat" style="text-align:right">#D5C8B0</span><span class="lat" style="text-align:right">#E7DECD</span><span class="lat" style="text-align:right">#F3EDE2</span></div>
   </div>
 
-  <div class="grid2" style="gap:6mm">
+  <div class="lbl" style="margin-top:9mm">ألوان وظيفية (للحالات فقط، مو للزينة)</div>
+  <div class="g2" style="gap:5mm">
+    <div style="display:flex;gap:4mm;align-items:center"><div style="width:20mm;height:20mm;border-radius:50%;background:#2D6A4F;flex:none"></div><div><div class="k" style="font-size:11pt">نخيل · التوثيق والإنجاز</div><p class="cap">محامي موثّق، دفعة تمّت، خطوة اكتملت</p><p class="cap lat" style="text-align:right">#2D6A4F · RGB 45 106 79 · CMYK 58 0 25 58</p></div></div>
+    <div style="display:flex;gap:4mm;align-items:center"><div style="width:20mm;height:20mm;border-radius:50%;background:#D9412A;flex:none"></div><div><div class="k" style="font-size:11pt">جمر · الطوارئ فقط</div><p class="cap">زر محامي الطوارئ، والمُهل اللي باقي عليها أقل من ٣ أيام</p><p class="cap lat" style="text-align:right">#D9412A · RGB 217 65 42 · CMYK 0 70 81 15</p></div></div>
+  </div>
+
+  <div class="lbl" style="margin-top:10mm">نسب الاستعمال</div>
+  <div style="display:flex;height:20mm">
+    <div class="c" style="width:50%;background:#F3EDE2;outline:.2mm solid #E2D8C5;font-size:8.5pt;font-weight:600">حجر ٥٠٪</div>
+    <div class="c" style="width:30%;background:#1A3A8F;color:#F3EDE2;font-size:8.5pt;font-weight:600">لازورد ٣٠٪</div>
+    <div class="c" style="width:8%;background:#16181D;color:#F3EDE2;font-size:7pt">٨٪</div>
+    <div class="c" style="width:7%;background:#E9A21A;font-size:7pt">٧٪</div>
+    <div class="c" style="width:5%;background:#A8532F;color:#fff;font-size:7pt">٥٪</div>
+  </div>
+  <p class="cap" style="margin-top:2mm">الشمس قليلة عن قصد: كل ما قلّت، صارت أثمن ولفتت النظر أكثر. ما يصير أكثر من عنصر ذهبي واحد بنفس النظرة.</p>
+
+  <div class="lbl" style="margin-top:9mm">تراكيب النص والأرضية</div>
+  <div class="g3" style="gap:3mm">
+    <div style="background:#F3EDE2;outline:.2mm solid #E2D8C5;padding:3.5mm 4mm"><span class="k" style="color:#1A3A8F;font-size:10pt">لازورد على حجر</span><div class="cap">✓ ممتاز · ٨٫٨ : ١</div></div>
+    <div style="background:#1A3A8F;padding:3.5mm 4mm"><span class="k" style="color:#F3EDE2;font-size:10pt">حجر على لازورد</span><div class="cap" style="color:#8C9FD0">✓ ممتاز</div></div>
+    <div style="background:#16181D;padding:3.5mm 4mm"><span class="k" style="color:#E9A21A;font-size:10pt">شمس على بازلت</span><div class="cap" style="color:#A9AEBA">✓ للعناوين</div></div>
+    <div style="background:#E9A21A;padding:3.5mm 4mm"><span class="k" style="color:#16181D;font-size:10pt">بازلت على شمس</span><div class="cap" style="color:#3B2A06">✓ جيد</div></div>
+    <div style="background:#D9412A;padding:3.5mm 4mm"><span class="k" style="color:#fff;font-size:10pt">أبيض على جمر</span><div class="cap" style="color:#FBD5CD">✓ للطوارئ</div></div>
+    <div style="background:#F3EDE2;outline:.2mm solid #E2D8C5;padding:3.5mm 4mm"><span class="k" style="color:#E9A21A;font-size:10pt">شمس على حجر</span><div class="cap">✕ ممنوع · ضعيف</div></div>
+  </div>
+  <p class="cap" style="margin-top:4mm">قيم CMYK تقريبية. قبل أي طباعة كبيرة تُطابَق الألوان على بروفة مطبوعة من المطبعة.</p>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١١</span></div>
+</section>
+
+<!-- ============ ١٢. الشعار على الألوان ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>ج · الألوان</div>
+  <h2 class="t">الشعار على الألوان</h2>
+  <div class="g2" style="gap:4mm;margin-top:6mm">
+    <div style="height:46mm;background:#F3EDE2;outline:.2mm solid #D5C8B0;position:relative" class="c"><svg style="width:60.32mm;height:18mm"><use href="#lockH" width="100%" height="100%"/></svg><span class="cap" style="position:absolute;bottom:3mm;right:4mm">الأساسي · لازورد على حجر</span></div>
+    <div style="height:46mm;position:relative;overflow:hidden" class="c"><svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg><svg style="width:60.32mm;height:18mm;--m:#F3EDE2;position:relative"><use href="#lockH" width="100%" height="100%"/></svg><span class="cap" style="position:absolute;bottom:3mm;right:4mm;color:#8C9FD0">المعكوس · حجر على لازورد</span></div>
+    <div style="height:46mm;background:#16181D;position:relative" class="c"><svg style="width:60.32mm;height:18mm;--m:#F3EDE2"><use href="#lockH" width="100%" height="100%"/></svg><span class="cap" style="position:absolute;bottom:3mm;right:4mm;color:#A9AEBA">على البازلت</span></div>
+    <div style="height:46mm;background:#E9A21A;position:relative" class="c"><svg style="width:60.32mm;height:18mm;--m:#16181D;--a:#F3EDE2"><use href="#lockH" width="100%" height="100%"/></svg><span class="cap" style="position:absolute;bottom:3mm;right:4mm;color:#3B2A06">على الشمس · الشمس تصير حجرية</span></div>
+    <div style="height:46mm;position:relative;overflow:hidden" class="c"><svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#brickClay)"/></svg><svg style="width:60.32mm;height:18mm;--m:#F3EDE2;position:relative"><use href="#lockH" width="100%" height="100%"/></svg><span class="cap" style="position:absolute;bottom:3mm;right:4mm;color:#F6DED2">على الطين</span></div>
+    <div style="height:46mm;background:#fff;outline:.2mm solid #D5C8B0;position:relative" class="c"><svg style="width:60.32mm;height:18mm;--m:#16181D;--a:#16181D"><use href="#lockH" width="100%" height="100%"/></svg><span class="cap" style="position:absolute;bottom:3mm;right:4mm">أحادي · للختم والفاكس والحفر</span></div>
+  </div>
+  <div class="lbl" style="margin-top:7mm">على الصور</div>
+  <div class="g2" style="gap:4mm">
+    <div style="height:46mm;position:relative;overflow:hidden;background:linear-gradient(160deg,#3A4A72 0%,#18223D 70%)" class="c">
+      <div style="position:absolute;inset:0;background:radial-gradient(circle at 75% 20%, rgba(233,162,26,.35), transparent 45%)"></div>
+      <svg style="width:60.32mm;height:18mm;--m:#F3EDE2;position:relative"><use href="#lockH" width="100%" height="100%"/></svg>
+      <span class="cap" style="position:absolute;bottom:3mm;right:4mm;color:#D3DAEE">✓ صورة غامقة وهادئة</span>
+    </div>
+    <div style="height:46mm;position:relative;overflow:hidden;background:repeating-linear-gradient(115deg,#C9B79A 0 7mm,#8D7A5D 7mm 11mm,#E3D7C2 11mm 17mm)" class="c">
+      <svg style="width:60.32mm;height:18mm;position:relative"><use href="#lockH" width="100%" height="100%"/></svg>
+      <span class="cap" style="position:absolute;bottom:3mm;right:4mm;color:#16181D;background:#F3EDE2;padding:0 1.5mm">✕ صورة مزدحمة: استعمل أرضية سادة</span>
+    </div>
+  </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١٢</span></div>
+</section>
+
+<!-- ============ ١٣. الممنوعات ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>ج · الألوان</div>
+  <h2 class="t">استعمالات ممنوعة</h2>
+  <p class="lead">الشعار يُستعمل من الملفات المعتمدة فقط، وما ينرسم أو ينكتب من جديد.</p>
+  <div class="g3" style="gap:5mm;margin-top:7mm">
+    <div><div class="panel c" style="height:40mm;overflow:hidden"><svg style="width:45.24mm;height:13.5mm;transform:scaleX(1.45)"><use href="#lockH" width="100%" height="100%"/></svg></div><p class="cap" style="margin-top:2mm">✕ مطّ أو ضغط</p></div>
+    <div><div class="panel c" style="height:40mm"><svg style="width:45.24mm;height:13.5mm;--m:#6B2C91;--a:#22B5A3"><use href="#lockH" width="100%" height="100%"/></svg></div><p class="cap" style="margin-top:2mm">✕ ألوان غير معتمدة</p></div>
+    <div><div class="panel c" style="height:40mm"><svg style="width:45.24mm;height:13.5mm;transform:rotate(-12deg)"><use href="#lockH" width="100%" height="100%"/></svg></div><p class="cap" style="margin-top:2mm">✕ تدوير</p></div>
+    <div><div class="panel c" style="height:40mm"><svg style="width:45.24mm;height:13.5mm;filter:drop-shadow(1mm 1mm .8mm rgba(0,0,0,.45))"><use href="#lockH" width="100%" height="100%"/></svg></div><p class="cap" style="margin-top:2mm">✕ ظل أو توهّج أو تدرّج</p></div>
+    <div><div class="panel c" style="height:40mm"><div style="display:flex;align-items:flex-end;gap:3mm"><span style="font-family:serif;font-size:27pt;line-height:.8;color:#1A3A8F">سند</span><svg style="width:12mm;height:13.5mm"><use href="#mark"/></svg></div></div><p class="cap" style="margin-top:2mm">✕ كتابة الاسم بخط ثاني</p></div>
+    <div><div class="panel c" style="height:40mm"><svg style="width:45.24mm;height:13.5mm;--a:#1A3A8F"><use href="#lockH" width="100%" height="100%"/></svg></div><p class="cap" style="margin-top:2mm">✕ إطفاء الشمس</p></div>
+    <div><div class="c" style="height:40mm;background:#3E5DAE"><svg style="width:45.24mm;height:13.5mm"><use href="#lockH" width="100%" height="100%"/></svg></div><p class="cap" style="margin-top:2mm">✕ تباين ضعيف</p></div>
+    <div><div class="panel c" style="height:40mm"><svg style="width:12mm;height:13.5mm" viewBox="8 4 32 36"><path fill="#1A3A8F" d="M8 40V20A16 16 0 0 1 40 20V40H32V20A8 8 0 0 0 16 20V40Z"/><path d="M19 30 l-3-6h16l-3 6z M24 24v-8" stroke="#E9A21A" stroke-width="1.6" fill="none"/></svg></div><p class="cap" style="margin-top:2mm">✕ تبديل الشمس بميزان أو مطرقة</p></div>
+    <div><div class="panel c" style="height:40mm"><svg style="width:12mm;height:13.5mm;--m:none;stroke:#1A3A8F" viewBox="8 4 32 36"><path fill="none" stroke="#1A3A8F" stroke-width=".8" d="M8 40V20A16 16 0 0 1 40 20V40H32V20A8 8 0 0 0 16 20V40Z"/><circle cx="24" cy="20" r="4" fill="none" stroke="#E9A21A" stroke-width=".8"/></svg></div><p class="cap" style="margin-top:2mm">✕ رمز مفرّغ (خطوط بس)</p></div>
+  </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١٣</span></div>
+</section>
+
+<!-- ============ ١٤. الخطوط ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>د · الخطوط</div>
+  <h2 class="t">ثلاث أصوات</h2>
+  <p class="lead">كل خط إله دور واضح، وما يتبادلون الأدوار. الخطوط الثلاثة مجانية ومرخّصة للاستعمال التجاري (رخصة SIL المفتوحة).</p>
+
+  <div style="margin-top:8mm;display:grid;grid-template-columns:62mm 1fr;gap:6mm;border-top:.6mm solid #1A3A8F;padding-top:5mm">
+    <div><div class="lbl">صوت العلامة · العناوين</div><div class="k" style="font-size:12pt;color:#1A3A8F">Noto Kufi Arabic</div><p class="cap">عريض ٧٠٠ و٨٠٠. نفس هندسة الرمز: خطوط ثابتة السمك، وأطراف مقصوصة، وأقواس دائرية.</p></div>
+    <div class="k" style="font-size:44pt;line-height:1.3;color:#16181D">حقّك واضح</div>
+  </div>
+  <div style="margin-top:7mm;display:grid;grid-template-columns:62mm 1fr;gap:6mm;border-top:.6mm solid #A8532F;padding-top:5mm">
+    <div><div class="lbl">صوت الإنسان · النصوص والواجهات</div><div style="font-size:12pt;font-weight:600">IBM Plex Sans Arabic</div><p class="cap">عادي ٤٠٠، متوسط ٥٠٠، شبه عريض ٦٠٠. واضح بالأحجام الصغيرة وعلى الشاشات. وللإنكليزي: IBM Plex Sans.</p></div>
+    <div><div style="font-size:15pt;line-height:1.7">صوّر التبليغ أو العقد، وإحنا نشرحلك شنو مكتوب بيه وشنو المطلوب منك.</div><div class="lat" style="font-size:11pt;color:#5E6472;margin-top:2mm;text-align:right">Your lawyer, verified. Your price, upfront.</div></div>
+  </div>
+  <div style="margin-top:7mm;display:grid;grid-template-columns:62mm 1fr;gap:6mm;border-top:.6mm solid #E9A21A;padding-top:5mm">
+    <div><div class="lbl">صوت النص القانوني · الاقتباسات</div><div class="q" style="font-size:14pt">Amiri · أميري</div><p class="cap">نسخ كلاسيكي. فقط للاقتباسات القانونية والمواد والنصوص التراثية، وما يُستعمل للواجهات.</p></div>
+    <div class="q" style="font-size:20pt;line-height:1.7;color:#1A3A8F">«المتّهم بريءٌ حتى تثبت إدانته في محاكمة قانونية عادلة.»<div style="font-family:Plex;font-size:8pt;color:#5E6472;margin-top:1mm">دستور جمهورية العراق ٢٠٠٥ · المادة ١٩ · الفقرة خامساً</div></div>
+  </div>
+
+  <div class="rule" style="margin:9mm 0 6mm"></div>
+  <div class="g2" style="gap:8mm">
+    <div><div class="lbl">الأرقام</div><p>بالعربي نستعمل الأرقام المشرقية (١٢٣)، وبالإنكليزي اللاتينية (123). الأرقام الكبيرة والأسعار تنكتب بالكوفي حتى تبرز.</p></div>
+    <div style="display:flex;align-items:baseline;gap:3mm;justify-content:flex-end"><span class="k" style="font-size:32pt;color:#1A3A8F">٢٥٬٠٠٠</span><span style="font-size:10pt;font-weight:600">دينار</span></div>
+  </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١٤</span></div>
+</section>
+
+<!-- ============ ١٥. التسلسل ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>د · الخطوط</div>
+  <h2 class="t">التسلسل الطباعي</h2>
+  <p class="lead">الأحجام للمطبوعات بالنقطة الطباعية (pt)، وكل سطر مطبوع بحجمه الحقيقي.</p>
+  <div style="margin-top:6mm">
+    <div style="display:grid;grid-template-columns:36mm 1fr;gap:5mm;padding:4mm 0;border-bottom:.25mm solid #D5C8B0;align-items:center"><div><div class="lbl" style="margin:0">عرض كبير</div><span class="cap">كوفي ٨٠٠ · ٤٠pt · تباعد ١٫٣</span></div><div class="k" style="font-size:40pt;line-height:1.3;color:#1A3A8F">سندك وقت الشدّة</div></div>
+    <div style="display:grid;grid-template-columns:36mm 1fr;gap:5mm;padding:4mm 0;border-bottom:.25mm solid #D5C8B0;align-items:center"><div><div class="lbl" style="margin:0">عنوان</div><span class="cap">كوفي ٨٠٠ · ٢٢pt · تباعد ١٫٤</span></div><div class="k" style="font-size:22pt;line-height:1.4">محامي موثّق بسعر معروف</div></div>
+    <div style="display:grid;grid-template-columns:36mm 1fr;gap:5mm;padding:4mm 0;border-bottom:.25mm solid #D5C8B0;align-items:center"><div><div class="lbl" style="margin:0">عنوان فرعي</div><span class="cap">كوفي ٧٠٠ · ١٣pt · تباعد ١٫٥</span></div><div class="k" style="font-size:13pt;font-weight:700;line-height:1.5">سند يشرحلك أي ورقة رسمية</div></div>
+    <div style="display:grid;grid-template-columns:36mm 1fr;gap:5mm;padding:4mm 0;border-bottom:.25mm solid #D5C8B0;align-items:center"><div><div class="lbl" style="margin:0">مقدّمة</div><span class="cap">بلكس ٤٠٠ · ١٢pt · تباعد ١٫٧</span></div><div style="font-size:12pt;line-height:1.7">احچي مشكلتك بصوتك أو اكتبها، ونوصلك بالمحامي المختص بمحافظتك.</div></div>
+    <div style="display:grid;grid-template-columns:36mm 1fr;gap:5mm;padding:4mm 0;border-bottom:.25mm solid #D5C8B0;align-items:center"><div><div class="lbl" style="margin:0">نص</div><span class="cap">بلكس ٤٠٠ · ٩٫٥pt · تباعد ١٫٨</span></div><div style="font-size:9.5pt;line-height:1.8;color:#3A3F4A">كل محامي بسند يمرّ بتحقق من هوية النقابة قبل ما يظهر بالتطبيق، والسعر يبين قبل ما تبدي، والمبلغ يبقى محجوز لحد ما تخلص الخدمة.</div></div>
+    <div style="display:grid;grid-template-columns:36mm 1fr;gap:5mm;padding:4mm 0;border-bottom:.25mm solid #D5C8B0;align-items:center"><div><div class="lbl" style="margin:0">تسمية</div><span class="cap">بلكس ٦٠٠ · ٧٫٥pt</span></div><div style="font-size:7.5pt;font-weight:600;color:#A8532F">محكمة الأحوال الشخصية · الكرخ</div></div>
+    <div style="display:grid;grid-template-columns:36mm 1fr;gap:5mm;padding:4mm 0;align-items:center"><div><div class="lbl" style="margin:0">تنويه قانوني</div><span class="cap">بلكس ٤٠٠ · ٦٫٥pt</span></div><div style="font-size:6.5pt;line-height:1.6;color:#5E6472">المعلومات للتوعية العامة ولا تُعد استشارة قانونية. للحصول على رأي قانوني لحالتك تواصل مع محامٍ موثّق.</div></div>
+  </div>
+  <div class="g2" style="gap:8mm;margin-top:8mm">
+    <p>• محاذاة لليمين دائماً، بدون ضبط كامل (justify).<br>• التشكيل فقط إذا يمنع اللبس: «سَنَد».<br>• طول السطر بين ٥٥ و٨٠ حرف.</p>
+    <p>• الكوفي ما ينزل تحت ١١pt بالطباعة.<br>• الشمس (نقطة ذهبية) تسبق العناوين الصغيرة كعلامة.<br>• ما نستعمل خط مائل أو تحته خط للتأكيد.</p>
+  </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١٥</span></div>
+</section>
+
+<!-- ============ ١٦. الآجر ============ -->
+<section class="page lap" style="padding:0">
+  <svg style="position:absolute;inset:0;width:210mm;height:297mm"><rect width="100%" height="100%" fill="url(#glazeLapis)"/><rect width="100%" height="100%" fill="url(#sunDots)"/></svg>
+  <div style="position:absolute;top:0;right:0;left:0;height:128mm;background:#F3EDE2;padding:22mm 18mm 0">
+    <div class="eyebrow"><i></i>هـ · النظام البصري</div>
+    <h2 class="t" style="color:#1A3A8F">الآجر</h2>
+    <p class="lead" style="color:#3A3F4A">طابوق بوابة عشتار المزجّج صار النظام اللي تنبني عليه كل التصاميم: نقشة للأرضيات، وشبكة لتقسيم المساحات.</p>
+    <div style="display:flex;gap:8mm;margin-top:7mm;align-items:center">
+      <svg style="width:32mm;height:16mm;flex:none"><rect width="100%" height="100%" fill="url(#glazeLapis)"/><path d="M0 0H121M0 15.1H121M0 30.2H121M0 45.4H121M0 60.5H121" stroke="none"/></svg>
+      <div style="display:flex;flex-direction:column;gap:1.5mm">
+        <p style="color:#3A3F4A"><b>الطابوقة:</b> ٨ × ٤ مم (نسبة ٢ : ١)، وكل صف يزحف نص طابوقة.</p>
+        <p style="color:#3A3F4A"><b>الفاصل:</b> خط ٠٫٢٢ مم بلون أفتح بدرجة واحدة.</p>
+        <p style="color:#3A3F4A"><b>التزجيج:</b> ثلاث درجات لازوردية متقاربة، حتى يبين كأنه طابوق حقيقي.</p>
+        <p style="color:#3A3F4A"><b>الشمس:</b> نقطة ذهبية بقطر ٢ مم، وحدة بكل ٤٨ × ٣٢ مم.</p>
+      </div>
+    </div>
+    <p class="cap" style="margin-top:3mm;color:#5E6472">القياسات مرسومة بحجمها الحقيقي. النقشة تتكبّر بنفس النسبة حسب حجم المطبوع (لافتة كبيرة = طابوقة أكبر).</p>
+  </div>
+  <div style="position:absolute;top:128mm;right:0;left:0;height:4mm;background:#E9A21A"></div>
+  <div style="position:absolute;bottom:22mm;right:18mm;left:18mm;display:grid;grid-template-columns:1fr 1fr 1fr;gap:5mm">
+    <div style="height:46mm;position:relative;overflow:hidden;outline:.2mm solid #E2D8C5"><svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="#F3EDE2"/><rect width="100%" height="100%" fill="url(#brickStone)"/></svg><span class="cap" style="position:absolute;bottom:2.5mm;right:3mm">حجر محفور · خلفيات المطبوعات</span></div>
+    <div style="height:46mm;position:relative;overflow:hidden"><svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="#16181D"/><rect width="100%" height="100%" fill="url(#brickBasalt)"/></svg><span class="cap" style="position:absolute;bottom:2.5mm;right:3mm;color:#A9AEBA">بازلت · الوضع الليلي</span></div>
+    <div style="height:46mm;position:relative;overflow:hidden"><svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#brickClay)"/></svg><span class="cap" style="position:absolute;bottom:2.5mm;right:3mm;color:#F6DED2">طين · مناسبات وحملات</span></div>
+  </div>
+  <div style="position:absolute;top:142mm;right:18mm;left:18mm;color:#F3EDE2">
+    <div class="k" style="font-size:16pt;line-height:1.5">الآجر المزجّج · اللازوردي</div>
+    <p style="max-width:110mm">النسخة الأساسية: للأغلفة، وشاشة البداية، ورأس الصفحات بالتطبيق، وبطاقة العمل.</p>
+  </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm;--m:#F3EDE2"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١٦</span></div>
+</section>
+
+<!-- ============ ١٧. البوابة والمسلة والشمس ============ -->
+<section class="page">
+  <div class="eyebrow"><i></i>هـ · النظام البصري</div>
+  <h2 class="t">البوابة · المسلّة · الشمس</h2>
+  <p class="lead">ثلاث عناصر مأخوذة من الرمز، تتكرّر بكل مكان حتى تُعرف «سند» حتى بدون شعار.</p>
+
+  <div style="display:grid;grid-template-columns:58mm 1fr;gap:8mm;margin-top:8mm;align-items:center">
+    <div style="width:58mm;height:72mm;clip-path:url(#archClip);background:linear-gradient(165deg,#F2C460 0%,#C97D5C 55%,#1A3A8F 100%);position:relative">
+      <svg style="position:absolute;bottom:0;left:9mm;width:40mm;height:48mm" viewBox="0 0 40 48"><circle cx="20" cy="15" r="9" fill="#0F2459"/><path d="M1 48c0-12 8-19 19-19s19 7 19 19z" fill="#0F2459"/></svg>
+    </div>
     <div>
-      <div class="lbl">ب. العمودي</div>
-      <div class="box" style="height:68mm">
-        <div class="lock-v">
-          <svg class="mark" style="width:22mm;height:24.75mm"><use href="#mark"/></svg>
-          <div style="font-weight:700;font-size:34pt;line-height:1;margin-top:4mm">سند</div>
-          <div class="lat" style="font-size:7pt;font-weight:600;letter-spacing:1.8mm;color:#C9A24B;margin-top:2mm;padding-left:1.8mm">SANAD</div>
-        </div>
-      </div>
+      <div class="k" style="font-size:15pt;color:#1A3A8F">١ · نافذة البوابة</div>
+      <p>صور المحامين والناس تنقص بشكل القوس، بنفس نسبة الرمز (العرض : الارتفاع = ٤ : ٥ أو أطول). القوس يصير «باب» تشوف منه الإنسان. يُستعمل للصور الشخصية بالتطبيق، وللصور الرئيسية بالإعلانات.</p>
+      <p class="cap" style="margin-top:2mm">بالرسم: نافذة ٥٨ × ٧٢ مم، نصف قطر القوس = نصف العرض.</p>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:58mm 1fr;gap:8mm;margin-top:8mm;align-items:center">
+    <div style="height:44mm;background:#FBF8F2;position:relative;overflow:hidden;padding:5mm">
+      <svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#stele)"/></svg>
+      <div class="lbl" style="position:relative">المادة ١٩</div>
+      <div class="q" style="position:relative;font-size:12pt;line-height:1.95;color:#16181D">القضاء مستقل لا سلطان عليه لغير القانون.</div>
     </div>
     <div>
-      <div class="lbl">ج. الرمز وحده</div>
-      <div class="box" style="height:68mm">
-        <svg class="mark" style="width:28mm;height:31.5mm"><use href="#mark"/></svg>
-      </div>
+      <div class="k" style="font-size:15pt;color:#1A3A8F">٢ · سطور المسلّة</div>
+      <p>خطوط أفقية رفيعة كل ٥ مم، مثل سطور النقش على المسلّة. خلفية هادئة لكل شي «مكتوب ورسمي»: العقود، والنماذج، والشهادات، وصفحات الاقتباس.</p>
+      <p class="cap" style="margin-top:2mm">سمك الخط ٠٫١٨ مم بلون الحجر الغامق #DED3BF.</p>
     </div>
   </div>
 
-  <div class="lbl" style="margin-top:6mm">د. الصيغة الإنكليزية</div>
-  <div class="box" style="height:34mm">
-    <div style="display:inline-flex;align-items:center;gap:4mm;direction:ltr">
-      <svg class="mark" style="width:14mm;height:15.75mm"><use href="#mark"/></svg>
-      <div class="lat" style="font-weight:700;font-size:30pt;letter-spacing:1mm;line-height:1">SANAD</div>
+  <div style="display:grid;grid-template-columns:58mm 1fr;gap:8mm;margin-top:8mm;align-items:center">
+    <div style="height:44mm;background:#1A3A8F;padding:6mm;display:flex;flex-direction:column;justify-content:center;gap:4mm">
+      <div style="display:flex;align-items:center;gap:2mm"><i style="width:2.4mm;height:2.4mm;border-radius:50%;background:#E9A21A;display:block"></i><span style="color:#F3EDE2;font-size:8pt;font-weight:600">عنوان صغير يبدي بشمس</span></div>
+      <div style="display:flex;gap:1.6mm;align-items:center"><i style="width:3mm;height:3mm;border-radius:50%;background:#E9A21A;display:block"></i><i style="width:3mm;height:3mm;border-radius:50%;background:#E9A21A;display:block"></i><i style="width:3mm;height:3mm;border-radius:50%;background:#E9A21A;display:block"></i><i style="width:3mm;height:3mm;border-radius:50%;border:.4mm solid #3E5DAE;display:block"></i><span style="color:#8C9FD0;font-size:7pt;margin-right:2mm">مراحل القضية</span></div>
+      <div style="display:flex;align-items:center;gap:2mm"><span style="background:#F3EDE2;color:#1A3A8F;border-radius:6mm;padding:1.4mm 4mm;font-size:8pt;font-weight:600;display:flex;align-items:center;gap:1.6mm"><i style="width:2mm;height:2mm;border-radius:50%;background:#2D6A4F;display:block"></i>موثّق</span></div>
+    </div>
+    <div>
+      <div class="k" style="font-size:15pt;color:#1A3A8F">٣ · الشمس</div>
+      <p>الدائرة الصغيرة هي «إشارة الحق»: تسبق العناوين الصغيرة، وتعدّ مراحل القضية، وتصير علامة التوثيق (باللون الأخضر). قاعدة ذهبية: <b>شمس وحدة بس بكل نظرة</b>.</p>
     </div>
   </div>
-  <p class="cap" style="margin-top:3mm">الرمز دائماً يسبق الاسم باتجاه القراءة: على اليمين بالعربي، وعلى اليسار بالإنكليزي.</p>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">06</span></div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١٧</span></div>
 </section>
 
-<!-- 07 المساحة الآمنة -->
+<!-- ============ ١٨. الأيقونات ============ -->
 <section class="page">
-  <div class="hd"><span class="n">05</span><h2>المساحة الآمنة والحد الأدنى</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">حول الشعار لازم تبقى مساحة فارغة تساوي <b>١و</b> (عرض العمود) من كل الجهات، وما يدخلها نص أو صورة أو حافة.</p>
-
-  <div class="card" style="display:flex;justify-content:center;padding:10mm 0">
-    <!-- الرمز بعرض 32 مم ← و = 8 مم -->
-    <div style="position:relative;padding:8mm;outline:.25mm dashed #C9A24B;background:repeating-linear-gradient(45deg, rgba(201,162,75,.10) 0 1.2mm, transparent 1.2mm 2.4mm)">
-      <div class="lock-h" style="gap:8mm;background:#fff">
-        <svg class="mark" style="width:32mm;height:36mm"><use href="#mark"/></svg>
-        <div>
-          <div class="wm" style="font-size:83pt;margin-top:-5mm">سند</div>
-          <div class="lat" style="font-size:13.5pt;font-weight:600;letter-spacing:3.4mm;color:#C9A24B;margin-top:2mm;text-align:right">SANAD</div>
-        </div>
-      </div>
-      <!-- مؤشر و -->
-      <div style="position:absolute;top:0;right:0;width:8mm;height:8mm;background:#0F2A44;opacity:.85;color:#fff;font-size:7pt;display:flex;align-items:center;justify-content:center">و</div>
-    </div>
+  <div class="eyebrow"><i></i>هـ · النظام البصري</div>
+  <h2 class="t">الأيقونات</h2>
+  <p class="lead">أيقونات خطّية بنفس منطق الكوفي: سمك ثابت، وأطراف مقصوصة، وزوايا دائرية. على شبكة ٢٤ × ٢٤ وحدة وسمك ٢ وحدة. وبكل أيقونة شمس صغيرة وحدة.</p>
+  <p class="cap">بالرسم: كل أيقونة ١٤ مم، يعني سمك الخط ١٫١٧ مم والشمس قطرها ١٫٧٥ مم.</p>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:9mm 4mm;margin-top:9mm;text-align:center">
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18v12H9l-6 5z"/><circle cx="16" cy="10" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">استشارة كتابية</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><rect x="8" y="2" width="8" height="12" rx="4"/><path d="M4 11a8 8 0 0 0 16 0M12 19v3"/><circle cx="12" cy="8" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">رسالة صوتية</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="1"/><path d="M16 10l6-3v10l-6-3"/><circle cx="6" cy="10" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">استشارة فيديو</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><path d="M5 2h10l4 4v16H5z"/><path d="M9 11h6M9 15h6"/><circle cx="9" cy="7" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">مستند</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><path d="M5 22V11a7 7 0 0 1 14 0v11"/><circle cx="12" cy="11" r="1.5" fill="#2D6A4F" stroke="none"/></svg><p class="cap" style="margin-top:2mm">محامي موثّق</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#D9412A" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 6v8"/><circle cx="12" cy="17.5" r="1.5" fill="#D9412A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">طوارئ</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 2v5M16 2v5"/><circle cx="12" cy="15.5" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">موعد جلسة</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><path d="M6 2h12M6 22h12M7 2c0 6 10 6 10 10S7 16 7 22M17 2c0 6-10 6-10 10"/><circle cx="12" cy="19" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">مهلة قانونية</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><rect x="4" y="10" width="16" height="12" rx="1"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">خزنة المستندات</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><path d="M2 8V3h5M17 3h5v5M22 16v5h-5M7 21H2v-5"/><path d="M7 10h10M7 14h6"/><circle cx="17" cy="14" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">سند يشرحلك</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="1"/><path d="M8 6h8M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2"/><circle cx="15" cy="19" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">حاسبة الحقوق</p></div>
+    <div><svg style="width:14mm;height:14mm;margin:0 auto" viewBox="0 0 24 24" fill="none" stroke="#1A3A8F" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="1"/><path d="M2 10h20"/><circle cx="17" cy="15" r="1.5" fill="#E9A21A" stroke="none"/></svg><p class="cap" style="margin-top:2mm">دفع مضمون</p></div>
   </div>
-  <p class="cap" style="margin-top:3mm">بهذا الرسم: عرض الرمز ٣٢ مم، يعني و = ٨ مم، والمربع الكحلي بالزاوية = ٨ × ٨ مم. المسافة بين الرمز والاسم = ١و أيضاً.</p>
-
-  <div class="lbl" style="margin-top:8mm">الحد الأدنى للحجم (بالطباعة)</div>
-  <div class="grid3" style="gap:5mm">
-    <div class="card" style="height:42mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between">
-      <div style="flex:1;display:flex;align-items:center"><div class="lock-h" style="gap:1.6mm"><svg class="mark" style="width:6.4mm;height:7.2mm"><use href="#mark"/></svg><div class="wm" style="font-size:16.6pt;margin-top:-1mm">سند</div></div></div>
-      <p class="cap" style="text-align:center">الأفقي: عرض الرمز لا يقل عن <b>٦٫٤ مم</b><br>(عرض الشعار الكلي تقريباً ١٨ مم)</p>
-    </div>
-    <div class="card" style="height:42mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between">
-      <div style="flex:1;display:flex;align-items:center"><div class="lock-v"><svg class="mark" style="width:8mm;height:9mm"><use href="#mark"/></svg><div style="font-weight:700;font-size:12.4pt;line-height:1;margin-top:1.5mm">سند</div></div></div>
-      <p class="cap" style="text-align:center">العمودي: عرض الرمز لا يقل عن <b>٨ مم</b></p>
-    </div>
-    <div class="card" style="height:42mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between">
-      <div style="flex:1;display:flex;align-items:center"><svg class="mark" style="width:5mm;height:5.625mm"><use href="#mark"/></svg></div>
-      <p class="cap" style="text-align:center">الرمز وحده: عرضه لا يقل عن <b>٥ مم</b></p>
-    </div>
+  <div class="g2" style="gap:6mm;margin-top:12mm">
+    <div style="border-top:.6mm solid #2D6A4F;padding-top:3mm"><div class="k" style="font-size:11pt;color:#2D6A4F">نعم</div><p>خط واحد ثابت · شمس وحدة بكل أيقونة · الأحمر للطوارئ بس · أيقونة المحامي الموثّق = بوابة بشمس خضراء.</p></div>
+    <div style="border-top:.6mm solid #D9412A;padding-top:3mm"><div class="k" style="font-size:11pt;color:#D9412A">لا</div><p>أيقونات معبّأة أو ثلاثية الأبعاد · المطرقة والميزان والقيود · أكثر من لونين بالأيقونة الوحدة.</p></div>
   </div>
-  <div class="note" style="margin-top:6mm"><p style="font-size:9pt">على الشاشات: أصغر ارتفاع للرمز وحده ٢٤ بكسل، وأصغر عرض للشعار الأفقي ٨٠ بكسل.</p></div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">07</span></div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١٨</span></div>
 </section>
 
-<!-- 08 على الخلفيات -->
+<!-- ============ ١٩. الصور ============ -->
 <section class="page">
-  <div class="hd"><span class="n">06</span><h2>الشعار على الخلفيات</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">الدائرة الذهبية تبقى ذهبية بكل الصيغ الملوّنة. الصيغ أحادية اللون للحالات اللي ما تسمح بأكثر من لون، مثل الختم والحفر والفاكس.</p>
-  <div class="grid2" style="gap:5mm">
-    <div class="box" style="height:52mm;flex-direction:column;gap:3mm;background:#F7F4EE;outline:.25mm solid #E6DFD0">
-      <div class="lock-h" style="gap:3.5mm"><svg class="mark" style="width:14mm;height:15.75mm"><use href="#mark"/></svg><div class="wm" style="font-size:36pt;margin-top:-2mm">سند</div></div>
-      <span class="cap">كحلي على عاجي · الأساسي</span>
+  <div class="eyebrow"><i></i>هـ · النظام البصري</div>
+  <h2 class="t">اتجاه الصور</h2>
+  <p class="lead">ناس حقيقيين من العراق، بلحظات حقيقية: إصغاء، وشرح، وارتياح بعد ما ينحل الهم. الضوء دافئ مثل شمس العصر، والظلال لازوردية.</p>
+  <div style="display:grid;grid-template-columns:1.3fr 1fr;grid-template-rows:62mm 62mm;gap:4mm;margin-top:8mm">
+    <div style="grid-row:span 2;position:relative;overflow:hidden;background:linear-gradient(170deg,#F8DFA6 0%,#C97D5C 48%,#0F2459 100%)">
+      <svg style="position:absolute;bottom:0;right:8mm;width:46mm;height:62mm" viewBox="0 0 40 54"><circle cx="20" cy="15" r="9" fill="#16181D" opacity=".85"/><path d="M0 54c0-14 9-22 20-22s20 8 20 22z" fill="#16181D" opacity=".85"/></svg>
+      <svg style="position:absolute;bottom:0;left:6mm;width:40mm;height:54mm" viewBox="0 0 40 54"><circle cx="20" cy="15" r="9" fill="#0F2459"/><path d="M0 54c0-14 9-22 20-22s20 8 20 22z" fill="#0F2459"/></svg>
+      <span class="cap" style="position:absolute;top:4mm;right:4mm;color:#16181D;background:#F3EDE2;padding:.5mm 2mm">محامي وموكّل · لحظة إصغاء</span>
     </div>
-    <div class="box" style="height:52mm;flex-direction:column;gap:3mm;background:#0F2A44">
-      <div class="lock-h" style="gap:3.5mm;color:#F7F4EE"><svg class="mark" style="width:14mm;height:15.75mm;--m:#F7F4EE"><use href="#mark"/></svg><div class="wm" style="font-size:36pt;margin-top:-2mm">سند</div></div>
-      <span class="cap" style="color:#8FA0B2">عاجي على كحلي · المعكوس</span>
+    <div style="position:relative;overflow:hidden;background:linear-gradient(150deg,#E7DECD,#C9B79A)">
+      <div style="position:absolute;left:10mm;top:12mm;width:34mm;height:44mm;background:#FBF8F2;transform:rotate(-7deg);box-shadow:0 1mm 3mm rgba(0,0,0,.15);padding:5mm"><div style="height:1mm;background:#D5C8B0;margin-bottom:2mm"></div><div style="height:1mm;background:#D5C8B0;margin-bottom:2mm"></div><div style="height:1mm;width:60%;background:#D5C8B0"></div><div style="width:5mm;height:5mm;border-radius:50%;background:#E9A21A;margin-top:12mm"></div></div>
+      <span class="cap" style="position:absolute;top:4mm;right:4mm;color:#16181D;background:#F3EDE2;padding:.5mm 2mm">تفاصيل قريبة · ورقة وتوقيع</span>
     </div>
-    <div class="box" style="height:52mm;flex-direction:column;gap:3mm;background:#C9A24B">
-      <div class="lock-h" style="gap:3.5mm;color:#0F2A44"><svg class="mark" style="width:14mm;height:15.75mm;--a:#F7F4EE"><use href="#mark"/></svg><div class="wm" style="font-size:36pt;margin-top:-2mm">سند</div></div>
-      <span class="cap" style="color:#0F2A44">كحلي على ذهبي · الدائرة عاجية</span>
-    </div>
-    <div class="box" style="height:52mm;flex-direction:column;gap:3mm;background:#fff">
-      <div class="lock-h" style="gap:3.5mm;color:#000"><svg class="mark" style="width:14mm;height:15.75mm;--m:#000;--a:#000"><use href="#mark"/></svg><div class="wm" style="font-size:36pt;margin-top:-2mm">سند</div></div>
-      <span class="cap">أسود بالكامل · أحادي</span>
-    </div>
-    <div class="box" style="height:52mm;flex-direction:column;gap:3mm;background:#0B1B2B">
-      <div class="lock-h" style="gap:3.5mm;color:#fff"><svg class="mark" style="width:14mm;height:15.75mm;--m:#fff;--a:#fff"><use href="#mark"/></svg><div class="wm" style="font-size:36pt;margin-top:-2mm">سند</div></div>
-      <span class="cap" style="color:#8FA0B2">أبيض بالكامل · أحادي معكوس</span>
-    </div>
-    <div class="box" style="height:52mm;flex-direction:column;gap:3mm;overflow:hidden;background:linear-gradient(135deg,#46596b,#1d3045)">
-      <div style="position:absolute;inset:0;background:radial-gradient(circle at 30% 30%, rgba(255,255,255,.18), transparent 60%)"></div>
-      <div class="lock-h" style="gap:3.5mm;color:#F7F4EE;position:relative"><svg class="mark" style="width:14mm;height:15.75mm;--m:#F7F4EE"><use href="#mark"/></svg><div class="wm" style="font-size:36pt;margin-top:-2mm">سند</div></div>
-      <span class="cap" style="color:#D0D8E0;position:relative">على صورة: فقط إذا الخلفية غامقة وهادئة</span>
+    <div style="position:relative;overflow:hidden;background:#1A3A8F">
+      <div style="position:absolute;inset:6mm 14mm 0;clip-path:url(#archClip);background:linear-gradient(170deg,#F2C460,#A8532F)"></div>
+      <svg style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:30mm;height:40mm" viewBox="0 0 40 54"><circle cx="20" cy="15" r="9" fill="#0F2459"/><path d="M0 54c0-14 9-22 20-22s20 8 20 22z" fill="#0F2459"/></svg>
+      <span class="cap" style="position:absolute;top:4mm;right:4mm;color:#16181D;background:#F3EDE2;padding:.5mm 2mm">صورة شخصية بنافذة البوابة</span>
     </div>
   </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">08</span></div>
+  <p class="cap" style="margin-top:2mm">رسومات توضيحية للتكوين والإضاءة فقط، وتنبدل بتصوير حقيقي.</p>
+  <div class="g2" style="gap:6mm;margin-top:8mm">
+    <div style="border-top:.6mm solid #2D6A4F;padding-top:3mm"><div class="k" style="font-size:11pt;color:#2D6A4F">نصوّر</div><p>ضوء طبيعي دافئ · وجوه مرتاحة وواثقة · أماكن عراقية حقيقية (بيت، مكتب، مقهى) · ألوان تميل للحجر واللازورد.</p></div>
+    <div style="border-top:.6mm solid #D9412A;padding-top:3mm"><div class="k" style="font-size:11pt;color:#D9412A">ما نصوّر</div><p>المطرقة والميزان · قيود وسجون · بكاء وخوف · صور جاهزة مصطنعة لناس مو من بيئتنا.</p></div>
+  </div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">١٩</span></div>
 </section>
 
-<!-- 09 الممنوعات -->
+<!-- ============ ٢٠. التطبيق ============ -->
 <section class="page">
-  <div class="hd"><span class="n">07</span><h2>استعمالات ممنوعة</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">الشعار يُستعمل من الملفات المعتمدة فقط. أي تعديل عليه، حتى لو بسيط، يضعف الثقة بالعلامة.</p>
-  <div class="grid2" style="gap:5mm">
-    <div><div class="box" style="height:40mm;overflow:hidden"><div class="lock-h" style="gap:3mm;transform:scaleX(1.5)"><svg class="mark" style="width:12mm;height:13.5mm"><use href="#mark"/></svg><div class="wm" style="font-size:30pt;margin-top:-2mm">سند</div></div></div><p class="cap" style="margin-top:2mm">✕ لا تمطّ الشعار ولا تضغطه</p></div>
-    <div><div class="box" style="height:40mm"><div class="lock-h" style="gap:3mm;color:#7B3FA0"><svg class="mark" style="width:12mm;height:13.5mm;--m:#7B3FA0;--a:#2DB3A0"><use href="#mark"/></svg><div class="wm" style="font-size:30pt;margin-top:-2mm">سند</div></div></div><p class="cap" style="margin-top:2mm">✕ لا تغيّر الألوان المعتمدة</p></div>
-    <div><div class="box" style="height:40mm"><div class="lock-h" style="gap:3mm;transform:rotate(-14deg)"><svg class="mark" style="width:12mm;height:13.5mm"><use href="#mark"/></svg><div class="wm" style="font-size:30pt;margin-top:-2mm">سند</div></div></div><p class="cap" style="margin-top:2mm">✕ لا تدوّر الشعار</p></div>
-    <div><div class="box" style="height:40mm"><div class="lock-h" style="gap:3mm;filter:drop-shadow(1.2mm 1.2mm 1mm rgba(0,0,0,.45))"><svg class="mark" style="width:12mm;height:13.5mm"><use href="#mark"/></svg><div class="wm" style="font-size:30pt;margin-top:-2mm">سند</div></div></div><p class="cap" style="margin-top:2mm">✕ لا تضيف ظل أو توهّج أو تأثيرات</p></div>
-    <div><div class="box" style="height:40mm"><div class="lock-h" style="gap:3mm"><svg class="mark" style="width:12mm;height:13.5mm"><use href="#mark"/></svg><div style="font-family:serif;font-size:30pt;font-style:italic;margin-top:-2mm">سند</div></div></div><p class="cap" style="margin-top:2mm">✕ لا تبدّل الخط</p></div>
-    <div><div class="box" style="height:40mm;background:#5B6B7A"><div class="lock-h" style="gap:3mm;color:#0F2A44"><svg class="mark" style="width:12mm;height:13.5mm"><use href="#mark"/></svg><div class="wm" style="font-size:30pt;margin-top:-2mm">سند</div></div></div><p class="cap" style="margin-top:2mm">✕ لا تحطّه على خلفية بتباين ضعيف</p></div>
-    <div><div class="box" style="height:40mm"><div class="lock-h" style="gap:3mm"><svg style="width:12mm;height:13.5mm" viewBox="8 4 32 36"><path fill="#0F2A44" d="M8 40V20A16 16 0 0 1 40 20V40H32V20A8 8 0 0 0 16 20V40Z"/><path d="M20 26l3 3 6-8" stroke="#C9A24B" stroke-width="2.4" fill="none"/></svg><div class="wm" style="font-size:30pt;margin-top:-2mm">سند</div></div></div><p class="cap" style="margin-top:2mm">✕ لا تبدّل الدائرة بأي رمز ثاني</p></div>
-    <div><div class="box" style="height:40mm"><div class="lock-h" style="gap:3mm;flex-direction:row-reverse"><svg class="mark" style="width:12mm;height:13.5mm"><use href="#mark"/></svg><div class="wm" style="font-size:30pt;margin-top:-2mm">سند</div></div></div><p class="cap" style="margin-top:2mm">✕ لا تبدّل ترتيب الرمز والاسم</p></div>
+  <div class="eyebrow"><i></i>و · التطبيقات</div>
+  <h2 class="t">أيقونة التطبيق والشاشات</h2>
+  <div style="display:flex;gap:6mm;align-items:flex-end;margin-top:4mm">
+    <!-- أيقونة ٣٢ مم: الرمز ١٦ مم، نصف قطر الزاوية ٧ مم -->
+    <div style="width:32mm;height:32mm;border-radius:7mm;overflow:hidden;position:relative;flex:none" class="c"><svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg><svg style="width:16mm;height:18mm;--m:#F3EDE2;position:relative;margin-top:2mm"><use href="#mark"/></svg></div>
+    <div style="width:32mm;height:32mm;border-radius:7mm;background:#F3EDE2;outline:.2mm solid #D5C8B0;flex:none" class="c"><svg style="width:16mm;height:18mm;margin-top:2mm"><use href="#mark"/></svg></div>
+    <div style="width:12mm;height:12mm;border-radius:2.6mm;overflow:hidden;position:relative;flex:none" class="c"><svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="#1A3A8F"/></svg><svg style="width:6mm;height:6.75mm;--m:#F3EDE2;position:relative"><use href="#mark"/></svg></div>
+    <p class="cap" style="flex:1">الأيقونة: آجر لازوردي والرمز بالحجر. الرمز = ½ عرض الأيقونة، ومنزّل ٢ مم تحت المركز حتى يبين متوازن بصرياً. بالأحجام الصغيرة يختفي الآجر ويبقى اللازورد سادة. المربعات بحجمها الحقيقي: ٣٢ مم و١٢ مم.</p>
   </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">09</span></div>
-</section>
 
-<!-- 10 الألوان الأساسية -->
-<section class="page">
-  <div class="hd"><span class="n">08</span><h2>الألوان الأساسية</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">ثلاث ألوان تبني الهوية: الكحلي للثقة والرصانة، والذهبي للحق والقيمة، والعاجي للهدوء والوضوح.</p>
-  <div style="display:flex;flex-direction:column;gap:5mm">
-    <div style="display:flex;border-radius:3mm;overflow:hidden;height:62mm">
-      <div style="flex:1.4;background:#0F2A44;color:#F7F4EE;padding:7mm;display:flex;flex-direction:column;justify-content:space-between">
-        <div><div style="font-size:18pt;font-weight:700">كحلي سند</div><div style="font-size:9pt;color:#8FA0B2">اللون الرئيسي · العناوين، الخلفيات الرئيسية، الشعار</div></div>
-        <div class="lat" style="font-size:8.5pt;line-height:1.7;text-align:right">HEX #0F2A44<br>RGB 15 · 42 · 68<br>CMYK 78 · 38 · 0 · 73</div>
-      </div>
-      <div style="width:40mm;display:flex;flex-direction:column">
-        <div style="flex:1;background:#1E3F63;color:#fff;padding:2mm 3mm;font-size:7pt" class="lat">#1E3F63</div>
-        <div style="flex:1;background:#5A7593;color:#fff;padding:2mm 3mm;font-size:7pt" class="lat">#5A7593</div>
-        <div style="flex:1;background:#A8B7C7;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#A8B7C7</div>
-        <div style="flex:1;background:#DCE3EA;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#DCE3EA</div>
-      </div>
+  <div style="display:flex;justify-content:space-between;margin-top:9mm">
+    <!-- البداية -->
+    <div style="width:52mm;height:110mm;border-radius:8mm;border:1.3mm solid #16181D;position:relative;overflow:hidden">
+      <svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg>
+      <svg style="position:absolute;left:4mm;bottom:-10mm;width:41.6mm;height:46.8mm;--m:#F3EDE2"><use href="#mark"/></svg>
+      <div style="position:absolute;top:22mm;right:0;left:0" class="c"><svg style="width:30.16mm;height:9mm;--m:#F3EDE2"><use href="#lockH" width="100%" height="100%"/></svg></div>
+      <div class="k" style="position:absolute;top:38mm;right:0;left:0;text-align:center;color:#F3EDE2;font-size:9pt;line-height:1.6">حقّك واضح،<br>ومحاميك قريب</div>
     </div>
-    <div style="display:flex;border-radius:3mm;overflow:hidden;height:62mm">
-      <div style="flex:1.4;background:#C9A24B;color:#0F2A44;padding:7mm;display:flex;flex-direction:column;justify-content:space-between">
-        <div><div style="font-size:18pt;font-weight:700">ذهبي الحق</div><div style="font-size:9pt;color:#3D3015">لون التمييز · الدائرة بالرمز، الإشارات المهمة، علامة التوثيق</div></div>
-        <div class="lat" style="font-size:8.5pt;line-height:1.7;text-align:right">HEX #C9A24B<br>RGB 201 · 162 · 75<br>CMYK 0 · 19 · 63 · 21</div>
-      </div>
-      <div style="width:40mm;display:flex;flex-direction:column">
-        <div style="flex:1;background:#A9853A;color:#fff;padding:2mm 3mm;font-size:7pt" class="lat">#A9853A</div>
-        <div style="flex:1;background:#D9BE7E;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#D9BE7E</div>
-        <div style="flex:1;background:#E9D8B0;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#E9D8B0</div>
-        <div style="flex:1;background:#F5EDDA;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#F5EDDA</div>
-      </div>
-    </div>
-    <div style="display:flex;border-radius:3mm;overflow:hidden;height:62mm;outline:.25mm solid #E6DFD0">
-      <div style="flex:1.4;background:#fff;padding:7mm;display:flex;flex-direction:column;justify-content:space-between;background:#F7F4EE">
-        <div><div style="font-size:18pt;font-weight:700">عاجي</div><div style="font-size:9pt;color:#5B6B7A">لون الخلفية · بديل الأبيض الصريح، أدفأ وأريح للعين</div></div>
-        <div class="lat" style="font-size:8.5pt;line-height:1.7;text-align:right">HEX #F7F4EE<br>RGB 247 · 244 · 238<br>CMYK 0 · 1 · 4 · 3</div>
-      </div>
-      <div style="width:40mm;display:flex;flex-direction:column">
-        <div style="flex:1;background:#FFFFFF;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#FFFFFF</div>
-        <div style="flex:1;background:#EFEBE2;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#EFEBE2</div>
-        <div style="flex:1;background:#E6DFD0;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#E6DFD0</div>
-        <div style="flex:1;background:#CFC6B3;color:#0F2A44;padding:2mm 3mm;font-size:7pt" class="lat">#CFC6B3</div>
-      </div>
-    </div>
-  </div>
-  <p class="cap" style="margin-top:4mm">قيم CMYK تقريبية للطباعة. عند الطباعة الاحترافية تُطابَق الألوان بنموذج مطبوع (بروفة) من المطبعة قبل الطباعة الكاملة.</p>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">10</span></div>
-</section>
-
-<!-- 11 الألوان الوظيفية -->
-<section class="page">
-  <div class="hd"><span class="n">09</span><h2>الألوان الوظيفية والنسب</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">ألوان مساعدة لها وظيفة محددة، وما تُستعمل للزينة.</p>
-  <div class="grid2" style="gap:5mm">
-    <div class="card" style="padding:0;overflow:hidden"><div style="height:24mm;background:#5B6B7A"></div><div style="padding:4mm 5mm"><h4 style="font-size:11pt">رمادي أزرق</h4><p class="cap">النصوص الثانوية، التسميات، الأيقونات غير الفعّالة</p><p class="lat cap" style="text-align:right">#5B6B7A · RGB 91·107·122 · CMYK 25·12·0·52</p></div></div>
-    <div class="card" style="padding:0;overflow:hidden"><div style="height:24mm;background:#0B1B2B"></div><div style="padding:4mm 5mm"><h4 style="font-size:11pt">حبر</h4><p class="cap">النص الأساسي الطويل، وخلفية الوضع الليلي</p><p class="lat cap" style="text-align:right">#0B1B2B · RGB 11·27·43 · CMYK 74·37·0·83</p></div></div>
-    <div class="card" style="padding:0;overflow:hidden"><div style="height:24mm;background:#2E7D5B"></div><div style="padding:4mm 5mm"><h4 style="font-size:11pt">أخضر التوثيق</h4><p class="cap">محامي موثّق، دفعة تمّت، خطوة اكتملت</p><p class="lat cap" style="text-align:right">#2E7D5B · RGB 46·125·91 · CMYK 63·0·27·51</p></div></div>
-    <div class="card" style="padding:0;overflow:hidden"><div style="height:24mm;background:#B3261E"></div><div style="padding:4mm 5mm"><h4 style="font-size:11pt">أحمر الطوارئ</h4><p class="cap">زر «محامي طوارئ» والتنبيهات العاجلة والمُهل القريبة فقط</p><p class="lat cap" style="text-align:right">#B3261E · RGB 179·38·30 · CMYK 0·79·83·30</p></div></div>
-  </div>
-
-  <div class="lbl" style="margin-top:9mm">نسب الاستعمال</div>
-  <div style="display:flex;height:22mm;border-radius:3mm;overflow:hidden;outline:.25mm solid #E6DFD0">
-    <div style="width:55%;background:#F7F4EE;display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:600">عاجي ٥٥٪</div>
-    <div style="width:30%;background:#0F2A44;color:#F7F4EE;display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:600">كحلي ٣٠٪</div>
-    <div style="width:10%;background:#C9A24B;display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:600">١٠٪</div>
-    <div style="width:5%;background:linear-gradient(180deg,#5B6B7A 0 34%,#2E7D5B 34% 67%,#B3261E 67%)"></div>
-  </div>
-  <div style="display:flex;justify-content:space-between;margin-top:2mm"><span class="cap">الخلفيات والمساحات</span><span class="cap">الوظيفية ٥٪</span></div>
-
-  <div class="lbl" style="margin-top:9mm">تراكيب مسموحة للنص والخلفية</div>
-  <div class="grid3" style="gap:4mm">
-    <div style="background:#F7F4EE;outline:.25mm solid #E6DFD0;border-radius:2mm;padding:4mm;font-weight:600;color:#0F2A44">كحلي على عاجي <span class="cap">✓ ممتاز</span></div>
-    <div style="background:#0F2A44;border-radius:2mm;padding:4mm;font-weight:600;color:#F7F4EE">عاجي على كحلي <span class="cap" style="color:#A8B7C7">✓ ممتاز</span></div>
-    <div style="background:#0F2A44;border-radius:2mm;padding:4mm;font-weight:600;color:#C9A24B">ذهبي على كحلي <span class="cap" style="color:#A8B7C7">✓ للعناوين</span></div>
-    <div style="background:#C9A24B;border-radius:2mm;padding:4mm;font-weight:600;color:#0F2A44">كحلي على ذهبي <span class="cap" style="color:#3D3015">✓ جيد</span></div>
-    <div style="background:#F7F4EE;outline:.25mm solid #E6DFD0;border-radius:2mm;padding:4mm;font-weight:600;color:#C9A24B">ذهبي على عاجي <span class="cap">✕ ضعيف</span></div>
-    <div style="background:#B3261E;border-radius:2mm;padding:4mm;font-weight:600;color:#fff">أبيض على أحمر <span class="cap" style="color:#F5D0CD">✓ للطوارئ</span></div>
-  </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">11</span></div>
-</section>
-
-<!-- 12 الخطوط -->
-<section class="page">
-  <div class="hd"><span class="n">10</span><h2>الخطوط</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">عائلة خط واحدة للعربي والإنكليزي: <b>IBM Plex Sans Arabic</b> و<b class="lat">IBM Plex Sans</b>. الخطّان مصممين سوة، فتبقى الأوزان والارتفاعات متناسقة، وهم واضحين حتى بالأحجام الصغيرة. الخط مجاني ومرخّص للاستعمال التجاري (رخصة SIL المفتوحة).</p>
-
-  <div class="card" style="margin-bottom:5mm;display:flex;gap:8mm;align-items:center">
-    <div style="font-size:88pt;font-weight:700;line-height:1">أب</div>
-    <div style="flex:1">
-      <div class="lbl">الخط العربي</div>
-      <h3 style="font-size:15pt">IBM Plex Sans Arabic</h3>
-      <p style="font-size:11pt;margin-top:2mm">أ ب ت ث ج ح خ د ذ ر ز س ش ص ض ط ظ ع غ ف ق ك ل م ن ه و ي</p>
-      <p style="font-size:11pt">٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩</p>
-    </div>
-  </div>
-  <div class="card" style="margin-bottom:6mm;display:flex;gap:8mm;align-items:center">
-    <div class="lat" style="font-size:80pt;font-weight:700;line-height:1">Aa</div>
-    <div style="flex:1">
-      <div class="lbl">الخط الإنكليزي</div>
-      <h3 class="lat" style="font-size:15pt;text-align:right">IBM Plex Sans</h3>
-      <p class="lat" style="font-size:11pt;margin-top:2mm;text-align:right">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz · 0123456789</p>
-    </div>
-  </div>
-
-  <div class="lbl">الأوزان المعتمدة</div>
-  <div class="grid2" style="gap:4mm">
-    <div class="card" style="padding:4mm 5mm"><div style="font-size:20pt;font-weight:700">عريض · Bold</div><p class="cap">الشعار، العناوين الرئيسية</p></div>
-    <div class="card" style="padding:4mm 5mm"><div style="font-size:20pt;font-weight:600">شبه عريض · SemiBold</div><p class="cap">العناوين الفرعية، الأزرار</p></div>
-    <div class="card" style="padding:4mm 5mm"><div style="font-size:20pt;font-weight:500">متوسط · Medium</div><p class="cap">التسميات، الأرقام والأسعار</p></div>
-    <div class="card" style="padding:4mm 5mm"><div style="font-size:20pt;font-weight:400">عادي · Regular</div><p class="cap">النصوص الطويلة والفقرات</p></div>
-  </div>
-  <div class="note" style="margin-top:6mm"><p style="font-size:9pt"><b>الأرقام:</b> بواجهة التطبيق والمطبوعات العربية نستعمل الأرقام العربية المشرقية (١٢٣)، وبالمحتوى الإنكليزي الأرقام اللاتينية (123). الأسعار تنكتب بالدينار مع فاصل الآلاف: ٢٥٬٠٠٠ د.ع</p></div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">12</span></div>
-</section>
-
-<!-- 13 التسلسل -->
-<section class="page">
-  <div class="hd"><span class="n">11</span><h2>التسلسل الطباعي</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">الأحجام التالية للمطبوعات بالنقطة الطباعية (pt). النص تحت كل مستوى مطبوع بحجمه الحقيقي.</p>
-  <div class="card" style="padding:0">
-    <div style="display:grid;grid-template-columns:34mm 1fr;border-bottom:.25mm solid #E6DFD0;padding:5mm 6mm;align-items:center"><div><div class="lbl" style="margin:0">عنوان رئيسي</div><span class="cap">٣٢pt · عريض · تباعد ١٫٢</span></div><div style="font-size:32pt;font-weight:700;line-height:1.2">حقّك واضح</div></div>
-    <div style="display:grid;grid-template-columns:34mm 1fr;border-bottom:.25mm solid #E6DFD0;padding:5mm 6mm;align-items:center"><div><div class="lbl" style="margin:0">عنوان ثانوي</div><span class="cap">٢٠pt · عريض · تباعد ١٫٣</span></div><div style="font-size:20pt;font-weight:700;line-height:1.3">محامي موثّق بسعر معروف</div></div>
-    <div style="display:grid;grid-template-columns:34mm 1fr;border-bottom:.25mm solid #E6DFD0;padding:5mm 6mm;align-items:center"><div><div class="lbl" style="margin:0">عنوان فرعي</div><span class="cap">١٤pt · شبه عريض · تباعد ١٫٤</span></div><div style="font-size:14pt;font-weight:600;line-height:1.4">سند يشرحلك أي ورقة رسمية</div></div>
-    <div style="display:grid;grid-template-columns:34mm 1fr;border-bottom:.25mm solid #E6DFD0;padding:5mm 6mm;align-items:center"><div><div class="lbl" style="margin:0">نص أساسي</div><span class="cap">١٠pt · عادي · تباعد ١٫٧٥</span></div><div style="font-size:10pt;line-height:1.75">صوّر التبليغ أو العقد، وإحنا نشرحلك شنو مكتوب بيه وشنو المطلوب منك، وإذا تحتاج محامي نوصلك بالمختص بمحافظتك.</div></div>
-    <div style="display:grid;grid-template-columns:34mm 1fr;border-bottom:.25mm solid #E6DFD0;padding:5mm 6mm;align-items:center"><div><div class="lbl" style="margin:0">تسمية</div><span class="cap">٨pt · متوسط · تباعد ١٫٥</span></div><div style="font-size:8pt;font-weight:500;line-height:1.5;color:#5B6B7A">آخر تحديث: ٣ كانون الأول ٢٠٢٦ · بغداد، الكرخ</div></div>
-    <div style="display:grid;grid-template-columns:34mm 1fr;padding:5mm 6mm;align-items:center"><div><div class="lbl" style="margin:0">ملاحظة قانونية</div><span class="cap">٧pt · عادي · تباعد ١٫٥</span></div><div style="font-size:7pt;line-height:1.5;color:#5B6B7A">المعلومات المقدّمة للتوعية العامة ولا تُعد استشارة قانونية. للحصول على رأي قانوني لحالتك تواصل مع محامٍ موثّق.</div></div>
-  </div>
-  <div class="lbl" style="margin-top:8mm">قواعد التنضيد</div>
-  <div class="card">
-    <p>• المحاذاة لليمين دائماً بالنصوص العربية، وما نستعمل الضبط الكامل (justify) لأنه يمطّ الكلمات.</p>
-    <p>• التشكيل فقط إذا يمنع لبس بالمعنى، مثل: «سَنَد».</p>
-    <p>• طول السطر بالنص الأساسي بين ٥٥ و٨٠ حرف.</p>
-    <p>• الذهبي للعناوين على خلفية كحلية فقط، وما يُستعمل للنص الطويل.</p>
-  </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">13</span></div>
-</section>
-
-<!-- 14 الأشكال والزوايا -->
-<section class="page">
-  <div class="hd"><span class="n">12</span><h2>الأشكال والزوايا</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">الأشكال مأخوذة من الرمز نفسه: <b>القوس</b> و<b>الدائرة</b> و<b>العمود</b>. الزوايا ناعمة بشكل محسوب، حتى يبقى الشكل جدي ومو طفولي.</p>
-
-  <div class="lbl">العناصر المأخوذة من الرمز</div>
-  <div class="grid3" style="gap:5mm;margin-bottom:8mm">
-    <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:3mm"><svg style="width:30mm;height:30mm" viewBox="0 0 30 30"><path d="M3 30V15A12 12 0 0 1 27 15V30Z" fill="#0F2A44"/></svg><p class="cap">القوس: إطار للصور والبطاقات المميّزة</p></div>
-    <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:3mm"><svg style="width:30mm;height:30mm" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="#C9A24B"/></svg><p class="cap">الدائرة: الصور الشخصية، الإشارات، الحالات</p></div>
-    <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:3mm"><svg style="width:30mm;height:30mm" viewBox="0 0 30 30"><rect x="11" y="2" width="8" height="26" rx="0" fill="#1E3F63"/></svg><p class="cap">العمود: خطوط الفصل والخط الزمني للقضية</p></div>
-  </div>
-
-  <div class="lbl">أنصاف أقطار الزوايا (مرسومة بحجمها الحقيقي)</div>
-  <div class="card" style="display:flex;justify-content:space-around;align-items:flex-end;padding:8mm 4mm">
-    <div style="text-align:center"><div style="width:22mm;height:14mm;background:#DCE3EA;border-radius:1mm;margin:0 auto"></div><p class="cap" style="margin-top:2mm"><b>١ مم</b><br>الشارات والوسوم</p></div>
-    <div style="text-align:center"><div style="width:22mm;height:14mm;background:#A8B7C7;border-radius:2mm;margin:0 auto"></div><p class="cap" style="margin-top:2mm"><b>٢ مم</b><br>حقول الإدخال</p></div>
-    <div style="text-align:center"><div style="width:22mm;height:14mm;background:#5A7593;border-radius:3mm;margin:0 auto"></div><p class="cap" style="margin-top:2mm"><b>٣ مم</b><br>البطاقات</p></div>
-    <div style="text-align:center"><div style="width:22mm;height:14mm;background:#1E3F63;border-radius:5mm;margin:0 auto"></div><p class="cap" style="margin-top:2mm"><b>٥ مم</b><br>النوافذ والأقسام</p></div>
-    <div style="text-align:center"><div style="width:22mm;height:8mm;background:#0F2A44;border-radius:4mm;margin:0 auto"></div><p class="cap" style="margin-top:2mm"><b>نصف الارتفاع</b><br>الأزرار</p></div>
-  </div>
-
-  <div class="lbl" style="margin-top:8mm">قواعد</div>
-  <div class="card">
-    <p>• الزاوية تكبر مع حجم العنصر: كل ما العنصر أكبر، نصف القطر أكبر.</p>
-    <p>• الأزرار الرئيسية دائرية الأطراف بالكامل (حبّة)، والبطاقات زواياها ٣ مم.</p>
-    <p>• المطبوعات الرسمية (بطاقة العمل، الورق الرسمي) زواياها حادة بدون تدوير.</p>
-    <p>• الخطوط الفاصلة رفيعة: ٠٫٢٥ مم باللون الرملي #E6DFD0.</p>
-    <p>• الظلال ناعمة وخفيفة جداً، أو بدون ظل والاعتماد على الفرق باللون.</p>
-  </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">14</span></div>
-</section>
-
-<!-- 15 الأيقونات -->
-<section class="page">
-  <div class="hd"><span class="n">13</span><h2>الأيقونات</h2><span class="rule"></span></div>
-  <p style="margin-bottom:6mm">أيقونات خطية بسيطة، أطرافها مدوّرة، مرسومة على شبكة ٢٤ × ٢٤ وحدة وسماكة خطها ١٫٥ وحدة. بالرسم تحت كل أيقونة بعرض ١٢ مم، يعني سماكة الخط ٠٫٧٥ مم.</p>
-  <div class="card">
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8mm 4mm;padding:4mm 0">
-      <!-- icons on 24 grid -->
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg><p class="cap">استشارة كتابية</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h3l1.5 4-2 1.5a10 10 0 0 0 6.5 6.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5.5a2 2 0 0 1 2-2z"/></svg><p class="cap">استشارة صوتية</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg><p class="cap">استشارة فيديو</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 15.5h6"/></svg><p class="cap">مستند</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z"/><path d="M8.8 12l2.3 2.3 4.2-4.6" stroke="#2E7D5B"/></svg><p class="cap">محامي موثّق</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#B3261E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><circle cx="12" cy="16.5" r=".4" fill="#B3261E"/></svg><p class="cap">طوارئ</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.5" stroke="#C9A24B"/></svg><p class="cap">موعد جلسة</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg><p class="cap">مهلة قانونية</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.2"/></svg><p class="cap">خزنة المستندات</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 10h8M8 14h5"/></svg><p class="cap">سند يشرحلك</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7h7M8.5 11h2M13.5 11h2M8.5 14.5h2M13.5 14.5h2M8.5 18h7"/></svg><p class="cap">حاسبة الحقوق</p></div>
-      <div style="text-align:center"><svg style="width:12mm;height:12mm" viewBox="0 0 24 24" fill="none" stroke="#0F2A44" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="18" height="12" rx="2"/><path d="M3 10.5h18"/><path d="M15 15h3" stroke="#C9A24B"/></svg><p class="cap">دفع مضمون</p></div>
-    </div>
-  </div>
-  <div class="grid2" style="gap:5mm;margin-top:6mm">
-    <div class="card"><div class="lbl">الحالة الفعّالة</div><p>الأيقونة بالكحلي، وعنصر واحد بس منها يتلوّن بالذهبي أو الأخضر حتى يلفت الانتباه.</p></div>
-    <div class="card"><div class="lbl">حالة الطوارئ</div><p>الأحمر مخصص لأيقونة الطوارئ والمُهل اللي بقى عليها أقل من ٣ أيام فقط.</p></div>
-  </div>
-  <div class="note" style="margin-top:6mm"><p style="font-size:9pt">ممنوع: الأيقونات المعبّأة بالكامل، الأيقونات ثلاثية الأبعاد، والرموز القضائية المستهلكة مثل المطرقة والميزان.</p></div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">15</span></div>
-</section>
-
-<!-- 16 النقشة والصور -->
-<section class="page">
-  <div class="hd"><span class="n">14</span><h2>النقشة والصور</h2><span class="rule"></span></div>
-  <div class="lbl">نقشة الأقواس</div>
-  <p style="margin-bottom:4mm">نقشة مكررة من أقواس صغيرة مع نقطة ذهبية بكل قوس. تذكّر بأقواس الشناشيل والمباني البغدادية، وتُستعمل بهدوء كخلفية وما تزاحم المحتوى. حجم الوحدة الواحدة ١٢ × ١٢ مم.</p>
-  <div class="grid2" style="gap:5mm;margin-bottom:8mm">
-    <div style="height:62mm;border-radius:3mm;overflow:hidden;background:#0F2A44"><svg style="width:100%;height:100%"><g transform="scale(3.7795)"><rect width="100" height="100" fill="url(#arches)" style="--p:#1E3F63;--pa:#C9A24B"/></g></svg></div>
-    <div style="height:62mm;border-radius:3mm;overflow:hidden;background:#F7F4EE;outline:.25mm solid #E6DFD0"><svg style="width:100%;height:100%"><g transform="scale(3.7795)"><rect width="100" height="100" fill="url(#arches)" style="--p:#E6DFD0;--pa:#D9BE7E"/></g></svg></div>
-  </div>
-  <p class="cap" style="margin-top:-5mm;margin-bottom:8mm">يسار: النقشة على الكحلي (الأغلفة والشاشة الافتتاحية). يمين: على العاجي (خلفيات المطبوعات).</p>
-
-  <div class="lbl">اتجاه الصور</div>
-  <div class="grid3" style="gap:4mm;margin-bottom:5mm">
-    <div style="height:44mm;border-radius:3mm;background:linear-gradient(160deg,#E9D8B0,#A8B7C7);position:relative;overflow:hidden"><svg style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:30mm;height:36mm" viewBox="0 0 30 36"><circle cx="15" cy="11" r="7" fill="#5A7593"/><path d="M2 36c0-9 6-14 13-14s13 5 13 14z" fill="#1E3F63"/></svg></div>
-    <div style="height:44mm;border-radius:3mm;background:linear-gradient(160deg,#DCE3EA,#5A7593);position:relative;overflow:hidden"><svg style="position:absolute;bottom:0;left:6mm;width:22mm;height:30mm" viewBox="0 0 30 36"><circle cx="15" cy="11" r="7" fill="#A8B7C7"/><path d="M2 36c0-9 6-14 13-14s13 5 13 14z" fill="#0F2A44"/></svg><svg style="position:absolute;bottom:0;right:5mm;width:24mm;height:33mm" viewBox="0 0 30 36"><circle cx="15" cy="11" r="7" fill="#E9D8B0"/><path d="M2 36c0-9 6-14 13-14s13 5 13 14z" fill="#C9A24B"/></svg></div>
-    <div style="height:44mm;border-radius:3mm;background:linear-gradient(160deg,#F5EDDA,#CFC6B3);position:relative;overflow:hidden"><div style="position:absolute;left:8mm;top:10mm;width:26mm;height:30mm;background:#fff;transform:rotate(-6deg);border-radius:1mm;box-shadow:0 .5mm 2mm rgba(0,0,0,.12)"><div style="margin:4mm;height:1mm;background:#DCE3EA"></div><div style="margin:0 4mm 2mm;height:1mm;background:#DCE3EA"></div><div style="margin:0 4mm;height:1mm;width:12mm;background:#DCE3EA"></div></div></div>
-  </div>
-  <div class="grid3" style="gap:4mm;margin-bottom:6mm">
-    <p class="cap">ناس حقيقيين من العراق، بلقطات طبيعية وغير مصطنعة.</p>
-    <p class="cap">لحظات تواصل بين المحامي والموكّل: إصغاء، شرح، ثقة.</p>
-    <p class="cap">تفاصيل قريبة: أوراق، أيادي، توقيع. بإضاءة دافئة وهادئة.</p>
-  </div>
-  <div class="grid2" style="gap:5mm">
-    <div class="card" style="border-top:1.2mm solid #2E7D5B"><div class="lbl" style="color:#2E7D5B">نستعمل</div><p>إضاءة طبيعية ودافئة · ألوان تميل للكحلي والعاجي · وجوه مرتاحة · خلفيات بسيطة</p></div>
-    <div class="card" style="border-top:1.2mm solid #B3261E"><div class="lbl" style="color:#B3261E">ما نستعمل</div><p>صور المطرقة والميزان · قيود وسجون · وجوه خائفة أو باكية · صور جاهزة مصطنعة</p></div>
-  </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">16</span></div>
-</section>
-
-<!-- 17 أيقونة التطبيق والشاشات -->
-<section class="page">
-  <div class="hd"><span class="n">15</span><h2>أيقونة التطبيق والشاشات</h2><span class="rule"></span></div>
-  <div style="display:flex;gap:8mm;align-items:center;margin-bottom:7mm">
-    <div style="width:30mm;height:30mm;border-radius:6.7mm;background:#0F2A44;display:flex;align-items:center;justify-content:center;flex:none"><svg class="mark" style="width:16mm;height:18mm;--m:#F7F4EE"><use href="#mark"/></svg></div>
-    <div style="width:30mm;height:30mm;border-radius:6.7mm;background:#F7F4EE;outline:.25mm solid #E6DFD0;display:flex;align-items:center;justify-content:center;flex:none"><svg class="mark" style="width:16mm;height:18mm"><use href="#mark"/></svg></div>
-    <div style="width:12mm;height:12mm;border-radius:2.7mm;background:#0F2A44;display:flex;align-items:center;justify-content:center;flex:none"><svg class="mark" style="width:6.4mm;height:7.2mm;--m:#F7F4EE"><use href="#mark"/></svg></div>
-    <div><div class="lbl">أيقونة التطبيق</div><p class="cap">الأساسية: رمز عاجي على كحلي. الرمز يشغل ٥٣٪ من عرض الأيقونة ويتوسّطها. المربعات مرسومة بعرض ٣٠ مم و١٢ مم.</p></div>
-  </div>
-
-  <div style="display:flex;justify-content:space-between;align-items:flex-start">
-    <!-- شاشة البداية -->
-    <div style="width:52mm;height:108mm;border-radius:7mm;border:1.4mm solid #0B1B2B;background:#0F2A44;position:relative;overflow:hidden">
-      <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:.5"><rect width="100%" height="100%" fill="url(#arches)" style="--p:#1E3F63;--pa:#1E3F63"/></svg>
-      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,42,68,.3),#0F2A44 70%)"></div>
-      <div style="position:absolute;top:34mm;left:0;right:0;display:flex;flex-direction:column;align-items:center">
-        <svg class="mark" style="width:14mm;height:15.75mm;--m:#F7F4EE"><use href="#mark"/></svg>
-        <div style="color:#F7F4EE;font-weight:700;font-size:18pt;margin-top:3mm;line-height:1">سند</div>
-        <div style="color:#C9A24B;font-size:6.5pt;margin-top:2mm">حقّك واضح، ومحاميك قريب</div>
-      </div>
-    </div>
-
     <!-- الرئيسية -->
-    <div style="width:52mm;height:108mm;border-radius:7mm;border:1.4mm solid #0B1B2B;background:#F7F4EE;position:relative;overflow:hidden;padding:5mm 3mm 0;font-size:5.5pt">
-      <div style="display:flex;justify-content:space-between;align-items:center"><div class="lock-h" style="gap:1mm"><svg class="mark" style="width:3.6mm;height:4.05mm"><use href="#mark"/></svg><b style="font-size:8pt">سند</b></div><span style="width:4mm;height:4mm;border-radius:50%;background:#DCE3EA;display:block"></span></div>
-      <div style="font-weight:700;font-size:8.5pt;margin-top:3mm">مساء الخير، علي</div>
-      <div style="background:#fff;border-radius:3mm;padding:1.8mm 2.4mm;margin-top:2mm;color:#5B6B7A;outline:.2mm solid #E6DFD0">احچي مشكلتك أو دوّر على محامي…</div>
-      <div style="background:#B3261E;color:#fff;border-radius:3mm;padding:2.5mm;margin-top:2.5mm;display:flex;justify-content:space-between;align-items:center">
-        <div><b style="font-size:7pt">محامي طوارئ ٢٤ ساعة</b><div style="opacity:.85">اعتقال، حادث، أو حالة عاجلة</div></div>
-        <span style="background:#fff;color:#B3261E;border-radius:3mm;padding:1mm 2mm;font-weight:700">اتصل</span>
+    <div style="width:52mm;height:110mm;border-radius:8mm;border:1.3mm solid #16181D;position:relative;overflow:hidden;background:#F3EDE2;font-size:5.4pt">
+      <div style="position:relative;height:34mm;overflow:hidden;padding:5mm 3.5mm 0">
+        <svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg>
+        <div style="position:relative;display:flex;justify-content:space-between;align-items:center"><svg style="width:15.08mm;height:4.5mm;--m:#F3EDE2"><use href="#lockH" width="100%" height="100%"/></svg><span style="width:4.5mm;height:4.5mm;border-radius:50%;background:#3E5DAE;display:block"></span></div>
+        <div class="k" style="position:relative;color:#F3EDE2;font-size:10pt;margin-top:2.5mm;line-height:1.4">هلا علي،<br>شلون نسندك اليوم؟</div>
+        <div style="position:relative;background:#F3EDE2;border-radius:5mm;padding:1.6mm 3mm;margin-top:2mm;color:#5E6472;display:flex;justify-content:space-between"><span>احچي مشكلتك أو دوّر على محامي</span><i style="width:2mm;height:2mm;border-radius:50%;background:#E9A21A;display:block"></i></div>
       </div>
-      <div style="background:#0F2A44;color:#F7F4EE;border-radius:3mm;padding:2.5mm;margin-top:2mm">
-        <b style="font-size:7pt;color:#C9A24B">سند يشرحلك</b><div>صوّر أي ورقة رسمية ونشرحها إلك بكلام بسيط</div>
+      <div style="padding:3mm 3.5mm 0">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:2mm">
+          <div style="background:#D9412A;color:#fff;border-radius:3mm;padding:2.5mm;height:19mm;display:flex;flex-direction:column;justify-content:space-between"><svg style="width:5mm;height:5mm" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 6v8"/><circle cx="12" cy="17.5" r="1.5" fill="#fff" stroke="none"/></svg><div><b style="color:#fff;font-size:6.5pt" class="k">محامي طوارئ</b><div style="opacity:.85">٢٤ ساعة · خلال دقائق</div></div></div>
+          <div style="background:#16181D;color:#F3EDE2;border-radius:3mm;padding:2.5mm;height:19mm;display:flex;flex-direction:column;justify-content:space-between"><svg style="width:5mm;height:5mm" viewBox="0 0 24 24" fill="none" stroke="#F3EDE2" stroke-width="2.2"><path d="M2 8V3h5M17 3h5v5M22 16v5h-5M7 21H2v-5"/><circle cx="12" cy="12" r="2" fill="#E9A21A" stroke="none"/></svg><div><b style="color:#E9A21A;font-size:6.5pt" class="k">سند يشرحلك</b><div style="opacity:.8">صوّر أي ورقة رسمية</div></div></div>
+        </div>
+        <div style="display:flex;gap:1.2mm;margin-top:2.5mm"><span style="background:#1A3A8F;color:#F3EDE2;border-radius:4mm;padding:.8mm 2.2mm">أحوال شخصية</span><span style="border:.2mm solid #D5C8B0;border-radius:4mm;padding:.8mm 2.2mm">جنائي</span><span style="border:.2mm solid #D5C8B0;border-radius:4mm;padding:.8mm 2.2mm">عقارات</span></div>
+        <div class="k" style="font-size:7pt;margin-top:3mm;color:#1A3A8F">محامين قريبين منك</div>
+        <div style="display:flex;gap:2mm;margin-top:1.5mm">
+          <div style="flex:1;background:#FBF8F2;border-radius:3mm;padding:2mm;text-align:center">
+            <div style="width:12mm;height:14mm;margin:0 auto;clip-path:url(#archClip);background:linear-gradient(170deg,#F2C460,#A8532F)"></div>
+            <b style="display:block;margin-top:1mm">سارة الكاظمي</b><div style="color:#2D6A4F">● موثّقة</div><div class="k" style="color:#1A3A8F;font-size:6pt">٢٥٬٠٠٠ د.ع</div>
+          </div>
+          <div style="flex:1;background:#FBF8F2;border-radius:3mm;padding:2mm;text-align:center">
+            <div style="width:12mm;height:14mm;margin:0 auto;clip-path:url(#archClip);background:linear-gradient(170deg,#8C9FD0,#1A3A8F)"></div>
+            <b style="display:block;margin-top:1mm">حيدر العبيدي</b><div style="color:#2D6A4F">● موثّق</div><div class="k" style="color:#1A3A8F;font-size:6pt">٣٠٬٠٠٠ د.ع</div>
+          </div>
+        </div>
       </div>
-      <div style="display:flex;gap:1.2mm;margin-top:2.5mm;flex-wrap:wrap">
-        <span style="background:#fff;border-radius:2mm;padding:.8mm 1.8mm;outline:.2mm solid #E6DFD0">أحوال شخصية</span>
-        <span style="background:#fff;border-radius:2mm;padding:.8mm 1.8mm;outline:.2mm solid #E6DFD0">جنائي</span>
-        <span style="background:#fff;border-radius:2mm;padding:.8mm 1.8mm;outline:.2mm solid #E6DFD0">عقارات</span>
-        <span style="background:#fff;border-radius:2mm;padding:.8mm 1.8mm;outline:.2mm solid #E6DFD0">عمل</span>
-      </div>
-      <div style="font-weight:700;font-size:7pt;margin-top:3mm">محامين قريبين منك</div>
-      <div style="background:#fff;border-radius:3mm;padding:2mm;margin-top:1.5mm;display:flex;gap:2mm;align-items:center">
-        <span style="width:8mm;height:8mm;border-radius:50%;background:#A8B7C7;flex:none"></span>
-        <div style="flex:1"><b>المحامية سارة الكاظمي</b> <span style="color:#2E7D5B">✓ موثّقة</span><div style="color:#5B6B7A">أحوال شخصية · بغداد · ★ ٤٫٩</div></div>
-      </div>
-      <div style="background:#fff;border-radius:3mm;padding:2mm;margin-top:1.5mm;display:flex;gap:2mm;align-items:center">
-        <span style="width:8mm;height:8mm;border-radius:50%;background:#E9D8B0;flex:none"></span>
-        <div style="flex:1"><b>المحامي حيدر العبيدي</b> <span style="color:#2E7D5B">✓ موثّق</span><div style="color:#5B6B7A">تجاري وعقود · البصرة · ★ ٤٫٨</div></div>
-      </div>
-      <div style="position:absolute;bottom:0;left:0;right:0;height:9mm;background:#fff;border-top:.2mm solid #E6DFD0;display:flex;justify-content:space-around;align-items:center;color:#5B6B7A"><b style="color:#0F2A44">الرئيسية</b><span>قضاياي</span><span>المستندات</span><span>حسابي</span></div>
+      <div style="position:absolute;bottom:0;left:0;right:0;height:9mm;background:#FBF8F2;display:flex;justify-content:space-around;align-items:center;color:#5E6472"><b style="color:#1A3A8F">● الرئيسية</b><span>قضاياي</span><span>مستنداتي</span><span>حسابي</span></div>
     </div>
-
     <!-- القضية -->
-    <div style="width:52mm;height:108mm;border-radius:7mm;border:1.4mm solid #0B1B2B;background:#F7F4EE;position:relative;overflow:hidden;padding:5mm 3mm 0;font-size:5.5pt">
-      <div style="font-weight:700;font-size:8.5pt">قضيتي: نفقة</div>
-      <div style="color:#5B6B7A">محكمة الأحوال الشخصية · الكرخ</div>
-      <div style="background:#fff;border-radius:3mm;padding:2.5mm;margin-top:2.5mm;border-right:1mm solid #C9A24B">
-        <div style="color:#5B6B7A">آخر موعد للاستئناف</div>
-        <div style="font-weight:700;font-size:11pt;line-height:1.3">باقي ٩ أيام</div>
-        <div style="height:1.2mm;background:#EFEBE2;border-radius:1mm;margin-top:1mm"><div style="width:70%;height:100%;background:#C9A24B;border-radius:1mm"></div></div>
+    <div style="width:52mm;height:110mm;border-radius:8mm;border:1.3mm solid #16181D;position:relative;overflow:hidden;background:#F3EDE2;font-size:5.4pt;padding:5mm 3.5mm 0">
+      <div style="color:#A8532F;font-weight:600">قضيتي · نفقة</div>
+      <div class="k" style="font-size:9pt;color:#1A3A8F">محكمة الأحوال الشخصية · الكرخ</div>
+      <div style="background:#16181D;border-radius:3mm;padding:3mm;margin-top:2.5mm;color:#F3EDE2;display:flex;justify-content:space-between;align-items:center">
+        <div><div style="color:#A9AEBA">آخر موعد للاستئناف</div><div class="k" style="font-size:16pt;line-height:1.3;color:#E9A21A">٩ أيام</div></div>
+        <svg style="width:13mm;height:13mm" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#2A2E38" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="#E9A21A" stroke-width="4" stroke-dasharray="66 95" transform="rotate(-90 18 18)"/></svg>
       </div>
-      <div style="font-weight:700;font-size:7pt;margin-top:3mm">مسار القضية</div>
-      <div style="position:relative;margin-top:2mm;padding-right:5mm">
-        <div style="position:absolute;right:1.6mm;top:1mm;bottom:1mm;width:.8mm;background:#E6DFD0"></div>
-        <div style="position:relative;margin-bottom:3mm"><i style="position:absolute;right:-4.6mm;top:.4mm;width:2.8mm;height:2.8mm;border-radius:50%;background:#2E7D5B"></i><b>تم رفع الدعوى</b><div style="color:#5B6B7A">١٢ تشرين الثاني</div></div>
-        <div style="position:relative;margin-bottom:3mm"><i style="position:absolute;right:-4.6mm;top:.4mm;width:2.8mm;height:2.8mm;border-radius:50%;background:#2E7D5B"></i><b>الجلسة الأولى</b><div style="color:#5B6B7A">٢٦ تشرين الثاني · تأجيل</div></div>
-        <div style="position:relative;margin-bottom:3mm"><i style="position:absolute;right:-4.6mm;top:.4mm;width:2.8mm;height:2.8mm;border-radius:50%;background:#C9A24B;outline:.6mm solid #F5EDDA"></i><b>الجلسة الثانية</b><div style="color:#5B6B7A">الأحد ١٤ كانون الأول · ٩:٠٠ ص</div></div>
-        <div style="position:relative"><i style="position:absolute;right:-4.6mm;top:.4mm;width:2.8mm;height:2.8mm;border-radius:50%;background:#fff;outline:.4mm solid #A8B7C7"></i><b style="color:#5B6B7A">الحكم</b></div>
+      <div class="k" style="font-size:7pt;margin-top:3.5mm;color:#1A3A8F">مسار القضية</div>
+      <div style="position:relative;margin-top:2mm;padding-right:6mm">
+        <div style="position:absolute;right:1.7mm;top:1mm;bottom:3mm;width:1.4mm;background:#E7DECD"></div>
+        <div style="position:absolute;right:1.7mm;top:1mm;height:58%;width:1.4mm;background:#1A3A8F"></div>
+        <div style="position:relative;margin-bottom:3.2mm"><i style="position:absolute;right:-5.6mm;top:.3mm;width:3.2mm;height:3.2mm;border-radius:50%;background:#1A3A8F;display:block"></i><b>رفع الدعوى</b><div style="color:#5E6472">١٢ تشرين الثاني</div></div>
+        <div style="position:relative;margin-bottom:3.2mm"><i style="position:absolute;right:-5.6mm;top:.3mm;width:3.2mm;height:3.2mm;border-radius:50%;background:#1A3A8F;display:block"></i><b>الجلسة الأولى</b><div style="color:#5E6472">٢٦ تشرين الثاني · تأجيل</div></div>
+        <div style="position:relative;margin-bottom:3.2mm"><i style="position:absolute;right:-5.6mm;top:.3mm;width:3.2mm;height:3.2mm;border-radius:50%;background:#E9A21A;display:block;box-shadow:0 0 0 .8mm #F8DFA6"></i><b>الجلسة الثانية</b><div style="color:#5E6472">الأحد ١٤ كانون الأول · ٩:٠٠ ص</div></div>
+        <div style="position:relative"><i style="position:absolute;right:-5.6mm;top:.3mm;width:3.2mm;height:3.2mm;border-radius:50%;background:#F3EDE2;border:.4mm solid #D5C8B0;display:block;box-sizing:border-box"></i><b style="color:#5E6472">الحكم</b></div>
       </div>
-      <div style="background:#fff;border-radius:3mm;padding:2mm;margin-top:3mm;display:flex;gap:2mm;align-items:center">
-        <span style="width:7mm;height:7mm;border-radius:50%;background:#A8B7C7;flex:none"></span>
-        <div style="flex:1"><b>المحامية سارة الكاظمي</b><div style="color:#5B6B7A">آخر رد قبل ساعة</div></div>
+      <div style="background:#FBF8F2;border-radius:3mm;padding:2mm;margin-top:3.5mm;display:flex;gap:2mm;align-items:center">
+        <div style="width:7mm;height:8.5mm;clip-path:url(#archClip);background:linear-gradient(170deg,#F2C460,#A8532F);flex:none"></div>
+        <div style="flex:1"><b>المحامية سارة الكاظمي</b><div style="color:#5E6472">ردّت قبل ساعة</div></div>
       </div>
-      <div style="background:#0F2A44;color:#F7F4EE;border-radius:4mm;padding:2mm;margin-top:2.5mm;text-align:center;font-weight:700;font-size:6.5pt">راسل محاميك</div>
+      <div class="k" style="background:#1A3A8F;color:#F3EDE2;border-radius:5mm;padding:2mm;margin-top:3mm;text-align:center;font-size:6.5pt">راسل محاميك</div>
     </div>
   </div>
-  <p class="cap" style="margin-top:3mm">نماذج توضيحية للشاشات (ليست بالحجم الحقيقي): شاشة البداية، الرئيسية، ومتابعة القضية. الأسماء افتراضية.</p>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">17</span></div>
+  <p class="cap" style="margin-top:3mm">نماذج توضيحية (مو بالحجم الحقيقي): شاشة البداية، والرئيسية، ومتابعة القضية. الأسماء والأسعار افتراضية.</p>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٢٠</span></div>
 </section>
 
-<!-- 18 المطبوعات -->
+<!-- ============ ٢١. المطبوعات ============ -->
 <section class="page">
-  <div class="hd"><span class="n">16</span><h2>المطبوعات الرسمية</h2><span class="rule"></span></div>
-  <div class="lbl">بطاقة العمل · ٩٠ × ٥٠ مم · بالحجم الحقيقي</div>
-  <div style="display:flex;gap:6mm;margin-bottom:3mm">
-    <div style="width:90mm;height:50mm;background:#0F2A44;position:relative;overflow:hidden;flex:none;box-shadow:0 .6mm 2mm rgba(15,42,68,.18)">
-      <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:.45"><rect width="100%" height="100%" fill="url(#arches)" style="--p:#1E3F63;--pa:#1E3F63"/></svg>
-      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
-        <div class="lock-h" style="gap:3mm;color:#F7F4EE;background:#0F2A44;padding:3mm 4mm"><svg class="mark" style="width:11mm;height:12.4mm;--m:#F7F4EE"><use href="#mark"/></svg><div><div class="wm" style="font-size:28pt;margin-top:-1.5mm">سند</div><div class="lat" style="font-size:5pt;font-weight:600;letter-spacing:1.2mm;color:#C9A24B;text-align:right">SANAD</div></div></div>
-      </div>
+  <div class="eyebrow"><i></i>و · التطبيقات</div>
+  <h2 class="t">المطبوعات الرسمية</h2>
+  <div class="lbl" style="margin-top:4mm">بطاقة العمل · ٩٠ × ٥٠ مم · بالحجم الحقيقي</div>
+  <div style="display:flex;gap:6mm">
+    <div style="width:90mm;height:50mm;position:relative;overflow:hidden;flex:none;box-shadow:0 .8mm 2.5mm rgba(22,24,29,.2)">
+      <svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg>
+      <svg style="position:absolute;left:29mm;bottom:-6mm;width:32mm;height:36mm;--m:#F3EDE2"><use href="#mark"/></svg>
     </div>
-    <div style="width:90mm;height:50mm;background:#F7F4EE;position:relative;flex:none;padding:6mm;box-shadow:0 .6mm 2mm rgba(15,42,68,.18);outline:.2mm solid #E6DFD0">
-      <svg class="mark" style="position:absolute;top:6mm;left:6mm;width:6mm;height:6.75mm"><use href="#mark"/></svg>
-      <div style="font-weight:700;font-size:11pt;line-height:1.3">المحامي علي الربيعي</div>
-      <div style="font-size:7pt;color:#C9A24B;font-weight:600">محامٍ موثّق · قضايا الأحوال الشخصية</div>
-      <div style="position:absolute;bottom:6mm;right:6mm;left:6mm;font-size:6.5pt;line-height:1.7;color:#33475B;border-top:.25mm solid #E6DFD0;padding-top:2mm">
-        <div>بغداد · الكرّادة · شارع ٦٢</div>
-        <div class="lat" style="text-align:right">0770 000 0000 · sanad.app/ali</div>
+    <div style="width:90mm;height:50mm;background:#F3EDE2;position:relative;flex:none;padding:6mm;box-shadow:0 .8mm 2.5mm rgba(22,24,29,.2)">
+      <svg style="position:absolute;top:6mm;left:6mm;width:20.11mm;height:6mm"><use href="#lockH" width="100%" height="100%"/></svg>
+      <div class="k" style="font-size:12pt;line-height:1.4;color:#1A3A8F">علي الربيعي</div>
+      <div style="font-size:6.5pt;font-weight:600;color:#A8532F">محامٍ موثّق · الأحوال الشخصية</div>
+      <div style="position:absolute;bottom:6mm;right:6mm;left:6mm;font-size:6.3pt;line-height:1.75;color:#3A3F4A;display:flex;justify-content:space-between;align-items:flex-end">
+        <div>بغداد · الكرّادة<br><span class="lat">0770 000 0000</span></div>
+        <div class="lat" style="text-align:left">sanad.app/ali</div>
       </div>
+      <div style="position:absolute;bottom:0;right:0;left:0;height:1.5mm;background:#E9A21A;width:22mm"></div>
     </div>
   </div>
-  <p class="cap" style="margin-bottom:6mm">الوجه الأمامي والخلفي. الهامش الداخلي ٦ مم من كل الجهات. ورق مطفي ٣٥٠ غرام، والزوايا حادة.</p>
+  <p class="cap" style="margin-top:2mm">وجه أمامي: آجر لازوردي والبوابة تطلع من الحافة السفلية. وجه خلفي: حجر، وهامش داخلي ٦ مم، وشريط شمسي ٢٢ × ١٫٥ مم. ورق مطفي ٣٥٠ غرام.</p>
 
-  <div style="display:flex;gap:8mm;align-items:flex-start">
+  <div style="display:flex;gap:8mm;margin-top:7mm;align-items:flex-start">
     <div>
       <div class="lbl">الورق الرسمي A4 · مقياس ١:٢</div>
-      <!-- 105 × 148.5 مم = نصف A4 -->
-      <div style="width:105mm;height:148.5mm;background:#fff;position:relative;box-shadow:0 .6mm 2.5mm rgba(15,42,68,.15);padding:10mm 10mm">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start">
-          <div class="lock-h" style="gap:1.6mm"><svg class="mark" style="width:6mm;height:6.75mm"><use href="#mark"/></svg><div class="wm" style="font-size:14pt;margin-top:-1mm">سند</div></div>
-          <div style="font-size:4.2pt;color:#5B6B7A;text-align:left;line-height:1.6">التاريخ: ٤ / ١٢ / ٢٠٢٦<br>العدد: س/٢٠٢٦/١٤٨</div>
+      <div style="width:105mm;height:148.5mm;background:#FBF8F2;position:relative;box-shadow:0 .8mm 3mm rgba(22,24,29,.15);overflow:hidden">
+        <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:.7"><g transform="scale(.5)"><rect width="200%" height="200%" fill="url(#stele)"/></g></svg>
+        <div style="position:absolute;top:0;right:0;left:0;height:6mm;overflow:hidden"><svg style="width:100%;height:100%"><g transform="scale(.5)"><rect width="200%" height="200%" fill="url(#glazeLapis)"/></g></svg></div>
+        <svg style="position:absolute;top:13mm;right:10mm;width:27.14mm;height:8.1mm"><use href="#lockH" width="100%" height="100%"/></svg>
+        <div style="position:absolute;top:14mm;left:10mm;font-size:4.2pt;color:#5E6472;line-height:1.7;text-align:left">التاريخ ٤ / ١٢ / ٢٠٢٦<br>العدد س / ٢٠٢٦ / ١٤٨</div>
+        <div style="position:absolute;top:32mm;right:10mm;left:10mm">
+          <div style="font-size:5pt;font-weight:700;color:#1A3A8F;margin-bottom:2.5mm">إلى / السيد المحترم</div>
+          <div style="display:flex;flex-direction:column;gap:1.6mm"><div style="height:.8mm;background:#D5C8B0"></div><div style="height:.8mm;background:#D5C8B0"></div><div style="height:.8mm;background:#D5C8B0;width:82%"></div><div style="height:.8mm;background:#D5C8B0"></div><div style="height:.8mm;background:#D5C8B0;width:64%"></div><div style="height:3mm"></div><div style="height:.8mm;background:#D5C8B0"></div><div style="height:.8mm;background:#D5C8B0;width:90%"></div><div style="height:.8mm;background:#D5C8B0;width:55%"></div></div>
         </div>
-        <div style="height:.25mm;background:#C9A24B;margin:4mm 0 5mm;width:16mm"></div>
-        <div style="font-size:5pt;font-weight:700;margin-bottom:2mm">إلى / السيد المحترم</div>
-        <div style="display:flex;flex-direction:column;gap:1.6mm">
-          <div style="height:.9mm;background:#E6DFD0"></div><div style="height:.9mm;background:#E6DFD0"></div><div style="height:.9mm;background:#E6DFD0;width:85%"></div><div style="height:.9mm;background:#E6DFD0"></div><div style="height:.9mm;background:#E6DFD0;width:70%"></div>
-          <div style="height:2mm"></div>
-          <div style="height:.9mm;background:#E6DFD0"></div><div style="height:.9mm;background:#E6DFD0;width:92%"></div><div style="height:.9mm;background:#E6DFD0;width:60%"></div>
-        </div>
-        <div style="position:absolute;bottom:0;left:0;right:0;height:13mm;background:#0F2A44;padding:3mm 10mm;display:flex;justify-content:space-between;align-items:center;font-size:4pt;color:#A8B7C7">
-          <span>بغداد · العراق</span><span class="lat">sanad.app · info@sanad.app</span>
-        </div>
-        <div style="position:absolute;bottom:13mm;left:0;width:30mm;height:.8mm;background:#C9A24B"></div>
+        <div style="position:absolute;bottom:8mm;right:10mm;left:10mm;border-top:.15mm solid #D5C8B0;padding-top:2mm;display:flex;justify-content:space-between;font-size:3.8pt;color:#5E6472"><span>بغداد · العراق</span><span class="lat">sanad.app · info@sanad.app</span></div>
+        <div style="position:absolute;bottom:0;right:0;width:11mm;height:3mm;background:#E9A21A"></div>
       </div>
-      <p class="cap" style="margin-top:2mm">بالحجم الحقيقي: الهوامش الجانبية ٢٠ مم، الشريط السفلي ٢٦ مم.</p>
+      <p class="cap" style="margin-top:2mm">بالحقيقة: شريط آجر علوي ١٢ مم، الهوامش ٢٠ مم، والشعار عرضه ٥٤٫٣ مم.</p>
     </div>
     <div style="flex:1">
-      <div class="lbl">الظرف DL · مقياس ١:٢</div>
-      <!-- DL 220 × 110 مم → 110 × 55 -->
-      <div style="width:55mm;height:27.5mm;background:#F7F4EE;outline:.2mm solid #E6DFD0;position:relative;box-shadow:0 .6mm 2.5mm rgba(15,42,68,.12);margin-bottom:2mm">
-        <div class="lock-h" style="gap:1mm;position:absolute;top:3mm;right:3mm"><svg class="mark" style="width:3.6mm;height:4.05mm"><use href="#mark"/></svg><b style="font-size:7pt">سند</b></div>
-        <div style="position:absolute;bottom:0;left:0;right:0;height:1.5mm;background:#0F2A44"></div>
+      <div class="lbl">الختم · بالحجم الحقيقي</div>
+      <svg style="width:38mm;height:38mm" viewBox="0 0 38 38">
+        <circle cx="19" cy="19" r="18.4" fill="none" stroke="#1A3A8F" stroke-width=".6"/>
+        <circle cx="19" cy="19" r="13" fill="none" stroke="#1A3A8F" stroke-width=".25"/>
+        <use href="#mark" x="14.2" y="8.6" width="9.6" height="10.8" style="--a:#1A3A8F"/><text x="19" y="25.6" text-anchor="middle" font-family="Kufi" font-weight="800" font-size="4.2" fill="#1A3A8F">سند</text><text x="19" y="29.4" text-anchor="middle" font-family="Plex" font-weight="600" font-size="1.9" fill="#1A3A8F">بغداد · ٢٠٢٦</text>
+      </svg>
+      <p class="cap" style="margin-top:2mm">قطر ٣٨ مم، لون واحد لازوردي.</p>
+      <div class="lbl" style="margin-top:8mm">الظرف DL · مقياس ١:٤</div>
+      <div style="width:55mm;height:27.5mm;background:#FBF8F2;position:relative;box-shadow:0 .8mm 3mm rgba(22,24,29,.15);overflow:hidden">
+        <svg style="position:absolute;top:3mm;right:3mm;width:13.57mm;height:4.05mm"><use href="#lockH" width="100%" height="100%"/></svg>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:3mm;overflow:hidden"><svg style="width:100%;height:100%"><g transform="scale(.25)"><rect width="400%" height="400%" fill="url(#glazeLapis)"/></g></svg></div>
       </div>
-      <p class="cap" style="margin-bottom:6mm">٥٥ × ٢٧٫٥ مم بالرسم = ١١٠ × ٢٢٠ مم بالحقيقة.</p>
-      <div class="lbl">الختم الرسمي · بالحجم الحقيقي</div>
-      <div style="width:34mm;height:34mm;border-radius:50%;border:.6mm solid #0F2A44;display:flex;align-items:center;justify-content:center;position:relative">
-        <div style="width:28mm;height:28mm;border-radius:50%;border:.25mm solid #0F2A44;display:flex;flex-direction:column;align-items:center;justify-content:center">
-          <svg class="mark" style="width:8mm;height:9mm;--a:#0F2A44"><use href="#mark"/></svg>
-          <b style="font-size:8pt;margin-top:1mm">سند</b>
-        </div>
-      </div>
-      <p class="cap" style="margin-top:2mm">قطر ٣٤ مم، بلون واحد كحلي.</p>
+      <p class="cap" style="margin-top:2mm">بالحقيقة ٢٢٠ × ١١٠ مم.</p>
     </div>
   </div>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">18</span></div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٢١</span></div>
 </section>
 
-<!-- 19 التواصل الاجتماعي -->
+<!-- ============ ٢٢. السوشال واللافتات ============ -->
 <section class="page">
-  <div class="hd"><span class="n">17</span><h2>التواصل الاجتماعي والواجهات</h2><span class="rule"></span></div>
-  <div class="lbl">منشورات «حقّك اليوم» · مربع ١:١</div>
-  <div class="grid3" style="gap:5mm;margin-bottom:3mm">
-    <div style="aspect-ratio:1;background:#0F2A44;border-radius:2mm;position:relative;overflow:hidden;padding:5mm;color:#F7F4EE">
-      <div style="font-size:6.5pt;color:#C9A24B;font-weight:600">حقّك اليوم</div>
-      <div style="font-size:12.5pt;font-weight:700;line-height:1.35;margin-top:3mm">إذا انفصلت، نفقة أطفالك حق إلهم مو منّة من أحد.</div>
-      <div class="lock-h" style="gap:1mm;position:absolute;bottom:4mm;left:4mm"><svg class="mark" style="width:3.6mm;height:4.05mm;--m:#F7F4EE"><use href="#mark"/></svg><b style="font-size:7pt">سند</b></div>
+  <div class="eyebrow"><i></i>و · التطبيقات</div>
+  <h2 class="t">السوشال ميديا واللافتات</h2>
+  <div class="lbl" style="margin-top:4mm">منشورات · مربّع ١:١</div>
+  <div class="g3" style="gap:4mm">
+    <div style="aspect-ratio:1;position:relative;overflow:hidden;padding:5mm;color:#F3EDE2">
+      <svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg>
+      <div style="position:relative;display:flex;align-items:center;gap:1.5mm;font-size:6.5pt;color:#F2C460;font-weight:600"><i style="width:1.8mm;height:1.8mm;border-radius:50%;background:#E9A21A;display:block"></i>حقّك اليوم</div>
+      <div class="k" style="position:relative;font-size:12pt;line-height:1.55;margin-top:3mm">نفقة أطفالك حقّ إلهم، مو منّة من أحد.</div>
+      <svg style="position:absolute;bottom:4mm;left:4mm;width:13.4mm;height:4mm;--m:#F3EDE2"><use href="#lockH" width="100%" height="100%"/></svg>
     </div>
-    <div style="aspect-ratio:1;background:#F7F4EE;border-radius:2mm;position:relative;overflow:hidden;padding:5mm;outline:.25mm solid #E6DFD0">
-      <div style="font-size:6.5pt;color:#A9853A;font-weight:600">تعرف حقك؟</div>
-      <div style="font-size:21pt;font-weight:700;line-height:1.1;margin-top:3mm">باقي ٩ أيام</div>
-      <div style="font-size:8pt;line-height:1.5;margin-top:2mm">المُهل القانونية ما تنتظر. سند يذكّرك قبل لا تفوت.</div>
-      <div class="lock-h" style="gap:1mm;position:absolute;bottom:4mm;left:4mm"><svg class="mark" style="width:3.6mm;height:4.05mm"><use href="#mark"/></svg><b style="font-size:7pt">سند</b></div>
+    <div style="aspect-ratio:1;position:relative;overflow:hidden;padding:5mm;background:#F3EDE2;outline:.2mm solid #D5C8B0">
+      <svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#stele)"/></svg>
+      <div style="position:relative;font-size:6.5pt;color:#A8532F;font-weight:600">تعرف حقّك؟</div>
+      <div class="q" style="position:relative;font-size:12pt;line-height:1.8;color:#1A3A8F;margin-top:2mm">«حرية الإنسان وكرامته مصونة.»</div>
+      <div style="position:relative;font-size:6pt;color:#5E6472">الدستور العراقي · المادة ٣٧</div>
+      <svg style="position:absolute;bottom:4mm;left:4mm;width:13.4mm;height:4mm"><use href="#lockH" width="100%" height="100%"/></svg>
     </div>
-    <div style="aspect-ratio:1;background:#B3261E;border-radius:2mm;position:relative;overflow:hidden;padding:5mm;color:#fff">
-      <div style="font-size:6.5pt;font-weight:600;opacity:.85">محامي طوارئ</div>
-      <div style="font-size:12.5pt;font-weight:700;line-height:1.35;margin-top:3mm">بأي ساعة من الليل أو النهار، محامي يوصلك خلال دقائق.</div>
-      <div class="lock-h" style="gap:1mm;position:absolute;bottom:4mm;left:4mm"><svg class="mark" style="width:3.6mm;height:4.05mm;--m:#fff;--a:#fff"><use href="#mark"/></svg><b style="font-size:7pt">سند</b></div>
+    <div style="aspect-ratio:1;position:relative;overflow:hidden;padding:5mm;background:#D9412A;color:#fff">
+      <svg style="position:absolute;right:-10mm;bottom:-14mm;width:44mm;height:49.5mm;--m:#C93A24;--a:#E85A40"><use href="#mark"/></svg>
+      <div style="position:relative;font-size:6.5pt;font-weight:600;opacity:.9">محامي طوارئ · ٢٤ ساعة</div>
+      <div class="k" style="position:relative;font-size:12pt;line-height:1.55;margin-top:3mm">بأي ساعة، محامي يوصلك خلال دقائق.</div>
+      <svg style="position:absolute;bottom:4mm;left:4mm;width:13.4mm;height:4mm;--m:#fff;--a:#fff"><use href="#lockH" width="100%" height="100%"/></svg>
     </div>
   </div>
-  <p class="cap" style="margin-bottom:7mm">الشعار الصغير دائماً بالزاوية السفلية اليسرى. الأحمر فقط لمحتوى الطوارئ. المعلومة القانونية بالمنشور الثاني مثال للشكل فقط، وأي معلومة تُراجَع من محامي قبل النشر.</p>
+  <p class="cap" style="margin-top:2mm">الشعار بالزاوية السفلية اليسرى دائماً. الجمر لمحتوى الطوارئ فقط. أي معلومة قانونية تتراجع من محامي قبل النشر.</p>
 
-  <div class="lbl">الصورة الشخصية للحسابات</div>
-  <div style="display:flex;gap:6mm;align-items:center;margin-bottom:8mm">
-    <div style="width:24mm;height:24mm;border-radius:50%;background:#0F2A44;display:flex;align-items:center;justify-content:center"><svg class="mark" style="width:11mm;height:12.4mm;--m:#F7F4EE"><use href="#mark"/></svg></div>
-    <div style="width:14mm;height:14mm;border-radius:50%;background:#0F2A44;display:flex;align-items:center;justify-content:center"><svg class="mark" style="width:6.4mm;height:7.2mm;--m:#F7F4EE"><use href="#mark"/></svg></div>
-    <p class="cap" style="flex:1">رمز عاجي على كحلي داخل دائرة. الرمز يشغل ٤٦٪ من القطر حتى ما ينقص منه شي عند القص الدائري.</p>
+  <div style="display:flex;gap:8mm;margin-top:8mm;align-items:flex-start">
+    <div style="flex:1">
+      <div class="lbl">لافتة المكتب الشريك · مقياس ١:١٠</div>
+      <!-- 1200 × 400 مم -->
+      <div style="width:120mm;height:40mm;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 8mm">
+        <svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/><rect width="100%" height="100%" fill="url(#sunDots)"/></svg>
+        <svg style="position:relative;width:60.32mm;height:18mm;--m:#F3EDE2"><use href="#lockH" width="100%" height="100%"/></svg>
+        <div style="position:relative;text-align:left;color:#F3EDE2"><div class="k" style="font-size:8pt;color:#F2C460">مكتب شريك</div><div style="font-size:6pt;color:#D3DAEE">محامين موثّقين</div></div>
+      </div>
+      <p class="cap" style="margin-top:2mm">بالحقيقة ١٢٠٠ × ٤٠٠ مم، والطابوقة بالنقشة تتكبّر ×١٠ (٨٠ × ٤٠ مم).</p>
+    </div>
+    <div style="width:44mm;flex:none">
+      <div class="lbl">ملصق «محامٍ موثّق» · بالحجم الحقيقي</div>
+      <svg style="width:44mm;height:44mm" viewBox="0 0 44 44">
+        <circle cx="22" cy="22" r="22" fill="#1A3A8F"/>
+        <circle cx="22" cy="22" r="20.2" fill="none" stroke="#E9A21A" stroke-width=".35"/>
+        <use href="#mark" x="16" y="8.5" width="12" height="13.5" style="--m:#F3EDE2;--a:#3FA572"/><text x="22" y="28.6" text-anchor="middle" font-family="Kufi" font-weight="800" font-size="3.6" fill="#F3EDE2">محامٍ موثّق</text><text x="22" y="33" text-anchor="middle" font-family="Plex" font-weight="600" font-size="2.2" fill="#F2C460">في سَنَد</text>
+      </svg>
+      <p class="cap" style="margin-top:2mm">قطر ٤٤ مم. للصق على باب المكتب. الشمس خضراء = موثّق.</p>
+    </div>
   </div>
 
-  <div class="lbl">لافتة المكتب · مقياس ١:١٠</div>
-  <!-- 1200 × 400 مم → 120 × 40 -->
-  <div style="width:120mm;height:40mm;background:#0F2A44;position:relative;overflow:hidden;display:flex;align-items:center;padding:0 8mm;justify-content:space-between">
-    <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:.4"><rect width="100%" height="100%" fill="url(#arches)" style="--p:#1E3F63;--pa:#1E3F63"/></svg>
-    <div class="lock-h" style="gap:3.5mm;color:#F7F4EE;position:relative"><svg class="mark" style="width:14mm;height:15.75mm;--m:#F7F4EE"><use href="#mark"/></svg><div><div class="wm" style="font-size:34pt;margin-top:-2mm">سند</div><div class="lat" style="font-size:6pt;letter-spacing:1.6mm;color:#C9A24B;font-weight:600;text-align:right">SANAD</div></div></div>
-    <div style="color:#E9D8B0;font-size:8pt;position:relative;text-align:left">شريك معتمد<br><span style="color:#A8B7C7;font-size:6pt">مكتب محاماة موثّق</span></div>
+  <div class="lbl" style="margin-top:8mm">الصورة الشخصية للحسابات</div>
+  <div style="display:flex;gap:6mm;align-items:center">
+    <div style="width:24mm;height:24mm;border-radius:50%;overflow:hidden;position:relative" class="c"><svg style="position:absolute;inset:0;width:100%;height:100%"><rect width="100%" height="100%" fill="url(#glazeLapis)"/></svg><svg style="position:relative;width:10.4mm;height:11.7mm;--m:#F3EDE2;margin-top:1.4mm"><use href="#mark"/></svg></div>
+    <div style="width:12mm;height:12mm;border-radius:50%;background:#1A3A8F" class="c"><svg style="width:5.2mm;height:5.85mm;--m:#F3EDE2;margin-top:.7mm"><use href="#mark"/></svg></div>
+    <p class="cap" style="flex:1">الرمز = ٤٣٪ من القطر، ومنزّل قليلاً تحت المركز. بالأحجام الصغيرة لازورد سادة بدون آجر.</p>
   </div>
-  <p class="cap" style="margin-top:2mm">بالحقيقة: ١٢٠٠ × ٤٠٠ مم، للمكاتب الشريكة. تُطبع على قاعدة كحلية مطفية والشعار بالعاجي.</p>
-  <div class="ft"><span>سَنَد · دليل الهوية البصرية</span><span class="pg">19</span></div>
+  <div class="fo"><span class="id"><svg style="width:3.2mm;height:3.6mm"><use href="#mark"/></svg>سند · الهوية البصرية</span><span class="pg">٢٢</span></div>
 </section>
 
-<!-- الغلاف الخلفي -->
-<section class="page dark" style="padding:0">
-  <svg style="position:absolute;inset:0;width:210mm;height:297mm;opacity:.3"><rect width="100%" height="100%" fill="url(#arches)" style="--p:#1E3F63;--pa:#1E3F63"/></svg>
-  <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 50%, #0F2A44 30%, rgba(15,42,68,.4) 100%)"></div>
-  <div style="position:absolute;top:0;bottom:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
-    <svg class="mark" style="width:24mm;height:27mm;--m:#F7F4EE"><use href="#mark"/></svg>
-    <div style="font-size:14pt;color:#F7F4EE;margin-top:8mm;font-weight:600">حقّك واضح، ومحاميك قريب</div>
-    <div class="lat" style="font-size:8pt;color:#8FA0B2;margin-top:3mm;letter-spacing:.6mm">SANAD · BRAND GUIDELINES · v1.0</div>
+<!-- ============ الغلاف الخلفي ============ -->
+<section class="page lap" style="padding:0">
+  <svg style="position:absolute;inset:0;width:210mm;height:297mm"><rect width="100%" height="100%" fill="url(#glazeLapis)"/><rect width="100%" height="100%" fill="url(#sunDots)"/></svg>
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <svg style="width:60.32mm;height:57.29mm;--m:#F3EDE2"><use href="#lockV" width="100%" height="100%"/></svg>
+    <div class="k" style="font-size:13pt;color:#F3EDE2;margin-top:12mm">حقّك واضح، ومحاميك قريب</div>
   </div>
 </section>
 

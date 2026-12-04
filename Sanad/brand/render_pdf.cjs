@@ -1,4 +1,4 @@
-// يطبع brand/guidelines.html إلى PDF بمقاس A4 (210×297 مم) وبالقياسات الحقيقية. التشغيل: node Sanad/brand/render_pdf.cjs
+// يطبع guidelines.html إلى PDF بمقاس A4 (210×297 مم) وبالقياسات الحقيقية. أولاً: python3 tools/build.py ثم: node render_pdf.cjs (من مجلد Sanad/brand)
 const { chromium } = require('playwright'); const path = require('path');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage();
