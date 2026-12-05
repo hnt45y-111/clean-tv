@@ -40,7 +40,7 @@
   /* ================================================================ state */
   var TABS = [{ id: 'home', n: 'الرئيسية', ic: 'home' }, { id: 'm', n: 'أفلام', ic: 'film' }, { id: 's', n: 'مسلسلات', ic: 'tv' }, { id: 'live', n: 'بث مباشر', ic: 'live' }, { id: 'my', n: 'قائمتي', ic: 'heart' }];
   /* the gold live screen has its own top bar: the logo (back to الرئيسية), then these */
-  var LTOP = [{ id: 'logo' }, { id: 'live', n: 'بث مباشر', ic: 'live' }, { id: 'm', n: 'أفلام', ic: 'film' }, { id: 's', n: 'مسلسلات', ic: 'tv' }, { id: 'my', n: 'قائمتي', ic: 'heart' }, { id: 'guide', n: 'الدليل', ic: 'cal' }, { id: 'set', n: 'الإعدادات', ic: 'gear' }];
+  var LTOP = [{ id: 'logo' }, { id: 'guide', n: 'دليل البرامج', ic: 'cal' }, { id: 'live', n: 'البث المباشر', ic: 'live' }, { id: 'm', n: 'الأفلام', ic: 'film' }, { id: 's', n: 'المسلسلات', ic: 'tv' }, { id: 'my', n: 'قائمتي', ic: 'heart' }];
   var RAIL = [{ id: 'search', ic: 'search' }, { id: 'home', ic: 'home' }, { id: 'm', ic: 'film' }, { id: 's', ic: 'tv' }, { id: 'live', ic: 'live' }, { id: 'my', ic: 'heart' }, { id: 'set', ic: 'gear' }];
   var st = { tab: 'live', z: 'ch', ti: 1, ri: 0, hb: 0, r: 0, rc: [], fi: 0, chi: 0, fo: 0, co: 0, mv: false, q: '', sub: null, pop: null, pi: 0 };
   var memo = { k: '', folders: [], items: {}, nos: null };
@@ -313,50 +313,76 @@
   }
   function clockStr() { var d = new Date(); return { hm: two(d.getHours()) + ':' + two(d.getMinutes()), en: DAY_EN[d.getDay()] + ' · ' + d.getDate() + ' ' + MON_EN[d.getMonth()] + ' ' + d.getFullYear(), ar12: (d.getHours() % 12 || 12) + ':' + two(d.getMinutes()) + ' ' + (d.getHours() < 12 ? 'ص' : 'م') }; }
 
-  /* ---------------------------------------------------------------- بث مباشر (gold) */
-  var CR = 7, FR = 10;
-  function buildLive() {
-    var h = '<div id="lvRoot" data-m="live">' +
-      '<div class="lt-top"><div class="lt-nav" id="ltNav"></div><div class="lt-clock"><b id="ltHm"></b><span id="ltDate"></span></div></div>' +
-      '<div class="lt-folds" id="ltFolds"></div>' +
-      '<div class="lt-mid"><div class="lt-search" id="ltSearch"><i>' + IC.search + '</i><span id="ltQ">ابحث عن قناة أو رقم...</span></div><div class="lt-rows" id="ltRows">';
-    for (var i = 0; i < CR; i++) h += '<div class="lt-r" data-i="' + i + '"><em class="lt-no"></em><span class="lt-lg"><b></b><img alt=""></span><div class="lt-tx"><b></b><small></small><i class="lt-bar"><u></u></i></div><i class="lt-st">' + IC.star + '</i></div>';
-    h += '</div></div>' +
-      '<div class="lt-pv"><div class="lt-vid" id="lvPvVid"><span class="lt-live">● مباشر</span><span class="lt-q" id="lvPvQ">FHD</span><div class="lt-vlogo" id="lvPvLogo"></div><div class="lt-vmsg" id="lvPvMsg"></div></div>' +
-      '<div class="lt-pvh"><b id="lvPvName"></b><span id="lvPvLg"></span></div><p class="lt-pvt" id="lvPvTime"></p><i class="lt-pbar"><u id="lvPvBar"></u></i><p class="lt-pvd" id="lvPvDesc"></p>' +
-      '<div class="lt-gh" id="lvPvGh"></div><div class="lt-gc" id="lvPvCards"></div></div>' +
-      '<div class="lt-keys"><span><kbd>OK</kbd>مشاهدة</span><span><i class="k r"></i>المفضلة</span><span><i class="k g"></i>دليل البرامج</span><span><i class="k y"></i>بحث</span><span><kbd>▲▼</kbd>تنقّل</span></div>' +
-      '</div>';
-    $('hbBody').innerHTML = h;
-    var img = $('ltRows').querySelectorAll('img');
+  /* ---------------------------------------------------------------- بث مباشر: «دليل الرسيفر» (blue)
+     the channel under the focus on top (picture + what is on now), under it a programme grid: the channels on the right, the programmes laid on a 2-hour timeline */
+  var CR = 6, FR = 9, TL_SPAN = 2 * 3600000;
+  function topHtml() {
+    return '<div class="lt-top"><div class="lt-nav" id="ltNav"></div><div class="lt-search" id="ltSearch"><i>' + IC.search + '</i><span id="ltQ"></span></div><div class="lt-clock"><b id="ltHm"></b><span id="ltDate"></span></div></div>';
+  }
+  function drawTop() {
+    var c = clockStr(); $('ltHm').textContent = c.hm; $('ltDate').textContent = c.en;
+    var nh = '', gv = st.tab !== 'live';
+    LTOP.forEach(function (t, i) {
+      var f = st.z === 'top' && st.ti === i ? ' focus' : '';
+      if (t.id === 'logo') nh += '<div class="lt-brand' + f + '"><span>ق</span><b>قنواتي</b></div>';
+      else if (t.id === 'guide' && gv) nh += '<div class="lt-tab off"></div>';
+      else nh += '<div class="lt-tab' + (t.id === st.tab ? ' on' : '') + f + '">' + t.n + '</div>';
+    });
+    var nav = $('ltNav'); if (nav._h !== nh) { nav._h = nh; nav.innerHTML = nh; }
+    $('ltSearch').className = 'lt-search' + (st.z === 'search' ? ' focus' : '') + (st.q ? ' has' : '');
+    $('ltQ').textContent = st.q ? st.q : 'بحث';
+  }
+  function imgHook(root) {
+    var img = root.querySelectorAll('img');
     for (var j = 0; j < img.length; j++) { img[j].onload = function () { this.parentNode.classList.add('im'); }; img[j].onerror = function () { this.parentNode.classList.remove('im'); this.removeAttribute('src'); }; }
   }
+  function buildLive() {
+    var h = '<div id="lvRoot" data-m="live">' + topHtml() +
+      '<div class="lt-vid" id="lvPvVid"><span class="lt-live">● مباشر</span><span class="lt-q" id="lvPvQ">FHD</span><div class="lt-vlogo" id="lvPvLogo"></div><div class="lt-vmsg" id="lvPvMsg"></div></div>' +
+      '<div class="s3-info"><small id="lvPvName"></small><h1 id="lvPvTime"></h1><p id="lvPvDesc"></p><i class="lt-pbar"><u id="lvPvBar"></u></i></div>' +
+      '<div class="s3-tl" id="ltTl"></div><div class="s3-fh" id="ltFh"></div>' +
+      '<div class="lt-rows" id="ltRows">';
+    for (var i = 0; i < CR; i++) h += '<div class="lt-r" data-i="' + i + '"><div class="lt-ch"><em class="lt-no"></em><span class="lt-lg"><b></b><img alt=""></span><b class="lt-cn"></b><i class="lt-st">' + IC.star + '</i></div><div class="lt-pg"></div></div>';
+    h += '</div><div class="lt-folds" id="ltFolds"></div></div>';
+    $('hbBody').innerHTML = h;
+    imgHook($('ltRows'));
+  }
   function liveList() { var fs = folders(); return st.q ? searchCh(st.q) : itemsOf(fs[st.fi]); }
+  function tlStart() { var n = Date.now(), d = new Date(n); d.setMinutes(d.getMinutes() < 30 ? 0 : 30, 0, 0); return d.getTime(); }
   function drawLive() {
     var fs = folders();
     if (st.fi >= fs.length) st.fi = Math.max(0, fs.length - 1);
     if (fs[st.fi] && fs[st.fi].id === 'fav' && !countOf(fs[st.fi]) && fs.length > 1 && st.z !== 'fold') st.fi = fs[1].id === 'recent' && countOf(fs[1]) ? 1 : Math.min(2, fs.length - 1);
-    var c = clockStr(); $('ltHm').textContent = c.hm; $('ltDate').textContent = c.en;
-    /* top */
-    var nh = '';
-    LTOP.forEach(function (t, i) {
-      var f = st.z === 'top' && st.ti === i ? ' focus' : '';
-      if (t.id === 'logo') nh += '<div class="lt-brand' + f + '"><span>ق</span><b>قنواتي</b></div>';
-      else nh += '<div class="lt-tab' + (t.id === st.tab ? ' on' : '') + f + '"><i>' + IC[t.ic] + '</i>' + t.n + '</div>';
-    });
-    var nav = $('ltNav'); if (nav._h !== nh) { nav._h = nh; nav.innerHTML = nh; }
-    /* folders */
+    drawTop();
+    /* the folders: a small title over the channels; the whole list opens over them while the focus is on it */
     if (st.fi < st.fo) st.fo = st.fi; if (st.fi >= st.fo + FR) st.fo = st.fi - FR + 1;
     var fh = '';
-    for (var i = st.fo; i < Math.min(fs.length, st.fo + FR); i++) {
-      var F = fs[i], cl = (i === st.fi ? ' on' : '') + (st.z === 'fold' && i === st.fi ? ' focus' : '') + (st.mv && st.z === 'fold' && i === st.fi ? ' moving' : '');
+    if (st.z === 'fold') for (var i = st.fo; i < Math.min(fs.length, st.fo + FR); i++) {
+      var F = fs[i], cl = (i === st.fi ? ' on focus' : '') + (st.mv && i === st.fi ? ' moving' : '');
       fh += '<div class="lt-f' + cl + '"><span>' + esc(F.n) + '</span><em>' + (F.note ? '…' : countOf(F).toLocaleString('en-US')) + '</em></div>';
     }
-    var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; }
-    /* search box */
-    var sb = $('ltSearch'); sb.className = 'lt-search' + (st.z === 'search' ? ' focus' : '') + (st.q ? ' has' : '');
-    $('ltQ').textContent = st.q ? st.q : 'ابحث عن قناة أو رقم...';
+    var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; fe.style.display = fh ? '' : 'none'; }
+    var F0 = fs[st.fi], hh = st.q ? 'نتائج: ' + esc(st.q) : F0 ? '<b>' + esc(F0.n) + '</b><em>' + (F0.note ? '' : countOf(F0).toLocaleString('en-US')) + '</em>' : '';
+    var fhe = $('ltFh'); if (fhe._h !== hh) { fhe._h = hh; fhe.innerHTML = hh; }
+    /* the timeline */
+    var t0 = tlStart(), th = '';
+    for (var m = 0; m < 4; m++) th += '<span style="right:' + (m * 25) + '%">' + ltr(hm(t0 + m * 1800000)) + '</span>';
+    th += '<i class="s3-now" style="right:' + ((Date.now() - t0) * 100 / TL_SPAN).toFixed(2) + '%"></i>';
+    var tl = $('ltTl'); if (tl._h !== th) { tl._h = th; tl.innerHTML = th; }
     liveRows(false); livePv(false);
+  }
+  function pgHtml(C, nn, es, foc) {
+    var t0 = tlStart(), t1 = t0 + TL_SPAN, now = Date.now(), h = '';
+    var l = nn && nn.all ? nn.all.filter(function (p) { return p.e > t0 && p.s < t1; }) : [];
+    if (!l.length) {
+      var msg = es && (!nn || (!nn.none && !nn.next)) ? 'جاري جلب الدليل…' : L().subOf(C) || 'ماكو دليل برامج';
+      return '<b class="s3-p' + (foc ? ' cur' : '') + ' all" style="right:0;width:100%"><span>' + esc(msg) + '</span></b>';
+    }
+    l.forEach(function (p) {
+      var r = Math.max(0, (p.s - t0) / TL_SPAN), e = Math.min(1, (p.e - t0) / TL_SPAN), on = p.s <= now && p.e > now;
+      h += '<b class="s3-p' + (on && foc ? ' cur' : on ? ' on' : '') + '" style="right:' + (r * 100).toFixed(2) + '%;width:' + ((e - r) * 100).toFixed(2) + '%"><span>' + esc(p.t) + '</span></b>';
+    });
+    return h;
   }
   function liveRows(epgOnly) {
     var list = liveList(), FK = favKeys(), rows = $('ltRows'); if (!rows) return;
@@ -368,21 +394,20 @@
       var el = R[j], C = list[st.co + j];
       if (!C) { el.style.visibility = 'hidden'; el._k = ''; continue; }
       el.style.visibility = '';
-      var k = chKey(C), es = esid(C), nn = es ? nowNext(C) : null;
+      var k = chKey(C), es = esid(C), nn = es ? nowNext(C) : null, ch = el.children[0];
       if (el._k !== k) {
         el._k = k;
-        el.children[0].textContent = noOf(C);
-        var lg = el.children[1]; lg.style.background = 'hsl(' + hueOf(C.n) + ',62%,40%)'; lg.children[0].textContent = abbr(C.n);
+        ch.children[0].textContent = noOf(C);
+        var lg = ch.children[1]; lg.style.background = 'hsl(' + hueOf(C.n) + ',62%,40%)'; lg.children[0].textContent = abbr(C.n);
         var u = logoOf(C), im = lg.children[1];
         if ((im.getAttribute('src') || '') !== u) { lg.classList.remove('im'); if (u) im.setAttribute('src', u); else im.removeAttribute('src'); }
-        el.children[2].children[0].textContent = C.n;
+        ch.children[2].textContent = C.n;
       }
-      var sub = nn && nn.now ? nn.now.t : es && (!nn || (!nn.none && !nn.next)) ? 'جاري جلب الدليل…' : L().subOf(C);
-      if (el._s !== sub) { el._s = sub; el.children[2].children[1].textContent = sub; }
-      var bar = el.children[2].children[2], w = nn && nn.now ? pct(nn.now) : -1;
-      bar.style.display = w < 0 ? 'none' : ''; if (w >= 0) bar.firstChild.style.width = w + '%';
-      el.children[3].style.visibility = FK[k] ? '' : 'hidden';
-      var cls = 'lt-r' + (st.z === 'ch' && st.co + j === st.chi ? ' focus' : '') + (st.mv && st.z === 'ch' && st.co + j === st.chi ? ' moving' : '');
+      var foc = st.z === 'ch' && st.co + j === st.chi;
+      var ph = pgHtml(C, nn, es, foc);
+      if (el._s !== ph) { el._s = ph; el.children[1].innerHTML = ph; }
+      ch.children[3].style.visibility = FK[k] ? '' : 'hidden';
+      var cls = 'lt-r' + (foc ? ' focus' : '') + (st.mv && foc ? ' moving' : '');
       if (el.className !== cls) el.className = cls;
     }
     var em = $('ltEmpty');
@@ -395,29 +420,30 @@
   var pvKey = '';
   function livePv(epgOnly) {
     var c = liveList()[st.chi];
-    if (!c) { pvKey = ''; $('lvPvName').textContent = ''; $('lvPvTime').textContent = ''; $('lvPvDesc').textContent = ''; $('lvPvGh').innerHTML = ''; $('lvPvCards').innerHTML = ''; $('lvPvLg').innerHTML = ''; $('lvPvLogo').innerHTML = ''; $('lvPvBar').style.width = '0'; pvStop(); return; }
+    if (!c) { pvKey = ''; $('lvPvName').innerHTML = ''; $('lvPvTime').textContent = ''; $('lvPvDesc').textContent = ''; $('lvPvLogo').innerHTML = ''; $('lvPvBar').style.width = '0'; pvStop(); return; }
     var k = chKey(c);
     if (pvKey !== k) {
       pvKey = k;
-      $('lvPvName').textContent = c.n; $('lvPvLg').innerHTML = logoHtml(c, 'lt-plg'); $('lvPvLogo').innerHTML = logoHtml(c, 'lt-vlg');
+      $('lvPvLogo').innerHTML = logoHtml(c, 'lt-vlg');
       if (pvOn !== c.u) { if (pvOn) pvStop(); setPvState('', ''); }
       if (st.z === 'ch' || st.z === 'fold' || st.z === 'search') pvSoon(c);
     }
-    var nn = esid(c) ? nowNext(c) : null, t = '', d = '', gh = '', cards = '';
+    var nn = esid(c) ? nowNext(c) : null, no = noOf(c), d = '';
+    $('lvPvName').innerHTML = (no ? ltr(no) + ' · ' : '') + esc(c.n) + (nn && nn.now ? ' · الآن' : '');
     if (nn && nn.now) {
-      t = 'الآن · ' + ltr(hm(nn.now.s) + ' - ' + hm(nn.now.e)) + ' · متبقي ' + Math.max(1, Math.round((nn.now.e - Date.now()) / 60000)) + ' دقيقة';
-      d = nn.now.d || ''; $('lvPvBar').style.width = pct(nn.now) + '%';
-    } else { $('lvPvBar').style.width = '0'; t = esc(L().subOf(c)); d = !esid(c) ? 'ماكو دليل برامج لهذي القناة' : !nn || (!nn.none && !nn.next) ? 'جاري جلب دليل البرامج…' : nn.none ? 'ماكو دليل برامج لهذي القناة' : ''; }
-    if (nn && nn.all.length) {
-      gh = '<i>' + IC.cal + '</i>دليل البرامج - ' + esc(c.n);
-      nn.all.slice(0, 3).forEach(function (p, i) { cards += '<div class="lt-card' + (i === 0 && p.s <= Date.now() ? ' on' : '') + '"><small>' + ltr(hm(p.s)) + '</small><b>' + esc(p.t) + '</b></div>'; });
+      $('lvPvTime').textContent = nn.now.t;
+      d = ltr(hm(nn.now.s) + ' - ' + hm(nn.now.e)) + ' · متبقي ' + Math.max(1, Math.round((nn.now.e - Date.now()) / 60000)) + ' دقيقة' + (nn.now.d ? ' · ' + esc(nn.now.d) : '') + (nn.next ? '<br><em>بعده ' + ltr(hm(nn.next.s)) + ': ' + esc(nn.next.t) + '</em>' : '');
+      $('lvPvBar').style.width = pct(nn.now) + '%'; $('lvPvBar').parentNode.style.display = '';
+    } else {
+      $('lvPvTime').textContent = c.n; $('lvPvBar').parentNode.style.display = 'none';
+      d = esc(L().subOf(c) || '') + ' · ' + (!esid(c) ? 'ماكو دليل برامج لهذي القناة' : !nn || (!nn.none && !nn.next) ? 'جاري جلب دليل البرامج…' : 'ماكو دليل برامج لهذي القناة');
     }
-    $('lvPvTime').innerHTML = t; $('lvPvDesc').textContent = d; $('lvPvGh').innerHTML = gh; $('lvPvCards').innerHTML = cards;
+    $('lvPvDesc').innerHTML = d;
   }
 
   /* ---------------------------------------------------------------- أفلام / مسلسلات / قائمتي: the same gold screen as بث مباشر
      folders on the right, the posters of the chosen folder in the middle, the details on the left */
-  var GC = 8, GR = 3, gvKey0 = '';
+  var GC = 4, GR = 4, gvKey0 = '';
   /* the folders are worked out once per change (a big account has tens of thousands of films: sorting them on every key press made the screen lag) */
   var gvMemo = { k: '', v: null };
   function gvSig() {
@@ -460,95 +486,112 @@
     return gvItems(gvFolders()[st.vf]);
   }
   function buildGv() {
-    var h = '<div id="lvRoot" data-m="gv">' +
-      '<div class="lt-top"><div class="lt-nav" id="ltNav"></div><div class="lt-clock"><b id="ltHm"></b><span id="ltDate"></span></div></div>' +
-      '<div class="lt-folds" id="ltFolds"></div>' +
-      '<div class="lt-mid"><div class="lt-search" id="ltSearch"><i>' + IC.search + '</i><span id="ltQ"></span></div><div class="gv-grid" id="gvGrid">';
-    for (var i = 0; i < GC * GR; i++) h += '<div class="gv-c"><span class="gv-im"><b></b><img alt=""></span><b class="gv-n"></b><i class="gv-pr"><u></u></i><i class="lt-st">' + IC.star + '</i></div>';
-    h += '</div></div>' +
-      '<div class="lt-pv"><div class="lt-vid gv-vid" id="gvVid"><img id="gvBg" alt=""><img id="gvPo" alt=""></div>' +
-      '<div class="lt-pvh"><b id="lvPvName"></b></div><p class="lt-pvt" id="lvPvTime"></p><p class="lt-pvd gv-d" id="lvPvDesc"></p><div class="lt-gc" id="lvPvCards"></div></div>' +
-      '<div class="lt-keys"><span><kbd>OK</kbd>تشغيل</span><span><i class="k r"></i>المفضلة</span><span><i class="k g"></i>تحديث</span><span><i class="k y"></i>بحث</span><span><kbd>▲▼◀▶</kbd>تنقّل</span></div>' +
-      '</div>';
+    var h = '<div id="lvRoot" data-m="gv">' + topHtml() +
+      '<div class="gv-po"><span class="gv-im"><b></b><img id="gvPo" alt=""></span></div><div class="lt-vid gv-vid" id="gvVid"><img id="gvBg" alt=""><div class="gv-cont" id="gvCont"></div></div>' +
+      '<div class="s3-info"><small id="lvPvTime"></small><h1 id="lvPvName"></h1><p id="lvPvDesc"></p><div class="gv-btns" id="lvPvCards"></div></div>' +
+      '<div class="lt-folds" id="ltFolds"></div><div class="gv-grid" id="gvGrid">';
+    for (var i = 0; i < GC * GR; i++) h += '<div class="gv-c"><span class="gv-im"><b></b><img alt=""></span><div class="gv-tx"><em class="gv-no"></em><b class="gv-n"></b><small class="gv-m"></small></div><i class="gv-pr"><u></u></i><i class="lt-st">' + IC.star + '</i></div>';
+    h += '</div></div>';
     $('hbBody').innerHTML = h;
-    var img = $('gvGrid').querySelectorAll('img');
-    for (var j = 0; j < img.length; j++) { img[j].onload = function () { this.parentNode.classList.add('im'); }; img[j].onerror = function () { this.parentNode.classList.remove('im'); this.removeAttribute('src'); }; }
+    imgHook($('gvGrid')); imgHook($('gvPo').parentNode.parentNode);
     gvKey0 = '';
   }
+  /* the films and series are rows: one row per folder, 4 cards each (the focus moves along the row, up/down changes the row);
+     inside a series and while searching it is a grid of 4 columns instead */
+  function gvRowsMode() { return !st.sub && !st.q; }
+  function rowOff(F) { st.ro = st.ro || {}; return st.ro[F.id] || 0; }
+  function duMin(d) { var m = /^(\d+):(\d+)(?::\d+)?$/.exec(String(d || '')); return m ? (+m[1] * 60 + +m[2]) + ' دقيقة' : esc(d || ''); }
+  function yrOf(it) { var y = String(it.y || '').slice(0, 4); return /^\d{4}$/.test(y) ? y : ''; }
+  function cardMeta(it) { var m = []; if (yrOf(it)) m.push(ltr(yrOf(it))); if (it.r && +it.r) m.push('<i class="gv-r">★</i> ' + ltr((+it.r).toFixed(1))); return m.join(' · '); }
+  function fillCard(el, it, k, ix, FV, isCont, foc) {
+    if (!it) { el.style.visibility = 'hidden'; el._k = ''; return; }
+    el.style.visibility = '';
+    if (el._k !== k) {
+      el._k = k; var im = el.children[0];
+      im.children[0].textContent = String(it.n).replace(/^ال/, '').slice(0, 2);
+      if ((im.children[1].getAttribute('src') || '') !== (it.img || '')) { im.classList.remove('im'); if (it.img) im.children[1].setAttribute('src', it.img); else im.children[1].removeAttribute('src'); }
+      var tx = el.children[1];
+      tx.children[0].textContent = it.t === 'xe' ? (it.e || ix + 1) : '';
+      tx.children[1].textContent = it.t === 'xe' ? String(it.n).replace(/^(الحلقة|Episode|E)\s*\d+\s*[-:•.]?\s*/i, '') || it.n : it.n;
+    }
+    var pg = isCont || it.t === 'xe' ? progOf(it) : null, meta;
+    if (it.t === 'xe') meta = pg ? (pg.p >= 92 ? '✓ شفتها' : 'باقي ' + Math.max(1, Math.round(pg.left / 60000)) + ' دقيقة') : duMin(it.du);
+    else meta = cardMeta(it);
+    var mm = el.children[1].children[2]; if (mm._h !== meta) { mm._h = meta; mm.innerHTML = meta; }
+    el.children[2].style.display = pg ? '' : 'none'; if (pg) el.children[2].firstChild.style.width = pg.p + '%';
+    el.children[3].style.visibility = FV[vfk(it)] ? '' : 'hidden';
+    var cls = 'gv-c' + (it.t === 'xe' ? ' ep' : '') + (foc ? ' focus' : '');
+    if (el.className !== cls) el.className = cls;
+  }
   function drawGv() {
-    var fs = gvFolders();
+    var fs = gvFolders(), rm = gvRowsMode();
     if (st.vf >= fs.length) st.vf = Math.max(0, fs.length - 1);
-    var c = clockStr(); $('ltHm').textContent = c.hm; $('ltDate').textContent = c.en;
-    var nh = '';
-    LTOP.forEach(function (t, i) {
-      var f = st.z === 'top' && st.ti === i ? ' focus' : '';
-      if (t.id === 'logo') nh += '<div class="lt-brand' + f + '"><span>ق</span><b>قنواتي</b></div>';
-      else if (t.id !== 'guide') nh += '<div class="lt-tab' + (t.id === st.tab ? ' on' : '') + f + '"><i>' + IC[t.ic] + '</i>' + t.n + '</div>';
-      else nh += '<div class="lt-tab off"></div>';
-    });
-    var nav = $('ltNav'); if (nav._h !== nh) { nav._h = nh; nav.innerHTML = nh; }
-    /* folders */
-    st.vfo = st.vfo || 0; if (st.vf < st.vfo) st.vfo = st.vf; if (st.vf >= st.vfo + FR) st.vfo = st.vf - FR + 1;
-    var fh = st.sub ? '<div class="lt-f gv-sh"><span>' + esc(st.sub.it.n) + '</span><em></em></div>' : '';
-    for (var i = st.vfo; i < Math.min(fs.length, st.vfo + (st.sub ? FR - 1 : FR)); i++) {
-      var F = fs[i], cnt = F.l ? F.l.length : F.lazy ? '' : gvItems(F).length;
-      fh += '<div class="lt-f' + (i === st.vf ? ' on' : '') + (st.z === 'fold' && i === st.vf ? ' focus' : '') + '"><span>' + esc(F.n) + '</span><em>' + (cnt === '' ? '…' : Number(cnt).toLocaleString('en-US')) + '</em></div>';
+    drawTop();
+    $('ltQ').textContent = st.q ? st.q : 'بحث';
+    var FV = {}; if (V()) V().favs().forEach(function (f) { FV[vfk(f)] = 1; });
+    var cells = $('gvGrid').children, F0 = fs[st.vf], list = gvList(), fh = '';
+    $('lvRoot').setAttribute('data-g', rm ? 'rows' : st.sub ? 'ep' : 'q');
+    if (st.vi >= list.length) st.vi = Math.max(0, list.length - 1);
+    if (rm) {
+      /* 4 rows on the screen: the labels on the right, the cards beside them */
+      st.vfo = st.vfo || 0; if (st.vf < st.vfo) st.vfo = st.vf; if (st.vf >= st.vfo + GR) st.vfo = st.vf - GR + 1;
+      if (F0) { var o = rowOff(F0); if (st.vi < o) o = st.vi; if (st.vi >= o + GC) o = st.vi - GC + 1; st.ro[F0.id] = o; }
+      for (var r = 0; r < GR; r++) {
+        var F = fs[st.vfo + r], l = F ? gvItems(F) : [], off = F ? rowOff(F) : 0;
+        if (F) { var cnt = F.l ? F.l.length : F.lazy ? '' : l.length; fh += '<div class="lt-f' + (st.vfo + r === st.vf ? ' on' : '') + (st.z === 'fold' && st.vfo + r === st.vf ? ' focus' : '') + '"><span>' + esc(F.n) + '</span><em>' + (cnt === '' ? '…' : Number(cnt).toLocaleString('en-US')) + '</em></div>'; }
+        for (var c = 0; c < GC; c++) {
+          var it = l[off + c];
+          fillCard(cells[r * GC + c], it, it ? vfk(it) + (it.ep || '') : '', off + c, FV, F && F.cont, st.z === 'ch' && st.vfo + r === st.vf && off + c === st.vi);
+        }
+      }
+    } else {
+      var gr = st.sub ? 3 : GR;
+      st.vfo = st.vfo || 0; if (st.vf < st.vfo) st.vfo = st.vf; if (st.vf >= st.vfo + 8) st.vfo = st.vf - 7;
+      if (st.sub) for (var i = st.vfo; i < Math.min(fs.length, st.vfo + 8); i++) fh += '<div class="lt-f' + (i === st.vf ? ' on' : '') + (st.z === 'fold' && i === st.vf ? ' focus' : '') + '"><span>' + esc(fs[i].n) + '</span><em>' + fs[i].l.length + '</em></div>';
+      else fh = '<div class="lt-f on' + (st.z === 'fold' ? ' focus' : '') + '"><span>نتائج البحث</span><em>' + list.length + '</em></div>';
+      var row = Math.floor(st.vi / GC); if (row < st.vo) st.vo = row; if (row >= st.vo + gr) st.vo = row - gr + 1;
+      for (var j = 0; j < cells.length; j++) {
+        var ix = st.vo * GC + j, it2 = j < gr * GC ? list[ix] : null;
+        fillCard(cells[j], it2, it2 ? vfk(it2) + (it2.ep || '') : '', ix, FV, false, st.z === 'ch' && ix === st.vi);
+      }
     }
     if (!fs.length) fh += '<div class="lt-empty">' + (st.sub ? 'جاري جلب الحلقات…' : hasVod() ? 'جاري التحميل…' : 'أضف حساب IPTV من مدير الشاشة') + '</div>';
     var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; }
-    $('ltSearch').className = 'lt-search' + (st.z === 'search' ? ' focus' : '') + (st.q ? ' has' : '');
-    $('ltQ').textContent = st.q ? st.q : (st.tab === 's' ? 'ابحث عن مسلسل...' : st.tab === 'm' ? 'ابحث عن فيلم...' : 'ابحث عن فيلم أو مسلسل...');
-    /* the grid */
-    var list = gvList(), FV = {}; if (V()) V().favs().forEach(function (f) { FV[vfk(f)] = 1; });
-    var F0 = fs[st.vf], isCont = F0 && F0.cont && !st.q;
-    if (st.vi >= list.length) st.vi = Math.max(0, list.length - 1);
-    var row = Math.floor(st.vi / GC); if (row < st.vo) st.vo = row; if (row >= st.vo + GR) st.vo = row - GR + 1;
-    var cells = $('gvGrid').children;
-    for (var j = 0; j < cells.length; j++) {
-      var el = cells[j], ix = st.vo * GC + j, it = list[ix];
-      if (!it) { el.style.visibility = 'hidden'; el._k = ''; continue; }
-      el.style.visibility = '';
-      var k = vfk(it) + (it.ep || '');
-      if (el._k !== k) {
-        el._k = k; var im = el.children[0];
-        im.children[0].textContent = String(it.n).replace(/^ال/, '').slice(0, 2);
-        if ((im.children[1].getAttribute('src') || '') !== (it.img || '')) { im.classList.remove('im'); if (it.img) im.children[1].setAttribute('src', it.img); else im.children[1].removeAttribute('src'); }
-        el.children[1].textContent = it.n;
-      }
-      var pg = isCont ? progOf(it) : null; el.children[2].style.display = pg ? '' : 'none'; if (pg) el.children[2].firstChild.style.width = pg.p + '%';
-      el.children[3].style.visibility = FV[vfk(it)] ? '' : 'hidden';
-      var cls = 'gv-c' + (st.z === 'ch' && ix === st.vi ? ' focus' : '');
-      if (el.className !== cls) el.className = cls;
-    }
     var em = $('ltEmpty');
-    if (!list.length) {
+    if (!list.length && !rm) {
       if (!em) { em = document.createElement('div'); em.id = 'ltEmpty'; em.className = 'lt-empty'; $('gvGrid').parentNode.appendChild(em); }
-      em.textContent = st.q ? 'ماكو نتيجة بهذا الاسم' : F0 && F0.lazy ? 'جاري التحميل…' : F0 && F0.id === 'fav' || F0 && (F0.id === 'fm' || F0.id === 'fs') ? 'فاضية: اضغط الزر الأحمر على أي فيلم أو مسلسل' : !hasVod() ? 'أضف حساب IPTV من مدير الشاشة' : 'ماكو شي بهذا القسم';
+      em.textContent = st.q ? 'ماكو نتيجة بهذا الاسم' : st.sub && INFO[vfk(st.sub.it)] && !INFO[vfk(st.sub.it)].busy ? 'ماكو حلقات لهذا المسلسل' : 'جاري جلب الحلقات…';
     } else if (em) em.parentNode.removeChild(em);
+    var cur = list[st.vi];
+    gvPv(st.z === 'ch' || st.z === 'fold' ? cur || (st.sub ? st.sub.it : null) : st.sub ? st.sub.it : cur, F0 && F0.cont && !st.q);
   }
   function gvPv(it, isCont) {
+    var ser = st.sub && it && it.t === 'xe' ? st.sub.it : null, main = ser || it;
     var k = it ? vfk(it) + (it.ep || '') + (st.sub ? 's' : '') : '';
-    var inf = it ? (it.t === 'xe' ? INFO[vfk(st.sub.it)] : infoOf(it)) : null, ii = inf && inf.inf || {};
-    var sig2 = k + '|' + (inf && inf.busy ? 1 : 0) + '|' + (ii.plot || ii.description || '').length;
+    var inf = main ? infoOf(main) : null, ii = inf && inf.inf || {};
+    var FV = V() && main ? V().favs().some(function (f) { return vfk(f) === vfk(main); }) : false;
+    var sig2 = k + '|' + (inf && inf.busy ? 1 : 0) + '|' + (ii.plot || ii.description || '').length + '|' + FV;
     if (sig2 === gvKey0) return; gvKey0 = sig2;
     var bg = $('gvBg'), po = $('gvPo');
-    if (!it) { $('lvPvName').textContent = ''; $('lvPvTime').textContent = ''; $('lvPvDesc').textContent = ''; $('lvPvCards').innerHTML = ''; bg.removeAttribute('src'); po.removeAttribute('src'); return; }
-    var back = (ii.backdrop_path && ii.backdrop_path[0]) || '', pimg = it.img || ii.cover || ii.movie_image || '';
-    if (back) { bg.className = 'wide'; bg.src = back; } else if (pimg) { bg.className = ''; bg.src = pimg; } else bg.removeAttribute('src');
-    if (pimg && !back) po.src = pimg; else po.removeAttribute('src');
-    $('lvPvName').textContent = st.sub && it.t === 'xe' ? st.sub.it.n : it.n;
-    var meta = [];
-    if (it.t === 'xe') meta.push(it.n, it.du || '');
-    else { meta.push(it.t === 'xs' ? 'مسلسل' : 'فيلم'); if (it.y || ii.releasedate || ii.releaseDate) meta.push(String(it.y || ii.releasedate || ii.releaseDate).slice(0, 4)); if (ii.genre) meta.push(ii.genre); if (ii.duration) meta.push(ii.duration); if (it.r && +it.r) meta.push('★ ' + (+it.r).toFixed(1)); }
-    $('lvPvTime').textContent = meta.filter(function (x) { return x; }).join(' · ');
+    if (!it) { $('lvPvName').textContent = ''; $('lvPvTime').innerHTML = ''; $('lvPvDesc').textContent = ''; $('lvPvCards').innerHTML = ''; $('gvCont').innerHTML = ''; bg.removeAttribute('src'); po.removeAttribute('src'); return; }
+    var back = (ii.backdrop_path && ii.backdrop_path[0]) || '', pimg = main.img || ii.cover || ii.movie_image || '';
+    if (back) { bg.className = 'wide'; bg.src = back; } else if (pimg) { bg.className = 'blur'; bg.src = pimg; } else bg.removeAttribute('src');
+    po.parentNode.firstChild.textContent = String(main.n).replace(/^ال/, '').slice(0, 2);
+    if (pimg) { if (po.getAttribute('src') !== pimg) { po.parentNode.classList.remove('im'); po.src = pimg; } } else { po.parentNode.classList.remove('im'); po.removeAttribute('src'); }
+    $('lvPvName').textContent = main.n;
+    var meta = [main.t === 'xs' ? 'مسلسل' : 'فيلم'];
+    var y = yrOf(main) || String(ii.releasedate || ii.releaseDate || '').slice(0, 4); if (y) meta.push(ltr(y));
+    if (main.t === 'xs' && st.sub && st.sub.rows.length) meta.push(st.sub.rows.length + ' مواسم');
+    if (ii.genre) meta.push(esc(ii.genre)); if (ii.duration && main.t !== 'xs') meta.push(esc(ii.duration));
+    var r = +(main.r || ii.rating || 0); if (r) meta.push('<i class="gv-r">★ ' + ltr(r.toFixed(1)) + '</i>');
+    $('lvPvTime').innerHTML = meta.join(' · ');
     $('lvPvDesc').textContent = ii.plot || ii.description || (inf && inf.busy ? 'جاري جلب التفاصيل…' : '');
-    var cards = '';
-    var pg = isCont ? progOf(it) : null;
-    if (it.t === 'xs' && !st.sub) cards = '<div class="lt-card on"><small>OK</small><b>' + (isCont && it.last ? 'كمّل: ' + esc(it.ep || '') : 'عرض المواسم والحلقات') + '</b></div>';
-    else if (pg && pg.left) cards = '<div class="lt-card on"><small>OK</small><b>كمّل من حيث وقفت</b></div>';
-    else cards = '<div class="lt-card on"><small>OK</small><b>تشغيل</b></div>';
-    if (ii.cast) cards += '<div class="lt-card"><small>التمثيل</small><b>' + esc(ii.cast) + '</b></div>';
-    $('lvPvCards').innerHTML = cards;
+    var pg = isCont || it.t === 'xe' ? progOf(it) : null, b1, cont = '';
+    if (it.t === 'xe') { b1 = pg && pg.left && pg.p < 92 ? 'تكمل الحلقة ' + (it.e || '') : 'تشغيل الحلقة ' + (it.e || ''); if (pg && pg.p < 92) cont = 'تكمل: ' + esc(it.n) + ' · باقي ' + Math.max(1, Math.round(pg.left / 60000)) + ' دقيقة'; }
+    else if (it.t === 'xs') b1 = isCont && it.last ? 'تكمل ' + esc(it.ep || '') : 'المواسم والحلقات';
+    else { b1 = pg && pg.left ? 'تكمل من حيث وقفت' : 'تشغيل'; if (pg && pg.left) cont = 'باقي ' + Math.max(1, Math.round(pg.left / 60000)) + ' دقيقة'; }
+    $('lvPvCards').innerHTML = '<span class="gv-b on"><i>' + IC.play + '</i>' + b1 + '</span><span class="gv-b"><i>' + (FV ? IC.check : IC.plus) + '</i>قائمتي</span>';
+    $('gvCont').innerHTML = cont ? '<span>' + cont + '</span>' : '';
   }
   function gvOpen() {
     var list = gvList(), it = list[st.vi], F = gvFolders()[st.vf]; if (!it) return;
@@ -556,8 +599,14 @@
     if (it.t === 'xs') { if (F && F.cont && it.last && !st.q) return playVod(it.last, [it.last], 0, it.n, it); return openSeries(it); }
     return playVod(it, null, 0);
   }
+  /* moving to another row keeps the focus in the same place on the screen */
+  function gvRow(d) {
+    var fs = gvFolders(), F = fs[st.vf], nf = st.vf + d; if (nf < 0 || nf >= fs.length) return false;
+    var col = F ? st.vi - rowOff(F) : 0, F2 = fs[nf], n2 = gvItems(F2).length, o2 = rowOff(F2);
+    st.vf = nf; st.vi = Math.max(0, Math.min(n2 - 1, o2 + col)); return true;
+  }
   function gvKey(k) {
-    var fs = gvFolders(), list = gvList(), n = list.length;
+    var fs = gvFolders(), list = gvList(), n = list.length, rm = gvRowsMode();
     if (k === 'back') {
       if (st.q) { st.q = ''; $('hbSearch').value = ''; st.vi = 0; st.vo = 0; return redraw(); }
       if (st.sub) { var b = st.sub.back; st.sub = null; st.vf = b.vf; st.vi = b.vi; st.vo = b.vo; st.vfo = b.vfo; st.z = 'ch'; return redraw(true); }
@@ -573,16 +622,25 @@
       return redraw();
     }
     if (st.z === 'fold') {
-      if (k === 'ArrowUp') { if (st.vf > 0) { st.vf--; st.vi = 0; st.vo = 0; } else st.z = 'top'; }
-      else if (k === 'ArrowDown') { if (st.vf < fs.length - 1) { st.vf++; st.vi = 0; st.vo = 0; } }
+      if (k === 'ArrowUp') { if (st.q && !st.sub) st.z = 'search'; else if (st.vf > 0) { if (rm) gvRow(-1); else { st.vf--; st.vi = 0; st.vo = 0; } } else st.z = 'search'; }
+      else if (k === 'ArrowDown') { if (!(st.q && !st.sub) && st.vf < fs.length - 1) { if (rm) gvRow(1); else { st.vf++; st.vi = 0; st.vo = 0; } } }
       else if (k === 'ArrowLeft' || k === 'ok') { st.z = n ? 'ch' : 'search'; }
       return redraw();
     }
     if (st.z === 'search') {
       if (k === 'ok') return startSearch();
-      if (k === 'ArrowDown') { if (n) st.z = 'ch'; }
+      if (k === 'ArrowDown') { st.z = n ? 'ch' : 'fold'; }
       else if (k === 'ArrowUp') st.z = 'top';
       else if (k === 'ArrowRight') st.z = 'fold';
+      return redraw();
+    }
+    if (rm) {
+      var o = fs[st.vf] ? rowOff(fs[st.vf]) : 0;
+      if (k === 'ArrowLeft') { if (st.vi < n - 1) st.vi++; }
+      else if (k === 'ArrowRight') { if (st.vi > 0 && st.vi > o) st.vi--; else if (st.vi > 0) st.vi--; else st.z = 'fold'; }
+      else if (k === 'ArrowUp') { if (!gvRow(-1)) st.z = 'search'; }
+      else if (k === 'ArrowDown') gvRow(1);
+      else if (k === 'ok') return gvOpen();
       return redraw();
     }
     var col = st.vi % GC;
@@ -785,7 +843,7 @@
     var it = st.sub.it, info = INFO[vfk(it)]; if (!info || !info.eps) return;
     var ss = info.eps, rows = [];
     Object.keys(ss).sort(function (p, q) { return p - q; }).forEach(function (sn) {
-      var eps = (ss[sn] || []).map(function (e) { return { t: 'xe', id: e.id, ext: e.container_extension || 'mp4', img: (e.info && e.info.movie_image) || it.img, n: 'الحلقة ' + (e.episode_num || '') + (e.title && !/^\s*$/.test(e.title) && e.title.indexOf(it.n) < 0 ? ' • ' + e.title : ''), du: (e.info && e.info.duration) || '', sn: sn }; });
+      var eps = (ss[sn] || []).map(function (e) { return { t: 'xe', id: e.id, ext: e.container_extension || 'mp4', img: (e.info && e.info.movie_image) || it.img, n: 'الحلقة ' + (e.episode_num || '') + (e.title && !/^\s*$/.test(e.title) && e.title.indexOf(it.n) < 0 ? ' • ' + e.title : ''), du: (e.info && e.info.duration) || '', sn: sn, e: e.episode_num || '' }; });
       if (eps.length) rows.push({ n: 'الموسم ' + sn, k: 'v', l: eps, season: sn });
     });
     if (!rows.length) toast('ماكو حلقات لهذا المسلسل');
@@ -926,7 +984,7 @@
     if (st.mv && (k === 'ok' || k === 'back')) { st.mv = false; toast('تم حفظ الترتيب'); return redraw(); }
     if (k === 'back') {
       if (st.q) { st.q = ''; $('hbSearch').value = ''; st.chi = 0; st.co = 0; return redraw(); }
-      if (st.z !== 'top') { st.z = 'top'; st.ti = 1; pvStop(); pvKey = ''; return redraw(); }
+      if (st.z !== 'top') { st.z = 'top'; st.ti = 2; pvStop(); pvKey = ''; return redraw(); }
       return close();
     }
     if (st.z === 'top') {
