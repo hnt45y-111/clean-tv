@@ -394,3 +394,96 @@
 .mt-inc em { font-style: normal; color: #94a3b8; direction: ltr; }
 .mt-empty { padding: 120px 20px; text-align: center; font-size: 26px; color: #94a3b8; }
 .mt-note { position: absolute; bottom: 24px; right: 60px; left: 60px; font-size: 17px; color: #64748b; }
+
+/* ===================================================================== «قنواتي» v2: profile corner, the row under the bar, EPG strip + big player, folders list (35%), settings */
+#lvRoot .lt-brand { gap: 14px; margin-left: 18px; }
+#lvRoot .lt-brand .pf-av { position: relative; width: 54px; height: 54px; border-radius: 50%; overflow: hidden; background: #38bdf8; color: #04111f; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; flex: 0 0 auto; }
+#lvRoot .lt-brand .pf-av img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+#lvRoot .lt-brand b { max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lvRoot .lt-gear { position: absolute; top: 32px; left: 410px; width: 54px; height: 54px; padding: 13px; border-radius: 15px; background: #111a2c; border: 1.5px solid #1e293b; color: #cbd5e1; }
+#lvRoot .lt-gear svg { width: 100%; height: 100%; display: block; }
+#lvRoot .lt-gear.focus { border-color: #38bdf8; color: #38bdf8; box-shadow: 0 0 0 2px #38bdf8; }
+.lt-sub { position: absolute; top: 108px; right: 60px; left: 60px; height: 54px; display: flex; gap: 14px; align-items: center; z-index: 3; }
+.lt-chip { height: 50px; padding: 0 28px; border-radius: 25px; background: #111a2c; border: 2px solid #1e293b; display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 500; color: #cbd5e1; white-space: nowrap; }
+.lt-chip.on { background: #38bdf8; border-color: #38bdf8; color: #04111f; font-weight: 800; }
+.lt-chip.rf { margin-right: auto; }
+.lt-chip.rf i { width: 24px; height: 24px; display: block; } .lt-chip.rf i svg { width: 100%; height: 100%; display: block; }
+.lt-chip.focus { box-shadow: 0 0 0 3px #fff; border-color: #fff; }
+.lt-chip.on.focus { border-color: #38bdf8; }
+
+/* live: the guide strip on top, the big player under it, the channels on the right */
+#lvRoot[data-m=live] .s4-epg { position: absolute; top: 172px; right: 60px; left: 60px; height: 226px; border-radius: 20px; background: #111a2c; overflow: hidden; }
+#lvRoot[data-m=live] .s4-epg .s3-info { top: 12px; right: 26px; left: 26px; width: auto; }
+#lvRoot[data-m=live] .s4-epg .s3-info small { font-size: 21px; }
+#lvRoot[data-m=live] .s4-epg .s3-info h1 { margin-top: 2px; font-size: 38px; line-height: 1.25; }
+#lvRoot[data-m=live] .s4-epg .s3-info p { margin-top: 2px; font-size: 19px; line-height: 1.4; max-height: 27px; }
+#lvRoot[data-m=live] .s4-epg .s3-info p br, #lvRoot[data-m=live] .s4-epg .s3-info p em { display: none; }
+#lvRoot[data-m=live] .s4-epg .lt-pbar { display: none !important; }
+#lvRoot[data-m=live] .s4-epg .s3-tl { position: absolute; top: 112px; right: 26px; left: 26px; height: 24px; border: 0; }
+#lvRoot[data-m=live] .s4-epg .s3-tl span { top: 0; font-size: 17px; }
+#lvRoot[data-m=live] .s4-epg .s3-now { top: 26px; height: 82px; }
+#lvRoot[data-m=live] .s4-pg { position: absolute; top: 142px; right: 26px; left: 26px; height: 70px; }
+#lvRoot[data-m=live] .s4-pg .s3-p span { line-height: 70px; font-size: 21px; }
+#lvRoot[data-m=live] .lt-vid { top: 412px; left: 60px; right: auto; width: 1398px; height: 600px; border-radius: 20px; }
+#lvRoot[data-m=live] .lt-vlogo .lt-vlg { width: 190px; height: 190px; border-radius: 38px; font-size: 64px; }
+#lvRoot[data-m=live] .lt-vid .lt-live { top: 18px; right: 18px; height: 36px; font-size: 19px; }
+#lvRoot[data-m=live] .lt-vid .lt-q { top: 18px; left: 18px; height: 36px; font-size: 17px; }
+#lvRoot[data-m=live] .s3-fh { top: 412px; left: auto; right: 60px; width: 380px; height: 46px; }
+#lvRoot[data-m=live] .lt-rows { top: 462px; left: auto; right: 60px; width: 380px; }
+#lvRoot[data-m=live] .lt-r { height: 72px; margin-bottom: 8px; }
+#lvRoot[data-m=live] .lt-ch { flex: 1 1 auto; width: auto; border-radius: 14px; background: #111a2c; }
+#lvRoot[data-m=live] .lt-r.focus .lt-ch { background: #38bdf8; box-shadow: none; }
+#lvRoot[data-m=live] .lt-r.focus .lt-cn, #lvRoot[data-m=live] .lt-r.focus .lt-no { color: #04111f; }
+#lvRoot[data-m=live] .lt-r.moving .lt-ch { box-shadow: 0 0 0 3px #fff; }
+#lvRoot.nonums .lt-no { display: none; }
+#lvRoot[data-m=live] .lt-folds { top: 408px; left: auto; right: 52px; width: 396px; }
+#lvRoot[data-m=live] .lt-empty { top: 700px; right: 60px; width: 380px; left: auto; }
+
+/* films / series: the list of folders on the right (35%), then only the items of the chosen folder */
+#lvRoot[data-m=gv] .lt-sub { z-index: 3; }
+#lvRoot[data-g=pane] .lt-folds { top: 176px; right: 60px; bottom: 60px; width: 672px; padding: 14px; border-radius: 20px; background: #111a2c; border: 2px solid #1e293b; box-shadow: none; }
+#lvRoot[data-g=pane] .lt-folds h4 { margin: 0; padding: 4px 14px 10px; font-size: 21px; font-weight: 500; color: #94a3b8; }
+#lvRoot[data-g=pane] .lt-f { height: 66px; margin-bottom: 6px; padding: 0 22px; border-radius: 12px; color: #cbd5e1; }
+#lvRoot[data-g=pane] .lt-f span { max-width: 520px; font-size: 28px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lvRoot[data-g=pane] .lt-f em { font-size: 20px; }
+#lvRoot[data-g=pane] .lt-f.on, #lvRoot[data-g=pane] .lt-f.focus { background: #38bdf8; color: #04111f; box-shadow: none; }
+#lvRoot[data-g=pane] .lt-f.focus span { font-weight: 800; } #lvRoot[data-g=pane] .lt-f.focus em, #lvRoot[data-g=pane] .lt-f.on em { color: #04111f; }
+#lvRoot[data-g=pane] .gv-po { top: 184px; right: 756px; width: 190px; height: 270px; }
+#lvRoot[data-g=pane] .gv-vid { display: none; }
+#lvRoot[data-g=pane][data-m=gv] .s3-info { top: 206px; right: 976px; left: 60px; width: auto; }
+#lvRoot[data-g=pane][data-m=gv] .s3-info h1 { font-size: 52px; }
+#lvRoot[data-g=pane][data-m=gv] .s3-info p { max-height: 66px; font-size: 20px; }
+#lvRoot[data-g=pane] .gv-grid { top: 480px; right: 750px; left: 60px; gap: 16px; }
+#lvRoot[data-g=pane] .gv-c { width: calc(50% - 8px); height: 150px; }
+#lvRoot[data-g=pane] .gv-c:nth-child(n+7) { display: none; }
+#lvRoot[data-g=pane] .gv-c.focus { background: #1e293b; box-shadow: none; }
+#lvRoot[data-g=pane] .gv-c .gv-im { flex: 0 0 90px; width: 90px; height: 126px; }
+#lvRoot[data-g=pane] .gv-c .gv-n { font-size: 25px; }
+#lvRoot[data-g=pane] .gv-btns { display: none; }
+#lvRoot[data-g=f] .gv-po, #lvRoot[data-g=f] .gv-vid, #lvRoot[data-g=f] .s3-info { display: none; }
+#lvRoot[data-g=f] .lt-folds { top: 176px; right: 60px; left: 60px; width: auto; padding: 0; background: none; box-shadow: none; border: 0; }
+#lvRoot[data-g=f] .lt-ft { display: flex; align-items: baseline; gap: 18px; height: 56px; }
+#lvRoot[data-g=f] .lt-ft b { font-size: 36px; font-weight: 800; color: #fff; }
+#lvRoot[data-g=f] .lt-ft small { font-size: 21px; color: #94a3b8; }
+#lvRoot[data-g=f] .gv-grid { top: 244px; right: 60px; left: 60px; gap: 18px; }
+#lvRoot[data-g=f] .gv-c { width: calc(25% - 14px); height: 150px; }
+#lvRoot[data-g=f] .gv-c .gv-im { flex: 0 0 90px; width: 90px; height: 126px; }
+#lvRoot[data-g=f] .gv-n { font-size: 26px; }
+#lvRoot[data-g=f] .gv-m { font-size: 20px; }
+#lvRoot[data-g=f] .lt-empty { top: 400px; right: 60px; left: 60px; text-align: center; font-size: 28px; }
+
+/* the settings screen of قنواتي */
+#hbSet { display: none; }
+#hbSet.on { display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 9; background: #0b1220; direction: rtl; font-family: 'HbT', sans-serif; color: #f1f5f9; }
+#hbSet .st-top { position: absolute; top: 30px; right: 60px; left: 60px; height: 70px; display: flex; align-items: baseline; gap: 24px; }
+#hbSet .st-top b { font-size: 46px; font-weight: 800; } #hbSet .st-top small { font-size: 21px; color: #64748b; }
+#hbSet .st-side { position: absolute; top: 130px; right: 60px; width: 440px; display: flex; flex-direction: column; gap: 10px; }
+#hbSet .st-s { height: 74px; border-radius: 14px; background: #111a2c; display: flex; align-items: center; padding: 0 28px; font-size: 27px; color: #cbd5e1; }
+#hbSet .st-s.on { background: #1e293b; color: #38bdf8; font-weight: 700; }
+#hbSet .st-s.focus { background: #38bdf8; color: #04111f; }
+#hbSet .st-pane { position: absolute; top: 130px; right: 540px; left: 60px; bottom: 60px; border-radius: 20px; background: #111a2c; padding: 26px 34px; overflow: hidden; }
+#hbSet .st-pane h2 { margin: 0 0 12px; font-size: 36px; font-weight: 800; }
+#hbSet .st-r { height: 82px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-radius: 12px; }
+#hbSet .st-r b { display: block; font-size: 26px; font-weight: 700; } #hbSet .st-r small { display: block; margin-top: 4px; font-size: 19px; color: #64748b; max-width: 800px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hbSet .st-r span { font-size: 24px; font-weight: 700; color: #38bdf8; white-space: nowrap; }
+#hbSet .st-r.focus { background: #38bdf8; border-color: #38bdf8; color: #04111f; } #hbSet .st-r.focus small, #hbSet .st-r.focus span { color: #04111f; }

@@ -25,6 +25,8 @@ import java.util.zip.GZIPInputStream;
  *  only the channels whose name matches one of ours are kept. The result goes to jscache/epgFree for the hub. */
 final class EpgFree {
     static final String[] SOURCES = {
+        // rebuilt every day from the Arabic listings (about 280 channels): this is the one that carries today's programmes
+        "https://raw.githubusercontent.com/iimnm/arabic-epg/output/guide.xml.gz",
         "https://github.com/daoudeddy/xmltv-epg/releases/latest/download/epg-elcinema-ar.xml.gz",
         "https://github.com/daoudeddy/xmltv-epg/releases/latest/download/epg-bein-ar.xml.gz",
         "https://github.com/daoudeddy/xmltv-epg/releases/latest/download/epg-osn-ar.xml.gz",
