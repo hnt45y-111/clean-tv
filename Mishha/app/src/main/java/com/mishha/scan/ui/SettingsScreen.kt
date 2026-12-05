@@ -79,7 +79,7 @@ fun SettingsScreen(nav: NavHostController) {
         }
         Group(tr("المسح", "Scanning")) {
             Toggle(Icons.Outlined.Camera, tr("التقاط تلقائي", "Auto capture"), tr("يلتقط عند ثبات الورقة", "Captures when the page is steady"), Prefs.autoCapture) { Prefs.setAutoCapture(it) }
-            Choice(Icons.Outlined.Tune, tr("الفلتر الافتراضي", "Default filter"), com.mishha.scan.image.Filters.ALL.map { it to filterName(it) }, Prefs.defaultFilter) { Prefs.setDefaultFilter(it) }
+            Choice(Icons.Outlined.Tune, tr("الفلتر الافتراضي", "Default filter"), com.mishha.scan.image.Filters.ALL.map { it to filterName(it) }, com.mishha.scan.image.Filters.base(Prefs.defaultFilter)) { Prefs.setDefaultFilter(com.mishha.scan.image.Filters.encode(it, com.mishha.scan.image.Filters.adjustOf(Prefs.defaultFilter))) }
             Toggle(Icons.Outlined.DriveFileRenameOutline, tr("تسمية ذكية", "Smart naming"), tr("مثل «فاتورة - 2026/12/05» من نص المستند", "e.g. “Invoice - 2026/12/05” from the text"), Prefs.smartNaming) { Prefs.setSmartNaming(it) }
         }
         Group(tr("قراءة النص (OCR)", "Text recognition (OCR)")) {

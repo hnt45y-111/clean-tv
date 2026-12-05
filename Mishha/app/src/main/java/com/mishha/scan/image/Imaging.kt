@@ -9,6 +9,7 @@ import androidx.exifinterface.media.ExifInterface
 import com.mishha.scan.core.Storage
 import org.opencv.android.Utils
 import org.opencv.core.Mat
+import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import java.io.File
 import java.io.FileOutputStream
@@ -101,18 +102,41 @@ object Imaging {
 
     /** original photo -> crop/perspective -> rotation -> filter -> saved page image */
     fun processPage(original: File, quad: Quad?, rotation: Int, filter: String, out: File): Boolean {
-        val bmp = load(original) ?: return false
+        val filtered = render(original, quad, rotation, filter, MAX_SIDE) ?: return false
+        val res = toBitmap(filtered); filtered.release()
+        saveJpeg(res, out, 88); res.recycle()
+        return true
+    }
+
+    /** Crop, straighten, rotate and filter a page photo; [maxSide] limits the size of the result. */
+    fun render(original: File, quad: Quad?, rotation: Int, filter: String, maxSide: Int): Mat? {
+        val bmp = load(original) ?: return null
         val rgb = toRgbMat(bmp); bmp.recycle()
         var warped = Filters.warp(rgb, quad ?: Quad.FULL); rgb.release()
         if (quad == null) {
             // no page outline (a page filling the frame, a book, a screen): straighten by the text lines
             Filters.textAngle(warped)?.let { a -> val r = Filters.rotateFree(warped, a); warped.release(); warped = r }
         }
+        val long = max(warped.cols(), warped.rows())
+        if (long > maxSide) {
+            val f = maxSide.toDouble() / long
+            val small = Mat(); Imgproc.resize(warped, small, Size(warped.cols() * f, warped.rows() * f), 0.0, 0.0, Imgproc.INTER_AREA)
+            warped.release(); warped = small
+        }
         val rotated = Filters.rotate(warped, rotation); warped.release()
         val filtered = Filters.apply(rotated, filter); rotated.release()
-        val res = toBitmap(filtered); filtered.release()
-        saveJpeg(res, out, 88); res.recycle()
-        return true
+        return filtered
+    }
+
+    /** A small copy of the page with only the base filter, for the live colour preview. */
+    fun previewBase(original: File, quad: Quad?, rotation: Int, base: String, side: Int = 1100): Mat? =
+        render(original, quad, rotation, base, side)
+
+    /** The live preview: [base] with the colour adjustments applied. */
+    fun previewAdjusted(base: Mat, a: Filters.Adjust, binary: Boolean): Bitmap {
+        val m = base.clone()
+        if (!a.isNeutral) Filters.adjust(m, a, binary)
+        return toBitmap(m).also { m.release() }
     }
 
     fun thumbnail(src: File, out: File, side: Int = 360): Boolean {

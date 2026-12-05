@@ -2,6 +2,7 @@ package com.mishha.scan
 
 import android.app.Application
 import android.graphics.Bitmap
+import androidx.activity.compose.setContent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.mishha.scan.core.*
@@ -61,5 +62,20 @@ class UiShotTest {
         rule.runOnUiThread { Prefs.setLang(LangMode.AR) }
         rule.onNodeWithText("الإعدادات").performClick()
         rule.onNodeWithText("مسحة Pro").performClick(); shot("6-pro")
+
+        // review with the colour controls open
+        val page = File(Storage.docsDir, "r.jpg").also { File("src/test/resources/page.jpg").copyTo(it, true) }
+        rule.runOnUiThread {
+            com.mishha.scan.ui.ScanSession.pages += com.mishha.scan.data.DraftPage(page, null, 0, "enhanced;b=10;c=20;s=30;k=40", page)
+            com.mishha.scan.ui.ScanSession.pages += com.mishha.scan.data.DraftPage(page, null, 0, "enhanced", page)
+            rule.activity.setContent {
+                com.mishha.scan.ui.MishhaTheme {
+                    com.mishha.scan.ui.ReviewScreen(androidx.navigation.compose.rememberNavController(), com.mishha.scan.data.Repo(rule.activity.applicationContext))
+                }
+            }
+        }
+        shot("7-review-colours")
+        rule.onNodeWithText("سحري").assertExists()
+        rule.onNodeWithText("التباين").assertExists()
     }
 }

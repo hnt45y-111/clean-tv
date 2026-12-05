@@ -53,9 +53,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.hypot
 
-fun filterName(f: String) = when (f) {
+fun filterName(f: String) = when (com.mishha.scan.image.Filters.base(f)) {
     "original" -> tr("الأصل", "Original")
-    "enhanced" -> tr("ألوان محسّنة", "Enhanced")
+    "enhanced" -> tr("سحري", "Magic")
     "noshadow" -> tr("بلا ظلال", "No shadows")
     "gray" -> tr("رمادي", "Grayscale")
     "bw" -> tr("أبيض وأسود", "B&W")
@@ -71,6 +71,8 @@ fun ReviewScreen(nav: NavHostController, repo: Repo) {
     var applyAll by remember { mutableStateOf(true) }
     val pages = ScanSession.pages
     val idMode = ScanSession.mode == "id"
+    // filter being tried on the selected page (sliders moving, or waiting for the full-size result)
+    var previewFilter by remember { mutableStateOf<String?>(null) }
 
     if (pages.isEmpty()) {
         LaunchedEffect(Unit) { nav.popBackStack() }
@@ -104,7 +106,12 @@ fun ReviewScreen(nav: NavHostController, repo: Repo) {
         // large preview of the selected page
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
             val p = pages[selected]
-            FileImage(p.processed ?: p.original, Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)), 1400,
+            LaunchedEffect(selected) { previewFilter = null }
+            LaunchedEffect(p.processed) { if (p.processed != null) previewFilter = null }
+            val live = rememberLivePreview(p.original, p.corners, p.rotation, previewFilter)
+            if (live != null) Image(live.asImageBitmap(), null, Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            else FileImage(p.processed ?: p.original, Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)), 1400,
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit, version = p.processed)
             if (ScanSession.processing[p.original] == true) ScanLineSweep(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)), durationMs = 800)
             if (idMode) Text(if (selected == 0) tr("الوجه", "Front") else tr("الظهر", "Back"), Modifier.align(Alignment.TopStart).padding(10.dp)
@@ -126,19 +133,25 @@ fun ReviewScreen(nav: NavHostController, repo: Repo) {
             }
         }
 
-        // filters
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(com.mishha.scan.image.Filters.ALL) { f ->
-                FilterChip(pages[selected].filter == f, {
-                    if (applyAll) pages.indices.forEach { i -> if (pages[i].filter != f) ScanSession.update(i, pages[i].copy(filter = f)) }
-                    else ScanSession.update(selected, pages[selected].copy(filter = f))
-                    Prefs.setDefaultFilter(f)
-                }, { Text(filterName(f)) })
+        // filters and colour controls
+        ColourPanel(pages[selected].filter, onPreview = { previewFilter = it }) { f ->
+            previewFilter = f
+            val b = com.mishha.scan.image.Filters.base(f)
+            val baseChanged = b != com.mishha.scan.image.Filters.base(pages[selected].filter)
+            if (applyAll) pages.indices.forEach { i ->
+                // a new filter keeps each page's own colour settings; new colour settings go to every page
+                val nf = if (baseChanged) com.mishha.scan.image.Filters.encode(b, com.mishha.scan.image.Filters.adjustOf(pages[i].filter))
+                         else com.mishha.scan.image.Filters.encode(com.mishha.scan.image.Filters.base(pages[i].filter), com.mishha.scan.image.Filters.adjustOf(f))
+                if (i == selected) { if (pages[i].filter != f) ScanSession.update(i, pages[i].copy(filter = f)) }
+                else if (pages[i].filter != nf) ScanSession.update(i, pages[i].copy(filter = nf))
             }
+            else if (pages[selected].filter != f) ScanSession.update(selected, pages[selected].copy(filter = f))
+            if (pages[selected].filter == f && pages[selected].processed != null) previewFilter = null
+            Prefs.setDefaultFilter(f)
         }
         if (pages.size > 1) Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(applyAll, { applyAll = it })
-            Text(tr("طبّق الفلتر على كل الصفحات", "Apply filter to all pages"), style = MaterialTheme.typography.bodySmall)
+            Text(tr("طبّق الفلتر والألوان على كل الصفحات", "Apply filter and colours to all pages"), style = MaterialTheme.typography.bodySmall)
         }
 
         // thumbnails
@@ -218,9 +231,8 @@ fun PageCropScreen(nav: NavHostController, repo: Repo, pageId: Long) {
                 scope.launch { repo.reprocessPage(p, q, p.rotation, filter); invalidateImage(File(p.imagePath)); busy = false; nav.popBackStack() }
             }
         }
-        LazyRow(Modifier.background(Color.Black).navigationBarsPadding(), contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(com.mishha.scan.image.Filters.ALL) { f -> FilterChip(filter == f, { filter = f }, { Text(filterName(f), color = if (filter == f) Brand.Navy else Color.White) },
-                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Brand.Teal)) }
+        Box(Modifier.background(Color.Black).navigationBarsPadding().padding(vertical = 8.dp)) {
+            ColourPanel(filter, onPreview = {}, onCommit = { filter = it }, onDark = true)
         }
     }
     if (busy) BusyDialog(tr("جارٍ المعالجة…", "Processing…"))
