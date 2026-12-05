@@ -632,7 +632,7 @@
         var PF = fs[pi], pc = PF.l ? PF.l.length : PF.lazy ? '' : gvItems(PF).length;
         fh += '<div class="lt-f' + (pi === st.vf ? ' on focus' : '') + '"><span>' + esc(PF.n) + '</span><em>' + (pc === '' ? '…' : Number(pc).toLocaleString('en-US')) + '</em></div>';
       }
-      for (var pj = 0; pj < cells.length; pj++) { var pit = pj < 6 ? list[pj] : null; fillCard(cells[pj], pit, pit ? vfk(pit) + (pit.ep || '') : '', pj, FV, F0 && F0.cont, false); }
+      for (var pj = 0; pj < cells.length; pj++) { var pit = pj < 12 ? list[pj] : null; fillCard(cells[pj], pit, pit ? vfk(pit) + (pit.ep || '') : '', pj, FV, F0 && F0.cont, false); }
     } else if (mode === 'f') {
       var frow = Math.floor(st.vi / GC); if (frow < st.vo) st.vo = frow; if (frow >= st.vo + GR) st.vo = frow - GR + 1;
       fh = F0 ? '<div class="lt-ft"><b>' + esc(F0.n) + '</b><small>' + Number(F0.l ? F0.l.length : list.length).toLocaleString('en-US') + ' · رجوع: القوائم</small></div>' : '';

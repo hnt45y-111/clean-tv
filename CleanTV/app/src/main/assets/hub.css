@@ -439,38 +439,23 @@
 #lvRoot[data-m=live] .lt-folds { top: 408px; left: auto; right: 52px; width: 396px; }
 #lvRoot[data-m=live] .lt-empty { top: 700px; right: 60px; width: 380px; left: auto; }
 
-/* films / series: the list of folders on the right (35%), then only the items of the chosen folder */
-#lvRoot[data-m=gv] .lt-sub { z-index: 3; }
-#lvRoot[data-g=pane] .lt-folds { top: 176px; right: 60px; bottom: 60px; width: 672px; padding: 14px; border-radius: 20px; background: #111a2c; border: 2px solid #1e293b; box-shadow: none; }
-#lvRoot[data-g=pane] .lt-folds h4 { margin: 0; padding: 4px 14px 10px; font-size: 21px; font-weight: 500; color: #94a3b8; }
-#lvRoot[data-g=pane] .lt-f { height: 66px; margin-bottom: 6px; padding: 0 22px; border-radius: 12px; color: #cbd5e1; }
-#lvRoot[data-g=pane] .lt-f span { max-width: 520px; font-size: 28px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* films / series: the top (poster, picture, details) stays as it was; only the lower part changes:
+   the list of folders on the right (35%, full names), then only the items of the chosen folder */
+#lvRoot[data-g=pane] .lt-folds { top: 456px; right: 60px; bottom: 40px; width: 672px; padding: 14px; border-radius: 20px; background: #111a2c; border: 2px solid #1e293b; box-shadow: none; }
+#lvRoot[data-g=pane] .lt-folds h4 { margin: 0; padding: 2px 14px 8px; font-size: 21px; font-weight: 500; color: #94a3b8; }
+#lvRoot[data-g=pane] .lt-f { height: 58px; margin-bottom: 4px; padding: 0 22px; border-radius: 12px; color: #cbd5e1; }
+#lvRoot[data-g=pane] .lt-f span { max-width: 520px; font-size: 27px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lvRoot[data-g=pane] .lt-f em { font-size: 20px; }
 #lvRoot[data-g=pane] .lt-f.on, #lvRoot[data-g=pane] .lt-f.focus { background: #38bdf8; color: #04111f; box-shadow: none; }
 #lvRoot[data-g=pane] .lt-f.focus span { font-weight: 800; } #lvRoot[data-g=pane] .lt-f.focus em, #lvRoot[data-g=pane] .lt-f.on em { color: #04111f; }
-#lvRoot[data-g=pane] .gv-po { top: 184px; right: 756px; width: 190px; height: 270px; }
-#lvRoot[data-g=pane] .gv-vid { display: none; }
-#lvRoot[data-g=pane][data-m=gv] .s3-info { top: 206px; right: 976px; left: 60px; width: auto; }
-#lvRoot[data-g=pane][data-m=gv] .s3-info h1 { font-size: 52px; }
-#lvRoot[data-g=pane][data-m=gv] .s3-info p { max-height: 66px; font-size: 20px; }
-#lvRoot[data-g=pane] .gv-grid { top: 480px; right: 750px; left: 60px; gap: 16px; }
-#lvRoot[data-g=pane] .gv-c { width: calc(50% - 8px); height: 150px; }
-#lvRoot[data-g=pane] .gv-c:nth-child(n+7) { display: none; }
+#lvRoot[data-g=pane] .gv-grid { top: 468px; right: 750px; left: 60px; gap: 17px 16px; }
+#lvRoot[data-g=pane] .gv-c { width: calc(33.33% - 11px); }
+#lvRoot[data-g=pane] .gv-c:nth-child(n+13) { display: none; }
 #lvRoot[data-g=pane] .gv-c.focus { background: #1e293b; box-shadow: none; }
-#lvRoot[data-g=pane] .gv-c .gv-im { flex: 0 0 90px; width: 90px; height: 126px; }
-#lvRoot[data-g=pane] .gv-c .gv-n { font-size: 25px; }
-#lvRoot[data-g=pane] .gv-btns { display: none; }
-#lvRoot[data-g=f] .gv-po, #lvRoot[data-g=f] .gv-vid, #lvRoot[data-g=f] .s3-info { display: none; }
-#lvRoot[data-g=f] .lt-folds { top: 176px; right: 60px; left: 60px; width: auto; padding: 0; background: none; box-shadow: none; border: 0; }
-#lvRoot[data-g=f] .lt-ft { display: flex; align-items: baseline; gap: 18px; height: 56px; }
-#lvRoot[data-g=f] .lt-ft b { font-size: 36px; font-weight: 800; color: #fff; }
-#lvRoot[data-g=f] .lt-ft small { font-size: 21px; color: #94a3b8; }
-#lvRoot[data-g=f] .gv-grid { top: 244px; right: 60px; left: 60px; gap: 18px; }
-#lvRoot[data-g=f] .gv-c { width: calc(25% - 14px); height: 150px; }
-#lvRoot[data-g=f] .gv-c .gv-im { flex: 0 0 90px; width: 90px; height: 126px; }
-#lvRoot[data-g=f] .gv-n { font-size: 26px; }
-#lvRoot[data-g=f] .gv-m { font-size: 20px; }
-#lvRoot[data-g=f] .lt-empty { top: 400px; right: 60px; left: 60px; text-align: center; font-size: 28px; }
+#lvRoot[data-g=f] .lt-folds { display: none; }
+#lvRoot[data-g=f] .gv-grid { top: 468px; right: 60px; left: 60px; gap: 17px 16px; }
+#lvRoot[data-g=f] .gv-c { width: calc(25% - 12px); }
+#lvRoot[data-g=f] .lt-empty { top: 640px; right: 60px; left: 60px; text-align: center; font-size: 28px; }
 
 /* the settings screen of قنواتي */
 #hbSet { display: none; }
@@ -487,3 +472,8 @@
 #hbSet .st-r b { display: block; font-size: 26px; font-weight: 700; } #hbSet .st-r small { display: block; margin-top: 4px; font-size: 19px; color: #64748b; max-width: 800px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #hbSet .st-r span { font-size: 24px; font-weight: 700; color: #38bdf8; white-space: nowrap; }
 #hbSet .st-r.focus { background: #38bdf8; border-color: #38bdf8; color: #04111f; } #hbSet .st-r.focus small, #hbSet .st-r.focus span { color: #04111f; }
+/* the row under the bar is slim so the poster and the details under it stay where they were */
+.lt-sub { top: 92px; height: 42px; }
+.lt-chip { height: 40px; padding: 0 24px; font-size: 20px; border-radius: 20px; }
+.lt-chip.rf i { width: 20px; height: 20px; }
+#lvRoot[data-m=gv] .gv-po { top: 142px; height: 286px; }
