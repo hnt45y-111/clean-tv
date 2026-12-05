@@ -94,17 +94,20 @@ object Imaging {
 
     /** Detects the page outline in a stored photo. */
     fun detect(file: File): Quad? {
-        val bmp = load(file, 900) ?: return null
+        val bmp = load(file, 1600) ?: return null
         val rgb = toRgbMat(bmp); bmp.recycle()
-        val g = Mat(); Imgproc.cvtColor(rgb, g, Imgproc.COLOR_RGB2GRAY); rgb.release()
-        return DocDetector.detect(g).also { g.release() }
+        return DocDetector.detect(rgb, refine = true).also { rgb.release() }
     }
 
     /** original photo -> crop/perspective -> rotation -> filter -> saved page image */
     fun processPage(original: File, quad: Quad?, rotation: Int, filter: String, out: File): Boolean {
         val bmp = load(original) ?: return false
         val rgb = toRgbMat(bmp); bmp.recycle()
-        val warped = Filters.warp(rgb, quad ?: Quad.FULL); rgb.release()
+        var warped = Filters.warp(rgb, quad ?: Quad.FULL); rgb.release()
+        if (quad == null) {
+            // no page outline (a page filling the frame, a book, a screen): straighten by the text lines
+            Filters.textAngle(warped)?.let { a -> val r = Filters.rotateFree(warped, a); warped.release(); warped = r }
+        }
         val rotated = Filters.rotate(warped, rotation); warped.release()
         val filtered = Filters.apply(rotated, filter); rotated.release()
         val res = toBitmap(filtered); filtered.release()

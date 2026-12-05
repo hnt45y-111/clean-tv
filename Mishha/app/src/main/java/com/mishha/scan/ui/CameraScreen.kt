@@ -186,7 +186,7 @@ private fun DocCamera(nav: NavHostController, mode: String) {
         controller.setImageAnalysisAnalyzer(executor) { image ->
             try {
                 val gray = yPlaneMat(image)
-                val q = DocDetector.detect(gray, if (idMode) 0.06 else 0.12)
+                val q = DocDetector.detect(gray, if (idMode) 0.05 else 0.10, refine = false)
                 gray.release()
                 val mapped = q?.let { mapQuad(it, image.imageInfo.rotationDegrees, image.width, image.height, viewSize.width.toFloat(), viewSize.height.toFloat()) }
                 // stability for auto capture: corners move less than 2% between frames
