@@ -1,0 +1,7 @@
+local.properties
+*.jks
+*.keystore
+signing.properties
+app/src/main/assets/tessdata/
+.kotlin/
+secrets/

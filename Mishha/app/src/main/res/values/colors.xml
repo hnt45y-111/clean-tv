@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy">#0B1F3A</color>
+    <color name="teal">#00C2A8</color>
+    <color name="scan">#2DF0D2</color>
+    <color name="gold">#F5B841</color>
+    <color name="bg_light">#F3F6FA</color>
+    <color name="bg_dark">#07111F</color>
+</resources>

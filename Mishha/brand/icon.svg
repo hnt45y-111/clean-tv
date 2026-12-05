@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512"><rect x="18" y="18" width="72" height="72" rx="16" fill="#0B1F3A"/>
+  <defs>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2DF0D2" stop-opacity="0"/>
+      <stop offset="1" stop-color="#2DF0D2" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <!-- camera frame: four corners -->
+  <g fill="none" stroke="#00C2A8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31,41 V35 Q31,31 35,31 H41"/>
+    <path d="M67,31 H73 Q77,31 77,35 V41"/>
+    <path d="M77,67 V73 Q77,77 73,77 H67"/>
+    <path d="M41,77 H35 Q31,77 31,73 V67"/>
+  </g>
+  <!-- paper with folded corner -->
+  <path d="M43.5,36 H59 L66,43 V69.5 Q66,72 63.5,72 H43.5 Q41,72 41,69.5 V38.5 Q41,36 43.5,36 Z" fill="#FFFFFF"/>
+  <path d="M59,36 V40.5 Q59,43 61.5,43 H66 Z" fill="#B8C7DC"/>
+  <!-- text lines (right aligned, Arabic feel) -->
+  <g fill="#C9D6E8">
+    <rect x="48" y="47" width="14" height="2.4" rx="1.2"/>
+    <rect x="45" y="52.5" width="17" height="2.4" rx="1.2"/>
+    <rect x="50" y="63" width="12" height="2.4" rx="1.2"/>
+    <rect x="53" y="67.5" width="9" height="2.4" rx="1.2"/>
+  </g>
+  <!-- scanning light -->
+  <rect x="41" y="48" width="25" height="10" fill="url(#glow)"/>
+  <rect x="35" y="57" width="38" height="3" rx="1.5" fill="#2DF0D2"/>
+</svg>

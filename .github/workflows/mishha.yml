@@ -1,0 +1,51 @@
+name: Build Mishha Scan
+on:
+  push:
+    paths:
+      - 'Mishha/**'
+      - '.github/workflows/mishha.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Signing key (repository secrets)
+        working-directory: Mishha
+        env:
+          KEYSTORE_B64: ${{ secrets.MISHHA_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Add the MISHHA_* secrets first (see Mishha/README.md)"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/mishha.jks"
+          echo "MISHHA_KEYSTORE=$RUNNER_TEMP/mishha.jks" >> "$GITHUB_ENV"
+      - name: Unit tests
+        working-directory: Mishha
+        run: gradle testDebugUnitTest --no-daemon
+      - name: Build signed release
+        working-directory: Mishha
+        env:
+          MISHHA_STORE_PASS: ${{ secrets.MISHHA_STORE_PASS }}
+          MISHHA_KEY_ALIAS: ${{ secrets.MISHHA_KEY_ALIAS }}
+          MISHHA_KEY_PASS: ${{ secrets.MISHHA_KEY_PASS }}
+          MISHHA_CODE_SECRET: ${{ secrets.MISHHA_CODE_SECRET }}
+        run: |
+          gradle assembleRelease --no-daemon -PbuildNum=${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk mishha-scan.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MishhaScan-apk
+          path: Mishha/mishha-scan.apk
+      - name: Publish release
+        working-directory: Mishha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "mishha-${{ github.run_number }}" mishha-scan.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "مسحة · ${{ github.run_number }}" --notes "مسحة: ماسح المستندات وقارئ ومحوّل PDF" --latest=false
