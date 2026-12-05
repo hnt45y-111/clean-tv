@@ -256,7 +256,12 @@
     if (!items.length) return toast('أضف حساب IPTV من مدير الشاشة');
     if (series) noteCont({ t: 'xs', n: series.n, id: series.id, img: series.img, ep: it.n, last: it }); else noteCont(it);
     if (window.__logWatch) window.__logWatch('vod', it.n);
-    var go = function () { A().playLive(JSON.stringify({ vod: 1, list: items, folders: [{ n: title || it.n, idx: items.map(function (x, i) { return i; }) }], fold: 0, title: title || '' }), Math.min(idx, items.length - 1)); };
+    /* the details shown when the film is paused (OK) */
+    var src = series || it, inf = INFO[vfk(src)], ii = inf && inf.inf || {}, mt = [];
+    var y = yrOf(src) || String(ii.releasedate || ii.releaseDate || '').slice(0, 4); if (y) mt.push(y);
+    if (ii.genre) mt.push(ii.genre); if (ii.duration && !series) mt.push(ii.duration); if (+(src.r || ii.rating)) mt.push('★ ' + (+(src.r || ii.rating)).toFixed(1));
+    var info = { d: String(ii.plot || ii.description || ''), m: mt.join(' · ') };
+    var go = function () { A().playLive(JSON.stringify({ vod: 1, list: items, folders: [{ n: title || it.n, idx: items.map(function (x, i) { return i; }) }], fold: 0, title: title || '', info: info }), Math.min(idx, items.length - 1)); };
     if (a.cinema()) a.playCinema(go); else go();
   }
 
