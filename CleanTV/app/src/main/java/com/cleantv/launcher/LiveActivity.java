@@ -141,7 +141,7 @@ public class LiveActivity extends Activity {
             JSONArray a, fo = null;
             if (raw.startsWith("{")) {
                 JSONObject ob = new JSONObject(raw); a = ob.getJSONArray("list"); fo = ob.optJSONArray("folders"); curFolder = ob.optInt("fold", 0); vod = ob.optInt("vod", 0) == 1;
-                packTitle = ob.optString("title");
+                packTitle = ob.optString("title"); try { Media.prefs(this).edit().putInt("dualLayout", Math.max(0, Math.min(5, ob.optInt("dl", Media.prefs(this).getInt("dualLayout", 0))))).apply(); } catch (Throwable ignored) { }
                 JSONObject inf = ob.optJSONObject("info"); if (inf != null) { vodDesc = inf.optString("d"); vodMeta = inf.optString("m"); }
                 JSONObject x = ob.optJSONObject("xt"); if (x != null) { xtH = x.optString("h"); xtU = x.optString("u"); xtP = x.optString("p"); }
             }
@@ -267,6 +267,7 @@ public class LiveActivity extends Activity {
     }
 
     private void showPanel(long ms) {
+        if (idx2 >= 0) return;
         h.removeCallbacks(hide);
         panel.animate().cancel();
         if (panel.getVisibility() != View.VISIBLE || panel.getAlpha() < 1f) { panel.setAlpha(0f); panel.setTranslationY(dp(24)); }
@@ -589,8 +590,10 @@ public class LiveActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                 if (mode == 2 && focusCol == 0) {          // OK on a folder: show its channels
                     foChOpen = true; focusCol = 1; chSel = Math.max(0, posIn(fIdx.get(selFolder), idx)); layoutPanel(); refreshPanel(); scrollList(cList, chSel);
-                } else if (cur.length > 0 && pickPip) {   // choosing the second channel: it goes to the small screen
-                    pickPip = false; int target = cur[Math.min(chSel, cur.length - 1)]; closePanel(); startPip(target);
+                } else if (cur.length > 0 && pickPip) {   // choosing the second channel (or the new channel of one tile)
+                    pickPip = false; int target = cur[Math.min(chSel, cur.length - 1)]; closePanel();
+                    if (idx2 >= 0 && pickTile == 0) { if (target == idx2) flash("هذي نفس القناة الثانية"); else { failed = 0; play(target); dualPaint(); } }
+                    else startPip(target);
                 } else if (cur.length > 0) {              // OK on a channel: play it
                     curFolder = selFolder; failed = 0; int target = cur[Math.min(chSel, cur.length - 1)]; closePanel(); play(target);
                 }
@@ -608,6 +611,7 @@ public class LiveActivity extends Activity {
         if (code == KeyEvent.KEYCODE_CAPTIONS) { openSheet("الترجمة"); return true; }
         if (code == KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK) { openSheet("الصوت"); return true; }
         if (code == KeyEvent.KEYCODE_GUIDE && !vod) { openSheet("القناة"); return true; }
+        if (!vod && dualOn() && dualKey(code)) return true;
         if (vod && player != null) {
             boolean shown = panel.getVisibility() == View.VISIBLE && panel.getAlpha() > 0.5f;
             if (nextCard.getVisibility() == View.VISIBLE && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) && ctl < 0) { play(idx + 1); return true; }
@@ -1359,10 +1363,10 @@ public class LiveActivity extends Activity {
                 MainActivity.js("window.__liveFav && window.__liveFav(" + JSONObject.quote(urls.get(ch)) + "," + JSONObject.quote(names.get(ch)) + ")");
                 flash(on ? "⭐ انضافت للمفضلة" : "انشالت من المفضلة");
             } });
-            if (idx2 < 0) opt("شاشتين: شغّل قناة ثانية بالزاوية", false, new Runnable() { public void run() { closeSheet(); pickSecond(); } });
+            if (idx2 < 0) opt("عرض قناتين", false, new Runnable() { public void run() { closeSheet(); pickSecond(); } });
             else {
-                opt("بدّل الشاشتين (" + names.get(idx2) + ")", false, new Runnable() { public void run() { closeSheet(); swapPip(); } });
-                opt("سكّر الشاشة الثانية", false, new Runnable() { public void run() { closeSheet(); stopPip(); } });
+                opt("بدّل القناتين (" + names.get(idx2) + ")", false, new Runnable() { public void run() { closeSheet(); swapPip(); } });
+                opt("سكّر عرض القناتين", false, new Runnable() { public void run() { closeSheet(); stopPip(); } });
             }
             String sid = sids.get(ch); List<Prog> l = sid.length() > 0 ? epg.get(sid) : null;
             if (sid.length() == 0) opt("ماكو دليل برامج لهذي القناة", false, null);
@@ -1569,40 +1573,158 @@ public class LiveActivity extends Activity {
         finish();
     }
 
-    /* ---------------------------------------------------------------- two channels at once: the second one plays small in the corner (low quality, no sound) */
+    /* ---------------------------------------------------------------- two channels at once
+       two tiles (the shapes of the approved picture: side by side · halves · slanted · main + small · side buttons · perspective),
+       the shape is chosen in the settings of قنواتي (dl in the pack) · the sound comes from one tile at a time · works for free and IPTV channels */
+    private static final String[] DL_N = { "متجاورتان", "نصفين كاملين", "مائلتان", "رئيسية وصغيرة", "أزرار جانبية", "منظور" };
+    private int dl = 0, dFocus = 0, dBtn = -1, dAud = 0, pickTile = 1;
     private androidx.media3.exoplayer.ExoPlayer player2;
-    private SurfaceView sv2;
-    private FrameLayout pipBox;
-    private TextView pipName;
     private DefaultHttpDataSource.Factory http2;
+    private FrameLayout dualWrap, tileA, tileB;
+    private androidx.media3.ui.AspectRatioFrameLayout arfA, arfB;
+    private android.view.TextureView tvA, tvB;
+    private DualFrame frA, frB;
+    private TextView dNameA, dNameB, dSubA, dSubB, dSndA, dSndB;
+    private LinearLayout dBar;
+    private final List<TextView> dBtns = new ArrayList<>();
     private int idx2 = -1;
-    private boolean pickPip;
+    private boolean pickPip, dPaused;
+    private float vA = 16f / 9f, vB = 16f / 9f;
+    private long dOk;
+
+    /** the border of a tile: a rounded rectangle, or a slanted one */
+    private class DualFrame extends View {
+        boolean on, slant;
+        private final android.graphics.Paint pt = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        DualFrame(android.content.Context c) { super(c); pt.setStyle(android.graphics.Paint.Style.STROKE); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float w = getWidth(), hh = getHeight(), sw = P(on ? 5 : 2);
+            pt.setStrokeWidth(sw); pt.setColor(on ? LG : Color.parseColor("#475569"));
+            android.graphics.Path q = new android.graphics.Path(); float o = sw / 2f;
+            if (slant) { float k = hh * 0.16f; q.moveTo(k + o, o); q.lineTo(w - o, o); q.lineTo(w - k - o, hh - o); q.lineTo(o, hh - o); q.close(); }
+            else q.addRoundRect(new android.graphics.RectF(o, o, w - o, hh - o), P(16), P(16), android.graphics.Path.Direction.CW);
+            c.drawPath(q, pt);
+        }
+    }
+
+    private boolean dualOn() { return idx2 >= 0 && dualWrap != null && dualWrap.getVisibility() == View.VISIBLE; }
     private void pickSecond() {
         if (vod) return;
-        pickPip = true; openChannels(); flash("اختار القناة الثانية واضغط OK");
+        pickPip = true; pickTile = 1; openChannels(); flash("اختار القناة الثانية واضغط OK");
+    }
+    private FrameLayout.LayoutParams fl(float x, float y, float w, float hh) {
+        FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(P(w), P(hh), Gravity.TOP | Gravity.LEFT); q.leftMargin = P(x); q.topMargin = P(y); return q;
+    }
+    private FrameLayout makeTile(final boolean first) {
+        FrameLayout t = new FrameLayout(this);
+        androidx.media3.ui.AspectRatioFrameLayout af = new androidx.media3.ui.AspectRatioFrameLayout(this);
+        af.setResizeMode(androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        android.view.TextureView tv = new android.view.TextureView(this);
+        af.addView(tv, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        t.addView(af, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        View shade = new View(this); shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] { Color.parseColor("#CC000000"), Color.TRANSPARENT }));
+        t.addView(shade, new FrameLayout.LayoutParams(-1, P(150), Gravity.TOP));
+        LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); col.setPadding(P(26), P(18), P(26), 0);
+        TextView nm = T(34, IVORY, tjB), sb = T(20, Color.parseColor("#CBD5E1"), tjM);
+        nm.setSingleLine(true); nm.setEllipsize(android.text.TextUtils.TruncateAt.END); sb.setSingleLine(true); sb.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(nm); col.addView(sb); t.addView(col, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        TextView live = pill("● مباشر", 17, IVORY, rr(Color.parseColor("#E11D2E"), 8, 0, 0), 30, 12);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT); lp.setMargins(P(16), P(16), P(16), 0); t.addView(live, lp);
+        TextView snd = pill("", 20, INK, rr(LG, 24, 0, 0), 42, 16);
+        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.LEFT); sp.setMargins(P(18), 0, 0, P(16)); t.addView(snd, sp);
+        DualFrame fr = new DualFrame(this); t.addView(fr, new FrameLayout.LayoutParams(-1, -1));
+        if (first) { arfA = af; tvA = tv; dNameA = nm; dSubA = sb; dSndA = snd; frA = fr; } else { arfB = af; tvB = tv; dNameB = nm; dSubB = sb; dSndB = snd; frB = fr; }
+        return t;
+    }
+    private void buildDual() {
+        if (dualWrap != null) return;
+        dualWrap = new FrameLayout(this); dualWrap.setBackgroundColor(Color.BLACK); dualWrap.setVisibility(View.GONE);
+        dualWrap.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        tileA = makeTile(true); tileB = makeTile(false);
+        dualWrap.addView(tileA); dualWrap.addView(tileB);
+        dBar = new LinearLayout(this); dBar.setGravity(Gravity.CENTER); dBar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        dualWrap.addView(dBar);
+        root.addView(dualWrap, 1, new FrameLayout.LayoutParams(-1, -1));
+    }
+    private final String[] D_BTN = { "الصوت", "تبديل القناتين", "إيقاف مؤقت", "تغيير القناة", "شاشة كاملة", "المفضلة", "الشكل" };
+    private void layoutDual() {
+        boolean side = dl == 4;
+        dBar.setOrientation(side ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        dBar.removeAllViews(); dBtns.clear();
+        for (int i = 0; i < D_BTN.length; i++) {
+            TextView b = pill(D_BTN[i], 24, IVORY, rr(Color.parseColor("#1E293B"), 14, 0, 0), 64, 22);
+            LinearLayout.LayoutParams q = side ? new LinearLayout.LayoutParams(P(250), P(64)) : new LinearLayout.LayoutParams(-2, P(64));
+            if (side) q.setMargins(0, 0, 0, P(12)); else q.setMargins(P(7), 0, P(7), 0);
+            dBar.addView(b, q); dBtns.add(b);
+        }
+        float[][] r;   // A: x, y, w, h · B: x, y, w, h · bar: x, y, w, h
+        switch (dl) {
+            case 1: r = new float[][] { { 0, 0, 957, 1080 }, { 963, 0, 957, 1080 }, { 160, 930, 1600, 90 } }; break;
+            case 2: r = new float[][] { { 40, 150, 1000, 560 }, { 880, 150, 1000, 560 }, { 160, 800, 1600, 90 } }; break;
+            case 3: r = new float[][] { { 60, 130, 1290, 726 }, { 1380, 130, 480, 270 }, { 160, 920, 1600, 90 } }; break;
+            case 4: r = new float[][] { { 50, 190, 760, 428 }, { 830, 190, 760, 428 }, { 1620, 150, 260, 780 } }; break;
+            case 5: r = new float[][] { { 100, 200, 840, 473 }, { 980, 200, 840, 473 }, { 160, 800, 1600, 90 } }; break;
+            default: r = new float[][] { { 60, 170, 888, 500 }, { 972, 170, 888, 500 }, { 160, 760, 1600, 90 } }; break;
+        }
+        tileA.setLayoutParams(fl(r[0][0], r[0][1], r[0][2], r[0][3])); tileB.setLayoutParams(fl(r[1][0], r[1][1], r[1][2], r[1][3]));
+        dBar.setLayoutParams(fl(r[2][0], r[2][1], r[2][2], r[2][3]));
+        boolean slant = dl == 2;
+        frA.slant = slant; frB.slant = slant;
+        for (FrameLayout t : new FrameLayout[] { tileA, tileB }) { t.setRotationY(0f); t.setClipToOutline(false); }
+        if (dl == 5) { tileA.setCameraDistance(P(9000) * 1f); tileB.setCameraDistance(P(9000) * 1f); tileA.setRotationY(16f); tileB.setRotationY(-16f); }
+        if (dl == 1) { frA.setVisibility(View.GONE); frB.setVisibility(View.GONE); } else { frA.setVisibility(View.VISIBLE); frB.setVisibility(View.VISIBLE); }
+        applyTileAspect(true); applyTileAspect(false);
+        dualPaint();
+    }
+    /** the picture of a slanted tile is sheared to the same slant */
+    private void applyTileAspect(boolean first) {
+        androidx.media3.ui.AspectRatioFrameLayout af = first ? arfA : arfB; android.view.TextureView tv = first ? tvA : tvB; float v = first ? vA : vB;
+        if (af == null) return;
+        af.setAspectRatio(v);
+        final android.view.TextureView t2 = tv;
+        t2.post(new Runnable() { public void run() {
+            if (dl == 2 && t2.getWidth() > 0) { android.graphics.Matrix m = new android.graphics.Matrix(); m.postSkew(-0.16f, 0f, t2.getWidth() / 2f, t2.getHeight() / 2f); t2.setTransform(m); }
+            else t2.setTransform(null);
+        } });
+    }
+    private String dualSub(int i) {
+        String sb = subs.get(i); String sid = sids.get(i); List<Prog> l = sid.length() > 0 ? epg.get(sid) : null;
+        if (l != null) { long now = System.currentTimeMillis(); for (Prog pg : l) if (pg.s <= now && pg.e > now) { sb = pg.t + " · متبقي " + Math.max(1, (pg.e - now) / 60000) + " دقيقة"; break; } }
+        return sb == null ? "" : sb;
+    }
+    private void dualPaint() {
+        if (dualWrap == null || idx2 < 0) return;
+        dNameA.setText((nos.get(idx) > 0 ? nos.get(idx) + "  •  " : "") + names.get(idx)); dSubA.setText(dualSub(idx));
+        dNameB.setText((nos.get(idx2) > 0 ? nos.get(idx2) + "  •  " : "") + names.get(idx2)); dSubB.setText(dualSub(idx2));
+        frA.on = dBtn < 0 && dFocus == 0; frB.on = dBtn < 0 && dFocus == 1; frA.invalidate(); frB.invalidate();
+        dSndA.setText(dAud == 0 ? "🔊 الصوت من هذي القناة" : "🔇 صامتة"); dSndB.setText(dAud == 1 ? "🔊 الصوت من هذي القناة" : "🔇 صامتة");
+        dSndA.setBackground(rr(dAud == 0 ? LG : Color.parseColor("#B3000000"), 24, dAud == 0 ? 0 : Color.parseColor("#475569"), 2)); dSndA.setTextColor(dAud == 0 ? INK : Color.parseColor("#94A3B8"));
+        dSndB.setBackground(rr(dAud == 1 ? LG : Color.parseColor("#B3000000"), 24, dAud == 1 ? 0 : Color.parseColor("#475569"), 2)); dSndB.setTextColor(dAud == 1 ? INK : Color.parseColor("#94A3B8"));
+        boolean small = dl == 3;
+        dNameB.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (small ? 24 : 34) * S); dSubB.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (small ? 15 : 20) * S);
+        for (int i = 0; i < dBtns.size(); i++) {
+            TextView b = dBtns.get(i); boolean f = i == dBtn;
+            b.setBackground(rr(f ? LG : Color.parseColor("#1E293B"), 14, 0, 0)); b.setTextColor(f ? INK : IVORY);
+            if (i == 2) b.setText(dPaused ? "تشغيل" : "إيقاف مؤقت");
+            if (i == 6) b.setText("الشكل: " + DL_N[dl]);
+        }
+        if (dBtn >= 0 && dBtn < dBtns.size()) dBtns.get(dBtn).setBackground(rr(LG, 14, 0, 0));
+        if (player != null && dAud == 0) { player.setVolume(1f); if (player2 != null) player2.setVolume(0f); }
+        else { if (player != null) player.setVolume(0f); if (player2 != null) player2.setVolume(1f); }
     }
     private void startPip(int i) {
-        if (i < 0 || i >= urls.size() || yts.get(i)) { flash("هذي القناة ما تشتغل بالشاشة الصغيرة"); return; }
+        if (i < 0 || i >= urls.size() || yts.get(i)) { flash("هذي القناة ما تشتغل بعرض القناتين"); return; }
         if (i == idx) { flash("هذي نفس القناة المفتوحة"); return; }
-        if (pipBox == null) {
-            pipBox = new FrameLayout(this);
-            GradientDrawable g = new GradientDrawable(); g.setColor(Color.BLACK); g.setStroke(P(3), LG); g.setCornerRadius(P(14)); pipBox.setBackground(g);
-            pipBox.setPadding(P(4), P(4), P(4), P(4));
-            sv2 = new SurfaceView(this); sv2.setZOrderMediaOverlay(true);
-            pipBox.addView(sv2, new FrameLayout.LayoutParams(-1, -1));
-            pipName = T(18, IVORY, tjB); pipName.setBackground(rr(Color.parseColor("#CC0B1220"), 8, 0, 0)); pipName.setPadding(P(12), P(4), P(12), P(4));
-            FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT); np.setMargins(P(10), P(10), P(10), P(10));
-            pipBox.addView(pipName, np);
-            FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(P(520), P(293), Gravity.TOP | Gravity.LEFT); bp.setMargins(P(48), P(48), P(48), P(48));
-            root.addView(pipBox, 1, bp);
-        }
+        buildDual();
+        boolean first = !dualOn();
         if (player2 == null) {
             http2 = new DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(12000).setReadTimeoutMs(12000);
             player2 = new ExoPlayer.Builder(this).setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http2)).build();
-            player2.setVideoSurfaceView(sv2); player2.setVolume(0f);
-            player2.setTrackSelectionParameters(player2.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1024, 576).build());
+            player2.setVideoTextureView(tvB);
+            player2.setTrackSelectionParameters(player2.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1280, 720).build());
             player2.addListener(new Player.Listener() {
-                @Override public void onPlayerError(PlaybackException e) { flash("الشاشة الثانية ما اشتغلت"); stopPip(); }
+                @Override public void onPlayerError(PlaybackException e) { flash("القناة الثانية ما اشتغلت"); stopPip(); }
+                @Override public void onVideoSizeChanged(androidx.media3.common.VideoSize v) { if (v.height > 0) { vB = v.width * v.pixelWidthHeightRatio / v.height; applyTileAspect(false); } }
             });
         }
         idx2 = i;
@@ -1610,19 +1732,95 @@ public class LiveActivity extends Activity {
         if (refs.get(i).length() > 0) hd.put("Referer", refs.get(i));
         http2.setDefaultRequestProperties(hd);
         http2.setUserAgent(uas.get(i).length() > 0 ? uas.get(i) : "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 Chrome/120 Safari/537.36");
-        pipName.setText((nos.get(i) > 0 ? nos.get(i) + "  •  " : "") + names.get(i));
-        pipBox.setVisibility(View.VISIBLE);
-        player2.setMediaItem(MediaItem.fromUri(urls.get(i))); player2.prepare(); player2.setPlayWhenReady(true);
-        flash("الأزرق: بدّل الشاشتين · رجوع: سكّر الصغيرة");
+        player2.setMediaItem(MediaItem.fromUri(urls.get(i))); player2.prepare(); player2.setPlayWhenReady(!dPaused);
+        loadEpg(i);
+        if (first) {
+            try { dl = Math.max(0, Math.min(DL_N.length - 1, Media.prefs(this).getInt("dualLayout", dl))); } catch (Throwable ignored) { }
+            dFocus = 1; dBtn = -1; dAud = 0; dPaused = false;
+            try { player.setVideoTextureView(tvA); } catch (Throwable ignored) { }
+            if (player != null) player.addListener(dualVs);
+            arf.setVisibility(View.INVISIBLE); ccView.setVisibility(View.GONE);
+            h.removeCallbacks(hide); hide.run(); panel.setVisibility(View.GONE); if (topBar != null) topBar.setVisibility(View.GONE);
+            dualWrap.setVisibility(View.VISIBLE);
+            layoutDual();
+        } else dualPaint();
+        dualPaint();
     }
-    /* the small one becomes the big one (with the sound) and the other way round */
+    private final Player.Listener dualVs = new Player.Listener() {
+        @Override public void onVideoSizeChanged(androidx.media3.common.VideoSize v) { if (v.height > 0) { vA = v.width * v.pixelWidthHeightRatio / v.height; applyTileAspect(true); } }
+    };
+    private void stopPip() {
+        boolean was = idx2 >= 0; idx2 = -1; pickPip = false;
+        if (player2 != null) { try { player2.release(); } catch (Throwable ignored) { } player2 = null; }
+        if (was && player != null) {
+            try { player.removeListener(dualVs); } catch (Throwable ignored) { }
+            try { player.setVideoSurfaceView(sv); } catch (Throwable ignored) { }
+            player.setVolume(1f); applyQuietMode();
+            if (dPaused) player.setPlayWhenReady(true);
+        }
+        dPaused = false;
+        if (dualWrap != null) dualWrap.setVisibility(View.GONE);
+        if (arf != null) arf.setVisibility(View.VISIBLE);
+        if (ccView != null) ccView.setVisibility(View.VISIBLE);
+    }
+    /** the two channels trade places (the sound stays with the same channel) */
     private void swapPip() {
         if (idx2 < 0) return;
-        int a = idx, b = idx2; failed = 0; play(b); startPip(a);
+        int a = idx, b = idx2; failed = 0; dAud = 1 - dAud; dFocus = 1 - dFocus; play(b); startPip(a);
     }
-    private void stopPip() {
-        idx2 = -1; pickPip = false;
-        if (player2 != null) { try { player2.release(); } catch (Throwable ignored) { } player2 = null; }
-        if (pipBox != null) pipBox.setVisibility(View.GONE);
+    private void dualFav() {
+        final int ch = dFocus == 0 ? idx : idx2; boolean on = !favs.get(ch); favs.set(ch, on);
+        MainActivity.js("window.__liveFav && window.__liveFav(" + JSONObject.quote(urls.get(ch)) + "," + JSONObject.quote(names.get(ch)) + ")");
+        flash(on ? "⭐ انضافت للمفضلة" : "انشالت من المفضلة");
+    }
+    private void dualAct(int b) {
+        switch (b) {
+            case 0: dAud = 1 - dAud; break;
+            case 1: swapPip(); break;
+            case 2: dPaused = !dPaused; if (player != null) player.setPlayWhenReady(!dPaused); if (player2 != null) player2.setPlayWhenReady(!dPaused); break;
+            case 3: pickPip = true; pickTile = dFocus; openChannels(); break;
+            case 4: if (dFocus == 1) { int t = idx2; failed = 0; stopPip(); play(t); } else stopPip(); return;
+            case 5: dualFav(); break;
+            case 6: dl = (dl + 1) % DL_N.length; try { Media.prefs(this).edit().putInt("dualLayout", dl).apply(); } catch (Throwable ignored) { }
+                MainActivity.js("window.__dualLayout && window.__dualLayout(" + dl + ")"); layoutDual(); return;
+            default: break;
+        }
+        dualPaint();
+    }
+    /** change the channel of one tile by one step inside the open folder */
+    private void dualZap(int dir) {
+        int[] cur = fIdx.get(curFolder); if (cur.length < 2) return;
+        int at = dFocus == 0 ? idx : idx2, pos = posIn(cur, at);
+        int nx = cur[((pos < 0 ? 0 : pos) + dir + cur.length) % cur.length];
+        if (nx == idx || nx == idx2) nx = cur[((pos < 0 ? 0 : pos) + 2 * dir + cur.length) % cur.length];
+        if (nx == idx || nx == idx2) return;
+        if (dFocus == 0) { failed = 0; play(nx); } else startPip(nx);
+    }
+    private boolean dualKey(int code) {
+        boolean side = dl == 4;
+        switch (code) {
+            case KeyEvent.KEYCODE_BACK:
+                if (dBtn >= 0) { dBtn = -1; dualPaint(); } else stopPip();
+                return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                if (dBtn < 0) dFocus = 0; else if (side) dBtn = -1; else dBtn = Math.min(dBtns.size() - 1, dBtn + 1);
+                dualPaint(); return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (dBtn < 0) dFocus = 1; else if (!side) dBtn = Math.max(0, dBtn - 1);
+                dualPaint(); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (dBtn < 0) dBtn = 0; else if (side) dBtn = Math.min(dBtns.size() - 1, dBtn + 1);
+                dualPaint(); return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
+                if (dBtn > 0 && side) dBtn--; else if (dBtn >= 0) dBtn = -1; else dualZap(-1);
+                dualPaint(); return true;
+            case KeyEvent.KEYCODE_CHANNEL_UP: case KeyEvent.KEYCODE_PAGE_UP: dualZap(1); return true;
+            case KeyEvent.KEYCODE_CHANNEL_DOWN: case KeyEvent.KEYCODE_PAGE_DOWN: dualZap(-1); return true;
+            case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                if (dBtn >= 0) { dualAct(dBtn); return true; }
+                if (System.currentTimeMillis() - dOk < 600) { dOk = 0; openSheet("القناة"); return true; }
+                dOk = System.currentTimeMillis(); dAud = dFocus; dualPaint(); return true;
+            default: return false;
+        }
     }
 }

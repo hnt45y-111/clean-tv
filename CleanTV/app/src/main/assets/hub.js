@@ -274,7 +274,7 @@
       out.push({ n: f.n, idx: l.map(add) });
     });
     if (pos[chKey(cur)] === undefined) { out.unshift({ n: 'القناة', idx: [add(cur)] }); fold = 0; }
-    var x = a.xt(), p = { list: chans, folders: out, fold: fold, idx: pos[chKey(cur)] };
+    var x = a.xt(), p = { list: chans, folders: out, fold: fold, idx: pos[chKey(cur)], dl: cfg().dl || 0 };
     if (x) p.xt = { h: x.host, u: x.user, p: x.pass };
     return p;
   }
@@ -1026,6 +1026,7 @@
   var PS_N = { both: 'الاسم والصورة', name: 'الاسم فقط', img: 'الصورة فقط' }, PS_O = ['both', 'name', 'img'];
   function onOff(k) { return cfgOn(k) ? 'مفعّل' : 'متوقف'; }
   function cycleSrc() { var o = ['free', 'iptv', 'all'], i = o.indexOf(src()), n = o[(i + 1) % 3]; if (n !== 'free' && !hasXt()) { toast('ما اكو حساب IPTV · ضيفه من مدير الشاشة'); n = 'free'; } setSrc(n); rowsDirty(); pvKey = ''; }
+  var DL_N = ['متجاورتان', 'نصفين كاملين', 'مائلتان', 'رئيسية وصغيرة', 'أزرار جانبية', 'منظور'];
   function setSecs() {
     var P = prof();
     return [
@@ -1038,6 +1039,7 @@
       ] },
       { id: 'live', n: 'البث المباشر', rows: [
         { n: 'القنوات المعروضة', d: 'المجانية فقط / IPTV فقط / الكل (نفس خيارات الصف تحت الشريط)', v: function () { return { free: 'المجانية فقط', iptv: 'IPTV فقط', all: 'جميع القنوات' }[src()]; }, a: cycleSrc },
+        { n: 'شكل عرض القناتين', d: 'يظهر لما تختار «عرض قناتين» من قائمة المشغل (ضغطتين OK)', v: function () { return DL_N[cfg().dl || 0]; }, a: function () { cfgSet('dl', ((cfg().dl || 0) + 1) % DL_N.length); } },
         { n: 'تشغيل المعاينة تلقائياً', d: 'يشغّل القناة بالمشغل الكبير بمجرد الوقوف عليها', v: function () { return onOff('pv'); }, a: function () { cfgSet('pv', cfgOn('pv') ? 0 : 1); if (!cfgOn('pv')) pvStop(); else pvKey = ''; } },
         { n: 'إظهار أرقام القنوات', d: 'الرقم جنب اسم كل قناة', v: function () { return onOff('no'); }, a: function () { cfgSet('no', cfgOn('no') ? 0 : 1); } },
         { n: 'ترتيب الفولدرات والقنوات', d: 'حرّك الفولدر أو القناة بـ ▲▼ ثم OK', v: function () { return '›'; }, a: function () { st.set = null; if (st.tab !== 'live') st.tab = 'live'; st.mv = true; st.z = 'fold'; toast('اختار الفولدر أو القناة وحرّكها بـ ▲▼ ثم OK'); } },
