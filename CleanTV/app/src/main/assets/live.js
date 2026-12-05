@@ -59,9 +59,10 @@
     var out = [], lines = String(text || '').replace(/^\uFEFF/, '').split(/\r\n|\n|\r/), cur = null;
     lines.forEach(function (ln) {
       ln = ln.trim(); if (!ln) return;
+      if (ln.indexOf('#EXTM3U') === 0) { var tu = ln.match(/(?:url-tvg|x-tvg-url)="([^"]+)"/); if (tu) { var W = window.__tvgUrls || (window.__tvgUrls = []); tu[1].split(',').forEach(function (u) { u = u.trim(); if (/^https?:/.test(u) && W.indexOf(u) < 0) W.push(u); }); } return; }
       if (ln.indexOf('#EXTINF') === 0) {
         var nm = (ln.match(/,(.*)$/) || [0, ''])[1].trim(), gr = (ln.match(/group-title="([^"]*)"/) || [0, ''])[1], lg = (ln.match(/tvg-logo="([^"]*)"/) || [0, ''])[1];
-        cur = { n: nm, grp: gr, l: lg };
+        cur = { n: nm, grp: gr, l: lg }; var ti = (ln.match(/tvg-id="([^"]*)"/) || [0, ''])[1]; if (ti) cur.i = ti;
       } else if (ln.indexOf('#EXTVLCOPT') === 0 && cur) {
         var m = ln.match(/http-(referrer|referer|user-agent)=(.*)/i); if (m) { if (/^refer/i.test(m[1])) cur.r = m[2]; else cur.ua = m[2]; }
       } else if (ln.charAt(0) !== '#' && /^https?:/i.test(ln)) {

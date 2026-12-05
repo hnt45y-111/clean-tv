@@ -883,6 +883,9 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+
+        @JavascriptInterface
+        public void epgFree(String chans, String extra) { EpgFree.run(MainActivity.this, chans, extra); }
         @JavascriptInterface
         public String cacheGet(String k) {
             try {

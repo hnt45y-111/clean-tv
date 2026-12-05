@@ -167,8 +167,34 @@
     c._es = hit; c._esK = xtIdxK;
     return hit;
   }
+  /* the guide of the free channels we added: the TV reads public XMLTV files and keeps only our channels (EpgFree.java), every 10 hours */
+  var FREE = { m: null, t: 0, at: 0, asked: 0, c: {} };
+  function freeMap() {
+    if (FREE.m && Date.now() - FREE.at < 30 * 60000) return FREE.m;
+    var j = null; try { var raw = A() && A().cacheGet ? A().cacheGet('epgFree') : ''; j = raw ? JSON.parse(raw) : null; } catch (e) {}
+    FREE.m = j && j.m || {}; FREE.t = j && j.t || 0; FREE.at = Date.now(); FREE.c = {};
+    if (Date.now() - FREE.t > 10 * 3600000 && !FREE.asked) setTimeout(freeAsk, 400);
+    return FREE.m;
+  }
+  function freeAsk() {
+    if (FREE.asked || !A() || !A().epgFree) return; FREE.asked = 1;
+    var seen = {}, out = [];
+    folders().forEach(function (f) { if (f.note) return; itemsOf(f).forEach(function (c) {
+      var k = chKey(c); if (seen[k] || out.length > 2000) return; seen[k] = 1; if (esid(c)) return;
+      var ks = [nk(c.n)]; if (c.i) ks.push(nk(String(c.i).split('.')[0].replace(/([a-z])([A-Z0-9])/g, '$1 $2')));
+      out.push({ k: k, a: ks });
+    }); });
+    if (out.length) A().epgFree(JSON.stringify(out), (window.__tvgUrls || []).join('\n'));
+  }
+  window.__epgFreeDone = function () { FREE.at = 0; epgDirty(); };
+  function hasEpg(c) { return c ? esid(c) || (freeMap()[chKey(c)] ? 'f' : '') : ''; }
   function epgOf(c) {
-    var sid = esid(c); if (!sid) return null;
+    var sid = esid(c);
+    if (!sid) {
+      var k = chKey(c), l = freeMap()[k]; if (!l) return null;
+      if (!FREE.c[k]) FREE.c[k] = { t: FREE.t || 1, l: l.map(function (p) { return { s: +p[0], e: +p[1], t: String(p[2]), d: String(p[3] || '') }; }).sort(function (p, q) { return p.s - q.s; }) };
+      return FREE.c[k];
+    }
     var e = EPG[sid];
     if (e && (e.busy || Date.now() - e.t < 15 * 60000)) return e;
     EPG[sid] = { t: 0, busy: 1, l: e ? e.l : null }; epgQ.push(sid); epgRun();
@@ -399,7 +425,7 @@
       var el = R[j], C = list[st.co + j];
       if (!C) { el.style.visibility = 'hidden'; el._k = ''; continue; }
       el.style.visibility = '';
-      var k = chKey(C), es = esid(C), nn = es ? nowNext(C) : null, ch = el.children[0];
+      var k = chKey(C), es = hasEpg(C), nn = es ? nowNext(C) : null, ch = el.children[0];
       if (el._k !== k) {
         el._k = k;
         ch.children[0].textContent = noOf(C);
@@ -433,7 +459,7 @@
       if (pvOn !== c.u) { if (pvOn) pvStop(); setPvState('', ''); }
       if (st.z === 'ch' || st.z === 'fold' || st.z === 'search') pvSoon(c);
     }
-    var nn = esid(c) ? nowNext(c) : null, no = noOf(c), d = '';
+    var nn = hasEpg(c) ? nowNext(c) : null, no = noOf(c), d = '';
     $('lvPvName').innerHTML = (no ? ltr(no) + ' · ' : '') + esc(c.n) + (nn && nn.now ? ' · الآن' : '');
     if (nn && nn.now) {
       $('lvPvTime').textContent = nn.now.t;
@@ -441,7 +467,7 @@
       $('lvPvBar').style.width = pct(nn.now) + '%'; $('lvPvBar').parentNode.style.display = '';
     } else {
       $('lvPvTime').textContent = c.n; $('lvPvBar').parentNode.style.display = 'none';
-      d = esc(L().subOf(c) || '') + ' · ' + (!esid(c) ? 'ماكو دليل برامج لهذي القناة' : !nn || (!nn.none && !nn.next) ? 'جاري جلب دليل البرامج…' : 'ماكو دليل برامج لهذي القناة');
+      d = esc(L().subOf(c) || '') + ' · ' + (!hasEpg(c) ? 'ماكو دليل برامج لهذي القناة' : !nn || (!nn.none && !nn.next) ? 'جاري جلب دليل البرامج…' : 'ماكو دليل برامج لهذي القناة');
     }
     $('lvPvDesc').innerHTML = d;
   }
@@ -752,7 +778,7 @@
     if (!H) { el.innerHTML = '<h1 class="vh-t">' + (st.tab === 'm' || st.tab === 's' ? (hasVod() ? 'جاري التحميل…' : 'أضف اشتراك IPTV') : 'قنواتي') + '</h1><p class="vh-d">' + (hasVod() || st.tab === 'home' || st.tab === 'my' ? '' : 'الأفلام والمسلسلات تجي من اشتراك IPTV أو رابط قائمة من مزوّدك. أضفه من تطبيق «مدير الشاشة» ← قنواتي الخاصة ← حساب IPTV') + '</p>'; setBg(''); return; }
     var it = H.it, tag = '', meta = [], badges = '', desc = '';
     if (H.k === 'ch') {
-      var nn = esid(it) ? nowNext(it) : null;
+      var nn = hasEpg(it) ? nowNext(it) : null;
       tag = 'بث مباشر' + (noOf(it) ? ' • القناة ' + noOf(it) : '');
       meta.push(esc(L().subOf(it)));
       desc = nn && nn.now ? 'الآن: ' + nn.now.t + (nn.next ? ' — التالي: ' + nn.next.t : '') : '';
@@ -827,7 +853,7 @@
   }
   function card(R, it, f, fav) {
     if (R.k === 'ch') {
-      var nn = esid(it) ? nowNext(it) : null;
+      var nn = hasEpg(it) ? nowNext(it) : null;
       return '<div class="vh-card ch' + (f ? ' focus' : '') + '">' + logoHtml(it, 'vh-clg') + '<div class="vh-cx"><small>' + (noOf(it) ? ltr(noOf(it)) + ' • ' : '') + esc(nn && nn.now ? nn.now.t : L().subOf(it)) + '</small><b>' + esc(it.n) + '</b></div>' + (nn && nn.now ? '<i class="vh-pr"><u style="width:' + pct(nn.now) + '%"></u></i>' : '') + (fav ? '<i class="vh-fv">' + IC.star + '</i>' : '') + '</div>';
     }
     var pg = R.cont ? progOf(it) : null, sub = '';
@@ -865,9 +891,9 @@
       return l;
     }
     if (st.pop === 'guide') {
-      var c = liveList()[st.chi], nn = c && esid(c) ? nowNext(c) : null;
+      var c = liveList()[st.chi], nn = c && hasEpg(c) ? nowNext(c) : null;
       if (!c) return [{ n: 'اختار قناة أول' }];
-      if (!esid(c)) return [{ n: 'ماكو دليل برامج لهذي القناة' }];
+      if (!hasEpg(c)) return [{ n: 'ماكو دليل برامج لهذي القناة' }];
       if (!nn || (!nn.all.length && !nn.none)) return [{ n: 'جاري جلب دليل البرامج…' }];
       if (!nn.all.length) return [{ n: 'ماكو دليل برامج لهذي القناة' }];
       return nn.all.map(function (p) { return { n: p.t, t: hm(p.s) + ' - ' + hm(p.e), d: p.d, on: p.s <= Date.now() }; });

@@ -246,7 +246,7 @@
 #lvRoot .lt-vid .lt-q { top: 16px; left: 16px; height: 32px; font-size: 15px; }
 #lvRoot .lt-vlogo .lt-vlg { width: 110px; height: 110px; border-radius: 22px; font-size: 38px; }
 #lvRoot .lt-vmsg { color: #94a3b8; font-size: 18px; }
-#lvRoot .lt-empty { position: absolute; top: 640px; right: 400px; left: 60px; color: #94a3b8; }
+#lvRoot .lt-empty { position: absolute; top: 640px; right: 440px; left: 60px; color: #94a3b8; }
 .s3-info { position: absolute; top: 176px; right: 610px; width: 1080px; text-align: right; }
 .s3-info small { display: block; font-size: 22px; font-weight: 500; color: #38bdf8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s3-info h1 { margin: 10px 0 0; font-size: 60px; font-weight: 800; line-height: 1.2; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -255,20 +255,20 @@
 #lvRoot .lt-pbar { width: 420px; height: 5px; margin-top: 16px; background: #1e293b; }
 #lvRoot .lt-pbar u { background: #38bdf8; }
 /* the programme grid */
-.s3-tl { position: absolute; top: 440px; right: 400px; left: 60px; height: 46px; border-bottom: 1px solid #1e293b; }
+.s3-tl { position: absolute; top: 440px; right: 440px; left: 60px; height: 46px; border-bottom: 1px solid #1e293b; }
 .s3-tl span { position: absolute; top: 4px; transform: translateX(50%); font-size: 19px; color: #64748b; }
 .s3-now { position: absolute; top: 12px; width: 3px; height: 570px; margin-right: -1px; border-radius: 2px; background: #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,.6); z-index: 3; }
-.s3-fh { position: absolute; top: 440px; right: 60px; width: 300px; height: 46px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; font-size: 21px; color: #94a3b8; }
+.s3-fh { position: absolute; top: 440px; right: 60px; width: 340px; height: 46px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; font-size: 21px; color: #94a3b8; }
 .s3-fh b { font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .s3-fh em { font-style: normal; font-size: 18px; color: #64748b; direction: ltr; }
 #lvRoot .lt-rows { position: absolute; top: 500px; right: 60px; left: 60px; }
 #lvRoot .lt-r { height: 76px; margin-bottom: 11px; padding: 0; gap: 0; border-radius: 0; background: none; display: flex; align-items: stretch; }
-.lt-ch { position: relative; flex: 0 0 300px; display: flex; align-items: center; gap: 16px; padding: 0 10px 0 6px; border-radius: 14px; }
+.lt-ch { position: relative; flex: 0 0 340px; width: 340px; min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 16px; padding: 0 10px 0 6px; border-radius: 14px; }
 #lvRoot .lt-no { width: 48px; font-size: 22px; font-weight: 500; color: #64748b; }
 #lvRoot .lt-lg { width: 52px; height: 52px; border-radius: 11px; font-size: 17px; }
 .lt-cn { flex: 1 1 auto; min-width: 0; font-size: 23px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lvRoot .lt-ch .lt-st { width: 22px; height: 22px; color: #fbbf24; }
-.lt-pg { position: relative; flex: 1 1 auto; margin-right: 40px; }
+.lt-pg { position: relative; flex: 1 1 auto; min-width: 0; margin-right: 40px; }
 .s3-p { position: absolute; top: 0; bottom: 0; padding: 0 5px; }
 .s3-p span { display: block; height: 100%; line-height: 76px; border-radius: 12px; background: #1e293b; padding: 0 22px; font-size: 22px; font-weight: 500; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s3-p.all span { color: #64748b; }
