@@ -280,6 +280,7 @@
   }
   function playCh(c, fid) {
     var a = L(); if (!a || !c || !c.u) return;
+    if (Date.now() - (playCh.t || 0) < 1500) return; playCh.t = Date.now();   /* one OK = one start, whatever echoes it */
     if (!A() || !A().playLive) return toast('التشغيل يحتاج الشاشة نفسها');
     pvStop(); a.pushRecent(c); if (window.__logWatch) window.__logWatch('live', c.n);
     var p = packLive(c, fid); memo.ver = (memo.ver || 0) + 1;
@@ -1293,7 +1294,7 @@
     st.z = st.tab === 'live' ? 'ch' : 'fold'; st.hb = 0; st.r = 0; st.rc = []; pvKey = '';
     try { logoPull(); } catch (e) {}
     try { if (L()) L().pull(false); if (window.Live && window.Live.prefetch) window.Live.prefetch(); if (V() && hasVod()) V().pull(); } catch (e) {}
-    m.classList.add('on'); m.removeAttribute('data-skin'); endSearch();
+    m.classList.add('on'); document.body.classList.add('hub-on'); m.removeAttribute('data-skin'); endSearch();
     if (window.__setLayer) window.__setLayer('hub');
     try { localStorage.setItem('lvSeenSig', String(Date.now())); } catch (e) {}
     clearInterval(tick); tick = setInterval(function () { if (!on()) { clearInterval(tick); return; } var c = clockStr(); if ($('ltHm')) $('ltHm').textContent = c.hm; if (st.tab === 'live') { liveRows(true); livePv(true); } }, 30000);
@@ -1307,7 +1308,7 @@
     }, 2000);
   }
   function close() {
-    var m = $('hubModal'); if (m) m.classList.remove('on');
+    var m = $('hubModal'); if (m) m.classList.remove('on'); document.body.classList.remove('hub-on');
     pvStop(); endSearch(); clearInterval(tick); clearInterval(watch);
     if (window.__closeHub) window.__closeHub();
   }

@@ -605,6 +605,7 @@ public class LiveActivity extends Activity {
 
     private int keyRepeat;
     private long lastOk, openedAt;
+    private long lastOkEv = 0;
     private boolean handleKey(int code) {
         if (sheetOpen) return sheetKey(code);
         if (panelOpen) return panelKey(code);
@@ -660,6 +661,8 @@ public class LiveActivity extends Activity {
             case KeyEvent.KEYCODE_DPAD_LEFT: openFolders(); return true;
             case KeyEvent.KEYCODE_PROG_RED: { int ch = idx; boolean on = !favs.get(ch); favs.set(ch, on); MainActivity.js("window.__liveFav && window.__liveFav(" + JSONObject.quote(urls.get(ch)) + "," + JSONObject.quote(names.get(ch)) + ")"); flash(on ? "⭐ انضافت للمفضلة" : "انشالت من المفضلة"); return true; }
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
+                /* one press of OK is one press: some remotes send DPAD_CENTER and ENTER together, and the press that opened the player must not count again */
+                { long up = android.os.SystemClock.uptimeMillis(); boolean twin = up - lastOkEv < 160 || up - openedAt < 450 || keyRepeat > 0; lastOkEv = up; if (twin) return true; }
                 if (digits.length() > 0) { h.removeCallbacks(digitGo); digitGo.run(); return true; }
                 if (System.currentTimeMillis() - lastOk < 600) { lastOk = 0; openSheet("القناة"); return true; }
                 lastOk = System.currentTimeMillis(); showPanel(5000); return true;

@@ -2002,7 +2002,7 @@
               var fl = ''; for (var f in inF) if (inF[f].indexOf(kind) >= 0) fl = (FOLD.filter(function (z) { return z[0] === f; })[0] || [])[1] || '';
               var meta = [['القسم', fl || '—'], ['المصدر', cloud ? 'مكتبة أونلاين' : 'مدمجة بالتطبيق'], ['الحجم', en && en.sz ? Math.max(1, Math.round(en.sz / 1024)) + ' كيلوبايت' : (cloud ? '—' : 'جاهزة')], ['الخلفية', v.dark || (en && en.dark) ? 'داكنة' : 'فاتحة']];
               if (cloud && NX.store.installed().indexOf(id) >= 0) meta[1][1] = 'منزّلة · تتحدث تلقائياً';
-              NXS.sheet({ title: name, desc: desc, imgs: [NX.store.pv(id), NX.store.pvs(id)], meta: meta, sw: [(en && en.bg) || v.bg, (en && en.acc) || v.acc].filter(Boolean), yes: cloud ? 'تنزيل وتطبيق' : 'تطبيق', go: function () { use(id, name, cloud); } });
+              NXS.sheet({ title: name, desc: desc, imgs: NX.store.pvAll(id), meta: meta, sw: [(en && en.bg) || v.bg, (en && en.acc) || v.acc].filter(Boolean), yes: cloud ? 'تنزيل وتطبيق' : 'تطبيق', go: function () { use(id, name, cloud); } });
             } }); }
         var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
         var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
@@ -2205,21 +2205,27 @@
   function updBar(p) {
     var el = $('updBar');
     if (p < 0) { if (el) el.parentNode.removeChild(el); return; }
-    if (!el) { el = document.createElement('div'); el.id = 'updBar'; el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(10,12,18,.88);color:#fff;font:700 18px/1.4 sans-serif;text-align:center;pointer-events:none'; el.innerHTML = '<div style="height:7px;background:rgba(255,255,255,.15)"><div id="updFill" style="height:7px;width:0;background:#E07A2E;transition:width .4s"></div></div><div id="updTxt" style="padding:3px 0"></div>'; document.body.appendChild(el); }
-    $('updFill').style.width = p + '%';
-    $('updTxt').textContent = p >= 100 ? 'التحديث جاهز ✓' : 'تحديث واجهة مدير الشاشات · ' + p + '%';
+    if (!el) { el = document.createElement('div'); el.id = 'updBar'; el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(10,12,18,.88);color:#fff;font:700 18px/1.4 sans-serif;text-align:center;pointer-events:none;contain:layout paint'; el.innerHTML = '<div style="height:6px;background:rgba(255,255,255,.18);overflow:hidden"><div id="updFill" style="height:6px;width:100%;background:#3dd68c;transform-origin:0 50%;transform:scaleX(0);will-change:transform"></div></div><div id="updTxt" style="padding:4px 0"></div>'; document.body.appendChild(el); }
+    /* a transform, not a width: the bar does not make the page lay itself out again at every step */
+    $('updFill').style.transform = 'scaleX(' + (p / 100) + ')';
+    var t = p >= 100 ? 'التحديث جاهز ✓' : 'تحديث واجهة مدير الشاشات · ' + p + '%';
+    if ($('updTxt').textContent !== t) $('updTxt').textContent = t;
   }
+  /* the OK that closes the install question must not reach the tile that is focused behind it (that opened قنواتي) */
+  var okBlock = 0, updPending = false;
   function askInstall() {
-    updBar(100);
+    updPending = false; updBar(100);
     if (window.NXS && NXS.isOpen && NXS.isOpen()) NXS.close();
     openList('التحديث جاهز ✓', 'نزل التحديث كامل. اضغط «تثبيت» وبعدها وافق بنافذة النظام', function () {
-      return [{ label: 'تثبيت', value: '⬇', act: function () { closeModal(); updBar(-1); toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000); A.installReady(); return false; } },
-              { label: 'بعدين', value: '', act: function () { closeModal(); return false; } }];
+      return [{ label: 'تثبيت', value: '⬇', act: function () { okBlock = Date.now() + 1500; closeModal(); updBar(-1); toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000); A.installReady(); return false; } },
+              { label: 'بعدين', value: '', act: function () { okBlock = Date.now() + 1500; closeModal(); return false; } }];
     });
   }
+  /* the download finished while the user was inside قنواتي or a menu: the install question comes as soon as the home is back and the remote is quiet */
+  setInterval(function () { if (updPending && layer === 'main' && Date.now() - lastInput > 2500 && !(window.NXS && NXS.isOpen && NXS.isOpen())) askInstall(); }, 2000);
   window.onUpdateProgress = function (p) { updBar(p); };
   window.onUpdateStatus = function (s, msg) {
-    if (s === 'ready') { if (layer === 'main') askInstall(); else updBar(100); }
+    if (s === 'ready') { updPending = true; updBar(100); if (layer !== 'main') toast('التحديث جاهز ✓ ارجع للرئيسية للتثبيت', 6000); }
     else if (s === 'installing') toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000);
     else if (s === 'fail') { updBar(-1); toast('فشل التحديث' + (msg ? ': ' + msg : '، جرّب مرة ثانية'), 7000); }
   };
@@ -2769,6 +2775,7 @@
     if (layer === 'recap') { closeRecap(); return; }
     if (saverOn) { stopSaver(); return; }
     if ($('pairBox').classList.contains('on')) { window.hidePair(); return; }
+    if (k === 'ok' && Date.now() < okBlock) return;
     clickSound(); if (k === 'ok') pressFx();
     if (layer === 'chat') return window.Chat.key(k);
     if (layer === 'files') return window.Files.key(k);
@@ -2822,9 +2829,11 @@
     e.preventDefault();
     /* one press = one move: a remote that sends the same arrow twice in a blink, or a held key repeating faster than the screen can draw, is not two presses */
     if (k.indexOf('Arrow') === 0) { var nt = Date.now(); if (nt - lastArrowT < (e.repeat ? 130 : 55)) return; lastArrowT = nt; }
+    /* the same for OK: DPAD_CENTER and ENTER (or a remote's echo, up to a third of a second later) are one press — this made every OK in قنواتي count twice */
+    if (k === 'ok') { var ot = Date.now(); if (ot - lastOkT < (e.repeat ? 300 : 360)) return; lastOkT = ot; }
     handleKey(k);
   });
-  var lastArrowT = 0;
+  var lastArrowT = 0, lastOkT = 0;
 
   window.__refreshBadges = function () { renderApps(); };
   window.__appsChanged = function () { loadApps(true); };

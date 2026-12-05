@@ -477,3 +477,6 @@
 .lt-chip { height: 40px; padding: 0 24px; font-size: 20px; border-radius: 20px; }
 .lt-chip.rf i { width: 20px; height: 20px; }
 #lvRoot[data-m=gv] .gv-po { top: 142px; height: 286px; }
+
+/* the hub covers the whole screen: the home page under it (its art, animations and clock) is not drawn while it is open — a weak box has one thing to paint */
+body.hub-on #stage > *:not(#hubModal):not(#toast):not(#nxs) { display: none !important; }
