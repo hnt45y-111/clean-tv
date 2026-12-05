@@ -85,3 +85,10 @@ body.touch #nxs .xs-x { display: grid; }
 #tbar .tb-pad .c { left: 94px; top: 94px; width: 112px; height: 112px; background: var(--s-acc, #D9822B); color: var(--s-on-acc, #111); font-size: 28px; }
 body.touch { cursor: auto; }
 body.touch #nx .nxi, body.touch #nxs .xs-cat, body.touch #nxs .xs-row { cursor: pointer; }
+
+/* the small screen only where it is needed; the list takes the room otherwise */
+#nxs.nopv .xs-body { grid-template-columns: 360px 1fr; }
+#nxs.nopv .xs-pv { display: none; }
+#nxs .xs-cloud { position: relative; width: 100%; height: 100%; background: #000; }
+#nxs .xs-cloud img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#nxs .xs-cloud span { position: absolute; bottom: 12px; right: 14px; font-size: 20px; padding: 5px 16px; border-radius: 30px; background: rgba(0,0,0,.65); color: #fff; }

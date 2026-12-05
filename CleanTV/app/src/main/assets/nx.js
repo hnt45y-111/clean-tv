@@ -576,9 +576,60 @@
     if (cur) cur.classList.remove('nxg'); grab = ''; edHint();
   }
 
+
+  /* ---------------------------------------------------------------- the online library
+     Only a few interfaces ship inside the app; the rest live in skins/ on the project page. A skin is one small file (its code and its own sheet).
+     The catalogue (skins/index.json) says what exists; a skin the user picks is downloaded once, kept on the box and refreshed when its hash changes. */
+  var STORE_BASE = 'https://raw.githubusercontent.com/hnt45y-111/clean-tv/main/skins/';
+  var store = {
+    base: STORE_BASE, cat: [], busy: {},
+    ls: function (k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; },
+    /* the interface sheet: every rule in it names its own [data-s=id], so it can sit in the page for good */
+    css: function (id, text) { var st = document.getElementById('nxk-' + id); if (!st) { st = document.createElement('style'); st.id = 'nxk-' + id; document.head.appendChild(st); } st.textContent = text; },
+    run: function (js) { try { (0, eval)(js); return true; } catch (e) { return false; } },
+    /* at start: the interfaces already downloaded are put back, before the chosen one is drawn */
+    boot: function () {
+      var c = store.ls('nxCat'); try { store.cat = c ? (JSON.parse(c).list || []) : []; } catch (e) { store.cat = []; }
+      store.installed().forEach(function (id) { if (NAMES[id]) return; var js = store.ls('nxPk:' + id); if (!js || !store.run(js)) store.forget(id); });
+    },
+    installed: function () { try { return JSON.parse(store.ls('nxInst') || '[]'); } catch (e) { return []; } },
+    forget: function (id) { store.ls('nxPk:' + id, null); store.ls('nxHash:' + id, null); store.ls('nxInst', JSON.stringify(store.installed().filter(function (x) { return x !== id; }))); },
+    /* what the catalogue offers and the app does not carry yet */
+    remote: function () { return store.cat.filter(function (x) { return !NAMES[x.id]; }); },
+    entry: function (id) { for (var i = 0; i < store.cat.length; i++) if (store.cat[i].id === id) return store.cat[i]; return null; },
+    pv: function (id) { return store.base + id + '.jpg?h=' + ((store.entry(id) || {}).h || ''); },
+    fetch: function (u) { return window.__fetchText ? window.__fetchText(u) : Promise.reject(); },
+    /* refresh the catalogue (at most every 6 hours unless forced) and bring the downloaded interfaces up to date */
+    sync: function (force, done) {
+      var t = +store.ls('nxCatT') || 0; if (!force && Date.now() - t < 6 * 3600 * 1000 && store.cat.length) { if (done) done(); return; }
+      store.fetch(store.base + 'index.json?t=' + Math.floor(Date.now() / 600000)).then(function (txt) {
+        var j; try { j = JSON.parse(txt); } catch (e) { return; }
+        if (!j || !j.list || !j.list.length) return;
+        store.cat = j.list; store.ls('nxCat', txt); store.ls('nxCatT', String(Date.now()));
+        store.installed().forEach(function (id) { var e = store.entry(id); if (e && e.h && e.h !== store.ls('nxHash:' + id)) store.get(id, function () { if (on && skinId === id) render(true); }, true); });
+        if (done) done();
+      }, function () { if (done) done(); });
+    },
+    /* download one interface and start using it; cb(true|false) */
+    get: function (id, cb, quiet) {
+      if (NAMES[id] && !quiet) { if (cb) cb(true); return; }
+      var e = store.entry(id); if (!e) { if (cb) cb(false); return; }
+      if (store.busy[id]) { store.busy[id].push(cb); return; } store.busy[id] = [cb];
+      var fin = function (ok) { var q = store.busy[id]; delete store.busy[id]; (q || []).forEach(function (f) { if (f) f(ok); }); };
+      store.fetch(store.base + id + '.js?h=' + (e.h || '')).then(function (js) {
+        js = String(js || '');
+        if (js.indexOf('NX.reg') < 0 || !store.run(js)) return fin(false);
+        store.ls('nxPk:' + id, js); store.ls('nxHash:' + id, e.h || '');
+        var l = store.installed(); if (l.indexOf(id) < 0) { l.push(id); store.ls('nxInst', JSON.stringify(l)); }
+        fin(true);
+      }, function () { fin(false); });
+    }
+  };
+
   /* ---------------------------------------------------------------- public */
   var ARTS = {};
   var NX = {
+    store: store, css: store.css,
     list: LIST, names: NAMES, vars: VARS, icon: ic, glyph: glyph, P: P,
     /* nx2.js adds its interfaces here: {list:[[id,name,desc,kind]], vars:{}, T:{}, dig:{}, art:{id:html}} */
     reg: function (def) {
@@ -661,4 +712,5 @@
     resetPos: function () { editKey('reset'); }
   };
   window.NX = NX;
+  store.boot();
 })();

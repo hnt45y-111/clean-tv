@@ -197,6 +197,7 @@ public class LiveActivity extends Activity {
                 }
                 else if (s == Player.STATE_READY) {
                     state.setText(""); failed = 0; updBadges();
+                    if (idx2 >= 0) dualVol();
                     // the bar stays 4 seconds after the picture starts, then goes away
                     h.removeCallbacks(hide); h.postDelayed(hide, 4000);
                 }
@@ -236,7 +237,7 @@ public class LiveActivity extends Activity {
             int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
             boolean quiet = on && (from <= to ? (hr >= from && hr < to) : (hr >= from || hr < to));
             ccView.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * ccScale() * (quiet ? 1.6f : 1f));
-            if (quiet && player != null) player.setVolume(0.45f);
+            if (idx2 >= 0) dualVol(); else if (quiet && player != null) player.setVolume(0.45f);
             else if (player != null) player.setVolume(1f);
         } catch (Throwable ignored) { }
     }
@@ -1709,8 +1710,12 @@ public class LiveActivity extends Activity {
             if (i == 6) b.setText("الشكل: " + DL_N[dl]);
         }
         if (dBtn >= 0 && dBtn < dBtns.size()) dBtns.get(dBtn).setBackground(rr(LG, 14, 0, 0));
-        if (player != null && dAud == 0) { player.setVolume(1f); if (player2 != null) player2.setVolume(0f); }
-        else { if (player != null) player.setVolume(0f); if (player2 != null) player2.setVolume(1f); }
+        dualVol();
+    }
+    /** the sound comes from one tile only: the other player is silent, whatever re-applies the volume */
+    private void dualVol() {
+        if (player != null) player.setVolume(dAud == 0 ? 1f : 0f);
+        if (player2 != null) player2.setVolume(dAud == 1 ? 1f : 0f);
     }
     private void startPip(int i) {
         if (i < 0 || i >= urls.size() || yts.get(i)) { flash("هذي القناة ما تشتغل بعرض القناتين"); return; }
@@ -1719,7 +1724,7 @@ public class LiveActivity extends Activity {
         boolean first = !dualOn();
         if (player2 == null) {
             http2 = new DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(12000).setReadTimeoutMs(12000);
-            player2 = new ExoPlayer.Builder(this).setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http2)).build();
+            player2 = new ExoPlayer.Builder(this, new androidx.media3.exoplayer.DefaultRenderersFactory(this).setEnableDecoderFallback(true)).setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http2)).build();
             player2.setVideoTextureView(tvB);
             player2.setTrackSelectionParameters(player2.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1280, 720).build());
             player2.addListener(new Player.Listener() {
@@ -1738,7 +1743,7 @@ public class LiveActivity extends Activity {
             try { dl = Math.max(0, Math.min(DL_N.length - 1, Media.prefs(this).getInt("dualLayout", dl))); } catch (Throwable ignored) { }
             dFocus = 1; dBtn = -1; dAud = 0; dPaused = false;
             try { player.setVideoTextureView(tvA); } catch (Throwable ignored) { }
-            if (player != null) player.addListener(dualVs);
+            if (player != null) { player.addListener(dualVs); player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().setMaxVideoSize(1280, 720).build()); }
             arf.setVisibility(View.INVISIBLE); ccView.setVisibility(View.GONE);
             h.removeCallbacks(hide); hide.run(); panel.setVisibility(View.GONE); if (topBar != null) topBar.setVisibility(View.GONE);
             dualWrap.setVisibility(View.VISIBLE);
@@ -1754,6 +1759,7 @@ public class LiveActivity extends Activity {
         if (player2 != null) { try { player2.release(); } catch (Throwable ignored) { } player2 = null; }
         if (was && player != null) {
             try { player.removeListener(dualVs); } catch (Throwable ignored) { }
+            try { player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon().clearVideoSizeConstraints().build()); } catch (Throwable ignored) { }
             try { player.setVideoSurfaceView(sv); } catch (Throwable ignored) { }
             player.setVolume(1f); applyQuietMode();
             if (dPaused) player.setPlayWhenReady(true);

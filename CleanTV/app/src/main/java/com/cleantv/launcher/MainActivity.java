@@ -381,6 +381,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (preview != null) preview.stop();
         handleIntent(intent);
         if (web != null) web.evaluateJavascript("window.onHomePressed && window.onHomePressed()", null);
     }
