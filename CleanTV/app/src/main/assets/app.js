@@ -1483,6 +1483,8 @@
     document.body.classList.toggle('lite', liteOn());
     var b = document.body, sk = effSkin(), st = b.style; applySkin.last = sk;
     var nxId = window.NX && NX.has(sk) ? sk : null;
+    /* an interface of the online library that is not on this box yet: it is fetched, then drawn */
+    if (!nxId && window.NX && NX.store.entry(sk) && !NX.store.busy[sk]) NX.store.get(sk, function (ok) { if (ok) applySkin(); });
     if (!nxId && !/^(classic|tizen|oneui|webos|vidaa|googletv|androidtv|firetv|roku|patchwall)$/.test(sk)) sk = 'classic';
     if (nxId) sk = 'classic';   /* a design that names a look this version no longer has opens as the classic one */
     if (sk === 'classic') b.removeAttribute('data-skin'); else b.setAttribute('data-skin', sk);
@@ -1545,7 +1547,7 @@
     try {
       A.publishState(JSON.stringify({
         theme: settings.theme, themes: THEMES, skin: settings.skin || 'classic', version: appVersion(),
-        skins: (window.NX ? NX.list.map(function (x) { return [x[0], x[1], x[3], NX.vars[x[0]].acc]; }) : []).concat((OS_NAMES || []).map(function (x) { return [x[0], x[1], 'os', '']; })),
+        skins: (window.NX ? NX.list.map(function (x) { return [x[0], x[1], x[3], NX.vars[x[0]].acc]; }) : []).concat((OS_NAMES || []).map(function (x) { return [x[0], x[1], 'os', '']; })).concat((window.NX ? NX.store.remote() : []).map(function (x) { return [x[0] || x.id, x.n, x.k, x.acc, 'cloud', NX.store.pv(x.id)]; })),
         bgSources: bgSources(), sources: BG_SOURCES.map(function (x) { return [x[0], x[1]]; }),
         bgInterval: settings.bgInterval || 300, intervals: BG_INTERVALS, clickSound: !!settings.clickSound, saverApps: !!settings.saverApps,
         surahs: window.SURAHS || [], reciter: settings.reciter || 0, reciters: (window.RECITERS || []).map(function (r) { return r[0]; }),
@@ -1558,7 +1560,8 @@
   window.remoteCmd = function (c) {
     lastInput = Date.now(); if (saverOn) stopSaver();
     try {
-      if (c.type === 'skin') { var okId = (window.NX && NX.has(c.value)) || OS_NAMES.some(function (x) { return x[0] === c.value; }); if (okId) { if (window.NXS && NXS.isOpen()) NXS.close(); settings.skin = c.value; saveSettings(); toast('الواجهة: ' + nxApi.skinName()); } }
+      if (c.type === 'skin' && window.NX && !NX.has(c.value) && NX.store.entry(c.value)) { toast('جاري تنزيل الواجهة…'); NX.store.get(c.value, function (ok) { if (!ok) return toast('تعذّر تنزيل الواجهة، تأكد من الإنترنت'); if (window.NXS && NXS.isOpen()) NXS.close(); settings.skin = c.value; saveSettings(); toast('الواجهة: ' + nxApi.skinName()); publishState(); }); }
+      else if (c.type === 'skin') { var okId = (window.NX && NX.has(c.value)) || OS_NAMES.some(function (x) { return x[0] === c.value; }); if (okId) { if (window.NXS && NXS.isOpen()) NXS.close(); settings.skin = c.value; saveSettings(); toast('الواجهة: ' + nxApi.skinName()); } }
       else if (c.type === 'theme') { }
       else if (c.type === 'bgSources') { if (c.value && c.value.length) { settings.bgSources = c.value; saveSettings(); bgPinned = null; save('bgPinned', null); loadMine(); buildBgList(); bgCur = ''; showBg(); refreshDaily(); } }
       else if (c.type === 'bgInterval') { settings.bgInterval = +c.value || 300; saveSettings(); }
@@ -1982,12 +1985,13 @@
     return [
       { id: 'skin', t: 'الواجهة', ic: 'tv', sub: 'اختار شكل الشاشة الرئيسية · تتحرك وتشوفها بالمعاينة', rows: function () {
         var cur = skinSaved !== null ? skinSaved : (settings.skin || 'classic'), rows = [];
-        function add(id, name, desc) { rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : '', focus: function () { previewSkin(id); },
-          act: function (k) { if (k !== 'ok') return; skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); } }); }
+        if (window.NX && Date.now() - (nxsCats.t || 0) > 300000) { nxsCats.t = Date.now(); NX.store.sync(false, function () { setTimeout(function () { if (window.NXS) NXS.redraw(); }, 50); }); }
+        function add(id, name, desc, cloud) { rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : (cloud ? '☁ تنزيل' : ''), img: cloud ? NX.store.pv(id) : '', focus: function () { if (cloud) { restoreSkin(); } else previewSkin(id); },
+          act: function (k) { if (k !== 'ok') return; if (cloud) { toast('جاري تنزيل «' + name + '»…'); NX.store.get(id, function (ok) { if (!ok) return toast('تعذّر التنزيل، تأكد من الإنترنت'); skinSaved = null; settings.skin = id; if (!settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); if (window.NXS && NXS.isOpen()) NXS.redraw(); }); return; } skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); } }); }
         var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
         var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
-        function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
-        function inFolder(f) { return NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); }
+        function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); var ce = NX.store.entry(id); if (ce) kk = ce.k; for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
+        function inFolder(f) { var l = NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); NX.store.remote().forEach(function (x) { if (inF[f] && inF[f].indexOf(x.k) >= 0) l.push([x.id, x.n, x.d, x.k, 1]); }); return l; }
         if (skinFolder === undefined) skinFolder = folderOf(cur);
         if (!skinFolder) {
           FOLD.forEach(function (f) { var n = f[0] === 'os' ? OS_NAMES.length : inFolder(f[0]).length; rows.push({ label: f[1], desc: f[2] + ' · ' + nf.format(n) + ' واجهة', value: folderOf(cur) === f[0] ? '● فيه المختارة ›' : '›', act: function () { skinFolder = f[0]; if (window.NXS) NXS.setRow(1); } }); });
@@ -1995,7 +1999,7 @@
           var fm = FOLD.filter(function (f) { return f[0] === skinFolder; })[0] || FOLD[0];
           rows.push({ label: '‹ كل المجلدات', desc: fm[1], value: '', act: function () { skinFolder = null; if (window.NXS) NXS.setRow(0); } });
           if (skinFolder === 'os') OS_NAMES.forEach(function (x) { add(x[0], x[1], x[0] === 'classic' ? 'الشكل الأصلي لمدير الشاشات' : 'نفس ترتيب شاشة الشركة، بالعربي'); });
-          else inFolder(skinFolder).forEach(function (x) { add(x[0], x[1], x[2]); });
+          else inFolder(skinFolder).forEach(function (x) { add(x[0], x[1], x[2], x[4]); });
         }
         return rows;
       }, leave: function () { restoreSkin(); skinFolder = undefined; } },
@@ -2842,6 +2846,8 @@
   window.onBackKey = function () { handleKey('back'); };
   window.onHomePressed = function () {
     lastInput = Date.now(); if (saverOn) stopSaver();
+    /* Home: no channel keeps playing over the home screen */
+    try { if (HAS_ANDROID && A.previewStop) A.previewStop(); } catch (e) {}
     if (layer === 'nxs' && window.NXS) NXS.close();
     if (layer === 'edit') closeEdit(); else if (layer !== 'main') closeModal();
     nav.home();
@@ -3048,6 +3054,8 @@
   };
   if (window.NXS) NXS.init(nxApi);
   if (window.NX) { NX.init(nxApi); applySkin(); }
+  /* the online library: the catalogue is refreshed in the background, and what is downloaded is kept up to date */
+  if (window.NX) setTimeout(function () { NX.store.sync(false, function () { if (!NX.has(settings.skin) && NX.store.entry(settings.skin)) applySkin(); publishState(); }); }, 4000);
 
   // ---------- Start ----------
   try { if (!PREVIEW) save('teamAr', NAMES); } catch (e) {}

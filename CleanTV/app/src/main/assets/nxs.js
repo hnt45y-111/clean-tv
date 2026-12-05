@@ -49,10 +49,18 @@
   }
   /* the live picture: a copy of the real home screen (with its background), scaled into the frame */
   var SKIP = { nxs: 1, boot: 1, toast: 1, saver: 1, pairBox: 1, editHud: 1, profModal: 1, wizModal: 1, partyModal: 1, recapModal: 1, bedtimeModal: 1 };
+  /* the small screen is only worth its memory where a choice changes what the home screen looks like */
+  var PVCATS = { skin: 1, bg: 1, home: 1, apps: 1 };
   function snap() {
     clearTimeout(pvT);
+    var c = cats[ci], need = !!(c && (PVCATS[c.id] || c.pv));
+    if (el) el.classList.toggle('nopv', !need);
+    if (!need) { var b0 = $('xsPv'); if (b0 && b0.innerHTML) b0.innerHTML = ''; return; }
     pvT = setTimeout(function () {
       var box = $('xsPv'); if (!box || !open) return;
+      /* an interface that is not on this box yet: its picture from the online library instead of a live copy */
+      var rw = rows[ri];
+      if (rw && rw.img) { box.innerHTML = '<div class="xs-cloud"><img src="' + rw.img + '" alt=""><span>☁ معاينة · تنزل بـ OK</span></div>'; return; }
       var frag = document.createElement('div'); frag.className = 'xs-shot';
       var kids = $('stage').children;
       for (var i = 0; i < kids.length; i++) {
@@ -131,6 +139,7 @@
     },
     close: function () { if (!open) return; hide(); if (C.getLayer() === 'nxs') C.setLayer('main'); C.refreshNav(); if (window.NX && NX.on()) NX.refresh(true); },
     isOpen: function () { return open; },
+    redraw: function () { if (open) { head(); drawRows(); snap(); } },
     /* the apps section moves a row with the app it carries */
     moveRow: function (d) { ri += d; },
     setRow: function (i) { ri = i; },

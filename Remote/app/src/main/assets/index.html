@@ -398,15 +398,25 @@
 
   // ---------- state ----------
   var nfHour = new Intl.DateTimeFormat('ar-IQ-u-nu-arab', { weekday: 'long', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Baghdad' });
+  /* an interface of the online library: its picture first, and only then the download on the TV */
+  function skinPreview(t) {
+    var o = document.getElementById('skPv');
+    if (!o) { o = document.createElement('div'); o.id = 'skPv'; o.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:20px'; document.body.appendChild(o); o.onclick = function (e) { if (e.target === o) o.style.display = 'none'; }; }
+    o.innerHTML = '<div style="background:var(--card,#2a1d14);border-radius:18px;padding:14px;max-width:460px;width:100%;text-align:center"><img src="' + t[5] + '" style="width:100%;border-radius:12px;display:block;background:#000;min-height:120px" alt=""><h3 style="margin:12px 0 4px">' + t[1] + '</h3><p class="muted" style="margin-bottom:12px">☁ ينزل على التلفاز مرة وحدة ويبقى</p><button id="skGo" style="width:100%;padding:14px;border-radius:14px;font-size:16px;border:0;background:var(--cu);color:#22150C;font-weight:700">تنزيل وتطبيق على التلفاز</button><button id="skNo" style="width:100%;padding:12px;margin-top:8px;background:transparent;border:0;color:inherit">إلغاء</button></div>';
+    o.style.display = 'flex';
+    document.getElementById('skNo').onclick = function () { o.style.display = 'none'; };
+    document.getElementById('skGo').onclick = function () { o.style.display = 'none'; api('cmd', { type: 'skin', value: t[0] }).then(function () { toast('جاري تنزيل «' + t[1] + '» على التلفاز'); setTimeout(refresh, 6000); }); };
+  }
   function refresh() {
     api('state').then(function (s) {
       st = s || {}; setConn(true);
       var th = $('themes'); th.innerHTML = '';
       var lastG = '';
       (st.skins || []).forEach(function (t) {
-        if (t[2] !== lastG) { lastG = t[2]; var h = document.createElement('div'); h.className = 'tgrp'; h.textContent = { 'new': 'الواجهات الجديدة', faith: 'الواجهات الدينية', os: 'الكلاسيكية وواجهات الشركات' }[t[2]] || ''; th.appendChild(h); }
+        if (t[2] !== lastG) { lastG = t[2]; var h = document.createElement('div'); h.className = 'tgrp'; h.textContent = { 'new': 'الواجهات الجديدة', faith: 'الواجهات الدينية', f2: 'واجهات دينية (أونلاين)', n2: 'واجهات عامة (أونلاين)', c3: 'الرياضة (أونلاين)', p3: 'الرياضة (أونلاين)', n3: 'الطبيعة (أونلاين)', t3: 'الليلة (أونلاين)', os: 'الكلاسيكية وواجهات الشركات' }[t[2]] || ''; th.appendChild(h); }
         var b = document.createElement('button'); b.className = 'theme' + (t[0] === st.skin ? ' on' : ''); b.textContent = t[1];
         if (t[3]) b.style.setProperty('--sw', t[3]);
+        if (t[4] === 'cloud') { b.textContent = '☁ ' + t[1]; b.onclick = function () { buzz(); skinPreview(t); }; th.appendChild(b); return; }
         b.onclick = function () { buzz(); st.skin = t[0]; document.querySelectorAll('.theme').forEach(function (x) { x.classList.toggle('on', x === b); }); api('cmd', { type: 'skin', value: t[0] }).then(function () { toast('تبدلت الواجهة على التلفاز: ' + t[1]); }); };
         th.appendChild(b);
       });
