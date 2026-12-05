@@ -6,3 +6,4 @@ app/src/main/assets/tessdata/
 .kotlin/
 secrets/
 dist/
+__pycache__/
