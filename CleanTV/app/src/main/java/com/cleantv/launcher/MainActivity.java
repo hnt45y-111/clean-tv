@@ -571,7 +571,11 @@ public class MainActivity extends Activity {
             try { Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)); if (mime != null && mime.length() > 0) i.setDataAndType(Uri.parse(url), mime); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); }
             catch (Throwable t) { callJs("window.toastMsg && toastMsg('ما لقيت تطبيق يفتح هذا الملف')"); }
         }
+        /* every «choose a file» goes through the platform's own «مدير الملفات» first; the system chooser is only the fallback */
         @JavascriptInterface public void twPick() {
+            callJs("if(window.Files&&window.FS){Files.open({pick:'any',onPick:function(p){try{Android.twPickPath(p)}catch(e){}},onCancel:function(){window.__twPicked&&window.__twPicked('','','')}})}else{Android.twPickSys()}");
+        }
+        @JavascriptInterface public void twPickSys() {
             runOnUiThread(new Runnable() { @Override public void run() {
                 try { Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE); startActivityForResult(Intent.createChooser(i, null), PICK_FILE); }
                 catch (Throwable t) { callJs("window.toastMsg && toastMsg('الشاشة ما فيها تطبيق لاختيار الملفات')"); callJs("window.__twPicked && window.__twPicked('','','')"); }
@@ -1283,6 +1287,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean pickImage() {
+            callJs("if(window.Files&&window.FS){Files.open({pick:'image',onPick:function(p){try{Android.importImage(p)}catch(e){}},onCancel:function(){window.onImagePicked&&window.onImagePicked('')}})}else{Android.pickImageSys()}");
+            return true;
+        }
+        @JavascriptInterface
+        public boolean pickImageSys() {
             try {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.setType("image/*");

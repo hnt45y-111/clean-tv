@@ -209,7 +209,7 @@ public class LiveActivity extends Activity {
                 updBadges();
             }
             @Override public void onTracksChanged(Tracks t) { updBadges(); if (sheetOpen) fillSheet(false); }
-            @Override public void onIsPlayingChanged(boolean playing) { if (vod) { updCtl(); showDetails(!playing && player != null && !player.getPlayWhenReady()); if (!playing) showPanel(0); else { h.removeCallbacks(hide); h.postDelayed(hide, 4000); } } }
+            @Override public void onIsPlayingChanged(boolean playing) { if (vod) { updCtl(); if (!playing) showPanel(0); else { h.removeCallbacks(hide); h.postDelayed(hide, 4000); } } }
             @Override public void onPlayerError(PlaybackException e) {
                 failed++;
                 state.setText("هذي القناة ما اشتغلت الآن (" + why(e) + "). جرّب قناة ثانية بالأسهم");
@@ -629,16 +629,17 @@ public class LiveActivity extends Activity {
                     else seekBy(left ? 1 : -1, keyRepeat);
                     return true;
                 }
-                case KeyEvent.KEYCODE_DPAD_UP:          // up: the controls (forward, back, quality, sound…)
-                    if (ctl < 0) { ctl = ctlIds.indexOf("pp"); updCtl(); showPanel(6000); return true; }
-                    openSheet("الجودة"); return true;
                 case KeyEvent.KEYCODE_DPAD_DOWN:
+                    if (!shown) { showPanel(5000); return true; }
+                    if (ctl < 0) { ctl = ctlIds.indexOf("pp"); updCtl(); }
+                    showPanel(5000); return true;
+                case KeyEvent.KEYCODE_DPAD_UP:
                     if (ctl >= 0) { ctl = -1; updCtl(); showPanel(5000); return true; }
                     if (!shown) showPanel(5000); else openSheet("الصوت");
                     return true;
                 case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER:
                     if (ctl >= 0) { ctlDo(ctlIds.get(ctl)); showPanel(5000); }
-                    else { ctlDo("pp"); showPanel(player.getPlayWhenReady() ? 3000 : 0); showDetails(!player.getPlayWhenReady()); }
+                    else { ctlDo("pp"); showPanel(player.getPlayWhenReady() ? 3000 : 0); }
                     return true;
                 default: break;
             }
@@ -657,7 +658,6 @@ public class LiveActivity extends Activity {
                 if (digits.length() > 0) { h.removeCallbacks(digitGo); digitGo.run(); return true; }
                 if (System.currentTimeMillis() - lastOk < 600) { lastOk = 0; openSheet("القناة"); return true; }
                 lastOk = System.currentTimeMillis(); showPanel(5000); return true;
-            case KeyEvent.KEYCODE_PROG_BLUE: if (idx2 >= 0) swapPip(); else pickSecond(); return true;
             case KeyEvent.KEYCODE_BACK:
                 if (digits.length() > 0) { digits = ""; numBox.setVisibility(View.GONE); return true; }
                 if (idx2 >= 0) { stopPip(); return true; }
