@@ -1547,7 +1547,7 @@
     try {
       A.publishState(JSON.stringify({
         theme: settings.theme, themes: THEMES, skin: settings.skin || 'classic', version: appVersion(),
-        skins: (window.NX ? NX.list.map(function (x) { return [x[0], x[1], x[3], NX.vars[x[0]].acc]; }) : []).concat((OS_NAMES || []).map(function (x) { return [x[0], x[1], 'os', '']; })).concat((window.NX ? NX.store.remote() : []).map(function (x) { return [x[0] || x.id, x.n, x.k, x.acc, 'cloud', NX.store.pv(x.id)]; })),
+        skins: (window.NX ? NX.list.map(function (x) { return [x[0], x[1], x[3], NX.vars[x[0]].acc, '', NX.store.pv(x[0])]; }) : []).concat((OS_NAMES || []).map(function (x) { return [x[0], x[1], 'os', '']; })).concat((window.NX ? NX.store.remote() : []).map(function (x) { return [x[0] || x.id, x.n, x.k, x.acc, 'cloud', NX.store.pv(x.id)]; })),
         bgSources: bgSources(), sources: BG_SOURCES.map(function (x) { return [x[0], x[1]]; }),
         bgInterval: settings.bgInterval || 300, intervals: BG_INTERVALS, clickSound: !!settings.clickSound, saverApps: !!settings.saverApps,
         surahs: window.SURAHS || [], reciter: settings.reciter || 0, reciters: (window.RECITERS || []).map(function (r) { return r[0]; }),
@@ -1986,8 +1986,17 @@
       { id: 'skin', t: 'الواجهة', ic: 'tv', sub: 'اختار شكل الشاشة الرئيسية · تتحرك وتشوفها بالمعاينة', rows: function () {
         var cur = skinSaved !== null ? skinSaved : (settings.skin || 'classic'), rows = [];
         if (window.NX && Date.now() - (nxsCats.t || 0) > 300000) { nxsCats.t = Date.now(); NX.store.sync(false, function () { setTimeout(function () { if (window.NXS) NXS.redraw(); }, 50); }); }
-        function add(id, name, desc, cloud) { rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : (cloud ? '☁ تنزيل' : ''), img: cloud ? NX.store.pv(id) : '', focus: function () { if (cloud) { restoreSkin(); } else previewSkin(id); },
-          act: function (k) { if (k !== 'ok') return; if (cloud) { toast('جاري تنزيل «' + name + '»…'); NX.store.get(id, function (ok) { if (!ok) return toast('تعذّر التنزيل، تأكد من الإنترنت'); skinSaved = null; settings.skin = id; if (!settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); if (window.NXS && NXS.isOpen()) NXS.redraw(); }); return; } skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); } }); }
+        /* arrows only move along the list (the screen does not change by itself); OK opens the big picture of the interface with «تطبيق» and «رجوع» */
+        function use(id, name, cloud) {
+          function done() { skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); if (window.NXS && NXS.isOpen()) NXS.redraw(); }
+          if (!cloud) return done();
+          toast('جاري تنزيل «' + name + '»…');
+          NX.store.get(id, function (ok) { if (!ok) return toast('تعذّر التنزيل، تأكد من الإنترنت'); done(); });
+        }
+        function add(id, name, desc, cloud) {
+          var pic = !!(window.NX && (cloud || NX.has(id)));
+          rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : (cloud ? '☁ تنزيل' : ''),
+            act: function (k) { if (k !== 'ok') return; if (!pic) return use(id, name, false); NXS.sheet({ title: name, desc: desc, imgs: [NX.store.pv(id), NX.store.pvs(id)], yes: cloud ? 'تنزيل وتطبيق' : 'تطبيق', go: function () { use(id, name, cloud); } }); } }); }
         var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
         var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
         function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); var ce = NX.store.entry(id); if (ce) kk = ce.k; for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
