@@ -45,15 +45,15 @@ class CoreTest {
         assertNotNull(Text.ftsQuery("فاتورة كهرباء"))
     }
     @Test fun shaper_joinsLettersAndLamAlef() {
-        // "سلام" -> seen initial, lam-alef final ligature, meem final
-        assertEquals("ﺳﻼﻢ", ArabicShaper.shape("سلام"))
+        // "سلام" -> seen initial, lam-alef final ligature, meem isolated (alef does not join forward)
+        assertEquals("\uFEB3\uFEFC\uFEE1", ArabicShaper.shape("سلام"))
         // "لا" alone -> isolated lam-alef
-        assertEquals("ﻻ", ArabicShaper.shape("لا"))
+        assertEquals("\uFEFB", ArabicShaper.shape("لا"))
         // right-joining dal breaks the joining: "ودر" -> waw iso, dal iso, reh iso
-        assertEquals("ﻭﺩﺭ", ArabicShaper.shape("ودر"))
+        assertEquals("\uFEED\uFEA9\uFEAD", ArabicShaper.shape("ودر"))
         // "بيت" -> beh initial, yeh medial, teh final; diacritics are kept and transparent
-        assertEquals("ﺑﻴﺖ", ArabicShaper.shape("بيت"))
-        assertEquals("ﺑَﻴﺖ", ArabicShaper.shape("بَيت"))
+        assertEquals("\uFE91\uFEF4\uFE96", ArabicShaper.shape("بيت"))
+        assertEquals("\uFE91َ\uFEF4\uFE96", ArabicShaper.shape("بَيت"))
         assertEquals("abc 12", ArabicShaper.shape("abc 12"))
         assertEquals("مرحبا", Text.unshape(ArabicShaper.shape("مرحبا")))
     }

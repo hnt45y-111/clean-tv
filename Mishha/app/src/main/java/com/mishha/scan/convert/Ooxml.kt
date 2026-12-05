@@ -277,7 +277,7 @@ object XlsxWriter {
                 if (isTable && ri > 0 && numberRe.matches(n)) {
                     val pct = n.endsWith("%")
                     val num = n.removeSuffix("%").replace(",", "").toDoubleOrNull()
-                    if (num != null) { sb.append("<c r=\"$ref\" s=\"$style\"><v>${if (pct) num / 100 else num}</v></c>"); continue }
+                    if (num != null) { sb.append("<c r=\"$ref\" s=\"$style\"><v>${(if (pct) num / 100 else num).toBigDecimal().stripTrailingZeros().toPlainString()}</v></c>"); continue }
                 }
                 sb.append("<c r=\"$ref\" s=\"$style\" t=\"inlineStr\"><is><t xml:space=\"preserve\">${esc(v)}</t></is></c>")
             }

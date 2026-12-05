@@ -1,5 +1,8 @@
 package com.mishha.scan.ui
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -138,7 +141,7 @@ private fun ProCard(nav: NavHostController) {
                     else tr("مسح بلا حدود، OCR وتحويلات كاملة، بدون علامة", "Unlimited scans, full OCR and conversions, no mark"),
                     color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall)
             }
-            Icon(Icons.Default.ChevronLeft, null, tint = Color.White)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.White)
         }
     }
 }
@@ -169,7 +172,7 @@ private fun <T> Choice(icon: ImageVector, title: String, options: List<Pair<T, S
 
 @Composable
 private fun Link(icon: ImageVector, title: String, onClick: () -> Unit) {
-    ListItem(headlineContent = { Text(title) }, leadingContent = { Icon(icon, null) }, trailingContent = { Icon(Icons.Default.ChevronLeft, null) },
+    ListItem(headlineContent = { Text(title) }, leadingContent = { Icon(icon, null) }, trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent), modifier = Modifier.clickable(onClick = onClick))
 }
 

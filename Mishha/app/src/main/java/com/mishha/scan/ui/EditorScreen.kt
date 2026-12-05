@@ -1,5 +1,8 @@
 package com.mishha.scan.ui
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -145,9 +148,9 @@ fun EditorScreen(nav: NavHostController, repo: Repo, id: Long) {
                 onTap = { x, y -> if (mode == "note") { pending = Overlay.NoteO("", x, y); dialog = "note"; mode = null } })
         }
         if (pageCount > 1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ if (page > 0) page-- }, enabled = page > 0) { Icon(Icons.Default.ChevronRight, null) }
+            IconButton({ if (page > 0) page-- }, enabled = page > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null) }
             Text("${num(page + 1)} / ${num(pageCount)}")
-            IconButton({ if (page < pageCount - 1) page++ }, enabled = page < pageCount - 1) { Icon(Icons.Default.ChevronLeft, null) }
+            IconButton({ if (page < pageCount - 1) page++ }, enabled = page < pageCount - 1) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) }
         }
         // tools
         LazyRow(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).navigationBarsPadding(), contentPadding = PaddingValues(8.dp),

@@ -28,8 +28,9 @@ object Ocr {
             am.open(asset).use { i -> tmp.outputStream().use { i.copyTo(it, 1 shl 16) } }
             tmp.renameTo(dest)
         }
-        for (mode in listOf("best", "fast")) {
-            copy("tessdata/$mode/ara.traineddata", File(Storage.tessDir, "$mode/ara.traineddata"))
+        // only the selected accuracy is unpacked
+        for (mode in listOf(if (Prefs.ocrAccurate) "best" else "fast")) {
+            copy("tessdata/$mode/Arabic.traineddata", File(Storage.tessDir, "$mode/Arabic.traineddata"))
             copy("tessdata/eng.traineddata", File(Storage.tessDir, "$mode/eng.traineddata"))
         }
     }

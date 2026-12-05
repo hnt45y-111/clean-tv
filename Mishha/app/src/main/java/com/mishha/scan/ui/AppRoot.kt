@@ -121,8 +121,10 @@ private fun BottomBar(nav: NavHostController, route: String?) {
     Box {
         NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
             Item(nav, route, "home", Icons.Filled.Description, Icons.Outlined.Description, tr("مستنداتي", "Documents"))
-            Spacer(Modifier.weight(1f))
             Item(nav, route, "tools", Icons.Filled.GridView, Icons.Outlined.GridView, tr("الأدوات", "Tools"))
+            Spacer(Modifier.weight(1f))
+            NavigationBarItem(selected = false, onClick = { nav.navigate("camera/qr") },
+                icon = { Icon(Icons.Outlined.QrCodeScanner, null) }, label = { Text(tr("QR", "QR"), style = MaterialTheme.typography.labelSmall) })
             Item(nav, route, "settings", Icons.Filled.Settings, Icons.Outlined.Settings, tr("الإعدادات", "Settings"))
         }
         // the scan button sits in the middle of the bar

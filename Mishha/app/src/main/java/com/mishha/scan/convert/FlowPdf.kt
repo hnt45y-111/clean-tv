@@ -31,8 +31,10 @@ class FlowPdf(context: Context) {
     private val canvas get() = page!!.canvas
     private val contentW get() = pw - 2 * margin
 
-    fun render(doc: FlowDoc, out: File) {
-        if (doc.landscape) { pw = 842; ph = 595 }
+    @Synchronized fun render(doc: FlowDoc, out: File) {
+        // state is per document: reset everything left from the previous conversion
+        page = null; pageNo = 0
+        if (doc.landscape) { pw = 842; ph = 595 } else { pw = 595; ph = 842 }
         pdf = PdfDocument()
         newPage()
         for (b in doc.blocks) when (b) {
@@ -45,9 +47,11 @@ class FlowPdf(context: Context) {
             is Block.Table -> table(b)
             is Block.Image -> image(b)
         }
-        page?.let { pdf.finishPage(it) }
-        FileOutputStream(out).use { pdf.writeTo(it) }
-        pdf.close()
+        try {
+            page?.let { pdf.finishPage(it) }
+            page = null
+            FileOutputStream(out).use { pdf.writeTo(it) }
+        } finally { pdf.close() }
     }
 
     private fun newPage() {

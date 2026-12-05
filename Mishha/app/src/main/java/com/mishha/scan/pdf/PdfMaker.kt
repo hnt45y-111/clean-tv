@@ -90,6 +90,8 @@ object PdfMaker {
 
     /** Invisible text over each line, so the PDF can be searched and copied. */
     private fun textLayer(cs: PDPageContentStream, font: PDFont, words: List<Word>, scale: Float, ox: Float, top: Float) {
+        // the rendering mode is graphics state: keep it inside save/restore or later text is invisible too
+        cs.saveGraphicsState()
         cs.beginText()
         cs.setRenderingMode(RenderingMode.NEITHER)
         for ((_, lineWords) in words.groupBy { it.line }) {
@@ -111,6 +113,7 @@ object PdfMaker {
         }
         cs.setHorizontalScaling(100f)
         cs.endText()
+        cs.restoreGraphicsState()
     }
 
     fun watermark(cs: PDPageContentStream, font: PDFont, text: String, pw: Float, ph: Float) {
@@ -123,6 +126,7 @@ object PdfMaker {
         val w = ArabicPdf.width(font, s, size)
         val angle = Math.toRadians(35.0)
         cs.beginText()
+        cs.setRenderingMode(RenderingMode.FILL)
         cs.setFont(font, size)
         val cx = pw / 2; val cy = ph / 2
         val m = Matrix.getRotateInstance(angle, cx - (w / 2) * Math.cos(angle).toFloat(), cy - (w / 2) * Math.sin(angle).toFloat())
@@ -141,7 +145,7 @@ object PdfMaker {
         val s = "Scanned with Mishha Scan"
         val size = 7f
         val w = ArabicPdf.width(font, s, size)
-        cs.beginText(); cs.setFont(font, size)
+        cs.beginText(); cs.setRenderingMode(RenderingMode.FILL); cs.setFont(font, size)
         cs.newLineAtOffset(pw - w - 10f, 8f)
         runCatching { cs.showText(s) }
         cs.endText()

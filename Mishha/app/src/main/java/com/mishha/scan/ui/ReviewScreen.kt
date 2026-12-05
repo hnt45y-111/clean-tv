@@ -1,5 +1,8 @@
 package com.mishha.scan.ui
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+
 import androidx.compose.ui.graphics.nativeCanvas
 
 import androidx.compose.foundation.Canvas
@@ -112,10 +115,10 @@ fun ReviewScreen(nav: NavHostController, repo: Repo) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             ActionIcon(Icons.Outlined.Crop, tr("قص", "Crop")) { nav.navigate("crop/$selected") }
             ActionIcon(Icons.AutoMirrored.Filled.RotateRight, tr("تدوير", "Rotate")) { ScanSession.update(selected, pages[selected].copy(rotation = (pages[selected].rotation + 90) % 360)) }
-            if (!idMode) ActionIcon(Icons.Outlined.ChevronRight, tr("للأمام", "Earlier")) {
+            if (!idMode) ActionIcon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("للأمام", "Earlier")) {
                 if (selected > 0) { val p = pages.removeAt(selected); pages.add(selected - 1, p); selected-- }
             }
-            if (!idMode) ActionIcon(Icons.Outlined.ChevronLeft, tr("للخلف", "Later")) {
+            if (!idMode) ActionIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("للخلف", "Later")) {
                 if (selected < pages.lastIndex) { val p = pages.removeAt(selected); pages.add(selected + 1, p); selected++ }
             }
             ActionIcon(Icons.Outlined.Delete, tr("حذف", "Delete")) {

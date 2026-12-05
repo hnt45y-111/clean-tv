@@ -74,8 +74,17 @@ android {
             "org/bytedeco/**/linux-x86_64/**", "org/bytedeco/**/*.h", "org/bytedeco/**/include/**"
         )
     }
-    androidResources { noCompress += listOf("traineddata") }
-    testOptions { unitTests { isIncludeAndroidResources = true; isReturnDefaultValues = true } }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true; isReturnDefaultValues = true
+            all { t ->
+                // Robolectric's Android image comes through Gradle (and its proxy), not Robolectric's own downloader
+                t.dependsOn(robolectricJars)
+                t.systemProperty("robolectric.offline", "true")
+                t.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.absolutePath)
+            }
+        }
+    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false
@@ -88,8 +97,9 @@ val fetchTessdata by tasks.registering {
     outputs.dir(tessDir)
     doLast {
         val files = mapOf(
-            "best/ara.traineddata" to "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/ara.traineddata",
-            "fast/ara.traineddata" to "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata",
+            // script/Arabic reads Arabic-Indic digits much better than the "ara" language model
+            "best/Arabic.traineddata" to "https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/script/Arabic.traineddata",
+            "fast/Arabic.traineddata" to "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/script/Arabic.traineddata",
             "eng.traineddata" to "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/eng.traineddata"
         )
         files.forEach { (name, url) ->
@@ -104,6 +114,16 @@ val fetchTessdata by tasks.registering {
     }
 }
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(fetchTessdata) }
+
+val robolectricAndroid: Configuration by configurations.creating
+dependencies {
+    robolectricAndroid("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricAndroid("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+}
+val robolectricJars by tasks.registering(Copy::class) {
+    from(robolectricAndroid)
+    into(layout.buildDirectory.dir("robolectric"))
+}
 
 val bytedeco = "1.5.9"
 val nativeAbis = listOf("android-arm64", "android-arm")

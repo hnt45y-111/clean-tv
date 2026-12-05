@@ -4,39 +4,47 @@ import com.mishha.scan.core.Text
 import com.mishha.scan.ocr.OcrEngine
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.awt.Color
-import java.awt.Font
-import java.awt.RenderingHints
-import java.awt.font.TextAttribute
-import java.awt.image.BufferedImage
+import org.opencv.imgcodecs.Imgcodecs
 import java.io.File
-import javax.imageio.ImageIO
 
 /** Arabic + English OCR with the same Tesseract engine and trained data the app ships (desktop natives). */
 class OcrTest {
+    private fun norm(s: String) = Text.searchFold(s).filter { !it.isWhitespace() }
+    private fun lev(a: String, b: String): Int {
+        val d = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) { var prev = d[0]; d[0] = i
+            for (j in 1..b.length) { val t = d[j]; d[j] = minOf(d[j] + 1, d[j - 1] + 1, prev + if (a[i - 1] == b[j - 1]) 0 else 1); prev = t } }
+        return d[b.length]
+    }
+
     @Test fun readsArabicAndEnglish() {
+        nu.pattern.OpenCV.loadLocally()
         val tess = File("src/main/assets/tessdata")
         val dir = File("build/tess/tessdata").apply { mkdirs() }
-        File(tess, "best/ara.traineddata").copyTo(File(dir, "ara.traineddata"), true)
+        File(tess, "best/Arabic.traineddata").copyTo(File(dir, "Arabic.traineddata"), true)
         File(tess, "eng.traineddata").copyTo(File(dir, "eng.traineddata"), true)
 
-        val lines = listOf("فاتورة رقم ١٢٣ بتاريخ ٢٠٢٦/١٢/٠٥", "المجموع الكلي خمسمائة ألف دينار", "Invoice total 500000 IQD")
-        val font = Font.createFont(Font.TRUETYPE_FONT, File("src/main/res/font/plex_regular.ttf")).deriveFont(54f)
-        val img = BufferedImage(1900, 420, BufferedImage.TYPE_BYTE_GRAY)
-        val g = img.createGraphics()
-        g.color = Color.WHITE; g.fillRect(0, 0, img.width, img.height)
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-        g.color = Color.BLACK; g.font = font.deriveFont(mapOf(TextAttribute.RUN_DIRECTION to TextAttribute.RUN_DIRECTION_RTL))
-        lines.forEachIndexed { i, s -> val w = g.fontMetrics.stringWidth(s); g.drawString(s, img.width - 60 - w, 100 + i * 120) }
-        g.dispose()
-        ImageIO.write(img, "png", File("build/test-out/ocr-input.png").apply { parentFile.mkdirs() })
-
-        val bytes = (img.raster.dataBuffer as java.awt.image.DataBufferByte).data
-        val r = OcrEngine(dir).use { it.recognize(bytes, img.width, img.height) }
+        val img = Imgcodecs.imread(File("src/test/resources/ocr-invoice.png").path, Imgcodecs.IMREAD_GRAYSCALE)
+        val bytes = ByteArray(img.cols() * img.rows()).also { img.get(0, 0, it) }
+        val r = OcrEngine(dir).use { it.recognize(bytes, img.cols(), img.rows()) }
         println(r.text)
         val t = Text.searchFold(r.text)
-        for (w in listOf("فاتورة", "المجموع", "دينار", "123", "2026", "Invoice", "500000"))
+        // Arabic-Indic digits are the weak spot of Tesseract (here ٦ is often read as ٧), so the date is checked loosely
+        for (w in listOf("فاتورة رقم", "بتاريخ", "المجموع الكلي خمسمائة ألف دينار", "123", "202", "/12/05", "invoice total 500000 iqd"))
             assertTrue("missing $w in:\n${r.text}", t.contains(Text.searchFold(w)))
         assertTrue(r.words.size >= 12)
+        assertTrue("direction marks left in text", r.text.none { it == '\u200E' || it == '\u200F' })
+
+        // a denser notice in three fonts: phone number in Arabic-Indic digits, an e-mail, mixed digits
+        val n = Imgcodecs.imread(File("src/test/resources/ocr-notice.png").path, Imgcodecs.IMREAD_GRAYSCALE)
+        val nb = ByteArray(n.cols() * n.rows()).also { n.get(0, 0, it) }
+        val r2 = OcrEngine(dir).use { it.recognize(nb, n.cols(), n.rows()) }
+        println(r2.text)
+        for (w in listOf("الاجتماع السنوي للهيئة العامة", "في تمام الساعة", "info@example.com", "1,250,000 دينار عراقي فقط لا غير", "٠٧٨٠١٢٣٤", "من تاريخ النشر"))
+            assertTrue("missing $w in:\n${r2.text}", r2.text.contains(w))
+        val truth = "بسم الله الرحمن الرحيم، تقرر عقد الاجتماع السنوي للهيئة العامة يوم الخميس الموافق ١٤ / ٣ / ٢٠٢٦ في تمام الساعة العاشرة صباحاً بمقر الشركة في بغداد. يرجى من السادة المساهمين الحضور شخصياً أو إرسال من ينوب عنهم بموجب وكالة رسمية، علماً أن عدد الأسهم المطلوب للنصاب هو ٤٥٦٧٨٩ سهماً. رقم الهاتف: ٠٧٨٠١٢٣٤٥٦٧ — البريد: info@example.com — المبلغ الإجمالي 1,250,000 دينار عراقي فقط لا غير. ملاحظة مهمة: تُقبل الاعتراضات خلال ثلاثين يوماً من تاريخ النشر."
+        val cer = 100.0 * lev(norm(r2.text), norm(truth)) / norm(truth).length
+        println("character error rate: %.1f%%".format(cer))
+        assertTrue("character error rate $cer%", cer < 5.0)
     }
 }

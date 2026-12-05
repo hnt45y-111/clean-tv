@@ -1,5 +1,8 @@
 package com.mishha.scan.ui
 
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -60,7 +63,7 @@ object Tools {
             ToolDef("pdf2ppt", tr("PDF إلى PowerPoint", "PDF to PowerPoint"), Icons.Outlined.Slideshow, true, Color(0xFFC43E1C)),
             ToolDef("pdf2img", tr("PDF إلى صور", "PDF to images"), Icons.Outlined.Image),
             ToolDef("pdf2txt", tr("PDF إلى نص", "PDF to text"), Icons.Outlined.TextSnippet, true),
-            ToolDef("office2pdf", tr("Word وExcel إلى PDF", "Word & Excel to PDF"), Icons.Outlined.PictureAsPdf),
+            ToolDef("office2pdf", tr("مستند إلى PDF", "Document to PDF"), Icons.Outlined.PictureAsPdf),
             ToolDef("img2pdf", tr("صور إلى PDF", "Images to PDF"), Icons.Outlined.Collections)
         ),
         "pdf" to listOf(
@@ -345,10 +348,10 @@ private fun OrganizePages(nav: NavHostController, repo: Repo, file: File, docId:
                         Text(num(i + 1), Modifier.align(Alignment.TopStart).padding(6.dp).clip(CircleShape).background(Brand.Navy).padding(horizontal = 7.dp), color = Color.White, style = MaterialTheme.typography.labelSmall)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        IconButton({ if (i > 0) pages.add(i - 1, pages.removeAt(i)) }, Modifier.size(34.dp)) { Icon(Icons.Default.ChevronRight, null) }
+                        IconButton({ if (i > 0) pages.add(i - 1, pages.removeAt(i)) }, Modifier.size(34.dp)) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null) }
                         IconButton({ pages[i] = p.copy(rotation = (p.rotation + 90) % 360) }, Modifier.size(34.dp)) { Icon(Icons.AutoMirrored.Filled.RotateRight, null) }
                         IconButton({ pages.removeAt(i) }, Modifier.size(34.dp), enabled = pages.size > 1) { Icon(Icons.Outlined.Delete, null, tint = Brand.Danger) }
-                        IconButton({ if (i < pages.lastIndex) pages.add(i + 1, pages.removeAt(i)) }, Modifier.size(34.dp)) { Icon(Icons.Default.ChevronLeft, null) }
+                        IconButton({ if (i < pages.lastIndex) pages.add(i + 1, pages.removeAt(i)) }, Modifier.size(34.dp)) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) }
                     }
                 }
             }

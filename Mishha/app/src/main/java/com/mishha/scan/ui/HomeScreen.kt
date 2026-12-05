@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -267,7 +268,8 @@ private fun FilterRow(folders: List<Folder>, tags: List<Tag>, sel: String, onPic
 private fun DocRow(d: DocWithTags, onClick: () -> Unit, onMenu: () -> Unit) {
     Card(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            FileImage(d.doc.thumbPath?.let { File(it) }, Modifier.size(width = 60.dp, height = 78.dp).clip(RoundedCornerShape(10.dp)), 240)
+            FileImage(d.doc.thumbPath?.let { File(it) }, Modifier.size(width = 60.dp, height = 78.dp).clip(RoundedCornerShape(10.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)), 240)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
