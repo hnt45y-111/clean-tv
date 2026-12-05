@@ -988,6 +988,7 @@
 
   // ---------- Icons ----------
   var ICONS = {
+    ball: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.6h-5L8 10.4z"/><path d="M12 3v4.5M16 10.4l4.3-1.4M14.5 15l2.7 3.8M9.5 15l-2.7 3.8M8 10.4L3.7 9"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><path d="M5 5h14a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 19 17h-8l-4.5 3.5V17H5a2.5 2.5 0 0 1-2.5-2.5v-7A2.5 2.5 0 0 1 5 5z"/><path d="M7.5 11h.01M12 11h.01M16.5 11h.01"/></svg>',
     settings: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     wifi: '<svg viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.6a10 10 0 0 1 14 0"/><path d="M8.5 16.3a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg>',
@@ -1023,7 +1024,7 @@
   var TOP_TOOLS = {
     msgs: ['الرسائل', 'chat'], saver: ['شاشة التوقف', 'moon', 1], search: ['البحث', 'search'], settings: ['إعدادات الجهاز', 'settings'], wifi: ['الواي فاي', 'wifi'],
     net: ['الشبكة', 'net'], bt: ['البلوتوث', 'bt'], mem: ['تنظيف الذاكرة', 'broom'], mute: ['كتم الصوت', 'mute'], sleep: ['مؤقت النوم', 'timer'],
-    channels: ['قنواتي', 'picture'], edit: ['تعديل الشاشة', 'edit'], power: ['الطاقة', 'power'], tvpic: ['الصورة', 'picture', 1], tvsound: ['الصوت', 'sound', 1], tvdim: ['تعتيم', 'dim', 1], tvinput: ['المداخل', 'input', 1]
+    channels: ['قنواتي', 'picture'], matches: ['المباريات', 'ball'], edit: ['تعديل الشاشة', 'edit'], power: ['الطاقة', 'power'], tvpic: ['الصورة', 'picture', 1], tvsound: ['الصوت', 'sound', 1], tvdim: ['تعتيم', 'dim', 1], tvinput: ['المداخل', 'input', 1]
   };
   function topToolList() {
     var l = settings.topTools && settings.topTools.length ? settings.topTools.slice() : null;
@@ -1940,6 +1941,27 @@
       { label: 'تحديث التطبيق', value: update.available ? 'نسخة جديدة متوفرة!' : 'النسخة ' + nf.format(bn), act: function () { if (update.available || updState() >= 0) startUpdate(); else { toast('جاري الفحص…'); checkUpdate(true); } } }
     ];
   }
+
+  /* ---------- «المباريات»: set only from here (الإعدادات ← المباريات); the score over the screen is drawn natively (MatchLive.java) ---------- */
+  var MT_POS = { tl: 'فوق يسار', tr: 'فوق يمين', tc: 'فوق بالنص', bl: 'جوه يسار', br: 'جوه يمين', bc: 'جوه بالنص' };
+  var MT_TEAMS = [['iraq', 'منتخب العراق'], ['al shorta', 'الشرطة'], ['al zawraa', 'الزوراء'], ['al quwa al jawiya', 'القوة الجوية'], ['al talaba', 'الطلبة'],
+    ['real madrid', 'ريال مدريد'], ['barcelona', 'برشلونة'], ['atletico madrid', 'أتلتيكو مدريد'], ['liverpool', 'ليفربول'], ['manchester city', 'مانشستر سيتي'], ['manchester united', 'مانشستر يونايتد'],
+    ['arsenal', 'آرسنال'], ['chelsea', 'تشيلسي'], ['tottenham', 'توتنهام'], ['bayern', 'بايرن ميونخ'], ['dortmund', 'دورتموند'], ['paris saint germain', 'باريس سان جيرمان'], ['juventus', 'يوفنتوس'],
+    ['inter', 'إنتر'], ['milan', 'ميلان'], ['napoli', 'نابولي'], ['al hilal', 'الهلال'], ['al nassr', 'النصر'], ['al ittihad', 'الاتحاد'], ['al ahli', 'الأهلي السعودي'], ['al ahly', 'الأهلي المصري'], ['zamalek', 'الزمالك'],
+    ['saudi arabia', 'منتخب السعودية'], ['egypt', 'منتخب مصر'], ['morocco', 'منتخب المغرب'], ['argentina', 'منتخب الأرجنتين'], ['brazil', 'منتخب البرازيل']];
+  function mtCfg() { return settings.mt || {}; }
+  function mtPush() { if (HAS_ANDROID && A.matchCfg) try { A.matchCfg(JSON.stringify(mtCfg())); } catch (e) {} }
+  function mtHome(v) {
+    var l = (settings.topTools && settings.topTools.length ? settings.topTools.slice() : topToolList().slice()).filter(function (x) { return x !== 'matches'; });
+    if (v === 'icon') l.unshift('matches');
+    settings.topTools = l; saveSettings(); renderTopbar(); nav.refresh();
+    if (window.NX && NX.on()) {
+      var has = NX.extras().filter(function (x) { return x.t === 'match'; });
+      if (v === 'widget' && !has.length) { NXS.close(); NX.addX('match'); toast('حرّك ودجت المباراة لمكانه واضغط OK'); }
+      if (v !== 'widget') has.forEach(function (x) { NX.delX(x.id); });
+      NX.refresh(true);
+    } else if (v === 'widget') toast('الودجت بالواجهات الجديدة · بهذي الواجهة تطلع المباريات بصفها');
+  }
   function openSettings(cat) { if (window.NXS) NXS.open(cat); }
 
   // ---------- v26: the sections of «إعدادات الواجهة» (nxs.js draws them) ----------
@@ -2039,6 +2061,39 @@
         } else r.push({ label: 'تعديل أماكن العناصر وأحجامها', desc: 'حرّك وكبّر وصغّر كل جزء', value: '›', act: function () { NXS.close(); openEdit(); return false; } });
         r.push({ head: true, label: 'الشكل والتفاعل' });
         return r.concat(pickRows(function (l) { return /صوت النقر|أيقونات الأعلى|زر المداخل|الوضع الخفيف/.test(l); }));
+      } },
+      { id: 'matches', t: 'المباريات', ic: 'ball', sub: 'المواعيد، فرقك، والنتيجة على الشاشة أثناء المباراة', rows: function () {
+        var M = mtCfg(), r = [];
+        var set = function (o) { settings.mt = Object.assign({}, mtCfg(), o); saveSettings(); mtPush(); };
+        r.push({ head: true, label: 'بالشاشة الرئيسية' });
+        r.push({ label: 'المباريات بالشاشة الرئيسية', desc: 'أيقونة تفتح جدول المباريات، أو ودجت المباراة على الشاشة', value: { icon: 'أيقونة', widget: 'ودجت', off: 'مخفية' }[M.home || 'off'], act: function (k) {
+          var v = cycle(['off', 'icon', 'widget'], M.home || 'off', k === 'ArrowRight' ? -1 : 1); set({ home: v }); mtHome(v);
+        } });
+        r.push({ label: 'فتح جدول المباريات', desc: 'القناة الناقلة والمعلق والملعب والحكم', value: '›', act: function () { NXS.close(); if (window.Matches) window.Matches.open(); return false; } });
+        r.push({ head: true, label: 'النتيجة على الشاشة أثناء المباراة' });
+        r.push({ label: 'إظهار النتيجة فوق أي شي', desc: 'تشتغل لحالها وقت مباراة فرقك (حتى فوق البث والتطبيقات)', value: onOff(M.on), act: function () { set({ on: !M.on }); } });
+        r.push({ label: 'شكل العرض', desc: 'التفاصيل = النتيجة + تنبيهات صغيرة أسفل الشاشة', value: M.mode === 'icon' ? 'أيقونة صغيرة' : 'تفاصيل', act: function () { set({ mode: M.mode === 'icon' ? 'details' : 'icon' }); } });
+        r.push({ label: 'مكان الظهور', value: MT_POS[M.pos || 'tl'], act: function (k) { set({ pos: cycle(Object.keys(MT_POS), M.pos || 'tl', k === 'ArrowRight' ? -1 : 1) }); } });
+        r.push({ label: 'الشكل', value: { pill: 'كبسولة', card: 'بطاقة', flat: 'شريط مسطح' }[M.shape || 'pill'], act: function (k) { set({ shape: cycle(['pill', 'card', 'flat'], M.shape || 'pill', k === 'ArrowRight' ? -1 : 1) }); } });
+        r.push({ label: 'الخط', value: { bold: 'عريض', normal: 'عادي', light: 'رفيع' }[M.font || 'bold'], act: function (k) { set({ font: cycle(['bold', 'normal', 'light'], M.font || 'bold', k === 'ArrowRight' ? -1 : 1) }); } });
+        r.push({ label: 'أسماء الفرق', value: M.lang === 'en' ? 'English' : 'عربي', act: function () { set({ lang: M.lang === 'en' ? 'ar' : 'en' }); } });
+        r.push({ label: 'عرض التنبيهات', desc: 'على الشاشة فقط', value: { bar: 'شريط', ticker: 'يتحرك', icon: 'أيقونة صغيرة' }[M.alert || 'bar'], act: function (k) { set({ alert: cycle(['bar', 'ticker', 'icon'], M.alert || 'bar', k === 'ArrowRight' ? -1 : 1) }); } });
+        var al = M.al || {};
+        [['goal', 'الأهداف وضربات الجزاء', true], ['card', 'الإنذارات والطرد', true], ['var', 'الفار', true], ['per', 'نهاية الشوط والوقت الضائع', true], ['sub', 'التبديلات', false]].forEach(function (a) {
+          var on = al[a[0]] === undefined ? a[2] : al[a[0]];
+          r.push({ label: 'تنبيه: ' + a[1], value: onOff(on), act: function () { var x = Object.assign({}, mtCfg().al || {}); x[a[0]] = !on; set({ al: x }); } });
+        });
+        r.push({ label: 'تجربة الشكل الآن', desc: 'يطلع مثال على الشاشة ٩ ثواني', value: '›', act: function () { mtPush(); if (HAS_ANDROID && A.matchDemo) A.matchDemo(); else toast('التجربة تشتغل على الشاشة نفسها'); } });
+        r.push({ head: true, label: 'فرقك (اللي تطلع نتيجتها وتنبيهاتها)' });
+        MT_TEAMS.forEach(function (t) {
+          var l = M.teams || [], on = l.indexOf(t[0]) >= 0;
+          r.push({ label: t[1], value: on ? '✓ متابع' : '', act: function () { var x = (mtCfg().teams || []).slice(), i = x.indexOf(t[0]); if (i >= 0) x.splice(i, 1); else x.push(t[0]); set({ teams: x }); } });
+        });
+        r.push({ label: 'فريق ثاني (اكتب اسمه بالإنجليزي)', value: '＋', act: function () { NXS.close(); askText('اكتب اسم الفريق بالإنجليزي مثل Al Zawraa', '', function (v) { v = String(v || '').trim().toLowerCase(); if (!v) return; var x = (mtCfg().teams || []).slice(); if (x.indexOf(v) < 0) x.push(v); set({ teams: x }); toast('انضاف: ' + v); }); return false; } });
+        (M.teams || []).filter(function (t) { return !MT_TEAMS.some(function (x) { return x[0] === t; }); }).forEach(function (t) {
+          r.push({ label: t, value: '✕ شيل', act: function () { set({ teams: (mtCfg().teams || []).filter(function (x) { return x !== t; }) }); } });
+        });
+        return r;
       } },
       { id: 'adhan', t: 'الأذان والصلاة', ic: 'mosque', sub: 'التنبيه والصوت والمدينة والتاريخ الهجري', rows: function () {
         return pickRows(function (l) { return /الأذان|التاريخ الهجري|مدينة/.test(l) && !/الظهور فوق/.test(l); });
@@ -2601,6 +2656,7 @@
         else if (id === 'wifi') { if (HAS_ANDROID) A.openWifi(); }
         else if (id === 'edit') openEdit();
         else if (id === 'channels') { if (window.Live) window.Live.open(); }
+        else if (id === 'matches') { if (window.Matches) window.Matches.open(); }
         else if (id === 'msgs') { if (window.Chat) window.Chat.open(); }
         else if (id === 'power') openPower();
         else if (id === 'saver') { if (!PREVIEW) startSaver(); }
@@ -2698,6 +2754,7 @@
     if (layer === 'files') return window.Files.key(k);
     if (layer === 'home') return window.Home.key(k);
     if (layer === 'hub') return window.Hub.key(k);
+    if (layer === 'matches' && window.Matches) return window.Matches.key(k);
     if (layer === 'live') return window.Live.key(k);
     if (layer === 'vod') return window.Vod.key(k);
     if (layer === 'bg') return pickerKey(k);
@@ -2756,7 +2813,7 @@
   /* the remote's INPUT / SOURCE button opens the source picker from the home screen (before, it only worked once «المداخل» was opened by hand) */
   window.__tvInput = function () {
     if (!HAS_ANDROID || !IS_TV) return;
-    if (layer !== 'main') { if (layer === 'live' || layer === 'vod' || layer === 'hub' || layer === 'home' || layer === 'chat' || layer === 'files') return; closeModal(); }
+    if (layer !== 'main') { if (layer === 'live' || layer === 'vod' || layer === 'hub' || layer === 'matches' || layer === 'home' || layer === 'chat' || layer === 'files') return; closeModal(); }
     tvAction('tvinput');
   };
   window.remoteKey = function (k) { handleKey(k); };
@@ -2820,7 +2877,7 @@
   function hrsL(n) { return n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : n <= 10 ? n + ' ساعات' : n + ' ساعة'; }
   function minsL(n) { return n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? n + ' دقائق' : n + ' دقيقة'; }
   function leftL(n) { return n === 0 ? 'اليوم' : n === 1 ? 'غداً' : n === 2 ? 'بعد يومين' : 'بعد ' + n + (n <= 10 ? ' أيام' : ' يوم'); }
-  var NX_TOP_G = { search: 'search', msgs: 'chat', wifi: 'wifi', power: 'power', tvinput: 'input', sleep: 'timer', saver: 'moon', settings: 'gear', mute: 'mute', tvpic: 'pic', tvsound: 'vol', tvdim: 'dim', net: 'globe', bt: 'bt', mem: 'broom', channels: 'tv', edit: 'edit' };
+  var NX_TOP_G = { matches: 'ball', search: 'search', msgs: 'chat', wifi: 'wifi', power: 'power', tvinput: 'input', sleep: 'timer', saver: 'moon', settings: 'gear', mute: 'mute', tvpic: 'pic', tvsound: 'vol', tvdim: 'dim', net: 'globe', bt: 'bt', mem: 'broom', channels: 'tv', edit: 'edit' };
   var wisdomShift = 0;
   /* a long app name would make its tile taller than the others and push its icon up: names are cut to one short line */
   function shortLabel(t) { t = String(t || '').replace('الأفلام والمسلسلات', 'أفلام ومسلسلات'); if (t.length <= 16) return t; var c = t.slice(0, 15), sp = c.lastIndexOf(' '); return (sp > 7 ? c.slice(0, sp) : c.slice(0, 14)) + '…'; }
@@ -2910,6 +2967,7 @@
     else if (id === 'wifi') { if (HAS_ANDROID) A.openWifi(); }
     else if (id === 'edit') openEdit();
     else if (id === 'channels') { if (window.Live) window.Live.open(); }
+    else if (id === 'matches') { if (window.Matches) window.Matches.open(); }
     else if (id === 'msgs') { if (window.Chat) window.Chat.open(); }
     else if (id === 'power') openPower();
     else if (id === 'saver') { if (!PREVIEW) startSaver(); }
@@ -2936,6 +2994,7 @@
         return rows;
       });
     }
+    else if ((id === 'match' || id === 'matches') && window.Matches) window.Matches.open();
     else if (id === 'match' || id === 'matches') {
       openList('المباريات', 'مباشر وقادمة · رجوع للإغلاق', function () {
         var d = nxData(), rows = [];

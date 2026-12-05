@@ -339,3 +339,58 @@
 #lvRoot[data-g=ep] .gv-pr { right: 20px; left: 20px; bottom: 16px; height: 6px; }
 #lvRoot[data-g=ep] .gv-c.focus .gv-no { color: #04111f; }
 #lvRoot[data-m=gv] .lt-empty { position: absolute; top: 620px; right: 330px; left: 70px; }
+
+/* ===================================================================== «المباريات» (same blue look) */
+#mtModal { background: #0b1220; direction: rtl; font-family: 'HbT', sans-serif; color: #f1f5f9; overflow: hidden; z-index: 72; }
+#mtModal * { box-sizing: border-box; }
+.mt-top { position: absolute; top: 0; right: 0; left: 0; height: 110px; }
+.mt-brand { position: absolute; top: 28px; right: 60px; display: flex; align-items: center; gap: 18px; }
+.mt-brand span { width: 54px; height: 54px; border-radius: 13px; background: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 30px; }
+.mt-brand b { font-size: 40px; font-weight: 800; }
+.mt-days { position: absolute; top: 30px; right: 420px; display: flex; gap: 38px; }
+.mt-day { position: relative; height: 58px; display: flex; align-items: center; font-size: 26px; color: #94a3b8; }
+.mt-day.on { color: #fff; font-weight: 800; }
+.mt-day.on::after { content: ''; position: absolute; bottom: 0; right: 0; left: 0; height: 4px; border-radius: 2px; background: #38bdf8; }
+.mt-day.focus::before { content: ''; position: absolute; top: -6px; right: -16px; bottom: -6px; left: -16px; border-radius: 14px; border: 2.5px solid #38bdf8; }
+.mt-hm { position: absolute; top: 34px; left: 60px; font-size: 36px; direction: ltr; }
+.mt-list { position: absolute; top: 130px; right: 60px; width: 1080px; bottom: 70px; }
+.mt-h { height: 46px; display: flex; align-items: flex-end; padding: 0 8px 8px; font-size: 21px; font-weight: 700; color: #38bdf8; }
+.mt-r { position: relative; height: 92px; margin-bottom: 8px; border-radius: 16px; background: #1e293b; display: flex; align-items: center; padding: 0 24px; }
+.mt-r.focus { background: #38bdf8; color: #04111f; }
+.mt-tm { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 700; }
+.mt-tm b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-tm.aw { justify-content: flex-end; }
+.mt-lg { position: relative; flex: 0 0 auto; width: 52px; height: 52px; border-radius: 12px; background: #334155; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 17px; color: #cbd5e1; }
+.mt-lg img { position: absolute; top: 4px; left: 4px; width: 44px; height: 44px; object-fit: contain; }
+.mt-lg.im b { visibility: hidden; }
+.mt-mid { flex: 0 0 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.mt-t { font-size: 28px; font-weight: 800; direction: ltr; }
+.mt-t.x { font-size: 22px; color: #f87171; }
+.mt-s { display: flex; gap: 10px; font-size: 34px; font-weight: 800; direction: rtl; }
+.mt-s i { font-style: normal; } .mt-s u { text-decoration: none; opacity: .6; }
+.mt-mid small { font-size: 17px; color: #94a3b8; }
+.mt-mid small.lv { color: #22c55e; font-weight: 700; }
+.mt-r.focus .mt-mid small, .mt-r.focus .mt-mid small.lv { color: #04111f; }
+.mt-r.live { box-shadow: inset -4px 0 0 #22c55e; }
+.mt-r.hs { height: 112px; align-items: flex-start; padding-top: 12px; }
+.mt-r.hs .mt-tm { height: 64px; }
+.mt-sub { position: absolute; bottom: 9px; right: 0; left: 0; text-align: center; font-size: 16px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 240px; }
+.mt-r.focus .mt-sub { color: #0b3a55; }
+.mt-det { position: absolute; top: 130px; left: 60px; width: 680px; bottom: 70px; border-radius: 22px; background: #111a2c; padding: 30px 34px; }
+.mt-k { display: block; font-size: 21px; color: #38bdf8; text-align: center; }
+.mt-big { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
+.mt-big > div:not(.mt-mid) { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 24px; font-weight: 800; text-align: center; }
+.mt-big .mt-lg { width: 96px; height: 96px; border-radius: 20px; font-size: 28px; }
+.mt-big .mt-lg img { width: 84px; height: 84px; top: 6px; left: 6px; }
+.mt-big .mt-mid { flex-basis: 170px; }
+.mt-big .mt-s { font-size: 54px; } .mt-big .mt-t { font-size: 40px; }
+.mt-info { margin-top: 28px; border-top: 1px solid #1e293b; }
+.mt-info p { margin: 0; height: 58px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #1e293b; font-size: 22px; }
+.mt-info em { font-style: normal; color: #94a3b8; }
+.mt-info span { font-weight: 700; max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-inc { margin-top: 18px; }
+.mt-inc p { margin: 0; height: 40px; display: flex; align-items: center; justify-content: space-between; font-size: 20px; }
+.mt-inc p.a { flex-direction: row-reverse; }
+.mt-inc em { font-style: normal; color: #94a3b8; direction: ltr; }
+.mt-empty { padding: 120px 20px; text-align: center; font-size: 26px; color: #94a3b8; }
+.mt-note { position: absolute; bottom: 24px; right: 60px; left: 60px; font-size: 17px; color: #64748b; }
