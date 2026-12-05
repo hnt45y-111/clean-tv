@@ -42,11 +42,11 @@ object LayoutAnalyzer {
     private class Seg(val items: List<TextItem>, val rtl: Boolean) {
         val x0 = items.minOf { it.x0 }; val x1 = items.maxOf { it.x1 }
         val y0 = items.minOf { it.y0 }; val y1 = items.maxOf { it.y1 }
-        val text: String get() = (if (rtl) items.sortedByDescending { it.x0 } else items.sortedBy { it.x0 }).joinToString(" ") { it.text }
+        val text: String get() = Text.joinWords(Text.readingOrder(items, rtl, { it.x0 }, { it.text }).map { it.text })
     }
 
     private class Line(val items: List<TextItem>) {
-        val rtl = Text.isRtl(items.joinToString("") { it.text })
+        val rtl = Text.isRtl(items.joinToString("") { it.text }) || items.minByOrNull { it.x0 }?.text?.all { it in ".،:؛!?%" } == true
         val x0 = items.minOf { it.x0 }; val x1 = items.maxOf { it.x1 }
         val y0 = items.minOf { it.y0 }; val y1 = items.maxOf { it.y1 }
         val size: Float = run {

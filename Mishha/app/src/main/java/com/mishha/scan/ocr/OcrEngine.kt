@@ -98,7 +98,10 @@ class OcrEngine(private val dataDir: File, val languages: String = "Arabic+eng",
             p?.deallocate()
             val conf = ar.MeanTextConf().toFloat()
             // a single word was asked for: more than two tokens means the box caught neighbours
-            if (txt.any(::isArabic) && conf >= 50f && txt.split(' ').size <= 2) out[i] = w.copy(text = txt, conf = conf)
+            // a Latin-looking word in an Arabic line is nearly always Arabic misread by the English model: the Arabic
+            // reading wins unless English was itself sure of the word
+            val englishSure = w.conf >= 85f && w.text.all { it.isLetter() }
+            if (txt.any(::isArabic) && txt.split(' ').size <= 2 && (conf >= 50f || (!englishSure && conf >= 10f))) out[i] = w.copy(text = txt, conf = conf)
         }
         ar.Clear()
         return out
@@ -130,6 +133,8 @@ class OcrEngine(private val dataDir: File, val languages: String = "Arabic+eng",
                 in '\u06F0'..'\u06F9' -> append('\u0660' + (c - '\u06F0'))
                 '\u06CC' -> append('\u064A')   // Farsi yeh -> Arabic yeh
                 '\u06A9' -> append('\u0643')   // keheh -> kaf
+                '\u06C1', '\u06BE', '\u06D5' -> append('\u0647')   // heh goal / doachashmee / ae -> heh
+                '\u06C0' -> append('\u0629')   // heh with yeh above -> teh marbuta
                 else -> append(c)
             }
         }

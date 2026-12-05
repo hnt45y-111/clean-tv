@@ -89,6 +89,36 @@ object Text {
         return out.toString()
     }
 
+    /**
+     * Words of one line in reading order. In a right-to-left line, a run of Latin words or numbers
+     * (an English name, "TP-Link Router", "15 / 11") keeps its own left-to-right order.
+     */
+    fun <T> readingOrder(words: List<T>, rtl: Boolean, x: (T) -> Float, text: (T) -> String): List<T> {
+        val vis = words.sortedBy(x)
+        if (!rtl) return vis
+        val rev = vis.reversed()
+        // Latin words and Western numbers run left to right; Arabic-Indic numbers stay in the right-to-left flow
+        fun ltr(t: T) = text(t).let { s -> s.none { isRtlLetter(it) } && s.any { it in '0'..'9' || isLtrLetter(it) } }
+        val out = ArrayList<T>(rev.size)
+        var i = 0
+        while (i < rev.size) {
+            if (ltr(rev[i])) {
+                var j = i + 1
+                while (j < rev.size && (ltr(rev[j]) || (text(rev[j]).none { it.isLetterOrDigit() } && j + 1 < rev.size && ltr(rev[j + 1])))) j++
+                out += rev.subList(i, j).reversed(); i = j
+            } else { out += rev[i]; i++ }
+        }
+        return out
+    }
+
+    /** Words joined by spaces, with no space before a lone closing punctuation mark. */
+    fun joinWords(words: List<String>): String = buildString {
+        for (w in words) {
+            if (isNotEmpty() && !(w.length in 1..2 && w.all { it in ".,:;!?،؛؟%٪)]»" })) append(' ')
+            append(w)
+        }
+    }
+
     private fun isLtrRunChar(c: Char) = c.isDigit() || isLtrLetter(c)
 
     private fun mirror(c: Char) = when (c) {
