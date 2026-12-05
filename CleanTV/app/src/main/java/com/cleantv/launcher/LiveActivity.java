@@ -132,6 +132,7 @@ public class LiveActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        loadTheme();
         d = getResources().getDisplayMetrics().density;
         openedAt = android.os.SystemClock.uptimeMillis();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -342,7 +343,7 @@ public class LiveActivity extends Activity {
     /** flat dark rows like the page: no border at rest, a lighter pill when chosen, a white ring on focus */
     private GradientDrawable cardBg(boolean focused, boolean selected, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(focused ? Color.parseColor("#24344D") : selected ? Color.parseColor("#1E293B") : Color.parseColor("#111A2C"));
+        g.setColor(focused ? Color.parseColor("#24344D") : selected ? TH_PAN2 : TH_PAN);
         g.setCornerRadius(dp(radiusDp));
         if (focused) g.setStroke(dp(2), IVORY); else g.setStroke(0, Color.TRANSPARENT);
         return g;
@@ -465,7 +466,7 @@ public class LiveActivity extends Activity {
                 String sb = subs.get(ch); List<Prog> l = sids.get(ch).length() > 0 ? epg.get(sids.get(ch)) : null;
                 if (l != null) { long now = System.currentTimeMillis(); for (Prog pg : l) if (pg.s <= now && pg.e > now) { sb = pg.t; break; } }
                 ((TextView) col.getChildAt(1)).setText(sb);
-                int dark = Color.parseColor("#04111F");
+                int dark = TH_ON;
                 no.setTextColor(foc ? dark : IVORY); ((TextView) col.getChildAt(0)).setTextColor(foc ? dark : IVORY); ((TextView) col.getChildAt(1)).setTextColor(foc ? Color.parseColor("#0B3A55") : Color.parseColor("#94A3B8"));
                 card.setBackground(foc ? rr(Color.parseColor("#38BDF8"), 12, 0, 0) : rr(Color.parseColor("#B3111A2C"), 12, live ? Color.parseColor("#8038BDF8") : 0, live ? 1.5f : 0));
                 int dist = Math.abs(p - chSel);
@@ -684,7 +685,7 @@ public class LiveActivity extends Activity {
     }
 
     // ================================================================ the on-screen display (live: mockup «101», films: seek bar + controls)
-    private static final int GOLD = Color.parseColor("#38BDF8"), DIM = Color.parseColor("#94A3B8"), RED = Color.parseColor("#D83A3A");
+    private static int GOLD = Color.parseColor("#38BDF8"); private static final int DIM = Color.parseColor("#94A3B8"), RED = Color.parseColor("#D83A3A");
     private final List<Integer> nos = new ArrayList<>();
     private final List<String> sids = new ArrayList<>(), imgs = new ArrayList<>();
     private final List<Boolean> favs = new ArrayList<>();
@@ -714,7 +715,22 @@ public class LiveActivity extends Activity {
     }
     private LinearLayout.LayoutParams lpw(float w, float hgt) { return new LinearLayout.LayoutParams(w < 0 ? (int) w : P(w), hgt < 0 ? (int) hgt : P(hgt)); }
     private View div() { View v = new View(this); v.setBackgroundColor(Color.parseColor("#2EFFFFFF")); return v; }
-    private static final int LG = Color.parseColor("#38BDF8"), LRED = Color.parseColor("#E52B2B"), VRED = Color.parseColor("#38BDF8"), VCYAN = Color.parseColor("#38BDF8");
+    private static int LG = Color.parseColor("#38BDF8"), VRED = LG, VCYAN = LG;
+    private static final int LRED = Color.parseColor("#E52B2B");
+    /* the interface in use lends the player its colours (written by side.js through setPref): accent, text on it, surface, panels */
+    private static int TH_BG = Color.parseColor("#0B1220"), TH_PAN = Color.parseColor("#111A2C"), TH_PAN2 = Color.parseColor("#1E293B"), TH_ON = Color.parseColor("#04111F");
+    private void loadTheme() {
+        try {
+            android.content.SharedPreferences sp = Media.prefs(this);
+            String a = sp.getString("thAcc", ""), bg = sp.getString("thBg", ""), p1 = sp.getString("thPan", ""), p2 = sp.getString("thPan2", ""), on = sp.getString("thOn", "");
+            int acc = a.isEmpty() ? Color.parseColor("#38BDF8") : Color.parseColor(a);
+            GOLD = LG = VRED = VCYAN = acc;
+            TH_BG = bg.isEmpty() ? Color.parseColor("#0B1220") : Color.parseColor(bg);
+            TH_PAN = p1.isEmpty() ? Color.parseColor("#111A2C") : Color.parseColor(p1);
+            TH_PAN2 = p2.isEmpty() ? Color.parseColor("#1E293B") : Color.parseColor(p2);
+            TH_ON = on.isEmpty() ? Color.parseColor("#04111F") : Color.parseColor(on);
+        } catch (Throwable ignored) { }
+    }
 
     private FrameLayout topBar, liveTop, vodTop, knob;
     private LinearLayout liveBox, vodBox, ctlRow, sheet, sheetTabs, hintRow, nextCard;
@@ -905,7 +921,7 @@ public class LiveActivity extends Activity {
         root.addView(panel, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
         // the number being typed (gold, top right)
-        numBox = T(80, Color.parseColor("#04111F"), tjX); numBox.setBackground(rr(LG, 18, 0, 0)); numBox.setPadding(P(34), P(14), P(34), P(8)); numBox.setVisibility(View.GONE);
+        numBox = T(80, TH_ON, tjX); numBox.setBackground(rr(LG, 18, 0, 0)); numBox.setPadding(P(34), P(14), P(34), P(8)); numBox.setVisibility(View.GONE);
         numBox.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         FrameLayout.LayoutParams nbp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT); nbp.setMargins(0, P(140), P(60), 0);
         root.addView(numBox, nbp);
@@ -913,7 +929,7 @@ public class LiveActivity extends Activity {
         // the «next episode» card (left, over the seek bar)
         nextCard = new LinearLayout(this); nextCard.setOrientation(LinearLayout.VERTICAL);
         nextCard.setBackground(rr(Color.parseColor("#F2111A2C"), 20, Color.parseColor("#661E293B"), 1.5f)); nextCard.setClipToOutline(true);
-        FrameLayout ni = new FrameLayout(this); ni.setBackgroundColor(Color.parseColor("#0B1220"));
+        FrameLayout ni = new FrameLayout(this); ni.setBackgroundColor(TH_BG);
         nextImg = new ImageView(this); nextImg.setScaleType(ImageView.ScaleType.CENTER_CROP); ni.addView(nextImg, new FrameLayout.LayoutParams(-1, -1));
         TextView ntag = pill("الحلقة التالية", 21, IVORY, rr(VRED, 8, 0, 0), 40, 12);
         FrameLayout.LayoutParams ntp2 = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.RIGHT); ntp2.setMargins(0, P(16), P(16), 0); ni.addView(ntag, ntp2);
@@ -962,7 +978,7 @@ public class LiveActivity extends Activity {
                 boolean on = optOn.get(p), act = optDo.get(p) != null, foc = p == sheetSel;
                 int acc = vod ? VCYAN : LG;
                 t.setText(optN.get(p)); t.setTypeface(on ? tjB : tjM);
-                t.setTextColor(foc ? Color.parseColor("#0B1220") : on && !act ? acc : act || on ? IVORY : Color.parseColor("#CBD5E1"));
+                t.setTextColor(foc ? TH_ON : on && !act ? acc : act || on ? IVORY : Color.parseColor("#CBD5E1"));
                 String tag = optTag.get(p); tg.setText(tag); tg.setVisibility(tag.length() > 0 ? View.VISIBLE : View.GONE);
                 tg.setTextColor(foc ? Color.parseColor("#475569") : Color.parseColor("#94A3B8"));
                 rd.setVisibility(act ? View.VISIBLE : View.INVISIBLE);
@@ -1177,7 +1193,7 @@ public class LiveActivity extends Activity {
             if (id.equals("pp")) {
                 FrameLayout f = new FrameLayout(this);
                 FrameLayout in = new FrameLayout(this);
-                in.addView(new Icon(this, "pause", Color.parseColor("#111A2C")), new FrameLayout.LayoutParams(P(46), P(46), Gravity.CENTER));
+                in.addView(new Icon(this, "pause", TH_ON), new FrameLayout.LayoutParams(P(46), P(46), Gravity.CENTER));
                 f.addView(in, new FrameLayout.LayoutParams(P(108), P(108), Gravity.CENTER));
                 v = f; p = lpw(128, 128); p.setMargins(P(18), 0, P(18), 0);
             } else if (id.equals("prev") || id.equals("next") || id.equals("rw") || id.equals("ff")) {
@@ -1221,7 +1237,7 @@ public class LiveActivity extends Activity {
     private void updCtl() {
         boolean pl = player != null && player.getPlayWhenReady();
         String focusId = ctl >= 0 && ctl < ctlIds.size() ? ctlIds.get(ctl) : "";
-        int dark = Color.parseColor("#111A2C"), glass = Color.parseColor("#2EFFFFFF");
+        int dark = TH_PAN, glass = Color.parseColor("#2EFFFFFF");
         for (String id : ctlIds) {
             View v = ctlViews.get(id); if (v == null) continue;
             boolean f = id.equals(focusId);
@@ -1656,7 +1672,7 @@ public class LiveActivity extends Activity {
         dBar.setOrientation(side ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         dBar.removeAllViews(); dBtns.clear();
         for (int i = 0; i < D_BTN.length; i++) {
-            TextView b = pill(D_BTN[i], 24, IVORY, rr(Color.parseColor("#1E293B"), 14, 0, 0), 64, 22);
+            TextView b = pill(D_BTN[i], 24, IVORY, rr(TH_PAN2, 14, 0, 0), 64, 22);
             LinearLayout.LayoutParams q = side ? new LinearLayout.LayoutParams(P(250), P(64)) : new LinearLayout.LayoutParams(-2, P(64));
             if (side) q.setMargins(0, 0, 0, P(12)); else q.setMargins(P(7), 0, P(7), 0);
             dBar.addView(b, q); dBtns.add(b);
@@ -1708,7 +1724,7 @@ public class LiveActivity extends Activity {
         dNameB.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (small ? 24 : 34) * S); dSubB.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (small ? 15 : 20) * S);
         for (int i = 0; i < dBtns.size(); i++) {
             TextView b = dBtns.get(i); boolean f = i == dBtn;
-            b.setBackground(rr(f ? LG : Color.parseColor("#1E293B"), 14, 0, 0)); b.setTextColor(f ? INK : IVORY);
+            b.setBackground(rr(f ? LG : TH_PAN2, 14, 0, 0)); b.setTextColor(f ? TH_ON : IVORY);
             if (i == 2) b.setText(dPaused ? "تشغيل" : "إيقاف مؤقت");
             if (i == 6) b.setText("الشكل: " + DL_N[dl]);
         }

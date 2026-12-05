@@ -446,6 +446,7 @@
     else if (kind === 'q') C.top(id);
     else if (kind === 'w') C.widget(id.replace(/\d+$/, ''), skinId);
     else if (kind === 'x') C.widget(cur.getAttribute('data-t'), skinId);
+    else if (kind === 'h') C.widget('h:' + id, skinId);   /* the professional interfaces: قنواتي sections and their real cards */
   }
 
   /* ---------------------------------------------------------------- touch: tap a part to open it, drag the apps row to scroll it */

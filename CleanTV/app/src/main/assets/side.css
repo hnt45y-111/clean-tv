@@ -1,0 +1,88 @@
+/* the side bar every interface shares: الرئيسية · الأفلام · المسلسلات · القنوات · التطبيقات · الألعاب · المفضلة · الإعدادات
+   Its colours, font and corners come from the interface in use (--s-* set by nx.js); data-sf picks the interface's own touch. */
+:root { --side-w: 380px; }
+#side { position: absolute; top: 0; bottom: 0; right: 0; width: var(--side-w); z-index: 9000; direction: rtl; box-sizing: border-box;
+  padding: 120px 0 40px; background: var(--s-panel, #111a2c); color: var(--s-ink, #fff); font-family: var(--s-head, 'Tajawal'), 'Tajawal', sans-serif;
+  box-shadow: -20px 0 60px rgba(0,0,0,.45); transform: translateX(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); pointer-events: none; overflow: hidden; }
+#side * { box-sizing: border-box; }
+body.side-open #side, body.side-dock #side, body.side-pin #side { transform: none; pointer-events: auto; }
+#side .sd-deco { position: absolute; inset: 0; pointer-events: none; }
+#side .sd-it { position: relative; display: flex; align-items: center; gap: 20px; padding: 14px 26px; margin: 6px 18px; border-radius: var(--s-r, 18px);
+  color: var(--s-ink, #fff); transition: background-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; }
+#side .sd-it svg { flex: none; width: 34px; height: 34px; }
+#side .sd-it b { font-weight: 700; font-size: 31px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#side .sd-it.on { color: var(--s-acc, #38bdf8); }
+#side .sd-it.on::before { content: ''; position: absolute; right: -18px; top: 18%; bottom: 18%; width: 6px; border-radius: 3px; background: var(--s-acc, #38bdf8); }
+body.side-open #side .sd-it.f, body.side-focus #side .sd-it.f { background: var(--s-acc, #38bdf8); color: var(--s-on-acc, #fff); transform: scale(1.03); }
+body.side-open #side .sd-it.f::before, body.side-focus #side .sd-it.f::before { display: none; }
+#side .sd-hint { position: absolute; left: 24px; right: 24px; bottom: 26px; font: 500 20px 'Tajawal', sans-serif; opacity: .6; text-align: center; }
+body.side-dock:not(.side-focus) #side .sd-hint, body.side-pin:not(.side-focus) #side .sd-hint { display: none; }
+
+/* قنواتي and the interface leave the bar its room while it stays on the screen */
+body.side-dock #hubModal, body.side-pin #hubModal { right: var(--side-w) !important; left: 0 !important; width: auto !important; }
+body.side-pin #nx, body.side-pin #nxArt, body.side-pin #nxVeil { width: calc(1920px - var(--side-w)); }
+body.hub-on #stage > #side { display: block !important; }
+
+/* ---- each interface's own touch ---- */
+/* شاشة ٥٦: a striped edge and the name on top, chunky outline on focus */
+#side[data-sf="retro"] .sd-deco { border-left: 10px solid transparent; border-image: linear-gradient(#e8742c, #e9b44c, #2a9d8f) 1; }
+#side[data-sf="retro"] .sd-deco::after { content: 'شاشة ٥٦'; position: absolute; top: 36px; right: 30px; font: 400 46px 'Lalezar', sans-serif; color: var(--s-ink); }
+#side[data-sf="retro"] .sd-it b { font-weight: 400; }
+body.side-open #side[data-sf="retro"] .sd-it.f, body.side-focus #side[data-sf="retro"] .sd-it.f { box-shadow: 5px 5px 0 var(--s-ink); }
+/* الجريدة: newspaper rules, no corners, the focus is a red bar */
+#side[data-sf="rule"] { box-shadow: none; border-left: 2px solid var(--s-ink); }
+#side[data-sf="rule"] .sd-deco::after { content: 'الأبواب'; position: absolute; left: 24px; right: 24px; top: 34px; border-top: 6px double var(--s-ink); border-bottom: 2px solid var(--s-ink); font: 700 44px 'Amiri', serif; text-align: center; padding: 4px 0; }
+#side[data-sf="rule"] .sd-it { border-radius: 0; border-bottom: 1px solid var(--s-line); }
+body.side-open #side[data-sf="rule"] .sd-it.f, body.side-focus #side[data-sf="rule"] .sd-it.f { background: transparent; color: var(--s-acc); border-right: 8px solid var(--s-acc); transform: none; }
+/* المحراب / العتبة: an arch frame and pill items */
+#side[data-sf="arch"] .sd-deco::after { content: ''; position: absolute; inset: 24px; border: 2px solid rgba(var(--s-acc-rgb), .35); border-radius: 180px 180px 16px 16px; }
+#side[data-sf="arch"] .sd-it { border-radius: 40px; }
+/* نيون: a glowing edge and a glow on focus */
+#side[data-sf="neon"] .sd-deco { border-left: 4px solid var(--s-acc2); box-shadow: 0 0 20px var(--s-acc2); }
+#side[data-sf="neon"] .sd-it { border-radius: 0; }
+body.side-open #side[data-sf="neon"] .sd-it.f, body.side-focus #side[data-sf="neon"] .sd-it.f { box-shadow: 0 0 24px var(--s-acc); }
+/* الملعب: slanted items like a score banner */
+#side[data-sf="skew"] .sd-it { border-radius: 0; }
+body.side-open #side[data-sf="skew"] .sd-it.f, body.side-focus #side[data-sf="skew"] .sd-it.f { transform: skewX(-12deg); }
+#side[data-sf="skew"] .sd-it.f b, #side[data-sf="skew"] .sd-it.f svg { transform: skewX(12deg); }
+/* النشرة: a red news header and a slanted focus */
+#side[data-sf="news"] .sd-deco::after { content: 'القائمة'; position: absolute; left: 0; right: 0; top: 0; height: 90px; background: var(--s-acc); color: #fff; font: 900 40px 'Cairo', sans-serif; display: flex; align-items: center; padding: 0 30px; }
+#side[data-sf="news"] .sd-it { border-radius: 0; }
+body.side-open #side[data-sf="news"] .sd-it.f, body.side-focus #side[data-sf="news"] .sd-it.f { transform: skewX(-10deg); color: #fff; }
+/* المترو: a line with a coloured station per item */
+#side[data-sf="metro"] .sd-deco::after { content: ''; position: absolute; right: 58px; top: 150px; bottom: 150px; width: 10px; background: #ddd; border-radius: 5px; }
+#side[data-sf="metro"] .sd-it { padding-right: 76px; }
+#side[data-sf="metro"] .sd-it svg { display: none; }
+#side[data-sf="metro"] .sd-it::after { content: ''; position: absolute; right: 22px; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 8px solid var(--mc, #1e6fd9); transition: transform .18s ease; }
+#side[data-sf="metro"] .sd-it.f::after { transform: scale(1.4); }
+body.side-open #side[data-sf="metro"] .sd-it.f, body.side-focus #side[data-sf="metro"] .sd-it.f { background: transparent; color: var(--s-acc); }
+/* الغرفة: a wooden shelf */
+#side[data-sf="wood"] { background: repeating-linear-gradient(0deg, #8a5a33 0 28px, #7d5130 28px 30px); color: #fff4e0; }
+#side[data-sf="wood"] .sd-it { color: #fff4e0; }
+#side[data-sf="wood"] .sd-deco::after { content: ''; position: absolute; inset: 14px; border: 6px solid #5b3a21; border-radius: 12px; }
+/* glass: the clubs, nature and photo interfaces */
+#side[data-sf="glass"] { background: rgba(var(--s-acc-rgb), .08); background-color: rgba(20,22,30,.55); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); color: #fff; }
+#side[data-sf="glass"] .sd-it { color: #fff; border-radius: 30px; }
+
+/* قنواتي inside an interface: no look of its own. It sits on the interface's own background (its drawing or photo),
+   with its colours, fonts, corners and lines, and the interface's touch on the panels. */
+body.hx-th:not(.nx-on) #nxArt { display: none; }
+body.hx-th #hubModal { background-color: rgba(var(--hx-bg-rgb), .9); background-image: linear-gradient(rgba(var(--hx-bg-rgb), .86), rgba(var(--hx-bg-rgb), .86)), var(--hx-photo, none); background-size: cover; background-position: center; }
+body.hx-th #nxArt { z-index: 0; }
+body.hx-th #hubModal .lt-brand { display: none !important; }
+body.hx-th #hubModal * { border-color: var(--hx-line, rgba(255,255,255,.12)); }
+body.hx-th[data-sf="rule"] #hubModal .lt-top, body.hx-th[data-sf="rule"] #lvRoot .lt-top { border-bottom: 6px double var(--hx-ink) !important; }
+body.hx-th[data-sf="neon"] #hubModal .focus { box-shadow: 0 0 26px var(--hx-acc) !important; }
+body.hx-th[data-sf="retro"] #hubModal .focus { box-shadow: 5px 5px 0 var(--hx-ink) !important; }
+body.hx-th[data-sf="skew"] #hubModal .lt-tab.on, body.hx-th[data-sf="news"] #hubModal .lt-tab.on { transform: skewX(-10deg); }
+body.hx-th[data-sf="glass"] #hubModal { background-color: rgba(var(--hx-bg-rgb), .72); }
+/* the professional interfaces: the docked bar keeps the shape of their own menu */
+#side[data-sf="curve"] { border-radius: 260px 0 0 260px / 540px 0 0 540px; box-shadow: -14px 0 0 rgba(var(--s-acc-rgb), .8), -30px 0 60px rgba(0,0,0,.6); background: linear-gradient(90deg, var(--s-panel), #05060a); }
+body.side-open #side[data-sf="curve"] .sd-it.f, body.side-focus #side[data-sf="curve"] .sd-it.f { background: linear-gradient(90deg, var(--s-acc), var(--s-acc2)); border-radius: 46px 0 0 46px; margin-right: 0; box-shadow: 0 0 30px rgba(var(--s-acc-rgb), .66); }
+#side[data-sf="solid"] { border-left: 6px solid var(--s-acc); }
+body.side-open #side[data-sf="solid"] .sd-it.f, body.side-focus #side[data-sf="solid"] .sd-it.f { background: rgba(var(--s-acc-rgb), .2); color: var(--s-ink); border-right: 10px solid var(--s-acc); border-radius: 0; }
+#side[data-sf="under"] { background: linear-gradient(270deg, rgba(0,0,0,.92), rgba(0,0,0,.6)); box-shadow: none; }
+body.side-open #side[data-sf="under"] .sd-it.f, body.side-focus #side[data-sf="under"] .sd-it.f { background: none; color: var(--s-acc); transform: none; }
+body.side-open #side[data-sf="under"] .sd-it.f b, body.side-focus #side[data-sf="under"] .sd-it.f b { border-bottom: 4px solid var(--s-acc); }
+body.s-light #side[data-sf="glass"] { background-color: rgba(255,255,255,.75); color: var(--s-ink); }
+body.s-light #side[data-sf="glass"] .sd-it { color: var(--s-ink); }

@@ -413,7 +413,7 @@
       var th = $('themes'); th.innerHTML = '';
       var lastG = '';
       (st.skins || []).forEach(function (t) {
-        if (t[2] !== lastG) { lastG = t[2]; var h = document.createElement('div'); h.className = 'tgrp'; h.textContent = { 'new': 'الواجهات الجديدة', faith: 'الواجهات الدينية', f2: 'واجهات دينية (أونلاين)', n2: 'واجهات عامة (أونلاين)', c3: 'الرياضة (أونلاين)', p3: 'الرياضة (أونلاين)', n3: 'الطبيعة (أونلاين)', t3: 'الليلة (أونلاين)', os: 'الكلاسيكية وواجهات الشركات' }[t[2]] || ''; th.appendChild(h); }
+        if (t[2] !== lastG) { lastG = t[2]; var h = document.createElement('div'); h.className = 'tgrp'; h.textContent = { pro: 'الواجهات الاحترافية (أونلاين)', 'new': 'الواجهات الجديدة', faith: 'الواجهات الدينية', f2: 'واجهات دينية (أونلاين)', n2: 'واجهات عامة (أونلاين)', c3: 'الرياضة (أونلاين)', p3: 'الرياضة (أونلاين)', n3: 'الطبيعة (أونلاين)', t3: 'الليلة (أونلاين)', os: 'الكلاسيكية وواجهات الشركات' }[t[2]] || ''; th.appendChild(h); }
         var b = document.createElement('button'); b.className = 'theme' + (t[0] === st.skin ? ' on' : ''); b.textContent = t[1];
         if (t[3]) b.style.setProperty('--sw', t[3]);
         if (t[5]) { if (t[4] === 'cloud') b.textContent = '☁ ' + t[1]; b.onclick = function () { buzz(); skinPreview(t); }; th.appendChild(b); return; }
