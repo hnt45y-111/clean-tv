@@ -169,6 +169,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try { if (MatchLive.enabled(this)) MatchLive.start(this); } catch (Throwable ignored) { }
         hookCrashes();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
 
@@ -883,6 +884,13 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+
+        @JavascriptInterface
+        public void epgFree(String chans, String extra) { EpgFree.run(MainActivity.this, chans, extra); }
+        @JavascriptInterface
+        public void matchCfg(String json) { MatchLive.setCfg(MainActivity.this, json); }
+        @JavascriptInterface
+        public void matchDemo() { MatchLive.demo(MainActivity.this); }
         @JavascriptInterface
         public String cacheGet(String k) {
             try {

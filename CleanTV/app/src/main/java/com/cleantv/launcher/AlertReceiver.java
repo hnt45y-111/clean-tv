@@ -54,6 +54,7 @@ public class AlertReceiver extends BroadcastReceiver {
                 Overlay.showBanner(c, title, sub, 25000);
                 break;
             case "match_live":
+                if (MatchLive.enabled(c)) break;      // the new score on the screen (المباريات) replaces the old corner
                 startLive(c, intent.getStringExtra("slug"), intent.getStringExtra("id"), title);
                 break;
             case "kids":
