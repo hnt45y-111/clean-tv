@@ -597,7 +597,9 @@
     /* what the catalogue offers and the app does not carry yet */
     remote: function () { return store.cat.filter(function (x) { return !NAMES[x.id]; }); },
     entry: function (id) { for (var i = 0; i < store.cat.length; i++) if (store.cat[i].id === id) return store.cat[i]; return null; },
-    pv: function (id) { return store.base + id + '.jpg?h=' + ((store.entry(id) || {}).h || ''); },
+    /* the pictures of every interface (home screen, settings): online only, so the app stays light */
+    pv: function (id) { return store.base + 'pv/' + id + '.jpg'; },
+    pvs: function (id) { return store.base + 'pv/' + id + '-s.jpg'; },
     fetch: function (u) { return window.__fetchText ? window.__fetchText(u) : Promise.reject(); },
     /* refresh the catalogue (at most every 6 hours unless forced) and bring the downloaded interfaces up to date */
     sync: function (force, done) {

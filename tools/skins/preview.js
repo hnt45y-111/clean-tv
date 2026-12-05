@@ -1,16 +1,23 @@
-/* usage: node pvshot.js id [id...]  -> /tmp/sk/<id>.jpg (1280x720 shot of the home screen with that interface) */
+/* renders skins/pv/<id>.jpg (home screen) and skins/pv/<id>-s.jpg (settings) for every interface.
+   needs: node + playwright + python PIL; serves the app assets on :8765 and the skins on :8766 (see the commands in the PR notes) */
 const {chromium}=require('/opt/node-tools/node_modules/playwright');const fs=require('fs');
-(async()=>{const ids=process.argv.slice(2);fs.mkdirSync('/tmp/sk',{recursive:true});const b=await chromium.launch();
-for(const id of ids){const p=await b.newPage({viewport:{width:1920,height:1080}});
-p.on('pageerror',e=>console.log(id,'ERR',e.message.slice(0,150)));
-let js='';try{js=fs.readFileSync('/home/user/clean-tv/skins/'+id+'.js','utf8')}catch(e){}
-await p.addInitScript(([id])=>{try{var k=Object.keys(localStorage);var s=JSON.parse(localStorage.getItem('settings')||'{}');s.skin=id;s.v26=1;s.nxBg='skin';localStorage.setItem('settings',JSON.stringify(s));localStorage.setItem('cleantv.settings',JSON.stringify(s))}catch(e){}},[id]);
-await p.goto('http://localhost:8765/index.html');
-if(js){await p.evaluate(j=>{(0,eval)(j)},js);}
-await p.evaluate(id=>{var s=window.__getSettings();s.skin=id;s.nxBg='skin';},id);
-await p.waitForTimeout(500);
-await p.evaluate(id=>{if(window.NX&&NX.has(id)){NX.use(id);NX.refresh(true)}},id);
-await p.waitForTimeout(1800);
-const on=await p.evaluate(()=>window.NX&&NX.id());
-await p.screenshot({path:'/tmp/sk/'+id+'.png'});console.log(id,on);await p.close()}
-await b.close()})();
+(async()=>{
+  const cat=JSON.parse(fs.readFileSync('/home/user/clean-tv/skins/index.json','utf8')).list.map(x=>x.id);
+  const b=await chromium.launch();fs.mkdirSync('/tmp/sk',{recursive:true});
+  const p0=await b.newPage();await p0.goto('http://localhost:8765/index.html');
+  const all=await p0.evaluate(()=>NX.list.map(x=>x[0]));await p0.close();
+  const ids=process.argv.length>2?process.argv.slice(2):all.concat(cat);
+  for(const id of ids){
+    const p=await b.newPage({viewport:{width:1920,height:1080}});
+    p.on('pageerror',e=>console.log(id,'ERR',e.message.slice(0,120)));
+    await p.goto('http://localhost:8765/index.html');
+    if(cat.includes(id)){const js=fs.readFileSync('/home/user/clean-tv/skins/'+id+'.js','utf8');await p.evaluate(j=>{(0,eval)(j)},js);}
+    await p.evaluate(id=>{var s=window.__getSettings();s.skin=id;s.nxBg='skin';NX.use(id);NX.refresh(true)},id);
+    await p.evaluate(()=>{var b=document.getElementById('boot');if(b)b.remove();});await p.waitForTimeout(1800);
+    await p.screenshot({path:'/tmp/sk/'+id+'.png'});
+    await p.evaluate(()=>{NXS.open('home')});await p.waitForTimeout(1200);
+    await p.screenshot({path:'/tmp/sk/'+id+'-s.png'});
+    await p.close();
+  }
+  await b.close();
+})();

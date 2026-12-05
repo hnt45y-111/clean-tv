@@ -50,7 +50,7 @@
   /* the live picture: a copy of the real home screen (with its background), scaled into the frame */
   var SKIP = { nxs: 1, boot: 1, toast: 1, saver: 1, pairBox: 1, editHud: 1, profModal: 1, wizModal: 1, partyModal: 1, recapModal: 1, bedtimeModal: 1 };
   /* the small screen is only worth its memory where a choice changes what the home screen looks like */
-  var PVCATS = { skin: 1, bg: 1, home: 1, apps: 1 };
+  var PVCATS = { bg: 1, home: 1, apps: 1 };
   function snap() {
     clearTimeout(pvT);
     var c = cats[ci], need = !!(c && (PVCATS[c.id] || c.pv));
@@ -88,6 +88,7 @@
     ri = i; drawRows(); var r = rows[ri]; if (r && r.focus) { r.focus(); head(); snap(); }
   }
   function hide() {
+    sh = null; var shEl = $('xsSheet'); if (shEl) { shEl.className = ''; shEl.innerHTML = ''; }
     open = false; clearInterval(clockT);
     if (el) el.classList.remove('on');
     var pv = $('xsPv'); if (pv) pv.innerHTML = '';   /* the copy of the home screen is dropped (memory, and no second set of ids) */
@@ -111,6 +112,7 @@
     box.addEventListener('touchend', end, { passive: true }); box.addEventListener('touchcancel', end, { passive: true });
   }
   function tapAt(t) {
+    if (sh) { var bb = upTo(t, 'xs-shb'); if (bb) shGo(+bb.getAttribute('data-i')); else if (!upTo(t, 'xs-sc')) shGo(1); return true; }
     if (upTo(t, 'xs-x')) { NXS.close(); return true; }
     var c = upTo(t, 'xs-cat');
     if (c) { var cs = $('xsRail').children, i = Array.prototype.indexOf.call(cs, c); if (i >= 0) { col = 'cat'; enterCat(i); drawRail(); } return true; }
@@ -126,7 +128,24 @@
     }
     return !!upTo(t, 'xs-body') || !!upTo(t, 'xs-head');
   }
+  /* a picture sheet: the interface the user stands on is shown big (home screen and settings), with two choices under it */
+  var sh = null;
+  function shDraw() {
+    var o = $('xsSheet'); if (!o) { o = document.createElement('div'); o.id = 'xsSheet'; el.appendChild(o); }
+    if (!sh) { o.className = ''; o.innerHTML = ''; return; }
+    o.className = 'on';
+    o.innerHTML = '<div class="xs-sc"><h3>' + esc(sh.t) + '</h3><p>' + esc(sh.d || '') + '</p><div class="xs-si">' +
+      sh.imgs.map(function (u, i) { return '<figure><img src="' + u + '" alt="" onerror="this.parentNode.className=\'bad\'"><figcaption>' + (i ? 'الإعدادات' : 'الشاشة الرئيسية') + '</figcaption></figure>'; }).join('') + '</div>' +
+      '<div class="xs-sb"><button class="xs-shb' + (sh.f === 0 ? ' f' : '') + '" data-i="0">' + esc(sh.y || 'تطبيق') + '</button><button class="xs-shb' + (sh.f === 1 ? ' f' : '') + '" data-i="1">رجوع</button></div></div>';
+  }
+  function shGo(i) { var g = sh; sh = null; shDraw(); if (i === 0 && g && g.go) g.go(); }
+  function shKey(k) {
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') { sh.f = 1 - sh.f; shDraw(); }
+    else if (k === 'ok') shGo(sh.f);
+    else if (k === 'back') shGo(1);
+  }
   var NXS = {
+    sheet: function (o) { if (!open) return; sh = { t: o.title, d: o.desc, imgs: o.imgs || [], y: o.yes, go: o.go, f: 0 }; shDraw(); },
     tap: function (t) { return open ? tapAt(t) : false; },
     init: function (api) { C = api; },
     open: function (cat) {
@@ -144,6 +163,7 @@
     moveRow: function (d) { ri += d; },
     setRow: function (i) { ri = i; },
     key: function (k) {
+      if (sh) return shKey(k);
       if (col === 'cat') {
         if (k === 'ArrowDown') enterCat(Math.min(cats.length - 1, ci + 1));
         else if (k === 'ArrowUp') enterCat(Math.max(0, ci - 1));
