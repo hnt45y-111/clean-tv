@@ -2005,8 +2005,8 @@
               if (cloud && NX.store.installed().indexOf(id) >= 0) meta[1][1] = 'منزّلة · تتحدث تلقائياً';
               NXS.sheet({ title: name, desc: desc, imgs: NX.store.pvAll(id), meta: meta, sw: [(en && en.bg) || v.bg, (en && en.acc) || v.acc].filter(Boolean), yes: cloud ? 'تنزيل وتطبيق' : 'تطبيق', go: function () { use(id, name, cloud); } });
             } }); }
-        var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
-        var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
+        var FOLD = [['pro', 'الواجهات الاحترافية', 'تصاميم جديدة بقائمة الأقسام والمتابعة والجديد'], ['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
+        var inF = { pro: ['pro'], f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
         function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); var ce = NX.store.entry(id); if (ce) kk = ce.k; for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
         function inFolder(f) { var l = NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); NX.store.remote().forEach(function (x) { if (inF[f] && inF[f].indexOf(x.k) >= 0) l.push([x.id, x.n, x.d, x.k, 1]); }); return l; }
         if (skinFolder === undefined) skinFolder = folderOf(cur);
@@ -2570,6 +2570,7 @@
   var layer = 'main';
   window.__setLayer = function (l) { layer = l; };
   window.__getLayer = function () { return layer; };
+  window.__appsList = function (t, re) { openAppsList(t, re); };
   window.__closeFiles = function () { layer = 'main'; if (typeof nav !== 'undefined') nav.refresh(); };
   window.__getSettings = function () { return settings; };
   window.__fetchText = function (u) {
@@ -2781,7 +2782,8 @@
     if (layer === 'chat') return window.Chat.key(k);
     if (layer === 'files') return window.Files.key(k);
     if (layer === 'home') return window.Home.key(k);
-    if (layer === 'hub') return window.Hub.key(k);
+    if (layer === 'side' && window.Side) return window.Side.key(k);
+    if (layer === 'hub') { if (window.Side && window.Side.hubKey(k)) return; return window.Hub.key(k); }
     if (layer === 'matches' && window.Matches) return window.Matches.key(k);
     if (layer === 'live') return window.Live.key(k);
     if (layer === 'vod') return window.Vod.key(k);
@@ -2793,7 +2795,13 @@
     if (layer === 'quran') return quranKey(k);
     if (layer === 'pin') return pinKey(k);
     if (layer === 'nxs') return window.NXS.key(k);
-    if (window.NX && NX.on() && layer === 'main' && mode === 'normal') return NX.key(k);
+    if (window.NX && NX.on() && layer === 'main' && mode === 'normal') {
+      /* Right that finds nothing further right (the edge of the screen) opens the side bar */
+      var nf0 = k === 'ArrowRight' && window.Side && !NX.editing() ? document.querySelector('#nx .nxi.nxf') : null;
+      NX.key(k);
+      if (nf0 && document.querySelector('#nx .nxi.nxf') === nf0) window.Side.open();
+      return;
+    }
     if (k.indexOf('Arrow') === 0) nav.arrow(k);
     else if (k === 'ok') nav.ok();
     else if (k === 'back') nav.back();
@@ -2959,7 +2967,7 @@
     if (!kids.on) { var bi = -1; vis.forEach(function (a, i) { if (a.pkg === LIVE_PKG || a.pkg === VOD_PKG || a.pkg === CHAT_PKG) bi = i; }); vis.splice(bi + 1, 0, UI_APP); }   /* always there, right after قنواتي / الأفلام / تواصل */
     var appsL = vis.map(function (a) {
       var isNew = (a.pkg === LIVE_PKG && window.Live && window.Live.hasNew && window.Live.hasNew()) || (a.pkg === VOD_PKG && window.Vod && window.Vod.hasNew && window.Vod.hasNew()) || (a.pkg === CHAT_PKG && window.Chat && window.Chat.unread && window.Chat.unread() > 0);
-      return { pkg: a.pkg, label: shortLabel(appName(a)), isNew: !!isNew, custom: customIcons[a.pkg] || (settings.iconMode === 'app' && a.icon ? a.icon : '') };
+      return { pkg: a.pkg, label: shortLabel(appName(a)), isNew: !!isNew, custom: customIcons[a.pkg] || (settings.iconMode === 'app' && a.icon ? a.icon : ''), icon: customIcons[a.pkg] || a.icon || '', banner: a.banner || '', color: a.color || '' };
     });
     var qIds = (settings.topTools && settings.topTools.length ? settings.topTools.slice() : ['search', 'msgs', 'wifi', 'power']).filter(function (id) { return TOP_TOOLS[id] && id !== 'edit' && id !== 'channels' && !(id === 'saver' && settings.saverOn === false); });
     if (IS_TV && inputsOn() && qIds.indexOf('tvinput') < 0) qIds.unshift('tvinput');
@@ -3011,6 +3019,21 @@
     else if (id.indexOf('tv') === 0 && HAS_ANDROID) tvAction(id);
   }
   function nxWidget(id) {
+    if (id.indexOf('h:') === 0) {
+      var h = id.slice(2), S = window.Side, HB = window.Hub;
+      if (h === 'm' && S) return S.go(1);
+      if (h === 's' && S) return S.go(2);
+      if (h === 'live' && S) return S.go(3);
+      if (h === 'my' && S) return S.go(6);
+      if (h === 'apps') return openAppsList('كل التطبيقات', null);
+      if (h === 'games') return openAppsList('الألعاب', /game|xbox|geforce|boosteroid|steam|moonlight|luna|play\.games|pubg|fifa|emulat/i);
+      if (h === 'set') { if (window.NXS) NXS.open(); return; }
+      if (h === 'resume' && HB) return HB.resume();
+      if (/^c\d+$/.test(h) && HB) return HB.playCard(+h.slice(1));
+      if (h === 'search') return openSearch();
+      if (h === 'home') { if (window.NX) NX.home(); return; }
+      return;
+    }
     if (id === 'pray') { if (window.NXS) NXS.open('adhan'); }
     else if (id === 'quran') openQuran();
     else if (id === 'verse') { wisdomShift++; NX.refresh(); }

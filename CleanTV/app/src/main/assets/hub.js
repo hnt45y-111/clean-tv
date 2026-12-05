@@ -1329,7 +1329,32 @@
   };
   /* the films / series arrived (or changed) after the screen opened: draw the folders again */
   window.__hubData = function () { if (!on() || st.tab === 'live') return; var sv = vsrc(st.tab); if (st.vf > 0 && !(sv && sv.items.length)) st.vf = 0; gvKey0 = ''; redraw(true); };
-    window.Hub = { open: open, close: close, key: key, draw: draw, on: on, typing: function () { return !!st.typing; }, esid: esid };
+  /* ---- what the professional interfaces show on their home: real cards from the account (continue watching, the newest films and series, the last channels) ---- */
+  var homeCards = [];
+  function recentCh() { return jget(pk('lvRecent'), []); }
+  function cards(n) {
+    var out = [], seen = {};
+    function add(c) { var k = c.k + '|' + c.n; if (seen[k] || !c.n) return; seen[k] = 1; out.push(c); }
+    cont().slice(0, n).forEach(function (o) { add({ k: 'c', n: o.n, img: o.img || '', sub: o.ep ? o.ep : 'تابع المشاهدة', it: o }); });
+    try { newest('m', n).forEach(function (o) { add({ k: 'm', n: o.n, img: o.img || '', sub: 'فيلم جديد', it: o }); }); } catch (e) {}
+    try { newest('s', n).forEach(function (o) { add({ k: 's', n: o.n, img: o.img || '', sub: 'مسلسل', it: o }); }); } catch (e) {}
+    recentCh().slice(0, n).forEach(function (c) { add({ k: 'ch', n: c.n, img: c.logo || c.img || '', sub: 'قناة مباشرة', it: c }); });
+    /* films and channels take turns, so a row never shows one kind only */
+    var a = out.filter(function (c) { return c.k !== 'ch'; }), b = out.filter(function (c) { return c.k === 'ch'; }), mixd = [];
+    while ((a.length || b.length) && mixd.length < n) { if (a.length) mixd.push(a.shift()); if (b.length && mixd.length < n && (mixd.length % 3 === 2 || !a.length)) mixd.push(b.shift()); }
+    homeCards = mixd; return mixd;
+  }
+  function playCard(i) {
+    var c = homeCards[i]; if (!c) return open('m');
+    if (c.k === 'ch') return playCh(c.it, 'recent');
+    if (c.k === 'c') { if (c.it.t === 'xs' && c.it.last) return playVod(c.it.last, [c.it.last], 0, c.it.n, c.it); return playVod(c.it); }
+    if (c.k === 's') { open('s'); return openSeries(c.it); }
+    return playVod(c.it);
+  }
+  /* the big button of a professional interface: the last channel again, or the live screen when there is none yet */
+  function resume() { var r = recentCh()[0]; if (r && r.u) return playCh(r, 'recent'); open('live'); }
+  function lastCh() { return recentCh()[0] || null; }
+    window.Hub = { open: open, close: close, key: key, draw: draw, on: on, typing: function () { return !!st.typing; }, esid: esid, cards: cards, playCard: playCard, resume: resume, lastCh: lastCh, hasVod: hasVod };
   function hook() {
     if (window.Live && !window.Live._open) { window.Live._open = window.Live.open; window.Live.open = function () { open('live'); }; window.Live.search = function (v) { open('live'); st.q = v || ''; redraw(true); }; }
     if (window.Vod && !window.Vod._open) { window.Vod._open = window.Vod.open; window.Vod.open = function () { open('m'); }; }
