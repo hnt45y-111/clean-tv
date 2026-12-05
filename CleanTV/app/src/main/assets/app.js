@@ -1589,6 +1589,7 @@
   };
   var pairTimer = null;
   window.showPair = function (code, url) {
+    try { if (saverOn) stopSaver(); } catch (e) {}
     $('pairCode').textContent = code; $('pairSub').textContent = 'صوّر الباركود بكاميرا الموبايل، أو افتح ' + (url || '') + ' واكتب الرمز · أي زر للإغلاق';
     var q = $('pairQr'); q.innerHTML = '';
     clearTimeout(pairTimer); pairTimer = setTimeout(window.hidePair, 3 * 60000);
