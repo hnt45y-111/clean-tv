@@ -50,7 +50,7 @@
   /* the live picture: a copy of the real home screen (with its background), scaled into the frame */
   var SKIP = { nxs: 1, boot: 1, toast: 1, saver: 1, pairBox: 1, editHud: 1, profModal: 1, wizModal: 1, partyModal: 1, recapModal: 1, bedtimeModal: 1 };
   /* the small screen is only worth its memory where a choice changes what the home screen looks like */
-  var PVCATS = { bg: 1, home: 1, apps: 1 };
+  var PVCATS = { skin: 1, bg: 1, home: 1, apps: 1 };
   function snap() {
     clearTimeout(pvT);
     var c = cats[ci], need = !!(c && (PVCATS[c.id] || c.pv));
@@ -60,7 +60,7 @@
       var box = $('xsPv'); if (!box || !open) return;
       /* an interface that is not on this box yet: its picture from the online library instead of a live copy */
       var rw = rows[ri];
-      if (rw && rw.img) { box.innerHTML = '<div class="xs-cloud"><img src="' + rw.img + '" alt=""><span>☁ معاينة · تنزل بـ OK</span></div>'; return; }
+      if (rw && rw.img) { var pn = $('xsPvName'); if (pn) pn.textContent = '· ' + rw.label; box.innerHTML = '<div class="xs-cloud"><img src="' + rw.img + '" alt=""><span>OK للتكبير وتفاصيل أكثر</span></div>'; return; }
       var frag = document.createElement('div'); frag.className = 'xs-shot';
       var kids = $('stage').children;
       for (var i = 0; i < kids.length; i++) {
@@ -134,7 +134,7 @@
     var o = $('xsSheet'); if (!o) { o = document.createElement('div'); o.id = 'xsSheet'; el.appendChild(o); }
     if (!sh) { o.className = ''; o.innerHTML = ''; return; }
     o.className = 'on';
-    o.innerHTML = '<div class="xs-sc"><h3>' + esc(sh.t) + '</h3><p>' + esc(sh.d || '') + '</p><div class="xs-si">' +
+    o.innerHTML = '<div class="xs-sc"><h3>' + esc(sh.t) + '</h3><p>' + esc(sh.d || '') + '</p><div class="xs-meta">' + sh.meta.map(function (m) { return '<span><small>' + esc(m[0]) + '</small>' + esc(m[1]) + '</span>'; }).join('') + sh.sw.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</div><div class="xs-si">' +
       sh.imgs.map(function (u, i) { return '<figure><img src="' + u + '" alt="" onerror="this.parentNode.className=\'bad\'"><figcaption>' + (i ? 'الإعدادات' : 'الشاشة الرئيسية') + '</figcaption></figure>'; }).join('') + '</div>' +
       '<div class="xs-sb"><button class="xs-shb' + (sh.f === 0 ? ' f' : '') + '" data-i="0">' + esc(sh.y || 'تطبيق') + '</button><button class="xs-shb' + (sh.f === 1 ? ' f' : '') + '" data-i="1">رجوع</button></div></div>';
   }
@@ -145,7 +145,7 @@
     else if (k === 'back') shGo(1);
   }
   var NXS = {
-    sheet: function (o) { if (!open) return; sh = { t: o.title, d: o.desc, imgs: o.imgs || [], y: o.yes, go: o.go, f: 0 }; shDraw(); },
+    sheet: function (o) { if (!open) return; sh = { t: o.title, d: o.desc, imgs: o.imgs || [], y: o.yes, go: o.go, f: 0, meta: o.meta || [], sw: o.sw || [] }; shDraw(); },
     tap: function (t) { return open ? tapAt(t) : false; },
     init: function (api) { C = api; },
     open: function (cat) {

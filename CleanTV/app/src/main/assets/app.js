@@ -1995,8 +1995,15 @@
         }
         function add(id, name, desc, cloud) {
           var pic = !!(window.NX && (cloud || NX.has(id)));
-          rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : (cloud ? '☁ تنزيل' : ''),
-            act: function (k) { if (k !== 'ok') return; if (!pic) return use(id, name, false); NXS.sheet({ title: name, desc: desc, imgs: [NX.store.pv(id), NX.store.pvs(id)], yes: cloud ? 'تنزيل وتطبيق' : 'تطبيق', go: function () { use(id, name, cloud); } }); } }); }
+          rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : (cloud ? '☁ تنزيل' : ''), img: pic ? NX.store.pv(id) : '', focus: function () {},
+            act: function (k) {
+              if (k !== 'ok') return; if (!pic) return use(id, name, false);
+              var en = NX.store.entry(id), v = (NX.vars && NX.vars[id]) || {}, kind = en ? en.k : ''; if (!kind) NX.list.forEach(function (x) { if (x[0] === id) kind = x[3]; });
+              var fl = ''; for (var f in inF) if (inF[f].indexOf(kind) >= 0) fl = (FOLD.filter(function (z) { return z[0] === f; })[0] || [])[1] || '';
+              var meta = [['القسم', fl || '—'], ['المصدر', cloud ? 'مكتبة أونلاين' : 'مدمجة بالتطبيق'], ['الحجم', en && en.sz ? Math.max(1, Math.round(en.sz / 1024)) + ' كيلوبايت' : (cloud ? '—' : 'جاهزة')], ['الخلفية', v.dark || (en && en.dark) ? 'داكنة' : 'فاتحة']];
+              if (cloud && NX.store.installed().indexOf(id) >= 0) meta[1][1] = 'منزّلة · تتحدث تلقائياً';
+              NXS.sheet({ title: name, desc: desc, imgs: [NX.store.pv(id), NX.store.pvs(id)], meta: meta, sw: [(en && en.bg) || v.bg, (en && en.acc) || v.acc].filter(Boolean), yes: cloud ? 'تنزيل وتطبيق' : 'تطبيق', go: function () { use(id, name, cloud); } });
+            } }); }
         var FOLD = [['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
         var inF = { f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
         function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); var ce = NX.store.entry(id); if (ce) kk = ce.k; for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
