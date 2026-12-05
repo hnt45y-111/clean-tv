@@ -17,6 +17,7 @@ public class Updater {
     static volatile boolean running = false;
     static volatile int pct = -1;
     private static volatile long readySize = -1;
+    private static long lastShow = 0;
 
     static File file(Context c) { return new File(c.getCacheDir(), "update.apk"); }
     static boolean ready(Context c) { File f = file(c); return !running && readySize > 0 && f.exists() && f.length() == readySize; }
@@ -49,7 +50,7 @@ public class Updater {
                         byte[] buf = new byte[65536]; int n; long got = have;
                         while ((n = in.read(buf)) > 0) {
                             os.write(buf, 0, n); got += n;
-                            if (total > 0) { int p = (int) (got * 100 / total); if (p != pct) { pct = p; show(c, p); } }
+                            if (total > 0) { int p = (int) (got * 100 / total); if (p != pct) { pct = p; long now = System.currentTimeMillis(); if (now - lastShow > 1000 || p >= 99) { lastShow = now; show(c, p); } } }
                         }
                         os.close(); in.close(); con.disconnect();
                         if (total > 0 && out.length() != total) throw new Exception("التنزيل ما كمل");

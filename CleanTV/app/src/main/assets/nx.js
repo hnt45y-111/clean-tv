@@ -600,6 +600,7 @@
     /* the pictures of every interface (home screen, settings): online only, so the app stays light */
     pv: function (id) { return store.base + 'pv/' + id + '.jpg'; },
     pvs: function (id) { return store.base + 'pv/' + id + '-s.jpg'; },
+    pvAll: function (id) { return [store.base + 'pv/' + id + '.jpg', store.base + 'pv/' + id + '-2.jpg', store.base + 'pv/' + id + '-3.jpg', store.base + 'pv/' + id + '-s.jpg']; },
     fetch: function (u) { return window.__fetchText ? window.__fetchText(u) : Promise.reject(); },
     /* refresh the catalogue (at most every 6 hours unless forced) and bring the downloaded interfaces up to date */
     sync: function (force, done) {

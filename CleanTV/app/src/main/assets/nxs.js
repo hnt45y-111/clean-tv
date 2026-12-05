@@ -112,7 +112,7 @@
     box.addEventListener('touchend', end, { passive: true }); box.addEventListener('touchcancel', end, { passive: true });
   }
   function tapAt(t) {
-    if (sh) { var bb = upTo(t, 'xs-shb'); if (bb) shGo(+bb.getAttribute('data-i')); else if (!upTo(t, 'xs-sc')) shGo(1); return true; }
+    if (sh) { var bb = upTo(t, 'xs-shb'), th = t && t.getAttribute && t.getAttribute('data-t'); if (bb) shGo(+bb.getAttribute('data-i')); else if (th != null) { sh.i = +th; shDraw(); } else if (upTo(t, 'xs-ar')) { sh.i = (sh.i + (upTo(t, 'xs-ar').className.indexOf(' l') > 0 ? 1 : sh.imgs.length - 1)) % sh.imgs.length; shDraw(); } else if (!upTo(t, 'xs-sc')) shGo(1); return true; }
     if (upTo(t, 'xs-x')) { NXS.close(); return true; }
     var c = upTo(t, 'xs-cat');
     if (c) { var cs = $('xsRail').children, i = Array.prototype.indexOf.call(cs, c); if (i >= 0) { col = 'cat'; enterCat(i); drawRail(); } return true; }
@@ -130,22 +130,37 @@
   }
   /* a picture sheet: the interface the user stands on is shown big (home screen and settings), with two choices under it */
   var sh = null;
+  var SHCAP = ['الشاشة الرئيسية', 'التنقل بين التطبيقات', 'الودجات والتفاصيل', 'الإعدادات'];
   function shDraw() {
     var o = $('xsSheet'); if (!o) { o = document.createElement('div'); o.id = 'xsSheet'; el.appendChild(o); }
     if (!sh) { o.className = ''; o.innerHTML = ''; return; }
     o.className = 'on';
-    o.innerHTML = '<div class="xs-sc"><h3>' + esc(sh.t) + '</h3><p>' + esc(sh.d || '') + '</p><div class="xs-meta">' + sh.meta.map(function (m) { return '<span><small>' + esc(m[0]) + '</small>' + esc(m[1]) + '</span>'; }).join('') + sh.sw.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</div><div class="xs-si">' +
-      sh.imgs.map(function (u, i) { return '<figure><img src="' + u + '" alt="" onerror="this.parentNode.className=\'bad\'"><figcaption>' + (i ? 'الإعدادات' : 'الشاشة الرئيسية') + '</figcaption></figure>'; }).join('') + '</div>' +
-      '<div class="xs-sb"><button class="xs-shb' + (sh.f === 0 ? ' f' : '') + '" data-i="0">' + esc(sh.y || 'تطبيق') + '</button><button class="xs-shb' + (sh.f === 1 ? ' f' : '') + '" data-i="1">رجوع</button></div></div>';
+    var n = sh.imgs.length, cur = sh.imgs[sh.i];
+    o.innerHTML = '<div class="xs-sc"><h3>' + esc(sh.t) + '</h3><p>' + esc(sh.d || '') + '</p><div class="xs-meta">' + sh.meta.map(function (m) { return '<span><small>' + esc(m[0]) + '</small>' + esc(m[1]) + '</span>'; }).join('') + sh.sw.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</div>' +
+      '<div class="xs-big' + (sh.z === 'img' ? ' f' : '') + '"><b class="xs-ar l">‹</b><figure><img src="' + cur + '" alt="" onerror="this.parentNode.className=\'bad\'"><figcaption>' + esc(SHCAP[sh.i] || '') + ' · ' + (sh.i + 1) + ' / ' + n + '</figcaption></figure><b class="xs-ar r">›</b></div>' +
+      '<div class="xs-th">' + sh.imgs.map(function (u, i) { return '<img class="' + (i === sh.i ? 'on' : '') + '" data-t="' + i + '" src="' + u + '" alt="">'; }).join('') + '</div>' +
+      '<div class="xs-sb"><button class="xs-shb' + (sh.z === 'btn' && sh.f === 0 ? ' f' : '') + '" data-i="0">' + esc(sh.y || 'تطبيق') + '</button><button class="xs-shb' + (sh.z === 'btn' && sh.f === 1 ? ' f' : '') + '" data-i="1">رجوع</button></div></div>';
   }
   function shGo(i) { var g = sh; sh = null; shDraw(); if (i === 0 && g && g.go) g.go(); }
+  /* ← → flip the pictures, ↓ goes to the two buttons, ↑ back to the pictures */
   function shKey(k) {
-    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown') { sh.f = 1 - sh.f; shDraw(); }
-    else if (k === 'ok') shGo(sh.f);
-    else if (k === 'back') shGo(1);
+    var n = sh.imgs.length;
+    if (sh.z === 'img') {
+      if (k === 'ArrowLeft') sh.i = (sh.i + 1) % n;
+      else if (k === 'ArrowRight') sh.i = (sh.i + n - 1) % n;
+      else if (k === 'ArrowDown') sh.z = 'btn';
+      else if (k === 'ok') sh.z = 'btn';
+      else if (k === 'back') return shGo(1);
+    } else {
+      if (k === 'ArrowLeft' || k === 'ArrowRight') sh.f = 1 - sh.f;
+      else if (k === 'ArrowUp') sh.z = 'img';
+      else if (k === 'ok') return shGo(sh.f);
+      else if (k === 'back') return shGo(1);
+    }
+    shDraw();
   }
   var NXS = {
-    sheet: function (o) { if (!open) return; sh = { t: o.title, d: o.desc, imgs: o.imgs || [], y: o.yes, go: o.go, f: 0, meta: o.meta || [], sw: o.sw || [] }; shDraw(); },
+    sheet: function (o) { if (!open) return; sh = { t: o.title, d: o.desc, imgs: o.imgs || [], y: o.yes, go: o.go, f: 0, i: 0, z: 'img', meta: o.meta || [], sw: o.sw || [] }; shDraw(); },
     tap: function (t) { return open ? tapAt(t) : false; },
     init: function (api) { C = api; },
     open: function (cat) {
