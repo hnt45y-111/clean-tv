@@ -96,7 +96,7 @@
   }
   function hubOpen(tab) {
     act = ITEMS.map(function (x) { return x[0]; }).indexOf(tab); if (act < 0) act = 0;
-    body().remove('side-open'); body().remove('side-focus'); body().add('side-dock'); paint();
+    body().remove('side-open'); body().remove('side-focus'); body().remove('side-dock'); paint();
     if (window.Hub) Hub.open(tab);
   }
   function go() {
@@ -118,6 +118,7 @@
   }
   /* inside قنواتي: Right that moves nothing (the focus stayed where it was) steps into the docked bar */
   function hubKey(k) {
+    return false;   /* the section takes the whole screen; Back returns to the home with the bar */
     if (k !== 'ArrowRight' || !body().contains('side-dock')) return false;
     var f = document.querySelector('#hubModal .focus'), r0 = f ? f.getBoundingClientRect() : null, t0 = f ? f.textContent : '';
     Hub.key(k);
@@ -134,7 +135,7 @@
   /* the remote's Menu key opens the bar from anywhere on the home screen */
   document.addEventListener('keydown', function (e) {
     if (!(e.key === 'ContextMenu' || e.key === 'Menu' || e.keyCode === 93 || e.keyCode === 82)) return;
-    var l = layer(); if (l !== 'main' && l !== 'hub' && l !== 'side') return;
+    var l = layer(); if (l !== 'main' && l !== 'side') return;
     e.preventDefault(); e.stopPropagation();
     if (l === 'side') leave(); else open();
   }, true);

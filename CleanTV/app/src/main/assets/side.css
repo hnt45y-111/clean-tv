@@ -19,7 +19,7 @@ body.side-open #side .sd-it.f::before, body.side-focus #side .sd-it.f::before { 
 body.side-dock:not(.side-focus) #side .sd-hint, body.side-pin:not(.side-focus) #side .sd-hint { display: none; }
 
 /* قنواتي and the interface leave the bar its room while it stays on the screen */
-body.side-dock #hubModal, body.side-pin #hubModal { right: var(--side-w) !important; left: 0 !important; width: auto !important; }
+
 body.side-pin #nx, body.side-pin #nxArt, body.side-pin #nxVeil { width: calc(1920px - var(--side-w)); }
 body.hub-on #stage > #side { display: block !important; }
 
