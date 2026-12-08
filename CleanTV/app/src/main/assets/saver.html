@@ -114,6 +114,40 @@
   #car .mu img { width: 190px; height: 190px; border-radius: 26px; object-fit: cover; background: #111; }
   #car .mu .t { font-size: 52px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 760px; }
   #car .mu .r { font-size: 34px; color: rgba(255,255,255,.55); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 760px; }
+
+  /* the room screensaver: night (dim) and day pictures, live clock, date, verse and hadith */
+  @font-face { font-family: 'Tajawal'; font-weight: 700; src: url('fonts/Tajawal-Bold.ttf'); }
+  #room { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; display: none; overflow: hidden; }
+  body.room #room { display: block; }
+  body.room #sk, body.room #cards, body.room .bg, body.room .dim, body.room #grad { display: none !important; }
+  #rw { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; will-change: transform; transform-origin: 30% 40%; animation: rkb 90s ease-in-out infinite alternate; }
+  @keyframes rkb { from { transform: scale(1); } to { transform: scale(1.035) translate3d(-6px, -4px, 0); } }
+  #rbg { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: center/cover no-repeat; }
+  #rw .rc { position: absolute; direction: ltr; white-space: nowrap; font-family: 'Tajawal', sans-serif; font-weight: 700; line-height: 1; letter-spacing: -2px; }
+  #rw .rc small { font-size: 36px; letter-spacing: 0; margin-left: 12px; }
+  #rw .rd { position: absolute; display: flex; align-items: center; justify-content: center; font-family: 'Tajawal', sans-serif; font-weight: 500; font-size: 31px; white-space: nowrap; }
+  #rw .rq, #rw .rh { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #rw .rq b { font-family: 'Amiri', serif; font-weight: 400; line-height: 1.45; }
+  #rw .rh b { font-family: 'Amiri', serif; font-weight: 700; line-height: 1.35; }
+  #rw .rq i, #rw .rh i { font-style: normal; font-family: 'Tajawal', sans-serif; font-weight: 500; margin-top: 10px; }
+  #room[data-m="night"] .rc { left: 392px; top: 96px; font-size: 146px; color: #f7e6cd; text-shadow: 0 0 22px rgba(255,196,120,.35), 0 4px 18px rgba(0,0,0,.5); }
+  #room[data-m="night"] .rc small { color: #f7e6cd; }
+  #room[data-m="night"] .rd { left: 440px; top: 232px; width: 360px; height: 70px; color: #f3ede4; }
+  #room[data-m="night"] .rq { left: 1048px; top: 182px; width: 486px; height: 170px; }
+  #room[data-m="night"] .rq b { color: #f4efe8; font-size: 62px; }
+  #room[data-m="night"] .rq i { color: #ddd6cb; font-size: 26px; }
+  #room[data-m="night"] .rh { left: 1062px; top: 508px; width: 370px; height: 186px; }
+  #room[data-m="night"] .rh b { color: #f7f2ea; font-size: 46px; }
+  #room[data-m="night"] .rh i { color: #e9b75e; font-size: 27px; }
+  #room[data-m="day"] .rc { left: 420px; top: 150px; font-size: 156px; color: #1c1917; text-shadow: 0 6px 14px rgba(0,0,0,.28); }
+  #room[data-m="day"] .rc small { color: #1c1917; }
+  #room[data-m="day"] .rd { left: 470px; top: 296px; width: 400px; height: 74px; color: #fff; }
+  #room[data-m="day"] .rq { left: 1062px; top: 196px; width: 446px; height: 180px; }
+  #room[data-m="day"] .rq b { color: #171412; font-size: 62px; }
+  #room[data-m="day"] .rq i { color: #2b2622; font-size: 26px; }
+  #room[data-m="day"] .rh { left: 1100px; top: 512px; width: 395px; height: 196px; }
+  #room[data-m="day"] .rh b { color: #171412; font-size: 48px; }
+  #room[data-m="day"] .rh i { color: #2b2622; font-size: 27px; }
 </style>
 </head>
 <body data-cpos="bl" data-kpos="br" data-fx="kenburns" data-bg="design" data-clock="big">
@@ -129,6 +163,9 @@
     <div class="t" id="tt"></div><div class="dd" id="dd"></div><div class="hh" id="hh"></div>
   </div>
   <div id="cards"></div>
+  <div id="room" data-m="night"><div id="rw"><div id="rbg"></div>
+    <div class="rc" id="rct"></div><div class="rd" id="rdt"></div>
+    <div class="rq" id="rq"><b></b><i></i></div><div class="rh" id="rh"><b></b><i></i></div></div></div>
 </div>
 <script src="data.js"></script>
 <script src="faith.js"></script>
@@ -408,9 +445,47 @@
     } catch (e) { $('cmu').style.display = 'none'; }
   }
 
+
+  // ---------- the room screensaver ----------
+  var ROOM = !/[?&]old=1/.test(location.search), rKey = '', rMode = '';
+  function roomMode() { var q = /[?&]m=(day|night)/.exec(location.search); if (q) return q[1]; var h = +new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: TZ }).format(new Date()) % 24; return h >= 18 || h < 6 ? 'night' : 'day'; }
+  function fitBox(box, wrap) {
+    var b = box.querySelector('b'); b.style.fontSize = ''; b.style.whiteSpace = 'nowrap';
+    var fs = parseFloat(getComputedStyle(b).fontSize), min = wrap ? fs : fs * .72;
+    while (fs > min && b.scrollWidth > box.clientWidth + 2) { fs -= 2; b.style.fontSize = fs + 'px'; }
+    if (b.scrollWidth <= box.clientWidth + 2) return;
+    b.style.whiteSpace = 'normal'; fs = parseFloat(getComputedStyle(box.querySelector('b')).fontSize);
+    for (var i = 0; i < 30 && box.scrollHeight > box.clientHeight + 2; i++) { fs -= 2; b.style.fontSize = fs + 'px'; }
+  }
+  function roomRef(r) {
+    var m = /^(سورة\s+[^-–]+?)\s*[-–]\s*الآية\s*(.+)$/.exec(r || ''), d = function (x) { return String(x).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }); };
+    return '(' + (m ? m[1] + ' : ' + d(m[2]) : r) + ')';
+  }
+  function roomPick(kind, slot) {
+    var W = (window.WISDOM || []).filter(function (w) { return w[2] === kind; });
+    if (!W.length) return kind === 'ayah' ? ['إِنَّ مَعَ الْعُسْرِ يُسْرًا', 'سورة الشرح - الآية ٦'] : ['من دلّ على خير فله مثل أجر فاعله', 'رواه مسلم'];
+    return W[(slot * 7 + (kind === 'ayah' ? 0 : 3)) % W.length];
+  }
+  function roomTick() {
+    var n = new Date(), h = '', m = '', ap = '';
+    new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TZ }).formatToParts(n).forEach(function (x) { if (x.type === 'hour') h = x.value; if (x.type === 'minute') m = x.value; if (x.type === 'dayPeriod') ap = x.value; });
+    $('rct').innerHTML = esc(h + ':' + m) + '<small>' + esc(ap.toUpperCase()) + '</small>';
+    $('rdt').textContent = new Intl.DateTimeFormat('ar-IQ-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).format(n);
+    var md = roomMode(); if (md !== rMode) { rMode = md; $('room').setAttribute('data-m', md); $('rbg').style.backgroundImage = 'url("saver/' + md + '.jpg")'; rKey = ''; }
+    var slot = Math.floor(Date.now() / 300000), k = slot + md;
+    if (k !== rKey) {
+      rKey = k;
+      var a = roomPick('ayah', slot), hd = roomPick('hadith', slot);
+      $('rq').querySelector('b').textContent = a[0]; $('rq').querySelector('i').textContent = roomRef(a[1]);
+      $('rh').querySelector('b').textContent = hd[0]; $('rh').querySelector('i').textContent = /[()]/.test(hd[1]) ? hd[1] : '(' + hd[1] + ')';
+      fitBox($('rq')); fitBox($('rh'), true);
+    }
+  }
+
   // ---------- start ----------
   readCfg(); fit(); ticks();
   if (carc) { carTick(); setInterval(carTick, 1000); return; }
+  if (ROOM) { document.body.classList.add('room'); roomTick(); setInterval(roomTick, 5000); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { rKey = ''; roomTick(); }); return; }
   list = bgList(); tick(); showBg(true); buildCard();
   setInterval(tick, 5000);
   setInterval(function () { showBg(false); }, 4000);
