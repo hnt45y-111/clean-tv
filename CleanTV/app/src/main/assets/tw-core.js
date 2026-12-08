@@ -180,6 +180,22 @@
     });
   };
 
+  /* generated picture (muapi.ai through the server). cb(err, {path,url,size,mime}) */
+  TW.genImage = function (prompt, ratio, cb) { TW.api('genimg', { prompt: prompt, ratio: ratio || '1:1' }, cb, 70000); };
+  /* send a picture the server already stored (from genImage) like any other picture. cb(err) */
+  TW.sendGenerated = function (to, g, name, cb, o) {
+    cb = cb || function () {};
+    var ttl = TW.ttlOf(to), now = new Date().toISOString(), rp = replyOf(o);
+    var m = { id: 'l' + Date.now() + Math.floor(Math.random() * 1000), me: true, kind: 'image', text: '', name: name, mime: g.mime, size: g.size, url: g.url, ts: now, st: 'sending', exp: expFor(ttl, now), rs: 0 };
+    if (rp) m.reply = rp;
+    addMsg(to, m); TW.save(); emit('change');
+    var body = { to: to, kind: 'image', path: g.path, name: name, mime: g.mime, size: g.size, ttl: ttl }; if (rp) body.reply = rp;
+    TW.api('send', body, function (e, d) {
+      if (e) { m.st = 'failed'; m.err = e.error; } else { m.st = 'sent'; m.id = d.id; m.ts = d.ts; m.exp = d.exp ? Date.parse(d.exp) : expFor(ttl, d.ts); m.urlAt = Date.now(); }
+      TW.save(); emit('change'); cb(e);
+    });
+  };
+
   /* ---- receiving: long poll, one request at a time ---- */
   function take(msgs) {
     var got = [], S = TW.S;

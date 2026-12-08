@@ -54,3 +54,12 @@ alter table public.tawasul_msgs
   add column if not exists deleted_at timestamptz;
 create index if not exists tawasul_msgs_pin_idx on public.tawasul_msgs (to_code) where pinned;
 create index if not exists tawasul_msgs_del_idx on public.tawasul_msgs (to_code, deleted_at) where deleted_at is not null;
+
+-- توليد الصور: سجل لتحديد ١٠ صور بالساعة لكل جهاز (يقرأه ويكتبه الدالة فقط)
+create table if not exists public.tawasul_gen (
+  id bigserial primary key,
+  code text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists tawasul_gen_idx on public.tawasul_gen (code, created_at);
+alter table public.tawasul_gen enable row level security;

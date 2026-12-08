@@ -171,6 +171,45 @@ Deno.serve(async (req) => {
       return json({ ok: true, path, url: data.signedUrl, token: data.token });
     }
 
+    // generate an image with muapi.ai (secret MUAPI_API_KEY), keep it in storage, and hand the path back; the client then sends it like any picture
+    if (route === "genimg") {
+      const key = Deno.env.get("MUAPI_API_KEY");
+      if (!key) return json({ error: "gen_off" }, 503);
+      const prompt = clean(b.prompt, 1000).trim();
+      if (prompt.length < 2) return json({ error: "empty" }, 400);
+      const AR = ["1:1", "3:4", "4:3", "9:16", "16:9", "2:3", "3:2"];
+      const ratio = AR.includes(String(b.ratio)) ? String(b.ratio) : "1:1";
+      const since = new Date(Date.now() - 3600000).toISOString();
+      const { count } = await db.from("tawasul_gen").select("id", { count: "exact", head: true }).eq("code", me.code).gt("created_at", since);
+      if ((count || 0) >= 10) return json({ error: "gen_limit" }, 429);
+      await db.from("tawasul_gen").insert({ code: me.code });
+      const H = { "Content-Type": "application/json", "x-api-key": key };
+      const sub = await fetch("https://api.muapi.ai/api/v1/flux-dev-image", { method: "POST", headers: H, body: JSON.stringify({ prompt, aspect_ratio: ratio }) });
+      if (!sub.ok) return json({ error: "gen_failed" }, 502);
+      const sj = await sub.json();
+      let url: string | null = sj.outputs?.[0] || sj.url || null;
+      const rid = sj.request_id || sj.id;
+      for (let i = 0; !url && rid && i < 24; i++) {
+        await sleep(2000);
+        const r = await fetch(`https://api.muapi.ai/api/v1/predictions/${rid}/result`, { headers: H });
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (j.status === "failed") return json({ error: "gen_failed" }, 502);
+        if (j.status === "completed" || j.status === "succeeded") url = j.outputs?.[0] || j.url || null;
+      }
+      if (!url) return json({ error: "gen_timeout" }, 504);
+      const img = await fetch(url);
+      if (!img.ok) return json({ error: "gen_failed" }, 502);
+      const buf = new Uint8Array(await img.arrayBuffer());
+      if (buf.length > MAX_FILE) return json({ error: "too_big" }, 413);
+      const mime = (img.headers.get("content-type") || "image/png").split(";")[0];
+      const path = `${me.code}/${crypto.randomUUID()}`;
+      const { error } = await db.storage.from("tawasul").upload(path, buf, { contentType: mime });
+      if (error) return json({ error: "gen_failed" }, 500);
+      const { data: sg } = await db.storage.from("tawasul").createSignedUrl(path, 24 * HOUR);
+      return json({ ok: true, path, url: sg?.signedUrl || "", size: buf.length, mime });
+    }
+
     if (route === "send") {
       const to = String(b.to || "").toUpperCase();
       const kind = String(b.kind || "text");

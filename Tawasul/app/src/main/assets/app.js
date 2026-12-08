@@ -17,7 +17,7 @@
   function size(n) { return n > 1048576 ? ar((n / 1048576).toFixed(1)) + ' م.ب' : ar(Math.max(1, Math.round(n / 1024))) + ' ك.ب'; }
   function openSheet(html) { $('sheetIn').innerHTML = html; $('sheetIn').onclick = null; $('sheet').classList.add('on'); }
   function closeSheet() { $('sheet').classList.remove('on'); }
-  var ERR = { bad_code: 'الرمز غير صحيح (١٠ حروف وأرقام)', self: 'هذا رمزك أنت', no_such_user: 'ما لقيت أحد بهذا الرمز', network: 'ما في إنترنت', timeout: 'انقطع الاتصال', too_big: 'الملف أكبر من ١٥ ميجا', slow_down: 'خفّف الإرسال شوي', unauthorized: 'الحساب غير معروف، سجّل من جديد', too_many_pins: 'ثبّتّ ٥ رسائل، أزل وحدة أول', bad_backup: 'النص غير صحيح', bad_avatar: 'الصورة كبيرة، جرّب غيرها' };
+  var ERR = { bad_code: 'الرمز غير صحيح (١٠ حروف وأرقام)', self: 'هذا رمزك أنت', no_such_user: 'ما لقيت أحد بهذا الرمز', network: 'ما في إنترنت', timeout: 'انقطع الاتصال', too_big: 'الملف أكبر من ١٥ ميجا', slow_down: 'خفّف الإرسال شوي', gen_off: 'توليد الصور غير مفعّل بعد', gen_limit: 'وصلت حد التوليد (١٠ كل ساعة)', gen_failed: 'فشل توليد الصورة، جرّب وصف ثاني', gen_timeout: 'التوليد طوّل، جرّب مرة ثانية', empty: 'اكتب وصف الصورة', unauthorized: 'الحساب غير معروف، سجّل من جديد', too_many_pins: 'ثبّتّ ٥ رسائل، أزل وحدة أول', bad_backup: 'النص غير صحيح', bad_avatar: 'الصورة كبيرة، جرّب غيرها' };
   function say(e) { toast(ERR[e && e.error] || 'صار خلل: ' + (e && e.error)); }
   function avatarHtml(code, name, kind) {
     var a = TW.avatar(code);
@@ -144,11 +144,12 @@
   }
   $('bAtt').onclick = function () {
     var c = TW.findContact(cur) || {};
-    openSheet('<h3>إرسال</h3><div class="opt" data-a="img"><i>🖼</i><span>صورة من المعرض</span></div><div class="opt" data-a="any"><i>📎</i><span>ملف</span></div><div class="opt" data-a="url"><i>🔗</i><span>رابط ' + (c.kind === 'tv' ? '(يظهر بالشاشة وتفتحه بزر)' : '') + '</span></div>' + (c.kind === 'tv' ? '<div class="opt" data-a="snap"><i>📸</i><span>شنو تعرض الشاشة هسه؟ (لقطة)</span></div>' : ''));
+    openSheet('<h3>إرسال</h3><div class="opt" data-a="img"><i>🖼</i><span>صورة من المعرض</span></div><div class="opt" data-a="gen"><i>🎨</i><span>ولّد صورة بالذكاء الاصطناعي</span></div><div class="opt" data-a="any"><i>📎</i><span>ملف</span></div><div class="opt" data-a="url"><i>🔗</i><span>رابط ' + (c.kind === 'tv' ? '(يظهر بالشاشة وتفتحه بزر)' : '') + '</span></div>' + (c.kind === 'tv' ? '<div class="opt" data-a="snap"><i>📸</i><span>شنو تعرض الشاشة هسه؟ (لقطة)</span></div>' : ''));
     $('sheetIn').onclick = function (e) {
       var o = e.target.closest('[data-a]'); if (!o) return; var a = o.getAttribute('data-a');
       if (a === 'img') { closeSheet(); $('fImg').click(); } else if (a === 'any') { closeSheet(); $('fAny').click(); }
       else if (a === 'url') { openSheet('<h3>رابط</h3><input type="text" class="rt" id="uIn" placeholder="https://…" style="direction:ltr"><button class="btn pri" id="uGo">إرسال</button>'); $('uGo').onclick = function () { var u = $('uIn').value.trim(); if (!/^https?:\/\//i.test(u)) return toast('اكتب رابط يبدأ بـ https://'); closeSheet(); TW.sendText(cur, u, function (e2) { if (e2) say(e2); }); }; }
+      else if (a === 'gen') { openSheet('<h3>ولّد صورة</h3><input type="text" class="rt" id="gIn" maxlength="300" placeholder="صف الصورة (الأفضل بالإنكليزي)"><div class="opt" data-r="1:1"><i>⬛</i><span>مربعة</span></div><div class="opt" data-r="16:9"><i>🖥</i><span>عرضية</span></div><div class="opt" data-r="9:16"><i>📱</i><span>طولية</span></div>'); $('sheetIn').onclick = function (e2) { var r = e2.target.closest('[data-r]'); if (!r) return; var p = $('gIn').value.trim(); if (p.length < 2) return toast('اكتب وصف الصورة'); var to = cur; closeSheet(); toast('جاري التوليد… ممكن ياخذ نصف دقيقة'); TW.genImage(p, r.getAttribute('data-r'), function (e3, g) { if (e3) return say(e3); TW.sendGenerated(to, g, 'ai-' + Date.now() + '.png', function (e4) { if (e4) say(e4); }, opts()); }); }; }
       else if (a === 'snap') { closeSheet(); TW.askSnap(cur, function (e2) { if (e2) say(e2); else toast('طلبت اللقطة، إذا الشاشة تسمح تجيك خلال ثواني'); }); }
     };
   };
