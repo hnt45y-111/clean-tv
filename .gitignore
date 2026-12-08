@@ -14,3 +14,7 @@ CleanTV/app/src/main/assets/logos/
 Mafia/server/node_modules/
 Mafia/server/data/
 Mafia/brand/.pdf-cache/
+Worder/local.properties
+Worder/.gradle/
+Worder/build/
+Worder/app/build/

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Worder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ HOME ============ -->
+<main id="home" class="view">
+  <header class="top">
+    <div class="brand"><svg viewBox="0 0 512 512"><use href="#logo"/></svg><span>Worder</span></div>
+  </header>
+
+  <section id="tab-recent" class="tab">
+    <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" data-ph="search" autocomplete="off"></div>
+    <div class="chips" id="chips"></div>
+    <h2 id="listTitle" class="sec"></h2>
+    <div id="list"></div>
+  </section>
+
+  <section id="tab-fav" class="tab hidden">
+    <h2 class="sec" data-t="favorites"></h2>
+    <div id="favList"></div>
+  </section>
+
+  <section id="tab-settings" class="tab hidden">
+    <h2 class="sec" data-t="settings"></h2>
+    <div class="card">
+      <div class="lbl" data-t="theme"></div>
+      <div class="seg" id="segTheme"></div>
+      <div class="lbl" data-t="language"></div>
+      <div class="seg" id="segLang"></div>
+    </div>
+    <div class="card">
+      <button class="row" id="btnDefaults"><b data-t="setDefault"></b><small data-t="setDefaultHint"></small></button>
+      <button class="row" id="btnClear"><b data-t="clearHistory"></b></button>
+    </div>
+    <div class="card about">
+      <svg viewBox="0 0 512 512"><use href="#logo"/></svg>
+      <b>Worder <span id="ver"></span></b>
+      <small data-t="about"></small>
+    </div>
+  </section>
+
+  <button id="fab" class="fab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span data-t="openFile"></span></button>
+  <nav class="nav" id="nav">
+    <button data-tab="recent" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-t="home"></span></button>
+    <button data-tab="fav"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span data-t="favorites"></span></button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-t="settings"></span></button>
+  </nav>
+</main>
+
+<!-- ============ VIEWER ============ -->
+<main id="viewer" class="view hidden">
+  <header class="vbar" id="vbar">
+    <button class="ib" id="vBack" aria-label="back"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <div class="vt"><b id="vTitle"></b><small id="vSub"></small></div>
+    <button class="ib" id="vFull" aria-label="fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button class="ib acc" id="vRot" aria-label="rotate"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 10v5M21 10v5"/></svg><span id="vRotTxt"></span></button>
+    <button class="ib" id="vMore" aria-label="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
+  </header>
+  <div id="stage"><div id="content"></div></div>
+  <div id="loading" class="hidden"><div class="spin"></div><span data-t="loading"></span></div>
+  <div id="err" class="hidden"></div>
+  <footer id="vfoot">
+    <div id="pager" class="pager hidden">
+      <button class="ib" id="pPrev"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button id="pNum" class="pnum">1 / 1</button>
+      <button class="ib" id="pNext"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="ib" id="pFit"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg></button>
+    </div>
+    <div id="tabs" class="tabsbar hidden"></div>
+  </footer>
+  <div id="menu" class="menu hidden"></div>
+</main>
+
+<div id="modal" class="modal hidden"><div class="box"><b id="mTitle"></b><input id="mInput" autocomplete="off"><div class="mb"><button id="mCancel"></button><button id="mOk" class="pri"></button></div></div></div>
+<div id="toast"></div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4338CA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+<symbol id="logo" viewBox="0 0 512 512"><rect width="512" height="512" rx="115" fill="url(#g)"/>
+<path d="M136 128a32 32 0 0 1 32-32H312L376 160V384a32 32 0 0 1-32 32H168a32 32 0 0 1-32-32Z" fill="#fff"/><path d="M312 96V160H376Z" fill="#C7D2FE"/>
+<path d="M174 206L207 318L256 232L305 318L338 206" fill="none" stroke="#4338CA" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="172" y="352" width="36" height="14" rx="7" fill="#2F6FEB"/><rect x="216" y="352" width="36" height="14" rx="7" fill="#1FA463"/><rect x="260" y="352" width="36" height="14" rx="7" fill="#F2711C"/><rect x="304" y="352" width="36" height="14" rx="7" fill="#E5383B"/></symbol>
+</defs></svg>
+<script src="app.js"></script>
+</body>
+</html>
