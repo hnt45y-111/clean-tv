@@ -2878,8 +2878,11 @@
   }
   window.__touchApi = { tap: tapAt, key: function (k) { handleKey(k); }, home: function () { window.onHomePressed(); }, layer: function () { return layer; } };
   window.onBackKey = function () { handleKey('back'); };
+  window.__okBlock = function (ms) { okBlock = Date.now() + ms; };
   window.onHomePressed = function () {
     lastInput = Date.now(); if (saverOn) stopSaver();
+    try { if (window.Hub && window.Hub.on && window.Hub.on()) window.Hub.close(); } catch (e) {}
+    document.body.classList.remove('hub-on');
     /* Home: no channel keeps playing over the home screen */
     try { if (HAS_ANDROID && A.previewStop) A.previewStop(); } catch (e) {}
     if (layer === 'nxs' && window.NXS) NXS.close();
