@@ -97,7 +97,9 @@
   function hubOpen(tab) {
     act = ITEMS.map(function (x) { return x[0]; }).indexOf(tab); if (act < 0) act = 0;
     body().remove('side-open'); body().remove('side-focus'); body().remove('side-dock'); paint();
-    if (window.Hub) Hub.open(tab);
+    if (window.__okBlock) window.__okBlock(1200);
+    setLayer('main');
+    setTimeout(function () { try { if (window.Hub) Hub.open(tab); } catch (e) { document.body.classList.remove('hub-on'); } }, 60);
   }
   function go() {
     var id = ITEMS[fi][0]; act = fi;
