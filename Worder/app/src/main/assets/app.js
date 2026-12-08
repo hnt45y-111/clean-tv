@@ -41,7 +41,7 @@ function applyChrome() {
   var l = lang(); document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
   nat('setBars', isDark() ? '#0F1020' : '#F5F6FB', !isDark());
-  document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('[data-i18n]').forEach(function (e) { e.textContent = t(e.dataset.i18n); });
   document.querySelectorAll('[data-ph]').forEach(function (e) { e.placeholder = t(e.dataset.ph); });
   $('#ver').textContent = nat('version') || '';
 }
