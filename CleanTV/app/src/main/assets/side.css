@@ -3,9 +3,11 @@
 :root { --side-w: 380px; }
 #side { position: absolute; top: 0; bottom: 0; right: 0; width: var(--side-w); z-index: 9000; direction: rtl; box-sizing: border-box;
   padding: 120px 0 40px; background: var(--s-panel, #111a2c); color: var(--s-ink, #fff); font-family: var(--s-head, 'Tajawal'), 'Tajawal', sans-serif;
-  box-shadow: -20px 0 60px rgba(0,0,0,.45); transform: translateX(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); pointer-events: none; overflow: hidden; }
+  box-shadow: -20px 0 60px rgba(0,0,0,.45); transform: translateX(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); pointer-events: none; overflow: hidden; visibility: hidden; }
 #side * { box-sizing: border-box; }
-body.side-open #side, body.side-dock #side, body.side-pin #side { transform: none; pointer-events: auto; }
+body.side-open #side, body.side-dock #side, body.side-pin #side { transform: none; pointer-events: auto; visibility: visible; }
+/* nothing of the bar is drawn (no blur layer either) while a section such as البث المباشر is on the screen */
+body.hub-on:not(.side-focus) #side { display: none !important; }
 #side .sd-deco { position: absolute; inset: 0; pointer-events: none; }
 #side .sd-it { position: relative; display: flex; align-items: center; gap: 20px; padding: 14px 26px; margin: 6px 18px; border-radius: var(--s-r, 18px);
   color: var(--s-ink, #fff); transition: background-color .18s ease, color .18s ease, transform .18s ease, box-shadow .18s ease; }
@@ -21,7 +23,6 @@ body.side-dock:not(.side-focus) #side .sd-hint, body.side-pin:not(.side-focus) #
 /* قنواتي and the interface leave the bar its room while it stays on the screen */
 
 body.side-pin #nx, body.side-pin #nxArt, body.side-pin #nxVeil { width: calc(1920px - var(--side-w)); }
-body.hub-on #stage > #side { display: block !important; }
 
 /* ---- each interface's own touch ---- */
 /* شاشة ٥٦: a striped edge and the name on top, chunky outline on focus */
@@ -70,7 +71,6 @@ body.hx-th:not(.nx-on) #nxArt { display: none; }
 body.hx-th #hubModal { background-color: rgba(var(--hx-bg-rgb), .9); background-image: linear-gradient(rgba(var(--hx-bg-rgb), .86), rgba(var(--hx-bg-rgb), .86)), var(--hx-photo, none); background-size: cover; background-position: center; }
 body.hx-th #nxArt { z-index: 0; }
 body.hx-th #hubModal .lt-brand { display: none !important; }
-body.hx-th #hubModal * { border-color: var(--hx-line, rgba(255,255,255,.12)); }
 body.hx-th[data-sf="rule"] #hubModal .lt-top, body.hx-th[data-sf="rule"] #lvRoot .lt-top { border-bottom: 6px double var(--hx-ink) !important; }
 body.hx-th[data-sf="neon"] #hubModal .focus { box-shadow: 0 0 26px var(--hx-acc) !important; }
 body.hx-th[data-sf="retro"] #hubModal .focus { box-shadow: 5px 5px 0 var(--hx-ink) !important; }
