@@ -176,7 +176,10 @@ window.WorderOpen = function (info) {
   $('#err').classList.add('hidden'); $('#pager').classList.add('hidden'); $('#tabs').classList.add('hidden');
   content.innerHTML = ''; content.style.zoom = 1; stage.scrollTo(0, 0);
   zoom = fit = 1; userZoomed = false;
+  $('#viewer').classList.toggle('k-pp', k.c === 'pp');
+  if (k.c === 'pp' && !nat('isLandscape')) nat('setOrientation', 'landscape');   // slides are made for landscape
   viewerChrome(); setLoading(true);
+  document.body.classList.remove('imm'); clearTimeout(hideT); hideT = setTimeout(function () { if (cur) setImm(true); }, 3500);
   nat('setBars', isDark() ? '#1A1B35' : '#FFFFFF', !isDark());
   var tok = cur;
   if (ext === 'doc' || ext === 'ppt') { showError(t('errOld'), true); return; }
@@ -191,7 +194,7 @@ window.WorderOpen = function (info) {
 window.WorderError = function () { toast(t('errRead')); };
 function closeViewer(silent) {
   if (cur && cur.destroy) { try { cur.destroy(); } catch (e) {} }
-  cur = null; content.innerHTML = ''; setFull(false); closeMenu();
+  cur = null; content.innerHTML = ''; setImm(false); closeMenu();
   if (!silent) {
     $('#viewer').classList.add('hidden'); $('#home').classList.remove('hidden');
     nat('setOrientation', 'auto'); applyChrome();
@@ -200,19 +203,26 @@ function closeViewer(silent) {
 window.WorderBack = function () {
   if (!$('#modal').classList.contains('hidden')) { $('#modal').classList.add('hidden'); return true; }
   if (!$('#menu').classList.contains('hidden')) { closeMenu(); return true; }
-  if (document.body.classList.contains('full')) { setFull(false); return true; }
   if (!$('#viewer').classList.contains('hidden')) { closeViewer(); return true; }
   if (tab !== 'recent') { showTab('recent'); return true; }
   return false;
 };
 $('#vBack').onclick = function () { closeViewer(); };
 $('#vRot').onclick = function () { nat('setOrientation', nat('isLandscape') ? 'portrait' : 'landscape'); };
-function setFull(on) {
-  document.body.classList.toggle('full', on); nat('setFullscreen', on);
+// Immersive reading: the bars float over the document and hide themselves; tap the page to bring them back.
+var hideT = 0, tapT = 0, lastPinch = 0;
+function setImm(on) {
+  clearTimeout(hideT); document.body.classList.toggle('imm', on); nat('setFullscreen', on);
   if (!on) nat('setBars', isDark() ? '#1A1B35' : '#FFFFFF', !isDark());
-  setTimeout(relayout, 120);
+  setTimeout(relayout, 160);
 }
-$('#vFull').onclick = function () { setFull(!document.body.classList.contains('full')); };
+function toggleBars() { setImm(!document.body.classList.contains('imm')); }
+$('#vFull').onclick = toggleBars;
+stage.addEventListener('click', function (e) {
+  if (Date.now() - lastPinch < 450 || !cur) return;
+  if (!$('#menu').classList.contains('hidden')) return;
+  clearTimeout(tapT); tapT = setTimeout(toggleBars, 270);
+});
 
 /* menu */
 function closeMenu() { $('#menu').classList.add('hidden'); }
@@ -247,6 +257,7 @@ function setZoom(z, fx, fy) {
   var r = stage.getBoundingClientRect(); fx = fx == null ? r.width / 2 : fx; fy = fy == null ? r.height / 2 : fy;
   var px = (stage.scrollLeft + fx) / zoom, py = (stage.scrollTop + fy) / zoom;
   zoom = z; content.style.zoom = z;
+  if (cur && cur.kind === 'pp') { content.style.minHeight = (stage.clientHeight / z) + 'px'; content.style.minWidth = (stage.clientWidth / z) + 'px'; }
   stage.scrollLeft = px * z - fx; stage.scrollTop = py * z - fy;
 }
 function relayout() {
@@ -262,16 +273,17 @@ window.addEventListener('resize', function () { clearTimeout(relayout.t); relayo
   function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
   stage.addEventListener('touchstart', function (e) {
     if (e.touches.length === 2) {
+      lastPinch = Date.now(); clearTimeout(tapT);
       var r = stage.getBoundingClientRect();
       p = { d: dist(e.touches[0], e.touches[1]), z: zoom, fx: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, fy: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top };
     } else if (e.touches.length === 1) {
       var now = Date.now(), tp = e.touches[0];
-      if (now - lastTap < 280 && cur) { var r2 = stage.getBoundingClientRect(); userZoomed = true; setZoom(zoom > fit * 1.3 ? fit : Math.min(fit * 2.5, MAXZ), tp.clientX - r2.left, tp.clientY - r2.top); if (!(zoom > fit * 1.3)) userZoomed = false; }
+      if (now - lastTap < 280 && cur) { clearTimeout(tapT); lastPinch = now; var r2 = stage.getBoundingClientRect(); userZoomed = true; setZoom(zoom > fit * 1.3 ? fit : Math.min(fit * 2.5, MAXZ), tp.clientX - r2.left, tp.clientY - r2.top); if (!(zoom > fit * 1.3)) userZoomed = false; }
       lastTap = now; swipeStart(tp);
     }
   }, { passive: true });
   stage.addEventListener('touchmove', function (e) {
-    if (p && e.touches.length === 2) { e.preventDefault(); userZoomed = true; setZoom(p.z * dist(e.touches[0], e.touches[1]) / p.d, p.fx, p.fy); }
+    if (p && e.touches.length === 2) { e.preventDefault(); userZoomed = true; setZoom(p.z * dist(e.touches[0], e.touches[1]) / p.d, p.fx, p.fy); lastPinch = Date.now(); }
   }, { passive: false });
   stage.addEventListener('touchend', function (e) { if (e.touches.length < 2) p = null; swipeEnd(e); }, { passive: true });
   // horizontal swipe changes slide when a presentation is not zoomed in
@@ -413,111 +425,167 @@ function openSheet(buf, tok) {
 /* ---------------- PPTX ---------------- */
 // Fallback renderer: reads the slides straight from the file (text boxes, pictures, tables, at their real positions).
 // Used when the main previewer cannot handle a particular file.
-function simplePptx(zip, host, W, H, EMUW) {
-  var dp = new DOMParser(), cache = {}, blobs = [];
-  function xml(path) { if (cache[path]) return cache[path]; var f = zip.file(path); return cache[path] = f ? f.async('string').then(function (x) { return dp.parseFromString(x, 'application/xml'); }) : Promise.resolve(null); }
+function simplePptx(zip, host, W, H) {
+  var dp = new DOMParser(), cache = {}, blobs = [], EMUW = 12700 * 960, scale = 1, list = [], themes = {};
+  function xml(path) { if (!path) return Promise.resolve(null); if (cache[path]) return cache[path]; var f = zip.file(path); return cache[path] = f ? f.async('string').then(function (x) { return dp.parseFromString(x, 'application/xml'); }) : Promise.resolve(null); }
   function rels(path) {
+    if (!path) return Promise.resolve({});
     var dir = path.replace(/[^\/]*$/, ''), name = path.replace(/^.*\//, '');
     return xml(dir + '_rels/' + name + '.rels').then(function (d) {
       var m = {}; if (d) [].forEach.call(d.getElementsByTagName('Relationship'), function (r) {
-        var tg = r.getAttribute('Target'); var full = /^\//.test(tg) ? tg.slice(1) : (dir + tg);
-        var parts = []; full.split('/').forEach(function (p) { if (p === '..') parts.pop(); else if (p !== '.') parts.push(p); });
+        var tg = r.getAttribute('Target'), full = /^\//.test(tg) ? tg.slice(1) : (dir + tg), parts = [];
+        full.split('/').forEach(function (p) { if (p === '..') parts.pop(); else if (p !== '.') parts.push(p); });
         m[r.getAttribute('Id')] = { path: parts.join('/'), type: r.getAttribute('Type') };
       }); return m;
     });
   }
-  var scale = 1, list = [];
+  function byType(rl, re) { var p = null; Object.keys(rl || {}).forEach(function (k) { if (re.test(rl[k].type)) p = rl[k].path; }); return p; }
   var ready = xml('ppt/presentation.xml').then(function (d) {
     var sz = d.getElementsByTagName('p:sldSz')[0]; EMUW = +sz.getAttribute('cx'); scale = W / (EMUW / 12700);
     var ids = [].map.call(d.getElementsByTagName('p:sldId'), function (e) { return e.getAttribute('r:id'); });
     return rels('ppt/presentation.xml').then(function (m) { list = ids.map(function (i) { return m[i] && m[i].path; }).filter(Boolean); });
   });
-  var pv = { currentIndex: 0, slideCount: 0, slideEl: null };
-  function find(doc, ph) {
+  // ----- colours -----
+  function hsl(hex) { var r = parseInt(hex.substr(0, 2), 16) / 255, g = parseInt(hex.substr(2, 2), 16) / 255, b = parseInt(hex.substr(4, 2), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d) { s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function rgb(h, s, l) { function f(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+    var q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, o = s ? [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)] : [l, l, l];
+    return o.map(function (v) { var x = Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16); return x.length < 2 ? '0' + x : x; }).join(''); }
+  function clr(parent, th) {
+    if (!parent) return null; var node = parent.getElementsByTagName('a:srgbClr')[0], base = node && node.getAttribute('val');
+    if (!node) { node = parent.getElementsByTagName('a:schemeClr')[0]; if (node) { var n = node.getAttribute('val'); n = (th && th.map[n]) || n; base = th && th.cols[n]; } }
+    if (!node) { node = parent.getElementsByTagName('a:sysClr')[0]; if (node) base = node.getAttribute('lastClr') || '000000'; }
+    if (!base) return null;
+    var mod = node.getElementsByTagName('a:lumMod')[0], off = node.getElementsByTagName('a:lumOff')[0];
+    if (mod || off) { var c = hsl(base); base = rgb(c[0], c[1], Math.max(0, Math.min(1, c[2] * (mod ? +mod.getAttribute('val') / 1e5 : 1) + (off ? +off.getAttribute('val') / 1e5 : 0)))); }
+    return '#' + base;
+  }
+  function isDark(css) { if (!css || css[0] !== '#') return null; var c = hsl(css.slice(1)); return c[2] < .5; }
+  function loadTheme(masterPath, mdoc) {
+    if (themes[masterPath]) return themes[masterPath];
+    return themes[masterPath] = rels(masterPath).then(function (rl) { return xml(byType(rl, /theme$/)); }).then(function (td) {
+      var cols = {}, map = {}; if (td) { var cs = td.getElementsByTagName('a:clrScheme')[0]; if (cs) [].forEach.call(cs.children, function (e) { var c = e.getElementsByTagName('a:srgbClr')[0] || e.getElementsByTagName('a:sysClr')[0]; if (c) cols[e.localName || e.nodeName.replace('a:', '')] = c.getAttribute('lastClr') || c.getAttribute('val'); }); }
+      var cm = mdoc && mdoc.getElementsByTagName('p:clrMap')[0]; if (cm) [].forEach.call(cm.attributes, function (a) { map[a.name] = a.value; });
+      return { cols: cols, map: map };
+    });
+  }
+  // ----- shape lookup in layout / master -----
+  function find(doc, ph, needXfrm) {
     if (!doc || !ph) return null; var idx = ph.getAttribute('idx'), ty = ph.getAttribute('type') || 'body', best = null;
     [].forEach.call(doc.getElementsByTagName('p:sp'), function (sp) {
       var p2 = sp.getElementsByTagName('p:ph')[0]; if (!p2 || best) return;
-      var same = idx ? p2.getAttribute('idx') === idx : (p2.getAttribute('type') || 'body') === ty;
-      if (same && sp.getElementsByTagName('a:off')[0]) best = sp;
+      var t2 = p2.getAttribute('type') || 'body', same = (idx && p2.getAttribute('idx') === idx) || (!idx && t2 === ty) || (ty === 'ctrTitle' && t2 === 'title');
+      if (same && (!needXfrm || sp.getElementsByTagName('a:off')[0])) best = sp;
     }); return best;
   }
   function xf(el) { var o = el.getElementsByTagName('a:off')[0], e = el.getElementsByTagName('a:ext')[0]; return o && e ? { x: +o.getAttribute('x'), y: +o.getAttribute('y'), w: +e.getAttribute('cx'), h: +e.getAttribute('cy') } : null; }
+  function defRPr(layout, master, ph) {
+    var d = null, ls = find(layout, ph, false), ms = find(master, ph, false);
+    [ls, ms].forEach(function (sp) { if (!d && sp) { var l = sp.getElementsByTagName('a:lstStyle')[0], r = l && l.getElementsByTagName('a:defRPr')[0]; if (r && (r.getAttribute('sz') || r.getElementsByTagName('a:solidFill')[0])) d = r; } });
+    if (!d && master) { var ty = ph ? (ph.getAttribute('type') || 'body') : 'other', st = master.getElementsByTagName(/title/i.test(ty) ? 'p:titleStyle' : ph ? 'p:bodyStyle' : 'p:otherStyle')[0]; var l1 = st && st.getElementsByTagName('a:lvl1pPr')[0]; d = l1 && l1.getElementsByTagName('a:defRPr')[0]; }
+    return d;
+  }
+  function bgCss(doc, rl, th, jobs, setImg) {
+    var bg = doc && doc.getElementsByTagName('p:bg')[0]; if (!bg) return null;
+    var pr = bg.getElementsByTagName('p:bgPr')[0], ref = bg.getElementsByTagName('p:bgRef')[0];
+    if (pr) {
+      var sf = pr.getElementsByTagName('a:solidFill')[0]; if (sf) return clr(sf, th);
+      var gf = pr.getElementsByTagName('a:gradFill')[0]; if (gf) return clr(gf.getElementsByTagName('a:gs')[0], th);
+      var bf = pr.getElementsByTagName('a:blipFill')[0], bl = bf && bf.getElementsByTagName('a:blip')[0], id = bl && bl.getAttribute('r:embed'), r = id && rl[id];
+      if (r && zip.file(r.path)) { jobs.push(zip.file(r.path).async('blob').then(function (bb) { var u = URL.createObjectURL(bb); blobs.push(u); setImg(u); }).catch(function () {})); return '#888'; }
+    }
+    if (ref) return clr(ref, th);
+    return null;
+  }
+  var pv = { currentIndex: 0, slideCount: 0 };
   function drawSlide(path) {
     return Promise.all([xml(path), rels(path)]).then(function (r) {
-      var doc = r[0], rl = r[1], layoutPath = null, root = document.createElement('div');
-      Object.keys(rl).forEach(function (k) { if (/slideLayout$/.test(rl[k].type)) layoutPath = rl[k].path; });
-      return Promise.all([layoutPath ? xml(layoutPath) : null, layoutPath ? rels(layoutPath) : {}]).then(function (l) {
-        var layout = l[0], master = null, mp = null; Object.keys(l[1] || {}).forEach(function (k) { if (/slideMaster$/.test(l[1][k].type)) mp = l[1][k].path; });
-        return (mp ? xml(mp) : Promise.resolve(null)).then(function (mdoc) {
-          master = mdoc;
-          root.style.cssText = 'position:relative;width:' + W + 'px;height:' + H + 'px;background:#fff;overflow:hidden';
-          var tree = doc.getElementsByTagName('p:spTree')[0], jobs = [];
-          function box(el, f, tf) {
-            var d = document.createElement('div'); d.style.cssText = 'position:absolute;box-sizing:border-box;overflow:hidden';
-            var k = W / EMUW; d.style.left = ((tf.ox + (f.x - tf.cx) * tf.sx) * k) + 'px'; d.style.top = ((tf.oy + (f.y - tf.cy) * tf.sy) * k) + 'px';
-            d.style.width = (f.w * tf.sx * k) + 'px'; d.style.height = (f.h * tf.sy * k) + 'px'; root.appendChild(d); return d;
-          }
-          function text(d, sp) {
-            var body = sp.getElementsByTagName('p:txBody')[0]; if (!body) return;
-            [].forEach.call(body.getElementsByTagName('a:p'), function (p) {
-              var pr = p.getElementsByTagName('a:pPr')[0], rp = p.getElementsByTagName('a:rPr')[0] || p.getElementsByTagName('a:endParaRPr')[0];
-              var txt = [].map.call(p.getElementsByTagName('a:t'), function (t) { return t.textContent; }).join('');
-              var el = document.createElement('div'); el.textContent = txt || ' ';
-              var sz = rp && rp.getAttribute('sz'); el.style.fontSize = ((sz ? +sz / 100 : 18) * scale) + 'px'; el.style.lineHeight = '1.25';
-              if (rp && rp.getAttribute('b') === '1') el.style.fontWeight = '700';
-              var c = rp && rp.getElementsByTagName('a:srgbClr')[0]; if (c) el.style.color = '#' + c.getAttribute('val');
-              var rtl = pr && pr.getAttribute('rtl') === '1'; el.dir = rtl ? 'rtl' : 'auto';
-              var al = pr && pr.getAttribute('algn'); el.style.textAlign = al === 'ctr' ? 'center' : al === 'r' ? (rtl ? 'start' : 'right') : al === 'l' ? (rtl ? 'right' : 'left') : 'start';
-              d.appendChild(el);
-            });
-          }
-          function walk(node, tf) {
-            [].forEach.call(node.children, function (el) {
-              var n = el.nodeName;
-              if (n === 'p:grpSp') {
-                var gp = el.getElementsByTagName('p:grpSpPr')[0], o = gp && gp.getElementsByTagName('a:off')[0], e = gp && gp.getElementsByTagName('a:ext')[0], co = gp && gp.getElementsByTagName('a:chOff')[0], ce = gp && gp.getElementsByTagName('a:chExt')[0];
-                if (o && e && co && ce && +ce.getAttribute('cx') && +ce.getAttribute('cy')) walk(el, { ox: tf.ox + (+o.getAttribute('x') - tf.cx) * tf.sx, oy: tf.oy + (+o.getAttribute('y') - tf.cy) * tf.sy, cx: +co.getAttribute('x'), cy: +co.getAttribute('y'), sx: tf.sx * (+e.getAttribute('cx')) / (+ce.getAttribute('cx')), sy: tf.sy * (+e.getAttribute('cy')) / (+ce.getAttribute('cy')) });
-                else walk(el, tf);
-              } else if (n === 'p:sp' || n === 'p:pic' || n === 'p:graphicFrame') {
-                var sppr = el.getElementsByTagName('p:spPr')[0], f = null;
-                if (n === 'p:graphicFrame') { var x0 = el.getElementsByTagName('p:xfrm')[0]; f = x0 && xf(x0); } else if (sppr) f = xf(sppr);
-                if (!f) { var ph = el.getElementsByTagName('p:ph')[0]; var src = find(layout, ph) || find(master, ph); if (src) f = xf(src.getElementsByTagName('p:spPr')[0] || src); tf = { ox: 0, oy: 0, cx: 0, cy: 0, sx: 1, sy: 1 }; }
-                if (!f) return;
-                var d = box(el, f, tf);
-                if (n === 'p:sp') {
-                  var fill = sppr && [].filter.call(sppr.children, function (c) { return c.nodeName === 'a:solidFill'; })[0], fc = fill && fill.getElementsByTagName('a:srgbClr')[0];
-                  if (fc) d.style.background = '#' + fc.getAttribute('val'); text(d, el);
-                } else if (n === 'p:pic') {
-                  var bl = el.getElementsByTagName('a:blip')[0], id = bl && bl.getAttribute('r:embed'), rr = id && rl[id];
-                  if (rr && zip.file(rr.path)) jobs.push(zip.file(rr.path).async('blob').then(function (bb) {
-                    var u = URL.createObjectURL(bb); blobs.push(u); var im = document.createElement('img'); im.src = u; im.style.cssText = 'width:100%;height:100%;object-fit:fill'; d.appendChild(im);
-                  }).catch(function () {}));
-                } else {
-                  var tbl = el.getElementsByTagName('a:tbl')[0];
-                  if (tbl) { var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;width:100%;font-size:' + (14 * scale) + 'px';
-                    [].forEach.call(tbl.getElementsByTagName('a:tr'), function (tr) { var r2 = tb.insertRow(); [].forEach.call(tr.getElementsByTagName('a:tc'), function (tc) { var c2 = r2.insertCell(); c2.style.cssText = 'border:1px solid #bbb;padding:3px 6px'; c2.dir = 'auto'; c2.textContent = [].map.call(tc.getElementsByTagName('a:t'), function (t) { return t.textContent; }).join(' '); }); });
-                    d.style.overflow = 'visible'; d.appendChild(tb); }
-                }
-              }
-            });
-          }
-          walk(tree, { ox: 0, oy: 0, cx: 0, cy: 0, sx: 1, sy: 1 });
-          return Promise.all(jobs).then(function () { return root; });
+      var doc = r[0], rl = r[1], lp = byType(rl, /slideLayout$/);
+      return Promise.all([xml(lp), rels(lp)]).then(function (l) {
+        var layout = l[0], lrl = l[1], mp = byType(lrl, /slideMaster$/);
+        return Promise.all([xml(mp), rels(mp)]).then(function (m) {
+          var master = m[0], mrl = m[1];
+          return loadTheme(mp, master).then(function (th) { return build(doc, rl, layout, lrl, master, mrl, th); });
         });
       });
     });
+  }
+  function build(doc, rl, layout, lrl, master, mrl, th) {
+    var root = document.createElement('div'), jobs = [], bg = null;
+    root.style.cssText = 'position:relative;width:' + W + 'px;height:' + H + 'px;overflow:hidden;background:#fff';
+    function setImg(u) { root.style.background = 'url(' + u + ') center/cover no-repeat'; }
+    [[doc, rl], [layout, lrl], [master, mrl]].forEach(function (p) { if (!bg) bg = bgCss(p[0], p[1], th, jobs, setImg); });
+    if (bg) root.style.background = bg;
+    var autoCol = isDark(bg) === true ? '#ffffff' : '#000000';
+    var k = W / EMUW;
+    function box(f, tf) {
+      var d = document.createElement('div'); d.style.cssText = 'position:absolute;box-sizing:border-box;overflow:hidden';
+      d.style.left = ((tf.ox + (f.x - tf.cx) * tf.sx) * k) + 'px'; d.style.top = ((tf.oy + (f.y - tf.cy) * tf.sy) * k) + 'px';
+      d.style.width = (f.w * tf.sx * k) + 'px'; d.style.height = (f.h * tf.sy * k) + 'px'; root.appendChild(d); return d;
+    }
+    function text(d, sp, ph) {
+      var body = sp.getElementsByTagName('p:txBody')[0]; if (!body) return; var def = defRPr(layout, master, ph);
+      var anchor = (body.getElementsByTagName('a:bodyPr')[0] || { getAttribute: function () { return null; } }).getAttribute('anchor');
+      if (anchor === 'ctr' || anchor === 'b') { d.style.display = 'flex'; d.style.flexDirection = 'column'; d.style.justifyContent = anchor === 'ctr' ? 'center' : 'flex-end'; }
+      [].forEach.call(body.getElementsByTagName('a:p'), function (p) {
+        var pr = p.getElementsByTagName('a:pPr')[0], rp = p.getElementsByTagName('a:rPr')[0] || p.getElementsByTagName('a:endParaRPr')[0];
+        var txt = [].map.call(p.getElementsByTagName('a:t'), function (t) { return t.textContent; }).join('');
+        var el = document.createElement('div'); el.textContent = txt || ' ';
+        var sz = (rp && rp.getAttribute('sz')) || (def && def.getAttribute('sz')) || (ph && /title/i.test(ph.getAttribute('type') || '') ? '4000' : '1800');
+        el.style.fontSize = (+sz / 100 * scale) + 'px'; el.style.lineHeight = '1.25';
+        if ((rp && rp.getAttribute('b') === '1') || (!rp && def && def.getAttribute('b') === '1')) el.style.fontWeight = '700';
+        var fill = rp && rp.getElementsByTagName('a:solidFill')[0], dfill = def && def.getElementsByTagName('a:solidFill')[0];
+        el.style.color = clr(fill, th) || clr(dfill, th) || autoCol;
+        var rtl = pr && pr.getAttribute('rtl') === '1'; el.dir = rtl ? 'rtl' : 'auto';
+        var al = pr && pr.getAttribute('algn'); el.style.textAlign = al === 'ctr' ? 'center' : al === 'r' ? (rtl ? 'start' : 'right') : al === 'l' ? (rtl ? 'right' : 'left') : 'start';
+        d.appendChild(el);
+      });
+    }
+    var ID = { ox: 0, oy: 0, cx: 0, cy: 0, sx: 1, sy: 1 };
+    function walk(node, tf) {
+      [].forEach.call(node.children, function (el) {
+        var n = el.nodeName;
+        if (n === 'p:grpSp') {
+          var gp = el.getElementsByTagName('p:grpSpPr')[0], o = gp && gp.getElementsByTagName('a:off')[0], e = gp && gp.getElementsByTagName('a:ext')[0], co = gp && gp.getElementsByTagName('a:chOff')[0], ce = gp && gp.getElementsByTagName('a:chExt')[0];
+          if (o && e && co && ce && +ce.getAttribute('cx') && +ce.getAttribute('cy')) walk(el, { ox: tf.ox + (+o.getAttribute('x') - tf.cx) * tf.sx, oy: tf.oy + (+o.getAttribute('y') - tf.cy) * tf.sy, cx: +co.getAttribute('x'), cy: +co.getAttribute('y'), sx: tf.sx * (+e.getAttribute('cx')) / (+ce.getAttribute('cx')), sy: tf.sy * (+e.getAttribute('cy')) / (+ce.getAttribute('cy')) });
+          else walk(el, tf);
+        } else if (n === 'p:sp' || n === 'p:pic' || n === 'p:graphicFrame') {
+          var sppr = el.getElementsByTagName('p:spPr')[0], f = null, ph = el.getElementsByTagName('p:ph')[0], t2 = tf;
+          if (n === 'p:graphicFrame') { var x0 = el.getElementsByTagName('p:xfrm')[0]; f = x0 && xf(x0); } else if (sppr) f = xf(sppr);
+          if (!f) { var src = find(layout, ph, true) || find(master, ph, true); if (src) f = xf(src.getElementsByTagName('p:spPr')[0] || src); t2 = ID; }
+          if (!f) return;
+          var d = box(f, t2);
+          if (n === 'p:sp') {
+            var fill = sppr && [].filter.call(sppr.children, function (c) { return c.nodeName === 'a:solidFill'; })[0], fc = fill && clr(fill, th);
+            if (fc) d.style.background = fc; text(d, el, ph);
+          } else if (n === 'p:pic') {
+            var bl = el.getElementsByTagName('a:blip')[0], id = bl && bl.getAttribute('r:embed'), rr = id && rl[id];
+            if (rr && zip.file(rr.path)) jobs.push(zip.file(rr.path).async('blob').then(function (bb) {
+              var u = URL.createObjectURL(bb); blobs.push(u); var im = document.createElement('img'); im.src = u; im.style.cssText = 'width:100%;height:100%;object-fit:fill'; d.appendChild(im);
+            }).catch(function () {}));
+          } else {
+            var tbl = el.getElementsByTagName('a:tbl')[0];
+            if (tbl) { var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;width:100%;color:' + autoCol + ';font-size:' + (14 * scale) + 'px';
+              [].forEach.call(tbl.getElementsByTagName('a:tr'), function (tr) { var r2 = tb.insertRow(); [].forEach.call(tr.getElementsByTagName('a:tc'), function (tc) { var c2 = r2.insertCell(); c2.style.cssText = 'border:1px solid #8888;padding:3px 6px'; c2.dir = 'auto'; c2.textContent = [].map.call(tc.getElementsByTagName('a:t'), function (t) { return t.textContent; }).join(' '); }); });
+              d.style.overflow = 'visible'; d.appendChild(tb); }
+          }
+        }
+      });
+    }
+    walk(doc.getElementsByTagName('p:spTree')[0], ID);
+    return Promise.all(jobs).then(function () { return root; });
   }
   var token = 0;
   function show(i) {
     pv.currentIndex = i; var my = ++token;
     drawSlide(list[i]).then(function (el) { if (my !== token) return; host.innerHTML = ''; var w = document.createElement('div'); w.className = 'pptx-preview-wrapper'; w.style.cssText = 'width:' + W + 'px;height:' + H + 'px;position:relative'; w.appendChild(el); host.appendChild(w); if (pv.onShow) pv.onShow(); })
-      .catch(function () { if (my === token) { host.innerHTML = '<div style="padding:30px;color:#999">…</div>'; } });
+      .catch(function (e) { console.error(e); });
   }
-  pv.preview = function () { return ready.then(function () { pv.slideCount = list.length; if (!list.length) throw new Error('no slides'); H = Math.round(W * 0 + H); show(0); }); };
+  pv.preview = function () { return ready.then(function () { pv.slideCount = list.length; if (!list.length) throw new Error('no slides'); show(0); }); };
   pv.renderNextSlide = function () { if (pv.currentIndex < pv.slideCount - 1) show(pv.currentIndex + 1); };
   pv.renderPreSlide = function () { if (pv.currentIndex > 0) show(pv.currentIndex - 1); };
   pv.renderSingleSlide = function (i) { show(i); };
-  pv.destroy = function () { blobs.forEach(URL.revokeObjectURL, URL); };
+  pv.destroy = function () { blobs.forEach(function (u) { URL.revokeObjectURL(u); }); };
   return pv;
 }
 function openPptx(buf, tok) {
@@ -532,7 +600,7 @@ function openPptx(buf, tok) {
     var m = /<p:sldSz[^>]*\bcx="(\d+)"[^>]*\bcy="(\d+)"/.exec(xml || '');
     if (m && +m[1] > 0) H = Math.round(960 * (+m[2]) / (+m[1]));
     var pv;
-    function useFallback(err) { console.error('pptx-preview failed, using simple renderer', err); fell = true; host.innerHTML = ''; pv = simplePptx(zip, host, W, H, 0); return pv.preview(); }
+    function useFallback(err) { console.error('pptx-preview failed, using simple renderer', err); fell = true; host.innerHTML = ''; pv = simplePptx(zip, host, W, H); return pv.preview(); }
     var lib = new Promise(function (ok, bad) {
       try { pv = pptxPreview.init(host, { width: W, height: H, mode: 'slide' }); pv.preview(buf).then(function () {
         if (!host.querySelector('.pptx-preview-slide-wrapper')) throw new Error('empty render'); ok(); }).catch(bad); } catch (e) { bad(e); }
@@ -549,7 +617,7 @@ function openPptx(buf, tok) {
     cur.total = function () { return Math.max(1, pv.slideCount); };
     cur.fitZoom = function () {
       content.style.zoom = 1; var w = host.firstElementChild ? host.firstElementChild.scrollWidth : W, h = host.firstElementChild ? host.firstElementChild.scrollHeight : H;
-      var aw = stage.clientWidth - 16, ah = stage.clientHeight - 90;
+      var aw = stage.clientWidth, ah = stage.clientHeight;
       return Math.max(.2, Math.min(aw / (w || W), ah / (h || H), 3));
     };
     cur.destroy = function () { try { pv.destroy(); } catch (e) {} };
