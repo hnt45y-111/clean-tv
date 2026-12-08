@@ -17,7 +17,7 @@ var TXT = {
     unavailable:'الملف غير متاح. افتحه من جديد باستخدام «فتح ملف».', remove:'إزالة', fav:'مفضلة',
     errRead:'تعذّرت قراءة الملف', errParse:'تعذّر عرض هذا الملف. ممكن يكون تالفاً أو بصيغة غير مدعومة.',
     errOld:'صيغة Word / PowerPoint القديمة (.doc / .ppt) غير مدعومة داخل التطبيق. حوّل الملف إلى .docx / .pptx أو افتحه بتطبيق آخر.',
-    truncated:'عُرضت أول {n} صف فقط من هذه الورقة.', empty:'الورقة فاضية', rows:'صف' },
+    simplePptx:'عرض مبسّط لهذا الملف (قد تختلف التنسيقات عن الأصل)', truncated:'عُرضت أول {n} صف فقط من هذه الورقة.', empty:'الورقة فاضية', rows:'صف' },
   en: { home:'Home', favorites:'Favorites', settings:'Settings', openFile:'Open file', search:'Search files...', all:'All',
     recent:'Recent files', noRecent:'No files yet', emptyHint:'Tap “Open file”, or open any PDF / Word / Excel / PowerPoint file from your file manager and choose Worder.',
     noFav:'No favorite files', noMatch:'No results', theme:'Appearance', language:'Language', auto:'Auto', light:'Light', dark:'Dark',
@@ -29,7 +29,7 @@ var TXT = {
     unavailable:'File is not available. Open it again with “Open file”.', remove:'Remove', fav:'Favorite',
     errRead:'Could not read the file', errParse:'This file could not be displayed. It may be damaged or unsupported.',
     errOld:'Legacy Word / PowerPoint files (.doc / .ppt) are not supported in the app. Convert to .docx / .pptx or open with another app.',
-    truncated:'Only the first {n} rows of this sheet are shown.', empty:'Empty sheet', rows:'rows' }
+    simplePptx:'Simplified view for this file (layout may differ from the original)', truncated:'Only the first {n} rows of this sheet are shown.', empty:'Empty sheet', rows:'rows' }
 };
 var S = { theme: ls('w.theme', 'auto'), lang: ls('w.lang', 'auto') };
 function ls(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
@@ -152,7 +152,7 @@ function toast(m) { var e = $('#toast'); e.textContent = m; e.classList.add('on'
 function setLoading(on) { $('#loading').classList.toggle('hidden', !on); }
 function showError(msg, canExternal) {
   setLoading(false); var e = $('#err');
-  e.innerHTML = '<div>' + esc(msg) + '</div>' + (canExternal ? '<button id="errExt">' + t('external') + '</button>' : '');
+  e.innerHTML = '<div style="white-space:pre-line">' + esc(msg) + '</div>' + (canExternal ? '<button id="errExt">' + t('external') + '</button>' : '');
   e.classList.remove('hidden');
   if (canExternal) $('#errExt').onclick = function () { nat('openExternal', cur.info.uri, cur.info.mime); };
 }
@@ -186,7 +186,7 @@ window.WorderOpen = function (info) {
     if (!fn) throw new Error('type');
     return fn(buf, tok);
   }).then(function () { if (cur === tok) { setLoading(false); relayout(); } })
-    .catch(function (e) { if (cur !== tok) return; console.error(e); showError(e && e.message === 'read' ? t('errRead') : t('errParse'), true); });
+    .catch(function (e) { if (cur !== tok) return; console.error(e); showError((e && e.message === 'read' ? t('errRead') : t('errParse')) + '\n[' + String(e && e.message || e).slice(0, 120) + ']', true); });
 };
 window.WorderError = function () { toast(t('errRead')); };
 function closeViewer(silent) {
@@ -411,29 +411,149 @@ function openSheet(buf, tok) {
 }
 
 /* ---------------- PPTX ---------------- */
-function openPptx(buf, tok) {
-  return Promise.all([loadScript('libs/jszip.min.js'), loadScript('libs/pptx-preview.umd.js')]).then(function () {
-    // the slide size (4:3, 16:9, custom) is stored in presentation.xml; the previewer needs it up front
-    return JSZip.loadAsync(buf).then(function (z) { return z.file('ppt/presentation.xml').async('string'); }).catch(function () { return ''; });
-  }).then(function (xml) {
-    var host = document.createElement('div'); host.className = 'slidehost'; content.appendChild(host);
-    var W = 960, H = 540, m = /<p:sldSz[^>]*\bcx="(\d+)"[^>]*\bcy="(\d+)"/.exec(xml || '');
-    if (m && +m[1] > 0) H = Math.round(960 * (+m[2]) / (+m[1]));
-    var pv = pptxPreview.init(host, { width: W, height: H, mode: 'slide' });
-    return pv.preview(buf).then(function () {
-      if (cur !== tok) return;
-      cur.step = function (d) { var i = pv.currentIndex + d; if (i < 0 || i >= pv.slideCount) return; if (d > 0) pv.renderNextSlide(); else pv.renderPreSlide(); stage.scrollTo(0, 0); updatePager(); };
-      cur.goto = function (i) { pv.renderSingleSlide(i); pv.currentIndex = i; stage.scrollTo(0, 0); };
-      cur.index = function () { return pv.currentIndex || 0; };
-      cur.total = function () { return Math.max(1, pv.slideCount); };
-      cur.fitZoom = function () {
-        content.style.zoom = 1; var w = host.firstElementChild ? host.firstElementChild.scrollWidth : W, h = host.firstElementChild ? host.firstElementChild.scrollHeight : H;
-        var aw = stage.clientWidth - 16, ah = stage.clientHeight - 90;
-        return Math.max(.2, Math.min(aw / (w || W), ah / (h || H), 3));
-      };
-      cur.destroy = function () { try { pv.destroy(); } catch (e) {} };
-      showPager(true);
+// Fallback renderer: reads the slides straight from the file (text boxes, pictures, tables, at their real positions).
+// Used when the main previewer cannot handle a particular file.
+function simplePptx(zip, host, W, H, EMUW) {
+  var dp = new DOMParser(), cache = {}, blobs = [];
+  function xml(path) { if (cache[path]) return cache[path]; var f = zip.file(path); return cache[path] = f ? f.async('string').then(function (x) { return dp.parseFromString(x, 'application/xml'); }) : Promise.resolve(null); }
+  function rels(path) {
+    var dir = path.replace(/[^\/]*$/, ''), name = path.replace(/^.*\//, '');
+    return xml(dir + '_rels/' + name + '.rels').then(function (d) {
+      var m = {}; if (d) [].forEach.call(d.getElementsByTagName('Relationship'), function (r) {
+        var tg = r.getAttribute('Target'); var full = /^\//.test(tg) ? tg.slice(1) : (dir + tg);
+        var parts = []; full.split('/').forEach(function (p) { if (p === '..') parts.pop(); else if (p !== '.') parts.push(p); });
+        m[r.getAttribute('Id')] = { path: parts.join('/'), type: r.getAttribute('Type') };
+      }); return m;
     });
+  }
+  var scale = 1, list = [];
+  var ready = xml('ppt/presentation.xml').then(function (d) {
+    var sz = d.getElementsByTagName('p:sldSz')[0]; EMUW = +sz.getAttribute('cx'); scale = W / (EMUW / 12700);
+    var ids = [].map.call(d.getElementsByTagName('p:sldId'), function (e) { return e.getAttribute('r:id'); });
+    return rels('ppt/presentation.xml').then(function (m) { list = ids.map(function (i) { return m[i] && m[i].path; }).filter(Boolean); });
+  });
+  var pv = { currentIndex: 0, slideCount: 0, slideEl: null };
+  function find(doc, ph) {
+    if (!doc || !ph) return null; var idx = ph.getAttribute('idx'), ty = ph.getAttribute('type') || 'body', best = null;
+    [].forEach.call(doc.getElementsByTagName('p:sp'), function (sp) {
+      var p2 = sp.getElementsByTagName('p:ph')[0]; if (!p2 || best) return;
+      var same = idx ? p2.getAttribute('idx') === idx : (p2.getAttribute('type') || 'body') === ty;
+      if (same && sp.getElementsByTagName('a:off')[0]) best = sp;
+    }); return best;
+  }
+  function xf(el) { var o = el.getElementsByTagName('a:off')[0], e = el.getElementsByTagName('a:ext')[0]; return o && e ? { x: +o.getAttribute('x'), y: +o.getAttribute('y'), w: +e.getAttribute('cx'), h: +e.getAttribute('cy') } : null; }
+  function drawSlide(path) {
+    return Promise.all([xml(path), rels(path)]).then(function (r) {
+      var doc = r[0], rl = r[1], layoutPath = null, root = document.createElement('div');
+      Object.keys(rl).forEach(function (k) { if (/slideLayout$/.test(rl[k].type)) layoutPath = rl[k].path; });
+      return Promise.all([layoutPath ? xml(layoutPath) : null, layoutPath ? rels(layoutPath) : {}]).then(function (l) {
+        var layout = l[0], master = null, mp = null; Object.keys(l[1] || {}).forEach(function (k) { if (/slideMaster$/.test(l[1][k].type)) mp = l[1][k].path; });
+        return (mp ? xml(mp) : Promise.resolve(null)).then(function (mdoc) {
+          master = mdoc;
+          root.style.cssText = 'position:relative;width:' + W + 'px;height:' + H + 'px;background:#fff;overflow:hidden';
+          var tree = doc.getElementsByTagName('p:spTree')[0], jobs = [];
+          function box(el, f, tf) {
+            var d = document.createElement('div'); d.style.cssText = 'position:absolute;box-sizing:border-box;overflow:hidden';
+            var k = W / EMUW; d.style.left = ((tf.ox + (f.x - tf.cx) * tf.sx) * k) + 'px'; d.style.top = ((tf.oy + (f.y - tf.cy) * tf.sy) * k) + 'px';
+            d.style.width = (f.w * tf.sx * k) + 'px'; d.style.height = (f.h * tf.sy * k) + 'px'; root.appendChild(d); return d;
+          }
+          function text(d, sp) {
+            var body = sp.getElementsByTagName('p:txBody')[0]; if (!body) return;
+            [].forEach.call(body.getElementsByTagName('a:p'), function (p) {
+              var pr = p.getElementsByTagName('a:pPr')[0], rp = p.getElementsByTagName('a:rPr')[0] || p.getElementsByTagName('a:endParaRPr')[0];
+              var txt = [].map.call(p.getElementsByTagName('a:t'), function (t) { return t.textContent; }).join('');
+              var el = document.createElement('div'); el.textContent = txt || ' ';
+              var sz = rp && rp.getAttribute('sz'); el.style.fontSize = ((sz ? +sz / 100 : 18) * scale) + 'px'; el.style.lineHeight = '1.25';
+              if (rp && rp.getAttribute('b') === '1') el.style.fontWeight = '700';
+              var c = rp && rp.getElementsByTagName('a:srgbClr')[0]; if (c) el.style.color = '#' + c.getAttribute('val');
+              var rtl = pr && pr.getAttribute('rtl') === '1'; el.dir = rtl ? 'rtl' : 'auto';
+              var al = pr && pr.getAttribute('algn'); el.style.textAlign = al === 'ctr' ? 'center' : al === 'r' ? (rtl ? 'start' : 'right') : al === 'l' ? (rtl ? 'right' : 'left') : 'start';
+              d.appendChild(el);
+            });
+          }
+          function walk(node, tf) {
+            [].forEach.call(node.children, function (el) {
+              var n = el.nodeName;
+              if (n === 'p:grpSp') {
+                var gp = el.getElementsByTagName('p:grpSpPr')[0], o = gp && gp.getElementsByTagName('a:off')[0], e = gp && gp.getElementsByTagName('a:ext')[0], co = gp && gp.getElementsByTagName('a:chOff')[0], ce = gp && gp.getElementsByTagName('a:chExt')[0];
+                if (o && e && co && ce && +ce.getAttribute('cx') && +ce.getAttribute('cy')) walk(el, { ox: tf.ox + (+o.getAttribute('x') - tf.cx) * tf.sx, oy: tf.oy + (+o.getAttribute('y') - tf.cy) * tf.sy, cx: +co.getAttribute('x'), cy: +co.getAttribute('y'), sx: tf.sx * (+e.getAttribute('cx')) / (+ce.getAttribute('cx')), sy: tf.sy * (+e.getAttribute('cy')) / (+ce.getAttribute('cy')) });
+                else walk(el, tf);
+              } else if (n === 'p:sp' || n === 'p:pic' || n === 'p:graphicFrame') {
+                var sppr = el.getElementsByTagName('p:spPr')[0], f = null;
+                if (n === 'p:graphicFrame') { var x0 = el.getElementsByTagName('p:xfrm')[0]; f = x0 && xf(x0); } else if (sppr) f = xf(sppr);
+                if (!f) { var ph = el.getElementsByTagName('p:ph')[0]; var src = find(layout, ph) || find(master, ph); if (src) f = xf(src.getElementsByTagName('p:spPr')[0] || src); tf = { ox: 0, oy: 0, cx: 0, cy: 0, sx: 1, sy: 1 }; }
+                if (!f) return;
+                var d = box(el, f, tf);
+                if (n === 'p:sp') {
+                  var fill = sppr && [].filter.call(sppr.children, function (c) { return c.nodeName === 'a:solidFill'; })[0], fc = fill && fill.getElementsByTagName('a:srgbClr')[0];
+                  if (fc) d.style.background = '#' + fc.getAttribute('val'); text(d, el);
+                } else if (n === 'p:pic') {
+                  var bl = el.getElementsByTagName('a:blip')[0], id = bl && bl.getAttribute('r:embed'), rr = id && rl[id];
+                  if (rr && zip.file(rr.path)) jobs.push(zip.file(rr.path).async('blob').then(function (bb) {
+                    var u = URL.createObjectURL(bb); blobs.push(u); var im = document.createElement('img'); im.src = u; im.style.cssText = 'width:100%;height:100%;object-fit:fill'; d.appendChild(im);
+                  }).catch(function () {}));
+                } else {
+                  var tbl = el.getElementsByTagName('a:tbl')[0];
+                  if (tbl) { var tb = document.createElement('table'); tb.style.cssText = 'border-collapse:collapse;width:100%;font-size:' + (14 * scale) + 'px';
+                    [].forEach.call(tbl.getElementsByTagName('a:tr'), function (tr) { var r2 = tb.insertRow(); [].forEach.call(tr.getElementsByTagName('a:tc'), function (tc) { var c2 = r2.insertCell(); c2.style.cssText = 'border:1px solid #bbb;padding:3px 6px'; c2.dir = 'auto'; c2.textContent = [].map.call(tc.getElementsByTagName('a:t'), function (t) { return t.textContent; }).join(' '); }); });
+                    d.style.overflow = 'visible'; d.appendChild(tb); }
+                }
+              }
+            });
+          }
+          walk(tree, { ox: 0, oy: 0, cx: 0, cy: 0, sx: 1, sy: 1 });
+          return Promise.all(jobs).then(function () { return root; });
+        });
+      });
+    });
+  }
+  var token = 0;
+  function show(i) {
+    pv.currentIndex = i; var my = ++token;
+    drawSlide(list[i]).then(function (el) { if (my !== token) return; host.innerHTML = ''; var w = document.createElement('div'); w.className = 'pptx-preview-wrapper'; w.style.cssText = 'width:' + W + 'px;height:' + H + 'px;position:relative'; w.appendChild(el); host.appendChild(w); if (pv.onShow) pv.onShow(); })
+      .catch(function () { if (my === token) { host.innerHTML = '<div style="padding:30px;color:#999">…</div>'; } });
+  }
+  pv.preview = function () { return ready.then(function () { pv.slideCount = list.length; if (!list.length) throw new Error('no slides'); H = Math.round(W * 0 + H); show(0); }); };
+  pv.renderNextSlide = function () { if (pv.currentIndex < pv.slideCount - 1) show(pv.currentIndex + 1); };
+  pv.renderPreSlide = function () { if (pv.currentIndex > 0) show(pv.currentIndex - 1); };
+  pv.renderSingleSlide = function (i) { show(i); };
+  pv.destroy = function () { blobs.forEach(URL.revokeObjectURL, URL); };
+  return pv;
+}
+function openPptx(buf, tok) {
+  var zip, host, W = 960, H = 540, fell = false;
+  return Promise.all([loadScript('libs/jszip.min.js'), loadScript('libs/pptx-preview.umd.js')]).then(function () {
+    return JSZip.loadAsync(buf);
+  }).then(function (z) {
+    zip = z; var f = z.file('ppt/presentation.xml'); if (!f) throw new Error('not a pptx');
+    return f.async('string');
+  }).then(function (xml) {
+    host = document.createElement('div'); host.className = 'slidehost'; content.appendChild(host);
+    var m = /<p:sldSz[^>]*\bcx="(\d+)"[^>]*\bcy="(\d+)"/.exec(xml || '');
+    if (m && +m[1] > 0) H = Math.round(960 * (+m[2]) / (+m[1]));
+    var pv;
+    function useFallback(err) { console.error('pptx-preview failed, using simple renderer', err); fell = true; host.innerHTML = ''; pv = simplePptx(zip, host, W, H, 0); return pv.preview(); }
+    var lib = new Promise(function (ok, bad) {
+      try { pv = pptxPreview.init(host, { width: W, height: H, mode: 'slide' }); pv.preview(buf).then(function () {
+        if (!host.querySelector('.pptx-preview-slide-wrapper')) throw new Error('empty render'); ok(); }).catch(bad); } catch (e) { bad(e); }
+    });
+    return lib.catch(useFallback).then(function () { return pv; });
+  }).then(function (pv) {
+    if (cur !== tok) return;
+    if (fell) toast(t('simplePptx'));
+    function after() { updatePager(); relayout(); }
+    pv.onShow = after;
+    cur.step = function (d) { var i = (pv.currentIndex || 0) + d; if (i < 0 || i >= pv.slideCount) return; if (d > 0) pv.renderNextSlide(); else pv.renderPreSlide(); stage.scrollTo(0, 0); updatePager(); };
+    cur.goto = function (i) { pv.renderSingleSlide(i); pv.currentIndex = i; stage.scrollTo(0, 0); };
+    cur.index = function () { return pv.currentIndex || 0; };
+    cur.total = function () { return Math.max(1, pv.slideCount); };
+    cur.fitZoom = function () {
+      content.style.zoom = 1; var w = host.firstElementChild ? host.firstElementChild.scrollWidth : W, h = host.firstElementChild ? host.firstElementChild.scrollHeight : H;
+      var aw = stage.clientWidth - 16, ah = stage.clientHeight - 90;
+      return Math.max(.2, Math.min(aw / (w || W), ah / (h || H), 3));
+    };
+    cur.destroy = function () { try { pv.destroy(); } catch (e) {} };
+    showPager(true);
   });
 }
 
