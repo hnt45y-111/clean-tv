@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide icon "share-2" (ISC license) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M15 5C15 6.657 16.343 8 18 8 19.657 8 21 6.657 21 5 21 3.343 19.657 2 18 2 16.343 2 15 3.343 15 5Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M3 12C3 13.657 4.343 15 6 15 7.657 15 9 13.657 9 12 9 10.343 7.657 9 6 9 4.343 9 3 10.343 3 12Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M15 19C15 20.657 16.343 22 18 22 19.657 22 21 20.657 21 19 21 17.343 19.657 16 18 16 16.343 16 15 17.343 15 19Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>

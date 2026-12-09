@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide icon "monitor" (ISC license) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M4 3H20C21.105 3 22 3.895 22 5V15C22 16.105 21.105 17 20 17H4C2.895 17 2 16.105 2 15V5C2 3.895 2.895 3 4 3Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>

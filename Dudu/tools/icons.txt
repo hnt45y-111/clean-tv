@@ -1,0 +1,7 @@
+arrow-right arrow-left rotate-cw x house layers download share-2 star bookmark history search lock globe
+shield-check shield shield-off shield-alert shield-ban settings ellipsis-vertical plus monitor text-search eye-off
+list-video play pause skip-forward skip-back rewind fast-forward maximize minimize captions gauge sliders-horizontal
+picture-in-picture-2 volume-2 sun moon check circle-check circle-x trash-2 folder-down file-text film music file image
+palette smartphone sparkles wifi chevron-left chevron-right chevron-down chevron-up arrow-up arrow-down clapperboard tv
+copy square-arrow-out-up-right blocks bell-off panel-top panel-bottom link info zap triangle-alert refresh-cw lock-open
+scan-search hand rectangle-horizontal scaling repeat list-end eraser pencil external-link app-window keyboard zoom-in

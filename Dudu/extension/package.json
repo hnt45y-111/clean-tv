@@ -1,0 +1,21 @@
+{
+  "name": "extension",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@ghostery/adblocker": "^2.20.3",
+    "@ghostery/adblocker-webextension": "^2.20.3",
+    "@ghostery/adblocker-webextension-cosmetics": "^2.20.3",
+    "@ibm/plex-sans-arabic": "^1.1.0",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.89.0",
+    "svgpath": "^2.7.1"
+  }
+}

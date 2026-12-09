@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide icon "music" (ISC license) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M21 16V3C21 2.685 20.852 2.389 20.6 2.2 20.348 2.011 20.022 1.952 19.72 2.04L9.72 4.957C9.293 5.081 9 5.473 9 5.917V19" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M15 16C15 17.657 16.343 19 18 19 19.657 19 21 17.657 21 16 21 14.343 19.657 13 18 13 16.343 13 15 14.343 15 16Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M3 19C3 20.657 4.343 22 6 22 7.657 22 9 20.657 9 19 9 17.343 7.657 16 6 16 4.343 16 3 17.343 3 19Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>

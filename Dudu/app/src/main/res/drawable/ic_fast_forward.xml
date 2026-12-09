@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide icon "fast-forward" (ISC license) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M12 6C12 5.191 12.487 4.462 13.235 4.153 13.982 3.843 14.842 4.014 15.414 4.586L21.414 10.586C22.195 11.367 22.195 12.633 21.414 13.414L15.414 19.414C14.842 19.986 13.982 20.157 13.235 19.847 12.487 19.538 12 18.809 12 18Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M2 6C2 5.191 2.487 4.462 3.235 4.153 3.982 3.843 4.842 4.014 5.414 4.586L11.414 10.586C12.195 11.367 12.195 12.633 11.414 13.414L5.414 19.414C4.842 19.986 3.982 20.157 3.235 19.847 2.487 19.538 2 18.809 2 18Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>

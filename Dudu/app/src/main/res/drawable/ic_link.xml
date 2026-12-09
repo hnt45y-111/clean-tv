@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide icon "link" (ISC license) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M11 6L12.5 4.5C13.936 3.156 16.027 2.778 17.842 3.536 19.657 4.293 20.86 6.044 20.915 8.01 20.916 9.313 20.408 10.566 19.5 11.5L18 13" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M13 18L11.5 19.5C10.064 20.844 7.973 21.222 6.158 20.464 4.343 19.707 3.14 17.956 3.085 15.99 3.084 14.687 3.592 13.434 4.5 12.5L6 11" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M9 15L15 9" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>

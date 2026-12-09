@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide icon "moon" (ISC license) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M20.985 12.486C20.724 17.323 16.68 21.086 11.837 20.999 6.993 20.913 3.087 17.007 3 12.163 2.912 7.32 6.675 3.276 11.512 3.014 11.917 2.992 12.129 3.474 11.914 3.817 10.433 6.186 10.784 9.264 12.759 11.24 14.735 13.215 17.813 13.566 20.182 12.085 20.526 11.87 21.007 12.081 20.985 12.486" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>

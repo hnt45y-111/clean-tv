@@ -1,0 +1,28 @@
+{
+  "manifest_version": 2,
+  "name": "dudu shield",
+  "version": "1.0.0",
+  "description": "Ad blocking and media detection for the dudu browser",
+  "browser_specific_settings": { "gecko": { "id": "shield@dudu.app" } },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>",
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "geckoViewAddons",
+    "tabs",
+    "webNavigation",
+    "storage"
+  ],
+  "background": { "scripts": ["background.js"], "persistent": true },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}

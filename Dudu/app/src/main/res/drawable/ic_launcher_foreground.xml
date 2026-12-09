@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- dudu logo #2: the letter d with a play button -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="10.8" android:translateY="10.8" android:scaleX="1.35" android:scaleY="1.35">
+        <path android:pathData="M16,35a13,13 0,1 0,26 0a13,13 0,1 0,-26 0z" android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:fillColor="#00000000" />
+        <path android:pathData="M42,14L42,50" android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:strokeLineCap="round" />
+        <path android:pathData="M26,29.5L35,35L26,40.5Z" android:fillColor="#2DE3B3" android:strokeColor="#2DE3B3" android:strokeWidth="2.4" android:strokeLineJoin="round" />
+    </group>
+</vector>

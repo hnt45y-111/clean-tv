@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lucide icon "sparkles" (ISC license) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M11.017 2.814C11.105 2.341 11.519 1.998 12 1.998 12.481 1.998 12.895 2.341 12.983 2.814L14.034 8.372C14.187 9.181 14.819 9.813 15.628 9.966L21.186 11.017C21.659 11.105 22.002 11.519 22.002 12 22.002 12.481 21.659 12.895 21.186 12.983L15.628 14.034C14.819 14.187 14.187 14.819 14.034 15.628L12.983 21.186C12.895 21.659 12.481 22.002 12 22.002 11.519 22.002 11.105 21.659 11.017 21.186L9.966 15.628C9.813 14.819 9.181 14.187 8.372 14.034L2.814 12.983C2.341 12.895 1.998 12.481 1.998 12 1.998 11.519 2.341 11.105 2.814 11.017L8.372 9.966C9.181 9.813 9.813 9.181 9.966 8.372Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M20 2V6" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M22 4H18" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="M2 20C2 21.105 2.895 22 4 22 5.105 22 6 21.105 6 20 6 18.895 5.105 18 4 18 2.895 18 2 18.895 2 20Z" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>
