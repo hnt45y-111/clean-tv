@@ -110,6 +110,28 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
     }
 
     val list = if (tab == 0) videos else audios
+    // sound: the format to save it in
+    val convertible = tab == 1 && sel?.let { it.audioOnly && it.kind != "file" } == true
+    if (convertible) {
+        Text("صيغة الصوت", style = ts(13, FontWeight.SemiBold, d.tx), modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 6.dp))
+        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("mp3" to "MP3", "m4a" to "M4A", "" to "الأصلية").forEach { (k, t) -> Chip(t, S.audioFormat == k, { S.audioFormat = k }) }
+        }
+        if (S.audioFormat.isNotEmpty()) {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("الجودة", style = ts(12, c = d.mu))
+                listOf(128, 192, 320).forEach { k -> Chip("$k kbps", S.audioKbps == k, { S.audioKbps = k }) }
+            }
+        }
+        Text(
+            when (S.audioFormat) {
+                "mp3" -> "MP3 يشتغل على كل الأجهزة والسيارات. التحويل يتم على هاتفك بعد التحميل."
+                "m4a" -> "M4A (AAC) أصغر حجمًا بنفس الجودة."
+                else -> "يُحفظ الصوت كما يرسله الموقع بدون تحويل (أسرع)."
+            },
+            style = ts(11, c = d.mu), modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 10.dp),
+        )
+    }
     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         list.forEachIndexed { i, f ->
             Card(selected = sel == f, onClick = { sel = f }, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 13.dp, vertical = 11.dp)) {
@@ -143,11 +165,12 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
     val s = sel
     Box(Modifier.padding(16.dp)) {
         PrimaryButton(
-            if (s == null) "اختر جودة" else "تحميل ${s.label}" + if (s.size > 0) " · ${formatBytes(s.size)}" else "",
+            if (s == null) "اختر جودة" else if (convertible && S.audioFormat.isNotEmpty()) "تحميل ${S.audioFormat.uppercase()} · ${S.audioKbps} kbps"
+            else "تحميل ${s.label}" + if (s.size > 0) " · ${formatBytes(s.size)}" else "",
             Modifier.fillMaxWidth(), R.drawable.ic_download, mint = true, enabled = s != null,
         ) {
             val f = s ?: return@PrimaryButton
-            Downloads.enqueue(r.headers?.let { h -> m.copy(headers = h, title = m.title.ifBlank { r.title }) } ?: m, f, name)
+            Downloads.enqueue(r.headers?.let { h -> m.copy(headers = h, title = m.title.ifBlank { r.title }) } ?: m, f, name, S.audioFormat, S.audioKbps)
             onStarted(if (f.audioOnly) "بدأ تحميل الصوت" else "بدأ تحميل ${f.label}")
             onClose()
         }

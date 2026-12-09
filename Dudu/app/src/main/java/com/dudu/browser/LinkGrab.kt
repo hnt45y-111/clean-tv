@@ -59,7 +59,15 @@ object LinkGrab {
         return Variant(url, bw, m?.groupValues?.get(1)?.toIntOrNull() ?: 0, m?.groupValues?.get(2)?.toIntOrNull() ?: 0, null)
     }
 
-    fun x(id: String, page: String): MediaItem? {
+    /** The media id X puts in a video's poster / stream links (ext_tw_video_thumb/<id>/..., amplify_video/<id>/...). */
+    fun xMediaId(s: String): String? =
+        Regex("(?:ext_tw_video_thumb|amplify_video_thumb|ext_tw_video|amplify_video|tweet_video_thumb)/(\\d{6,})").find(s)?.groupValues?.get(1)
+
+    /**
+     * The video of an X post. With [mediaId] only that exact video (a post can hold several,
+     * or quote another post with its own video); null when it is not in the post.
+     */
+    fun x(id: String, page: String, mediaId: String? = null): MediaItem? {
         val token = run {
             val d = id.toDouble() / 1e15 * Math.PI
             val ip = d.toLong()
@@ -68,42 +76,58 @@ object LinkGrab {
             if (frac > 0) { sb.append('.'); var n = 0; while (frac > 0 && n < 12) { frac *= 36; val dg = frac.toInt(); sb.append(Character.forDigit(dg, 36)); frac -= dg; n++ } }
             sb.toString().replace(Regex("(0+|\\.)"), "")
         }
-        val text = Net.text("https://cdn.syndication.twimg.com/tweet-result?id=$id&lang=en&token=$token", emptyMap())
+        class Vid(val mid: String, val files: List<Variant>, val hls: String?)
+        val vids = mutableListOf<Vid>()
         var title = ""
-        val vs = mutableListOf<Variant>()
-        var hls: String? = null
-        if (text != null) try {
-            val j = JSONObject(text)
-            title = j.optString("text").replace(Regex("https?://t\\.co/\\S+"), "").trim().take(80)
-            val media = j.optJSONArray("mediaDetails")
-            if (media != null) for (i in 0 until media.length()) {
-                val vi = media.getJSONObject(i).optJSONObject("video_info") ?: continue
-                val arr = vi.optJSONArray("variants") ?: continue
-                for (k in 0 until arr.length()) {
-                    val v = arr.getJSONObject(k)
-                    val u = v.optString("url")
-                    if (v.optString("content_type") == "video/mp4") vs += variantOf(u, v.optLong("bitrate"))
-                    else if (v.optString("content_type").contains("mpegURL") && hls == null) hls = u
+        fun matches(v: Vid) = mediaId == null || v.mid == mediaId || v.files.any { it.url.contains("/$mediaId/") } || v.hls?.contains("/$mediaId/") == true
+
+        Net.text("https://cdn.syndication.twimg.com/tweet-result?id=$id&lang=en&token=$token", emptyMap())?.let { text ->
+            try {
+                val j = JSONObject(text)
+                title = j.optString("text").replace(Regex("https?://t\\.co/\\S+"), "").trim().take(80)
+                // the post's own media, then the media of the post it quotes
+                for (o in listOfNotNull(j, j.optJSONObject("quoted_tweet"), j.optJSONObject("parent"))) {
+                    val media = o.optJSONArray("mediaDetails") ?: continue
+                    for (i in 0 until media.length()) {
+                        val md = media.getJSONObject(i)
+                        val vi = md.optJSONObject("video_info") ?: continue
+                        val arr = vi.optJSONArray("variants") ?: continue
+                        val fs = mutableListOf<Variant>()
+                        var hls: String? = null
+                        for (k in 0 until arr.length()) {
+                            val v = arr.getJSONObject(k)
+                            val u = v.optString("url")
+                            if (v.optString("content_type") == "video/mp4") fs += variantOf(u, v.optLong("bitrate"))
+                            else if (v.optString("content_type").contains("mpegURL") && hls == null) hls = u
+                        }
+                        vids += Vid(md.optString("id_str"), fs, hls)
+                    }
                 }
-                if (vs.isNotEmpty() || hls != null) break // first video of the post
-            }
-        } catch (e: Exception) { }
-        if (vs.isEmpty() && hls == null) { // fallback: fxtwitter api
+            } catch (e: Exception) { }
+        }
+        if (vids.none { matches(it) }) { // fallback: fxtwitter api
             Net.text("https://api.fxtwitter.com/status/$id", emptyMap())?.let { t ->
                 try {
                     val tw = JSONObject(t).optJSONObject("tweet")
-                    title = tw?.optString("text")?.take(80) ?: title
-                    val v = tw?.optJSONObject("media")?.optJSONArray("videos")?.optJSONObject(0)
-                    v?.optString("url")?.takeIf { it.startsWith("http") }?.let { vs += variantOf(it, v.optLong("bitrate")) }
-                    v?.optJSONArray("formats")?.let { f -> for (k in 0 until f.length()) { val o = f.getJSONObject(k); val u = o.optString("url"); if (o.optString("container") == "mp4" && u.isNotEmpty()) vs += variantOf(u, o.optLong("bitrate")) } }
+                    if (title.isBlank()) title = tw?.optString("text")?.take(80) ?: ""
+                    for (o in listOfNotNull(tw, tw?.optJSONObject("quote"))) {
+                        val arr = o.optJSONObject("media")?.optJSONArray("videos") ?: continue
+                        for (i in 0 until arr.length()) {
+                            val v = arr.optJSONObject(i) ?: continue
+                            val fs = mutableListOf<Variant>()
+                            v.optString("url").takeIf { it.startsWith("http") }?.let { fs += variantOf(it, v.optLong("bitrate")) }
+                            v.optJSONArray("formats")?.let { f -> for (k in 0 until f.length()) { val x = f.getJSONObject(k); val u = x.optString("url"); if (x.optString("container") == "mp4" && u.isNotEmpty()) fs += variantOf(u, x.optLong("bitrate")) } }
+                            vids += Vid(xMediaId(fs.firstOrNull()?.url ?: "") ?: "", fs, null)
+                        }
+                    }
                 } catch (e: Exception) { }
             }
         }
-        val files = vs.distinctBy { it.url }.sortedByDescending { it.height * 100000L + it.bandwidth }
+        val v = vids.firstOrNull { matches(it) && (it.files.isNotEmpty() || it.hls != null) } ?: return null
+        val files = v.files.distinctBy { it.url }.sortedByDescending { it.height * 100000L + it.bandwidth }
         val h = mapOf("Referer" to "https://x.com/")
         if (files.isNotEmpty()) return MediaItem(files[0].url, "video", "video/mp4", headers = h, pageUrl = page, title = title.ifBlank { "X $id" }, variants = files)
-        if (hls != null) return MediaItem(hls, "hls", headers = h, pageUrl = page, title = title.ifBlank { "X $id" })
-        return null
+        return MediaItem(v.hls!!, "hls", headers = h, pageUrl = page, title = title.ifBlank { "X $id" })
     }
 
     private fun page(url: String, headers: Map<String, String>): MediaItem? {

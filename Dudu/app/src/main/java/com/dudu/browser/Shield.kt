@@ -270,12 +270,37 @@ object Shield {
         }
 
         scope.launch {
-            // X: the post itself tells exactly which video this is and lists every quality
+            // X: the video is told apart by its media id (in the poster and in its stream links)
             val xid = Regex("/status/(\\d+)").find(tweet)?.groupValues?.get(1)
-            if (xid != null && Regex("^https?://(www\\.|mobile\\.)?(x|twitter)\\.com/").containsMatchIn(tweet)) {
-                val cached = tweetCache[xid]
-                val item = cached ?: (withContext(Dispatchers.IO) { LinkGrab.resolve(tweet) } as? LinkGrab.Result.Found)?.item?.also { tweetCache[xid] = it }
-                if (item != null) { deliver(item); return@launch }
+            val isX = xid != null && Regex("^https?://(www\\.|mobile\\.)?(x|twitter)\\.com/").containsMatchIn(tweet) ||
+                Regex("^https?://(www\\.|mobile\\.)?(x|twitter)\\.com/").containsMatchIn(tab.url)
+            if (isX) {
+                val mid = LinkGrab.xMediaId(o.optString("poster")) ?: LinkGrab.xMediaId(src)
+                fun fromPage() = mid?.let { id -> tab.media.lastOrNull { it.playable && it.kind != "audio" && it.url.contains("/$id/") && !tab.hidden.contains(it.url) } }
+                // 1. the stream the page itself is loading for this exact video
+                repeat(8) {
+                    fromPage()?.let { m -> kotlinx.coroutines.delay(250); deliver(fromPage() ?: m); return@launch }
+                    if (mid == null) return@repeat
+                    kotlinx.coroutines.delay(150)
+                }
+                // 2. the post's data: only the video with this media id
+                if (xid != null) {
+                    val key = "$xid/${mid ?: ""}"
+                    val item = tweetCache[key] ?: withContext(Dispatchers.IO) {
+                        try { LinkGrab.x(xid, tweet, mid) } catch (e: Exception) { null }
+                    }?.also { tweetCache[key] = it }
+                    if (item != null) { deliver(item); return@launch }
+                }
+                // 3. not sure which video it is: leave it to the page rather than play the wrong one
+                if (mid != null) {
+                    repeat(20) {
+                        fromPage()?.let { m -> deliver(m); return@launch }
+                        kotlinx.coroutines.delay(150)
+                    }
+                    answer(false); return@launch
+                }
+                // X with no way to tell the video apart: never guess
+                answer(false); return@launch
             }
 
             // qualities the page lists itself

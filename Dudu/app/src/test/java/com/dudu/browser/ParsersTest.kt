@@ -139,4 +139,20 @@ class ParsersTest {
         ).forEach { assertEquals(it, id, YouTube.id(it)) }
         assertEquals(null, YouTube.id("https://example.com/watch?v=$id"))
     }
+
+    @Test fun mp3Encodes() {
+        val e = AudioConv.Mp3(44100, 2, 192)
+        val n = 44100
+        val l = IntArray(n) { (Math.sin(it * 2 * Math.PI * 440 / 44100) * 12000).toInt() shl 16 }
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(n * 2 + 7200)
+        var k = e.lame.lame_encode_buffer_int(e.gfp, l, l, n, buf, 0, buf.size)
+        out.write(buf, 0, k)
+        k = e.lame.lame_encode_flush(e.gfp, buf, 0, buf.size)
+        out.write(buf, 0, k)
+        val b = out.toByteArray()
+        assertTrue("size ${b.size}", b.size in 20_000..30_000) // ~1 s at 192 kbps = 24 KB
+        assertEquals(0xFF, b[0].toInt() and 0xFF)
+        assertEquals(0xE0, b[1].toInt() and 0xE0)
+    }
 }

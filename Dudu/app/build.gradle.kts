@@ -22,8 +22,8 @@ android {
         applicationId = "com.dudu.browser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.4.1"
+        versionCode = 9
+        versionName = "1.4.2"
     }
 
     signingConfigs {
@@ -90,5 +90,7 @@ dependencies {
     implementation("androidx.media3:media3-session:1.11.1")
 
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    // MP3 encoder (pure Java port of LAME) for saving sound as MP3
+    implementation("de.sciss:jump3r:1.0.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 }
