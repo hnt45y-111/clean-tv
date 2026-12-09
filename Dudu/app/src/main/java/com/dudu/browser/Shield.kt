@@ -178,10 +178,15 @@ object Shield {
         }
     }
 
-    fun best(tab: Tab): MediaItem? {
-        val l = tab.media.filter { it.playable }
-        return l.firstOrNull { it.kind == "hls" && it.variants.isNotEmpty() }
-            ?: l.lastOrNull { it.kind == "hls" }
+    /** The video most likely being watched: adaptive streams first, the latest one wins. */
+    fun best(tab: Tab, hint: String = ""): MediaItem? {
+        val l = tab.media.filter { it.playable && it.kind != "audio" }.ifEmpty { tab.media.filter { it.playable } }
+        if (l.isEmpty()) return null
+        // the poster / src of the element often carries the media id (X, Instagram, many CDNs)
+        val ids = Regex("\\d{8,}").findAll(hint).map { it.value }.toSet()
+        if (ids.isNotEmpty()) l.lastOrNull { m -> ids.any { m.url.contains(it) } }?.let { return it }
+        return l.filter { it.kind == "dash" || (it.kind == "hls" && it.variants.isNotEmpty()) }.maxByOrNull { it.time }
+            ?: l.filter { it.kind == "hls" || it.kind == "dash" }.maxByOrNull { it.time }
             ?: l.filter { it.kind == "video" }.maxByOrNull { it.size }
             ?: l.lastOrNull()
     }
@@ -189,16 +194,58 @@ object Shield {
     private fun onPlay(tab: Tab, o: JSONObject): GeckoResult<Any> {
         val no = GeckoResult.fromValue<Any>(JSONObject().put("intercept", false))
         if (!S.autoOpenPlayer) return no
+        // the dudu player is already open (the page retried play behind it): keep the page quiet
+        if (PlayerActivity.visible) return GeckoResult.fromValue(JSONObject().put("intercept", true))
         val src = o.optString("src")
-        val item = if (src.startsWith("http")) {
-            tab.media.firstOrNull { it.url == src } ?: MediaItem(
-                url = src, kind = MediaItem.kindFor(src), headers = recentHeaders[src] ?: mapOf("Referer" to tab.url),
-                pageUrl = tab.url, title = o.optString("title").ifBlank { tab.title },
-            ).also { tab.media.add(it) }
-        } else best(tab)
-        item ?: return no
+        val title = o.optString("title").ifBlank { tab.title }
         tab.nextPageUrl = o.optString("next").takeIf { it.startsWith("http") }
-        Ui.play = PlayReq(tab, item, (o.optDouble("time", 0.0) * 1000).toLong())
-        return GeckoResult.fromValue(JSONObject().put("intercept", true))
+        val start = (o.optDouble("time", 0.0) * 1000).toLong()
+
+        // qualities the page lists itself
+        val sources = o.optJSONArray("sources")
+        val alt = mutableListOf<Variant>()
+        if (sources != null) for (i in 0 until sources.length()) {
+            val x = sources.optJSONObject(i) ?: continue
+            val u = x.optString("src")
+            if (!u.startsWith("http")) continue
+            val h = Regex("(\\d{3,4})").find(x.optString("label"))?.value?.toIntOrNull() ?: 0
+            alt += Variant(u, 0, 0, h, null)
+        }
+
+        if (src.startsWith("http")) {
+            val variants = alt.distinctBy { it.url }.takeIf { it.size > 1 }?.sortedByDescending { it.height } ?: emptyList()
+            val existing = tab.media.indexOfFirst { it.url == src }
+            val item = if (existing >= 0) tab.media[existing].let { if (variants.isNotEmpty()) it.copy(variants = variants) else it }
+            else MediaItem(
+                url = src, kind = MediaItem.kindFor(src), headers = recentHeaders[src] ?: mapOf("Referer" to tab.url),
+                pageUrl = tab.url, title = title, variants = variants,
+            )
+            if (existing >= 0) tab.media[existing] = item else tab.media.add(item)
+            // a direct file on a page that also loaded a stream of it: prefer the stream with its qualities
+            Ui.play = PlayReq(tab, item, start)
+            return GeckoResult.fromValue(JSONObject().put("intercept", true))
+        }
+
+        // blob: (MSE) players: the stream was detected from the network
+        val hint = o.optString("poster") + " " + o.optString("pageUrl")
+        best(tab, hint)?.let {
+            Ui.play = PlayReq(tab, it, start)
+            return GeckoResult.fromValue(JSONObject().put("intercept", true))
+        }
+        // nothing yet: many players fetch the playlist right after pressing play, wait a little
+        val r = GeckoResult<Any>()
+        scope.launch {
+            repeat(20) {
+                kotlinx.coroutines.delay(150)
+                val m = best(tab, hint)
+                if (m != null) {
+                    Ui.play = PlayReq(tab, m, start)
+                    r.complete(JSONObject().put("intercept", true))
+                    return@launch
+                }
+            }
+            r.complete(JSONObject().put("intercept", false))
+        }
+        return r
     }
 }

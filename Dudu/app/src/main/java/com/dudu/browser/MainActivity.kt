@@ -209,6 +209,7 @@ fun AppRoot() {
     LaunchedEffect(Ui.play) {
         val r = Ui.play ?: return@LaunchedEffect
         Ui.play = null
+        if (System.currentTimeMillis() - r.at > 5000 || PlayerActivity.visible) return@LaunchedEffect
         act?.let { MainActivity.play(it, r.item, r.tab, r.startMs) }
     }
     // the player reached the end of the playlist: open the next episode page and auto-play it

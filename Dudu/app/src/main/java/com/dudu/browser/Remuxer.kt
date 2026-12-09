@@ -12,12 +12,12 @@ object Remuxer {
     private class Track(val ex: MediaExtractor, val dst: Int, var done: Boolean = false)
 
     /** inputs: file to "video" | "audio" | "any". Returns false if the streams can't be put into MP4. */
-    fun mux(inputs: List<Pair<File, String>>, out: File): Boolean {
+    fun mux(inputs: List<Pair<File, String>>, out: File, webm: Boolean = false): Boolean {
         val extractors = mutableListOf<MediaExtractor>()
         var muxer: MediaMuxer? = null
         var started = false
         return try {
-            muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            muxer = MediaMuxer(out.path, if (webm) MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM else MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
             val tracks = mutableListOf<Track>()
             for ((file, want) in inputs) {
                 var tookVideo = false

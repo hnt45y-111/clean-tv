@@ -148,6 +148,8 @@ function classify(d, hdr) {
   if (path.endsWith('.mpd') || ct.includes('dash+xml')) return 'dash';
   if (ct.startsWith('video/') || VIDEO_EXT.test(path)) return 'video';
   if (ct.startsWith('audio/') || AUDIO_EXT.test(path)) return 'audio';
+  // <video src> served with a generic type (octet-stream, no extension)
+  if (d.type === 'media' && !ct.startsWith('text') && !ct.includes('json') && !ct.startsWith('image')) return 'video';
   if (/attachment/i.test(cd)) return 'file';
   return null;
 }
@@ -167,35 +169,83 @@ function fileNameOf(hdr) {
   return m ? m[1] : '';
 }
 
+// Some sites cut one file into ranges with query parameters (Facebook: bytestart/byteend):
+// drop them so the item is the whole file.
+function wholeFile(url) {
+  try {
+    const u = new URL(url);
+    let changed = false;
+    for (const k of ['bytestart', 'byteend', 'range']) {
+      if (u.searchParams.has(k)) { u.searchParams.delete(k); changed = true; }
+    }
+    return changed ? u.toString() : url;
+  } catch (e) { return url; }
+}
+
+function report(d, hdr, kind, headers) {
+  const url = wholeFile(d.url);
+  let m = tabMedia.get(d.tabId);
+  if (!m) { m = new Map(); tabMedia.set(d.tabId, m); }
+  if (m.has(url)) return;
+  const item = {
+    url,
+    kind,
+    mime: (hdr['content-type'] || '').split(';')[0].trim(),
+    size: sizeOf(hdr),
+    fileName: fileNameOf(hdr),
+    headers,
+    topUrl: topUrlOf(d),
+    time: Date.now(),
+  };
+  m.set(url, item);
+  browser.tabs.sendMessage(d.tabId, { type: 'dudu-media', item }, { frameId: 0 }).catch(() => {});
+  post({ type: 'media', item });
+}
+
+// Playlists served with a generic type and no .m3u8 / .mpd in the URL: peek at the first bytes.
+const SNIFF_TYPES = new Set(['', 'text/plain', 'application/octet-stream', 'binary/octet-stream', 'application/x-www-form-urlencoded', 'text/html']);
+const SNIFF_REQ = new Set(['xmlhttprequest', 'media', 'other']);
+function sniff(d, hdr, headers) {
+  if (!browser.webRequest.filterResponseData) return;
+  const ct = (hdr['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (!SNIFF_TYPES.has(ct) || !SNIFF_REQ.has(d.type)) return;
+  const size = sizeOf(hdr);
+  if (size > 4 * 1024 * 1024) return;
+  let f;
+  try { f = browser.webRequest.filterResponseData(d.requestId); } catch (e) { return; }
+  let done = false;
+  const dec = new TextDecoder('utf-8');
+  f.ondata = (ev) => {
+    f.write(ev.data);
+    if (done) return;
+    done = true;
+    try {
+      const head = dec.decode(ev.data.slice(0, 600)).replace(/^﻿/, '').trimStart();
+      const kind = head.startsWith('#EXTM3U') ? 'hls' : (/<MPD[\s>]/.test(head) ? 'dash' : null);
+      if (kind) report(d, hdr, kind, headers);
+    } catch (e) { /* ignore */ }
+    try { f.disconnect(); } catch (e) { /* ignore */ }
+  };
+  f.onstop = () => { if (!done) { try { f.close(); } catch (e) { /* ignore */ } } };
+  f.onerror = () => { /* the request goes on without us */ };
+}
+
 browser.webRequest.onHeadersReceived.addListener((d) => {
   try {
-    if (d.tabId < 0 || d.statusCode >= 400) return;
+    if (d.tabId < 0 || d.statusCode >= 400) return {};
     const hdr = {};
     for (const x of d.responseHeaders || []) hdr[x.name.toLowerCase()] = x.value;
+    const headers = reqHeaders.get(d.requestId) || {};
     const kind = classify(d, hdr);
-    if (!kind) return;
+    if (!kind) { sniff(d, hdr, headers); return {}; }
     const size = sizeOf(hdr);
-    if (kind === 'video' && size > 0 && size < 150 * 1024) return;
-    if (kind === 'audio' && size > 0 && size < 600 * 1024) return;
-    let m = tabMedia.get(d.tabId);
-    if (!m) { m = new Map(); tabMedia.set(d.tabId, m); }
-    if (m.has(d.url)) return;
-    const item = {
-      url: d.url,
-      kind,
-      mime: (hdr['content-type'] || '').split(';')[0].trim(),
-      size,
-      fileName: fileNameOf(hdr),
-      headers: reqHeaders.get(d.requestId) || {},
-      topUrl: topUrlOf(d),
-      time: Date.now(),
-    };
-    m.set(d.url, item);
-    browser.tabs.sendMessage(d.tabId, { type: 'dudu-media', item }, { frameId: 0 }).catch(() => {});
-    post({ type: 'media', item });
+    if (kind === 'video' && size > 0 && size < 150 * 1024) return {};
+    if (kind === 'audio' && size > 0 && size < 600 * 1024) return {};
+    report(d, hdr, kind, headers);
   } catch (e) { /* ignore */ } finally {
     reqHeaders.delete(d.requestId);
   }
-}, URLS, ['responseHeaders']);
+  return {};
+}, URLS, ['responseHeaders', 'blocking']);
 
 browser.webRequest.onErrorOccurred.addListener((d) => reqHeaders.delete(d.requestId), URLS);

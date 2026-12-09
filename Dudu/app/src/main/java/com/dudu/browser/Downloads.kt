@@ -68,6 +68,10 @@ class DItem(
     var error by mutableStateOf("")
     var uri by mutableStateOf("")
     var quality by mutableStateOf("")
+    /** hls/dash/mix: separate sound source (playlist url, DASH representation id or file url). */
+    var audioUrl = ""
+    /** keep only the sound (M4A). */
+    var audioOnly = false
 
     // engine state
     var supportsRange = false
@@ -77,8 +81,8 @@ class DItem(
     @Volatile var job: Job? = null
     val counter = AtomicLong(0)
 
-    val isVideo get() = mime.startsWith("video/") || kind == "hls" || name.lowercase().let { n -> listOf(".mp4", ".mkv", ".webm", ".ts", ".mov", ".m4v", ".3gp", ".avi", ".flv").any { n.endsWith(it) } }
-    val isAudio get() = mime.startsWith("audio/") || name.lowercase().let { n -> listOf(".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wav").any { n.endsWith(it) } }
+    val isVideo get() = !audioOnly && (mime.startsWith("video/") || kind == "hls" || kind == "dash" || kind == "mix") || name.lowercase().let { n -> listOf(".mp4", ".mkv", ".webm", ".ts", ".mov", ".m4v", ".3gp", ".avi", ".flv").any { n.endsWith(it) } }
+    val isAudio get() = audioOnly || mime.startsWith("audio/") || name.lowercase().let { n -> listOf(".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wav").any { n.endsWith(it) } }
     val progress get() = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
 
     fun toJson(): JSONObject = JSONObject()
@@ -87,6 +91,7 @@ class DItem(
         .put("variant", variantUrl).put("status", status.name).put("total", total).put("done", done)
         .put("error", error).put("uri", uri).put("quality", quality).put("range", supportsRange)
         .put("chunk", chunkSize).put("chunks", chunks.toLongArray().joinToString(","))
+        .put("audioUrl", audioUrl).put("audioOnly", audioOnly)
 
     companion object {
         fun fromJson(o: JSONObject): DItem {
@@ -97,6 +102,7 @@ class DItem(
                 status = runCatching { DStatus.valueOf(o.optString("status")) }.getOrDefault(DStatus.PAUSED)
                 total = o.optLong("total", -1); done = o.optLong("done"); error = o.optString("error"); uri = o.optString("uri")
                 quality = o.optString("quality"); supportsRange = o.optBoolean("range"); chunkSize = o.optLong("chunk")
+                audioUrl = o.optString("audioUrl"); audioOnly = o.optBoolean("audioOnly")
                 val c = o.optString("chunks")
                 if (c.isNotEmpty()) chunks = BitSet.valueOf(c.split(',').map { it.toLong() }.toLongArray())
             }
@@ -150,14 +156,46 @@ object Downloads {
 
     // ---------------- public API ----------------
 
+    /** Base file name for a detected video: the page title is nicer than "master.m3u8". */
+    fun baseName(media: MediaItem): String {
+        val file = media.fileName.ifBlank { Url.fileName(media.url) }
+        val generic = media.kind == "hls" || media.kind == "dash" || file.length < 4 || Regex("^(master|index|playlist|manifest|video|media)\\b", RegexOption.IGNORE_CASE).containsMatchIn(file)
+        val raw = if (generic || media.fileName.isBlank()) media.title.ifBlank { file } else file
+        return cleanName(raw.substringBeforeLast(".m3u8").substringBeforeLast(".mpd"))
+    }
+
+    /** Downloads the chosen quality (or audio track) of a detected video. */
+    fun enqueue(media: MediaItem, f: Fmt, name: String = ""): DItem {
+        val base = cleanName(name.ifBlank { baseName(media) }).let { n ->
+            if (f.kind == "file") n.substringBeforeLast('.', n).let { b -> if (b.length > 1) b else n } else n
+        }
+        val tag = if (f.audioOnly) "" else if (f.res > 0) " ${f.label}" else ""
+        val url = if (f.kind == "file") f.video else media.url
+        val mime = when {
+            f.audioOnly -> "audio/mp4"
+            f.kind == "file" -> media.mime.ifBlank { "video/mp4" }
+            else -> "video/mp4"
+        }
+        val it = DItem(System.currentTimeMillis(), url, f.kind, base + tag + if (f.kind == "file") "." + f.ext else "", mime, media.headers, media.pageUrl,
+            System.currentTimeMillis(), if (f.kind == "file") "" else f.video)
+        it.audioUrl = f.audio
+        it.audioOnly = f.audioOnly
+        it.quality = if (f.audioOnly) "صوت" else f.badge.ifEmpty { if (f.res > 0) f.label else "" }
+        if (f.size > 0) it.total = f.size
+        items.add(0, it)
+        save(true)
+        schedule()
+        return it
+    }
+
+    /** Quick download without choosing: the best quality. */
     fun enqueue(media: MediaItem, variant: Variant? = null): DItem {
-        val kind = if (media.kind == "hls") "hls" else "file"
-        val base = media.fileName.ifBlank { media.title.ifBlank { Url.fileName(media.url) } }
-        val name = cleanName(if (kind == "hls") base.substringBeforeLast(".m3u8") else base)
+        val kind = when (media.kind) { "hls" -> "hls"; "dash" -> "dash"; else -> "file" }
+        val name = if (kind == "file") cleanName(media.fileName.ifBlank { Url.fileName(media.url) }) else baseName(media)
         val it = DItem(System.currentTimeMillis(), media.url, kind, name, media.mime, media.headers, media.pageUrl,
             System.currentTimeMillis(), variant?.url ?: "")
-        if (media.size > 0) it.total = media.size
-        if (variant != null) it.quality = variant.label
+        if (variant != null) { it.quality = variant.label; it.audioUrl = variant.audioUrl ?: "" }
+        if (media.size > 0 && kind == "file") it.total = media.size
         items.add(0, it)
         save(true)
         schedule()
@@ -165,7 +203,7 @@ object Downloads {
     }
 
     fun enqueueUrl(url: String, name: String = "", mime: String = "", headers: Map<String, String> = emptyMap(), page: String = ""): DItem =
-        enqueue(MediaItem(url, MediaItem.kindFor(url, mime).let { k -> if (k == "hls") "hls" else "file" }, mime, -1, name, headers, page))
+        enqueue(MediaItem(url, MediaItem.kindFor(url, mime).let { k -> if (k == "hls" || k == "dash") k else "file" }, mime, -1, name, headers, page))
 
     fun pause(it: DItem) {
         it.job?.cancel()
@@ -241,7 +279,7 @@ object Downloads {
         it.job = scope.launch {
             val meter = launch { meter(it) }
             try {
-                if (it.kind == "hls") runHls(it) else runFile(it)
+                if (it.kind == "file") runFile(it) else runMedia(it)
                 it.status = DStatus.DONE
                 it.speed = 0
                 if (it.total < it.done) it.total = it.done
@@ -418,39 +456,112 @@ object Downloads {
 
     // ---------------- HLS ----------------
 
-    private suspend fun runHls(it: DItem) = withContext(Dispatchers.IO) {
-        var url = it.url
-        var text = Net.text(url, it.headers) ?: throw Fail("تعذّر قراءة قائمة التشغيل")
-        var pl = Hls.parse(url, text)
-        var audioUrl: String? = null
-        if (pl.isMaster) {
-            val v = pl.variants.firstOrNull { v -> v.url == it.variantUrl } ?: pl.variants.firstOrNull() ?: throw Fail("لا توجد جودات")
-            url = v.url
-            audioUrl = v.audioUrl
-            it.quality = v.label
-            text = Net.text(url, it.headers) ?: throw Fail("تعذّر قراءة الجودة المختارة")
-            pl = Hls.parse(url, text)
-        }
+    /** A track to fetch piece by piece: optional init segment + media segments (or byte ranges of one file). */
+    private class Plan(val init: Hls.Segment?, val segs: List<Hls.Segment>)
+
+    private fun hlsPlan(it: DItem, url: String): Plan {
+        val pl = Hls.parse(url, Net.text(url, it.headers) ?: throw Fail("تعذّر قراءة قائمة التشغيل"))
+        if (pl.isMaster) throw Fail("قائمة تشغيل غير متوقعة")
         if (!pl.ended) throw Fail("هذا بث مباشر ولا يمكن تحميله")
         if (pl.segments.isEmpty()) throw Fail("قائمة التشغيل فارغة")
-        val audio = audioUrl?.let { a -> Net.text(a, it.headers)?.let { t -> Hls.parse(a, t) } }
+        return Plan(pl.initUrl?.let { i -> Hls.Segment(i, 0.0, null, 0, pl.initRange) }, pl.segments)
+    }
+
+    /** One big file split into 4 MB ranges so it downloads in parallel and resumes. */
+    private fun filePlan(it: DItem, url: String): Plan {
+        val req = Net.request(url, it.headers).header("Range", "bytes=0-0").build()
+        val size = Net.client.newCall(req).execute().use { r ->
+            if (r.code >= 400) throw Fail("الخادم رفض الطلب (${r.code})")
+            val cr = r.header("Content-Range")
+            if (r.code == 206 && cr != null && cr.contains('/')) cr.substringAfter('/').trim().toLongOrNull() ?: -1 else -1
+        }
+        if (size <= 0) return Plan(null, listOf(Hls.Segment(url, 0.0, null, 0, null)))
+        val step = 4L * 1024 * 1024
+        val segs = (0 until ((size + step - 1) / step)).map { i -> Hls.Segment(url, 0.0, null, i, longArrayOf(i * step, minOf(step, size - i * step))) }
+        return Plan(null, segs)
+    }
+
+    private fun dashPlan(r: Dash.Rep, it: DItem): Plan =
+        if (r.single != null) filePlan(it, r.single) else Plan(r.init, r.segments)
+
+    /** Works out what to fetch for hls / dash / mix items: (picture, sound). */
+    private fun plans(it: DItem): Pair<Plan?, Plan?> {
+        when (it.kind) {
+            "hls" -> {
+                var v = it.variantUrl
+                var a = it.audioUrl
+                if (v.isEmpty() && !(it.audioOnly && a.isNotEmpty())) {
+                    val pl = Hls.parse(it.url, Net.text(it.url, it.headers) ?: throw Fail("تعذّر قراءة قائمة التشغيل"))
+                    if (pl.isMaster) {
+                        val best = pl.variants.firstOrNull() ?: throw Fail("لا توجد جودات")
+                        v = best.url
+                        if (a.isEmpty()) a = best.audioUrl ?: ""
+                        if (it.quality.isEmpty()) it.quality = best.label
+                    } else v = it.url
+                }
+                val vp = if (v.isNotEmpty() && !(it.audioOnly && a.isNotEmpty())) hlsPlan(it, v) else null
+                val ap = if (a.isNotEmpty()) hlsPlan(it, a) else null
+                return vp to ap
+            }
+            "dash" -> {
+                val mpd = Dash.parse(it.url, Net.text(it.url, it.headers) ?: throw Fail("تعذّر قراءة ملف الفيديو"))
+                if (mpd.live) throw Fail("هذا بث مباشر ولا يمكن تحميله")
+                val vids = mpd.reps.filter { r -> r.type == "video" && !r.drm }
+                val auds = mpd.reps.filter { r -> r.type == "audio" && !r.drm }
+                if (vids.isEmpty() && auds.isEmpty()) throw Fail(if (mpd.reps.any { r -> r.drm }) "هذا الفيديو محمي ولا يمكن تحميله" else "لا توجد جودات")
+                val v = if (it.audioOnly && it.audioUrl.isNotEmpty()) null
+                    else vids.firstOrNull { r -> r.id == it.variantUrl } ?: vids.maxByOrNull { r -> r.height * 100_000L + r.bandwidth }
+                val a = auds.firstOrNull { r -> r.id == it.audioUrl } ?: if (it.audioUrl.isEmpty() && it.variantUrl.isEmpty()) auds.maxByOrNull { r -> r.bandwidth } else null
+                if (v != null && it.quality.isEmpty()) it.quality = "${minOf(v.width, v.height).takeIf { h -> h > 0 } ?: v.height}p"
+                return v?.let { r -> dashPlan(r, it) } to a?.let { r -> dashPlan(r, it) }
+            }
+            else -> { // mix: picture file + optional sound file
+                val vp = if (it.variantUrl.isNotEmpty() && !(it.audioOnly && it.audioUrl.isNotEmpty())) filePlan(it, it.variantUrl) else null
+                val ap = if (it.audioUrl.isNotEmpty()) filePlan(it, it.audioUrl) else null
+                return vp to ap
+            }
+        }
+    }
+
+    /** Sniffs a container from its first bytes. */
+    private fun sniff(f: File): String {
+        val h = ByteArray(12)
+        val n = try { f.inputStream().use { s -> s.read(h) } } catch (e: Exception) { 0 }
+        if (n < 4) return "bin"
+        val box = String(h, 4, 4, Charsets.ISO_8859_1)
+        return when {
+            h[0] == 0x47.toByte() -> "ts"
+            box == "ftyp" || box == "styp" || box == "moov" || box == "moof" || box == "sidx" -> "mp4"
+            h[0] == 0x1A.toByte() && h[1] == 0x45.toByte() && h[2] == 0xDF.toByte() && h[3] == 0xA3.toByte() -> "webm"
+            h[0] == 0xFF.toByte() && (h[1].toInt() and 0xF6) == 0xF0 -> "aac"
+            h[0] == 'I'.code.toByte() && h[1] == 'D'.code.toByte() && h[2] == '3'.code.toByte() -> "mp3"
+            else -> "bin"
+        }
+    }
+
+    private suspend fun runMedia(it: DItem) = withContext(Dispatchers.IO) {
+        val (vPlan, aPlan) = plans(it)
+        if (vPlan == null && aPlan == null) throw Fail("لا يوجد ما يمكن تحميله")
         val dir = File(app.cacheDir, "hls/${it.id}").apply { mkdirs() }
 
-        val jobs = mutableListOf<Triple<File, Hls.Segment, Boolean>>() // file, segment, isInit
-        pl.initUrl?.let { i -> jobs += Triple(File(dir, "v_init"), Hls.Segment(i, 0.0, null, 0, pl.initRange), true) }
-        pl.segments.forEachIndexed { i, s -> jobs += Triple(File(dir, "v_%06d".format(i)), s, false) }
-        audio?.initUrl?.let { i -> jobs += Triple(File(dir, "a_init"), Hls.Segment(i, 0.0, null, 0, audio.initRange), true) }
-        audio?.segments?.forEachIndexed { i, s -> jobs += Triple(File(dir, "a_%06d".format(i)), s, false) }
+        val jobs = mutableListOf<Pair<File, Hls.Segment>>()
+        fun add(p: Plan?, prefix: String) {
+            p ?: return
+            p.init?.let { i -> jobs += File(dir, "${prefix}_init") to i }
+            p.segs.forEachIndexed { i, sg -> jobs += File(dir, "${prefix}_%06d".format(i)) to sg }
+        }
+        add(vPlan, "v"); add(aPlan, "a")
 
         val total = jobs.size
         val doneCount = AtomicInteger(jobs.count { j -> j.first.exists() })
-        var bytesBefore = jobs.filter { j -> j.first.exists() }.sumOf { j -> j.first.length() }
-        baseMap[it.id] = bytesBefore
+        val knownBytes = jobs.sumOf { j -> j.second.range?.get(1) ?: 0L }.takeIf { b -> jobs.all { j -> j.second.range != null } }
+        baseMap[it.id] = jobs.filter { j -> j.first.exists() }.sumOf { j -> j.first.length() }
         it.counter.set(0)
         fun estimate() {
+            if (knownBytes != null) { it.total = knownBytes; return }
             val d = doneCount.get()
-            val bytes = baseMap[it.id]!! + it.counter.get()
-            if (d > 0) it.total = (bytes.toDouble() / d * total).toLong()
+            val bytes = (baseMap[it.id] ?: 0L) + it.counter.get()
+            if (d >= 3 || (d > 0 && it.total <= 0)) it.total = (bytes.toDouble() / d * total).toLong()
         }
         estimate()
         val keys = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
@@ -462,7 +573,7 @@ object Downloads {
                     while (true) {
                         val idx = next.getAndIncrement()
                         if (idx >= jobs.size) break
-                        val (f, seg, _) = jobs[idx]
+                        val (f, seg) = jobs[idx]
                         if (f.exists()) continue
                         var attempt = 0
                         while (true) {
@@ -477,6 +588,8 @@ object Downloads {
                                 break
                             } catch (e: CancellationException) {
                                 throw e
+                            } catch (e: Fail) {
+                                throw e
                             } catch (e: Exception) {
                                 if (++attempt > 6) throw Fail("تعذّر تحميل جزء من الفيديو")
                                 delay(700L * attempt)
@@ -486,27 +599,50 @@ object Downloads {
                 }
             }.forEach { j -> j.join() }
         }
-        bytesBefore = jobs.sumOf { j -> j.first.length() }
 
-        // join the pieces
-        val fmp4 = pl.initUrl != null
-        val video = File(dir, if (fmp4) "video.mp4" else "video.ts")
-        concat(jobs.filter { j -> j.first.name.startsWith("v_") }.map { j -> j.first }, video)
-        var audioFile: File? = null
-        if (audio != null) {
-            val ext = if (audio.initUrl != null) "mp4" else audio.segments.first().url.substringBefore('?').substringAfterLast('.', "ts").take(4)
-            audioFile = File(dir, "audio.$ext")
-            concat(jobs.filter { j -> j.first.name.startsWith("a_") }.map { j -> j.first }, audioFile)
+        // join the pieces of each track
+        var video: File? = null
+        if (vPlan != null) {
+            val raw = File(dir, "video.raw")
+            concat(jobs.filter { j -> j.first.name.startsWith("v_") }.map { j -> j.first }, raw)
+            video = File(dir, "video." + sniff(raw)).also { f -> raw.renameTo(f) }
         }
-        val out = File(dir, "out.mp4")
-        val ok = when {
-            audioFile != null -> Remuxer.mux(listOf(video to "video", audioFile to "audio"), out)
-            !fmp4 -> Remuxer.mux(listOf(video to "any"), out)
-            else -> false
+        var audio: File? = null
+        if (aPlan != null) {
+            val raw = File(dir, "audio.raw")
+            concat(jobs.filter { j -> j.first.name.startsWith("a_") }.map { j -> j.first }, raw)
+            audio = File(dir, "audio." + sniff(raw)).also { f -> raw.renameTo(f) }
         }
-        val final = if (ok) out else video
-        it.mime = if (final.name.endsWith(".ts")) "video/mp2t" else "video/mp4"
-        it.name = cleanName(it.name.substringBeforeLast('.').ifBlank { "video" }) + if (final.name.endsWith(".ts")) ".ts" else ".mp4"
+
+        val final: File
+        if (it.audioOnly) {
+            val src = audio ?: video!!
+            val out = File(dir, "out.m4a")
+            final = when {
+                Remuxer.mux(listOf(src to "audio"), out) -> out
+                else -> File(dir, "out.webm").takeIf { o -> Remuxer.mux(listOf(src to "audio"), o, webm = true) }
+                    ?: if (audio != null) audio else throw Fail("تعذّر استخراج الصوت من هذا الفيديو")
+            }
+        } else {
+            val v = video ?: audio!!
+            val out = File(dir, "out.mp4")
+            val inputs = if (audio != null && video != null) listOf(video to "video", audio to "audio") else listOf(v to "any")
+            final = when {
+                Remuxer.mux(inputs, out) -> out
+                Remuxer.mux(inputs, File(dir, "out.webm"), webm = true) -> File(dir, "out.webm")
+                else -> v // keep the raw stream (TS / fMP4) if it can't be remuxed
+            }
+        }
+        val ext = final.name.substringAfterLast('.')
+        it.mime = when (ext) {
+            "m4a" -> "audio/mp4"
+            "aac" -> "audio/aac"
+            "mp3" -> "audio/mpeg"
+            "webm" -> if (it.audioOnly) "audio/webm" else "video/webm"
+            "ts" -> "video/mp2t"
+            else -> "video/mp4"
+        }
+        if (it.uri.isEmpty()) it.name = cleanName(it.name.ifBlank { "video" }) + "." + ext
         it.total = final.length()
         val sink = Sink.open(app, it)
         try {

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -469,15 +470,30 @@ private fun FindBar(tab: Tab) {
 
 @Composable
 private fun MediaFab(tab: Tab, modifier: Modifier) {
+    val ctx = LocalContext.current
     val n = tab.media.count { it.playable }
     AnimatedVisibility(n > 0 && !B.editing, modifier = modifier, enter = fadeIn() + slideInVertically { it }, exit = fadeOut()) {
-        Row(
-            Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(d.mint).clickable { Ui.mediaSheet = true }.padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Ico(R.drawable.ic_download, 19.dp, Color(0xFF04281F))
-            Spacer(Modifier.width(7.dp))
-            Text(if (n == 1) "فيديو واحد" else "$n فيديو", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
+        Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(d.mint), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxHeight().clickable { Shield.best(tab)?.let { MainActivity.play(ctx, it, tab) } }.padding(start = 16.dp, end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ico(R.drawable.ic_play_fill, 18.dp, Color(0xFF04281F))
+                Spacer(Modifier.width(6.dp))
+                Text("تشغيل", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
+            }
+            Box(Modifier.width(1.dp).height(26.dp).background(Color(0x3304281F)))
+            Row(
+                Modifier.fillMaxHeight().clickable {
+                    val list = tab.media.filter { it.playable }
+                    if (list.size == 1) Ui.downloadFor = list[0] else Ui.mediaSheet = true
+                }.padding(start = 12.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ico(R.drawable.ic_download, 18.dp, Color(0xFF04281F))
+                Spacer(Modifier.width(6.dp))
+                Text(if (n == 1) "تحميل" else "تحميل ($n)", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
+            }
         }
     }
 }
@@ -522,6 +538,11 @@ private fun Sheets(tab: Tab) {
     if (Ui.siteSheet) SiteSheet(tab)
     Ui.context?.let { ContextSheet(it, ctx) }
     Ui.downloadAsk?.let { DownloadAskSheet(it, ctx) }
+    Ui.downloadFor?.let { m ->
+        DSheet({ Ui.downloadFor = null }) {
+            DownloadOptions(m, { Ui.downloadFor = null }) { msg -> Ui.toast(msg, R.drawable.ic_download, "عرض") { Nav.go("downloads") } }
+        }
+    }
     Ui.external?.let { uri ->
         AlertDialog(
             onDismissRequest = { Ui.external = null }, containerColor = d.s1,
@@ -596,7 +617,6 @@ private fun MediaSheet(tab: Tab, ctx: Context) {
         }
         Spacer(Modifier.height(8.dp))
         list.forEach { m ->
-            var expanded by remember(m.url) { mutableStateOf(false) }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(d.s1).border(1.dp, d.bd, RoundedCornerShape(20.dp)).padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Thumb(m.url, if (m.kind == "audio") R.drawable.ic_music else R.drawable.ic_play, Modifier.size(width = 74.dp, height = 52.dp), m.badge)
@@ -616,17 +636,7 @@ private fun MediaSheet(tab: Tab, ctx: Context) {
                         Ui.mediaSheet = false; MainActivity.play(ctx, m, tab)
                     }
                     PrimaryButton("تحميل", Modifier.weight(1f).height(44.dp), R.drawable.ic_download, mint = true) {
-                        if (m.variants.size > 1) expanded = !expanded
-                        else if (m.kind == "dash") Ui.toast("هذا النوع غير مدعوم للتحميل بعد", R.drawable.ic_triangle_alert)
-                        else { Downloads.enqueue(m, m.variants.firstOrNull()); Ui.mediaSheet = false; Ui.toast("بدأ التحميل", R.drawable.ic_download, "عرض") { Nav.go("downloads") } }
-                    }
-                }
-                if (expanded) FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    m.variants.sortedByDescending { it.height * 100000L + it.bandwidth }.forEach { v ->
-                        Chip(v.label, false, {
-                            Downloads.enqueue(m, v); Ui.mediaSheet = false
-                            Ui.toast("بدأ تحميل ${v.label}", R.drawable.ic_download, "عرض") { Nav.go("downloads") }
-                        }, R.drawable.ic_download)
+                        Ui.mediaSheet = false; Ui.downloadFor = m
                     }
                 }
             }
@@ -697,7 +707,7 @@ private fun ContextSheet(r: ContextReq, ctx: Context) {
                 ContextElement.TYPE_VIDEO, ContextElement.TYPE_AUDIO -> {
                     val m = r.tab.media.firstOrNull { it.url == src } ?: MediaItem(src, if (el.type == ContextElement.TYPE_AUDIO) "audio" else MediaItem.kindFor(src), headers = mapOf("Referer" to r.tab.url), pageUrl = r.tab.url, title = r.tab.title)
                     SettingRow(R.drawable.ic_play, "تشغيل في مشغل dudu", onClick = { close(); MainActivity.play(ctx, m, r.tab) })
-                    SettingRow(R.drawable.ic_download, "تحميل", onClick = { close(); Downloads.enqueue(m); Ui.toast("بدأ التحميل", R.drawable.ic_download) })
+                    SettingRow(R.drawable.ic_download, "تحميل (اختيار الجودة)", onClick = { close(); Ui.downloadFor = m })
                     SettingRow(R.drawable.ic_copy, "نسخ الرابط", onClick = { close(); copy(ctx, src) })
                 }
                 else -> {}

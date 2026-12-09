@@ -41,10 +41,20 @@ object Net {
     }
 }
 
-data class Variant(val url: String, val bandwidth: Long, val width: Int, val height: Int, val audioUrl: String?) {
+data class Variant(
+    val url: String,
+    val bandwidth: Long,
+    val width: Int,
+    val height: Int,
+    val audioUrl: String?,
+    val codecs: String = "",
+    val fps: Double = 0.0,
+) {
+    /** The short side, so portrait videos read as 720p rather than 1280p. */
+    val res: Int get() = if (width > 0 && height > 0) minOf(width, height) else height
     val label: String
         get() = when {
-            height > 0 -> "${height}p"
+            res > 0 -> "${res}p"
             bandwidth > 0 -> "${bandwidth / 1000} kbps"
             else -> "تلقائي"
         }
@@ -78,7 +88,7 @@ data class MediaItem(
         .put("pageUrl", pageUrl).put("title", title)
         .put("headers", JSONObject(headers as Map<*, *>))
         .put("variants", JSONArray().also { a ->
-            variants.forEach { a.put(JSONObject().put("url", it.url).put("bw", it.bandwidth).put("w", it.width).put("h", it.height).put("audio", it.audioUrl ?: "")) }
+            variants.forEach { a.put(JSONObject().put("url", it.url).put("bw", it.bandwidth).put("w", it.width).put("h", it.height).put("audio", it.audioUrl ?: "").put("codecs", it.codecs).put("fps", it.fps)) }
         })
 
     companion object {
@@ -89,7 +99,7 @@ data class MediaItem(
             o.optJSONArray("variants")?.let { a ->
                 for (i in 0 until a.length()) {
                     val x = a.getJSONObject(i)
-                    v += Variant(x.getString("url"), x.optLong("bw"), x.optInt("w"), x.optInt("h"), x.optString("audio").ifEmpty { null })
+                    v += Variant(x.getString("url"), x.optLong("bw"), x.optInt("w"), x.optInt("h"), x.optString("audio").ifEmpty { null }, x.optString("codecs"), x.optDouble("fps", 0.0))
                 }
             }
             return MediaItem(
@@ -123,7 +133,12 @@ object Hls {
         val initRange: LongArray?,
         val ended: Boolean,
         val audioUrl: String?,
-    )
+        val audioTracks: List<AudioTrack> = emptyList(),
+    ) {
+        val duration: Double get() = segments.sumOf { it.duration }
+    }
+
+    data class AudioTrack(val url: String, val name: String, val lang: String, val group: String, val isDefault: Boolean)
 
     fun resolve(base: String, ref: String): String = try {
         URI(base).resolve(ref.trim()).toString()
@@ -155,11 +170,14 @@ object Hls {
         val isMaster = lines.any { it.startsWith("#EXT-X-STREAM-INF") }
         if (isMaster) {
             val audio = mutableMapOf<String, String>()
+            val tracks = mutableListOf<AudioTrack>()
             lines.filter { it.startsWith("#EXT-X-MEDIA") }.forEach {
                 val a = attrs(it)
                 if (a["TYPE"] == "AUDIO" && a["URI"] != null) {
                     val g = a["GROUP-ID"] ?: ""
-                    if (!audio.containsKey(g) || a["DEFAULT"] == "YES") audio[g] = resolve(base, a["URI"]!!)
+                    val u = resolve(base, a["URI"]!!)
+                    if (!audio.containsKey(g) || a["DEFAULT"] == "YES") audio[g] = u
+                    tracks += AudioTrack(u, a["NAME"] ?: "", a["LANGUAGE"] ?: "", g, a["DEFAULT"] == "YES")
                 }
             }
             val vs = mutableListOf<Variant>()
@@ -174,10 +192,12 @@ object Hls {
                     width = res?.getOrNull(0)?.toIntOrNull() ?: 0,
                     height = res?.getOrNull(1)?.toIntOrNull() ?: 0,
                     audioUrl = a["AUDIO"]?.let { audio[it] },
+                    codecs = a["CODECS"] ?: "",
+                    fps = a["FRAME-RATE"]?.toDoubleOrNull() ?: 0.0,
                 )
             }
             val sorted = vs.distinctBy { it.url }.sortedByDescending { if (it.height > 0) it.height.toLong() * 100000 + it.bandwidth else it.bandwidth }
-            return Playlist(true, sorted, emptyList(), null, null, true, null)
+            return Playlist(true, sorted, emptyList(), null, null, true, null, tracks.distinctBy { it.url })
         }
         val segs = mutableListOf<Segment>()
         var seq = lines.firstOrNull { it.startsWith("#EXT-X-MEDIA-SEQUENCE") }?.substringAfter(':')?.trim()?.toLongOrNull() ?: 0L

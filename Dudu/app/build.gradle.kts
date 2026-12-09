@@ -22,8 +22,8 @@ android {
         applicationId = "com.dudu.browser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     signingConfigs {
@@ -71,6 +71,7 @@ android {
 
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation("org.mozilla.geckoview:geckoview:$geckoVersion")
 
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))

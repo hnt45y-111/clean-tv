@@ -29,7 +29,9 @@ class PromptReq(
 
 class ContextReq(val tab: Tab, val el: ContextElement)
 
-class PlayReq(val tab: Tab?, val item: MediaItem, val startMs: Long)
+class PlayReq(val tab: Tab?, val item: MediaItem, val startMs: Long) {
+    val at = System.currentTimeMillis()
+}
 
 /** Requests from the browser engine that the UI must show. */
 object Ui {
@@ -38,6 +40,8 @@ object Ui {
     var context by mutableStateOf<ContextReq?>(null)
     var external by mutableStateOf<String?>(null)
     var downloadAsk by mutableStateOf<MediaItem?>(null)
+    /** Opens the quality picker for a detected video. */
+    var downloadFor by mutableStateOf<MediaItem?>(null)
     var mediaSheet by mutableStateOf(false)
     var play by mutableStateOf<PlayReq?>(null)
     var pickFile: ((PromptReq) -> Unit)? = null

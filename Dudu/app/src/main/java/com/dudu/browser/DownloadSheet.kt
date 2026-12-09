@@ -1,0 +1,162 @@
+package com.dudu.browser
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+/**
+ * Download choices for a detected video: picture qualities (best first and pre-selected)
+ * and audio-only tracks, each with resolution, frame rate, codecs and size.
+ */
+@Composable
+fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Unit) {
+    var res by remember(m.url) { mutableStateOf<FmtResult?>(null) }
+    var tab by remember(m.url) { mutableIntStateOf(0) }
+    var sel by remember(m.url) { mutableStateOf<Fmt?>(null) }
+    var name by remember(m.url) { mutableStateOf(Downloads.baseName(m)) }
+    LaunchedEffect(m.url) {
+        val r = Formats.load(m)
+        res = r
+        sel = r.formats.firstOrNull { !it.audioOnly } ?: r.formats.firstOrNull()
+        tab = if (sel?.audioOnly == true) 1 else 0
+    }
+    val r = res
+    val videos = r?.formats?.filter { !it.audioOnly }.orEmpty()
+    val audios = r?.formats?.filter { it.audioOnly }.orEmpty()
+
+    // header
+    Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        Thumb(m.url, if (m.kind == "audio") R.drawable.ic_music else R.drawable.ic_film, Modifier.size(width = 70.dp, height = 50.dp), m.badge)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(m.title.ifBlank { m.displayName }, style = ts(15, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val info = listOfNotNull(
+                r?.duration?.takeIf { it > 0 }?.let { formatTime((it * 1000).toLong()) },
+                Url.display(m.pageUrl.ifBlank { m.url }).ifEmpty { null },
+            ).joinToString(" · ")
+            if (info.isNotEmpty()) Text(info, style = ts(12, c = d.mu), maxLines = 1)
+        }
+    }
+
+    if (r == null) {
+        Column(Modifier.fillMaxWidth().padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(Modifier.size(34.dp), color = d.acc, strokeWidth = 3.dp)
+            Text("جارِ قراءة الجودات المتاحة…", style = ts(13, c = d.mu), modifier = Modifier.padding(top = 12.dp))
+        }
+        return
+    }
+    if (r.formats.isEmpty()) {
+        Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Ico(R.drawable.ic_triangle_alert, 30.dp, d.red)
+            Text(r.error ?: "لا توجد جودات قابلة للتحميل", style = ts(14, FontWeight.SemiBold, d.tx), modifier = Modifier.padding(top = 10.dp))
+            if (r.error == null || m.kind == "video" || m.kind == "audio") GhostButton("تحميل مباشر", Modifier.padding(top = 14.dp), R.drawable.ic_download) {
+                Downloads.enqueue(m); onStarted("بدأ التحميل"); onClose()
+            }
+        }
+        return
+    }
+
+    // video / audio switch
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(d.s1)
+            .border(1.dp, d.bd, RoundedCornerShape(16.dp)).padding(4.dp),
+    ) {
+        listOf(Triple("فيديو", R.drawable.ic_film, videos.size), Triple("صوت فقط", R.drawable.ic_music, audios.size)).forEachIndexed { i, (t, icon, n) ->
+            val on = tab == i
+            Row(
+                Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) d.acc else Color.Transparent)
+                    .clickable(enabled = n > 0) {
+                        tab = i
+                        sel = (if (i == 0) videos else audios).firstOrNull()
+                    },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ico(icon, 17.dp, if (on) Color.White else if (n > 0) d.tx else d.mu.copy(alpha = .4f))
+                Spacer(Modifier.width(7.dp))
+                Text(t, style = ts(14, FontWeight.SemiBold, if (on) Color.White else if (n > 0) d.tx else d.mu.copy(alpha = .4f)))
+                if (n > 1) Text(" ($n)", style = ts(12, c = if (on) Color(0xCCFFFFFF) else d.mu))
+            }
+        }
+    }
+
+    val list = if (tab == 0) videos else audios
+    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        list.forEachIndexed { i, f ->
+            Card(selected = sel == f, onClick = { sel = f }, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 13.dp, vertical = 11.dp)) {
+                Radio(sel == f)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(f.label, style = ts(16, FontWeight.Bold, d.tx))
+                        if (f.badge.isNotEmpty()) Tag(f.badge, d.acc, d.accSoft)
+                        if (i == 0 && list.size > 1) Tag(if (tab == 0) "أفضل جودة" else "الأفضل", Color(0xFF04281F), d.mint)
+                        if (!f.audioOnly && !f.hasSound) Tag("بدون صوت", d.red, d.red.copy(alpha = .14f))
+                    }
+                    if (f.detail.isNotEmpty()) Text(f.detail, style = ts(12, c = d.mu), maxLines = 2, modifier = Modifier.padding(top = 2.dp))
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(if (f.size > 0) (if (f.approx) "~" else "") + formatBytes(f.size) else "—", style = ts(13, FontWeight.SemiBold, d.tx))
+                    Text(f.ext.uppercase(), style = ts(10, c = d.mu))
+                }
+            }
+        }
+    }
+
+    OutlinedTextField(
+        name, { name = it }, singleLine = true, textStyle = ts(14, c = d.tx),
+        label = { Text("اسم الملف", style = ts(12)) },
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = d.acc, unfocusedBorderColor = d.bd, focusedLabelColor = d.acc, unfocusedLabelColor = d.mu, cursorColor = d.acc),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
+    )
+    val s = sel
+    Box(Modifier.padding(16.dp)) {
+        PrimaryButton(
+            if (s == null) "اختر جودة" else "تحميل ${s.label}" + if (s.size > 0) " · ${formatBytes(s.size)}" else "",
+            Modifier.fillMaxWidth(), R.drawable.ic_download, mint = true, enabled = s != null,
+        ) {
+            val f = s ?: return@PrimaryButton
+            Downloads.enqueue(m, f, name)
+            onStarted(if (f.audioOnly) "بدأ تحميل الصوت" else "بدأ تحميل ${f.label}")
+            onClose()
+        }
+    }
+}
+
+@Composable
+private fun Tag(text: String, fg: Color, bg: Color) {
+    Text(
+        text, style = ts(10, FontWeight.Bold, fg),
+        modifier = Modifier.padding(start = 7.dp).clip(RoundedCornerShape(7.dp)).background(bg).padding(horizontal = 7.dp, vertical = 1.dp),
+    )
+}

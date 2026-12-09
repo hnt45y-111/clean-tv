@@ -266,10 +266,17 @@ class PlayerActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
+        visible = !isInPictureInPictureMode
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = !isInPictureInPictureMode
     }
 
     override fun onStop() {
         super.onStop()
+        visible = false
         savePosition()
         if (!inPip) player.pause()
     }
@@ -278,16 +285,6 @@ class PlayerActivity : ComponentActivity() {
         savePosition()
         player.release()
         super.onDestroy()
-    }
-
-    private fun download(variant: Variant?) {
-        val item = items.getOrNull(index) ?: return
-        if (item.kind == "dash") {
-            Toast.makeText(this, "هذا النوع من الفيديو لا يدعم التحميل بعد", Toast.LENGTH_LONG).show()
-            return
-        }
-        Downloads.enqueue(item, variant)
-        Toast.makeText(this, "بدأ التحميل" + (variant?.let { " بجودة ${it.label}" } ?: ""), Toast.LENGTH_SHORT).show()
     }
 
     // ------------------------------------------------------------------ UI
@@ -452,7 +449,7 @@ class PlayerActivity : ComponentActivity() {
                             Spacer(Modifier.width(8.dp))
                             Row(
                                 Modifier.clip(RoundedCornerShape(19.dp)).background(d.mint).clickable {
-                                    if (item?.kind == "hls" && item.variants.size > 1) sheet = "download" else download(item?.variants?.firstOrNull())
+                                    sheet = "download"
                                 }.padding(horizontal = 14.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -564,9 +561,10 @@ class PlayerActivity : ComponentActivity() {
             ModalBottomSheet(onDismissRequest = { sheet = null }, containerColor = d.s1) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
                     if (sheet == "download") {
-                        SectionTitle("اختر جودة التحميل")
-                        item?.variants?.forEach { v ->
-                            SettingRow(R.drawable.ic_download, v.label, if (v.bandwidth > 0) "${v.bandwidth / 1000} kbps" else null, onClick = { download(v); sheet = null }) { Chev() }
+                        item?.let { m ->
+                            DownloadOptions(m.copy(title = m.title.ifBlank { m.displayName }), { sheet = null }) { msg ->
+                                Toast.makeText(this@PlayerActivity, msg, Toast.LENGTH_SHORT).show()
+                            }
                         }
                     } else OptionsSheet { sheet = null }
                 }
@@ -648,7 +646,11 @@ class PlayerActivity : ComponentActivity() {
             contentAlignment = Alignment.Center,
         ) { Ico(res, (size * 0.46f).dp, if (enabled) Color.White else Color(0x66FFFFFF)) }
     }
+
+    companion object {
+        /** True while the player is on screen: page play requests are not re-opened then. */
+        @Volatile var visible = false
+    }
 }
 
-@Suppress("unused")
-private fun Modifier.fillHeight() = this.fillMaxHeight()
+

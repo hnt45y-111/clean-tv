@@ -270,8 +270,9 @@ object Tabs {
                     ?: Url.fileName(url)
                 val mime = hd("Content-Type")?.substringBefore(';')?.trim().orEmpty()
                 val headers = Shield.recentHeaders[url] ?: mapOf("Referer" to t.url)
-                val kind = if (MediaItem.kindFor(url, mime) == "hls") "hls" else "file"
-                Ui.downloadAsk = MediaItem(url, kind, mime, hd("Content-Length")?.toLongOrNull() ?: -1, name, headers, t.url, t.title)
+                val kind = MediaItem.kindFor(url, mime).let { k -> if (k == "hls" || k == "dash") k else "file" }
+                val m = MediaItem(url, kind, mime, hd("Content-Length")?.toLongOrNull() ?: -1, name, headers, t.url, t.title)
+                if (kind == "file") Ui.downloadAsk = m else Ui.downloadFor = m
             }
 
             override fun onCrash(session: GeckoSession) = recover(t)
