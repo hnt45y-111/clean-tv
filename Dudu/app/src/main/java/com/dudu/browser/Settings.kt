@@ -402,7 +402,7 @@ fun DownloadOptions() {
     SectionTitle("اتصالات لكل ملف: ${S.connections}")
     Text("كلما زاد العدد زادت السرعة. بعض الخوادم تحدّ من الاتصالات.", style = ts(12, c = d.mu), modifier = Modifier.padding(horizontal = 22.dp))
     Slider(
-        S.connections.toFloat(), { S.connections = it.toInt() }, valueRange = 1f..16f, steps = 14,
+        S.connections.toFloat(), { S.connections = it.toInt() }, valueRange = 1f..32f, steps = 30,
         colors = SliderDefaults.colors(thumbColor = d.acc, activeTrackColor = d.acc, inactiveTrackColor = d.s2),
         modifier = Modifier.padding(horizontal = 18.dp),
     )

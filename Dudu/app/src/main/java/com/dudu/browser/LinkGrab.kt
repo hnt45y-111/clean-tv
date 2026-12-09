@@ -1,0 +1,110 @@
+package com.dudu.browser
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/** Turns a pasted link (a video file, a stream, or a page such as an X post) into a MediaItem to download. */
+object LinkGrab {
+    sealed class Result {
+        class Found(val item: MediaItem) : Result()
+        /** Nothing readable without playing: the page was opened and will offer the download once the video is detected. */
+        object OpenedPage : Result()
+        class Error(val msg: String) : Result()
+    }
+
+    private val MEDIA_EXT = Regex("\\.(mp4|m4v|webm|mkv|mov|flv|3gp|avi|mp3|m4a|aac|ogg|opus|flac|wav|m3u8|mpd)(\\?|#|$)", RegexOption.IGNORE_CASE)
+
+    fun clean(raw: String): String {
+        val t = raw.trim().split(Regex("\\s+")).firstOrNull { it.startsWith("http", true) } ?: raw.trim()
+        return if (t.startsWith("http", true)) t else if (t.contains('.') && !t.contains(' ')) "https://$t" else t
+    }
+
+    suspend fun resolve(raw: String): Result = withContext(Dispatchers.IO) {
+        val url = clean(raw)
+        if (!Url.isWeb(url)) return@withContext Result.Error("الصق رابطًا صحيحًا يبدأ بـ http")
+        val referer = mapOf("Referer" to url)
+        try {
+            // 1. a direct file or stream
+            if (MEDIA_EXT.containsMatchIn(url.substringBefore('#'))) {
+                return@withContext Result.Found(MediaItem(url, MediaItem.kindFor(url), headers = mapOf("Referer" to Url.site(url).let { "https://$it/" }), pageUrl = url, title = Url.fileName(url)))
+            }
+            // 2. X / Twitter posts
+            xId(url)?.let { id -> x(id, url)?.let { return@withContext Result.Found(it) } }
+            // 3. read the page for og:video / <video> / playlists
+            page(url, referer)?.let { return@withContext Result.Found(it) }
+            Result.OpenedPage
+        } catch (e: Exception) {
+            Result.OpenedPage
+        }
+    }
+
+    private fun xId(url: String): String? =
+        Regex("^https?://(?:www\\.|mobile\\.)?(?:x|twitter|fxtwitter|vxtwitter|fixupx)\\.com/[^/]+/status(?:es)?/(\\d+)").find(url)?.groupValues?.get(1)
+
+    private fun variantOf(url: String, bw: Long): Variant {
+        val m = Regex("/(\\d{2,5})x(\\d{2,5})/").find(url)
+        return Variant(url, bw, m?.groupValues?.get(1)?.toIntOrNull() ?: 0, m?.groupValues?.get(2)?.toIntOrNull() ?: 0, null)
+    }
+
+    private fun x(id: String, page: String): MediaItem? {
+        val token = run {
+            val d = id.toDouble() / 1e15 * Math.PI
+            val ip = d.toLong()
+            var frac = d - ip
+            val sb = StringBuilder(java.lang.Long.toString(ip, 36))
+            if (frac > 0) { sb.append('.'); var n = 0; while (frac > 0 && n < 12) { frac *= 36; val dg = frac.toInt(); sb.append(Character.forDigit(dg, 36)); frac -= dg; n++ } }
+            sb.toString().replace(Regex("(0+|\\.)"), "")
+        }
+        val text = Net.text("https://cdn.syndication.twimg.com/tweet-result?id=$id&lang=en&token=$token", emptyMap())
+        var title = ""
+        val vs = mutableListOf<Variant>()
+        var hls: String? = null
+        if (text != null) try {
+            val j = JSONObject(text)
+            title = j.optString("text").replace(Regex("https?://t\\.co/\\S+"), "").trim().take(80)
+            val media = j.optJSONArray("mediaDetails")
+            if (media != null) for (i in 0 until media.length()) {
+                val vi = media.getJSONObject(i).optJSONObject("video_info") ?: continue
+                val arr = vi.optJSONArray("variants") ?: continue
+                for (k in 0 until arr.length()) {
+                    val v = arr.getJSONObject(k)
+                    val u = v.optString("url")
+                    if (v.optString("content_type") == "video/mp4") vs += variantOf(u, v.optLong("bitrate"))
+                    else if (v.optString("content_type").contains("mpegURL") && hls == null) hls = u
+                }
+                if (vs.isNotEmpty() || hls != null) break // first video of the post
+            }
+        } catch (e: Exception) { }
+        if (vs.isEmpty() && hls == null) { // fallback: fxtwitter api
+            Net.text("https://api.fxtwitter.com/status/$id", emptyMap())?.let { t ->
+                try {
+                    val tw = JSONObject(t).optJSONObject("tweet")
+                    title = tw?.optString("text")?.take(80) ?: title
+                    val v = tw?.optJSONObject("media")?.optJSONArray("videos")?.optJSONObject(0)
+                    v?.optString("url")?.takeIf { it.startsWith("http") }?.let { vs += variantOf(it, v.optLong("bitrate")) }
+                    v?.optJSONArray("formats")?.let { f -> for (k in 0 until f.length()) { val o = f.getJSONObject(k); val u = o.optString("url"); if (o.optString("container") == "mp4" && u.isNotEmpty()) vs += variantOf(u, o.optLong("bitrate")) } }
+                } catch (e: Exception) { }
+            }
+        }
+        val files = vs.distinctBy { it.url }.sortedByDescending { it.height * 100000L + it.bandwidth }
+        val h = mapOf("Referer" to "https://x.com/")
+        if (files.isNotEmpty()) return MediaItem(files[0].url, "video", "video/mp4", headers = h, pageUrl = page, title = title.ifBlank { "X $id" }, variants = files)
+        if (hls != null) return MediaItem(hls, "hls", headers = h, pageUrl = page, title = title.ifBlank { "X $id" })
+        return null
+    }
+
+    private fun page(url: String, headers: Map<String, String>): MediaItem? {
+        val html = Net.text(url, headers) ?: return null
+        val title = Regex("<meta[^>]+property=[\"']og:title[\"'][^>]+content=[\"']([^\"']+)", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1)
+            ?: Regex("<title[^>]*>([^<]+)", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1) ?: ""
+        val cands = mutableListOf<String>()
+        Regex("<meta[^>]+(?:property|name)=[\"'](?:og:video(?::secure_url|:url)?|twitter:player:stream)[\"'][^>]+content=[\"']([^\"']+)", RegexOption.IGNORE_CASE).findAll(html).forEach { cands += it.groupValues[1] }
+        Regex("<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+(?:property|name)=[\"']og:video(?::secure_url|:url)?[\"']", RegexOption.IGNORE_CASE).findAll(html).forEach { cands += it.groupValues[1] }
+        Regex("<(?:source|video)[^>]+src=[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE).findAll(html).forEach { cands += it.groupValues[1] }
+        Regex("https?:[^\"'\\s<>\\\\]+?\\.(?:m3u8|mpd|mp4)[^\"'\\s<>\\\\]*", RegexOption.IGNORE_CASE).findAll(html.replace("\\/", "/")).forEach { cands += it.value }
+        val list = cands.map { Hls.resolve(url, it.replace("&amp;", "&")) }.filter { Url.isWeb(it) && MEDIA_EXT.containsMatchIn(it) }.distinct()
+        val pick = list.firstOrNull { it.contains(".m3u8", true) || it.contains(".mpd", true) } ?: list.firstOrNull() ?: return null
+        return MediaItem(pick, MediaItem.kindFor(pick), headers = mapOf("Referer" to url), pageUrl = url, title = title.replace("&amp;", "&").trim())
+    }
+}

@@ -42,6 +42,8 @@ object Ui {
     var downloadAsk by mutableStateOf<MediaItem?>(null)
     /** Opens the quality picker for a detected video. */
     var downloadFor by mutableStateOf<MediaItem?>(null)
+    /** Tab id waiting for a video to be detected: the download picker opens when it is. */
+    var grabTab by mutableStateOf(-1L)
     var mediaSheet by mutableStateOf(false)
     var play by mutableStateOf<PlayReq?>(null)
     var pickFile: ((PromptReq) -> Unit)? = null

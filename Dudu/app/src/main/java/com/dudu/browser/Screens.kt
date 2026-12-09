@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -197,6 +198,7 @@ fun DownloadsScreen() {
         TopBar("التحميلات", { Nav.back() }) {
             RoundBtn(R.drawable.ic_settings, { Nav.go("settings/downloads") })
         }
+        LinkBox()
         // speed card
         val running = Downloads.items.filter { it.status == DStatus.RUNNING }
         if (running.isNotEmpty()) Row(
@@ -377,5 +379,60 @@ fun EmptyState(icon: Int, text: String) {
     Column(Modifier.fillMaxSize().padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         IconBox(icon, size = 70.dp)
         Text(text, style = ts(16, FontWeight.SemiBold, d.mu), modifier = Modifier.padding(top = 14.dp))
+    }
+}
+
+/** Paste a link (an X post, a video page or a direct file) and pick the quality, without playing it. */
+@Composable
+private fun LinkBox() {
+    val ctx = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun go() {
+        if (text.isBlank() || busy) return
+        busy = true; msg = null
+        scope.launch {
+            when (val r = LinkGrab.resolve(text)) {
+                is LinkGrab.Result.Found -> { Ui.downloadFor = r.item; Nav.back(); text = "" }
+                is LinkGrab.Result.OpenedPage -> {
+                    val t = Tabs.create(LinkGrab.clean(text), select = true)
+                    Ui.grabTab = t.id
+                    Ui.toast("شغّل الفيديو وسيظهر اختيار الجودة", R.drawable.ic_download)
+                    Nav.back(); text = ""
+                }
+                is LinkGrab.Result.Error -> msg = r.msg
+            }
+            busy = false
+        }
+    }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(27.dp)).background(d.s1).border(1.dp, d.bd, RoundedCornerShape(27.dp)).padding(start = 16.dp, end = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Ico(R.drawable.ic_link, 19.dp, d.mu)
+            Spacer(Modifier.width(9.dp))
+            Box(Modifier.weight(1f)) {
+                if (text.isEmpty()) Text("الصق رابط فيديو (X، يوتيوب، أي موقع)", style = ts(13, c = d.mu), maxLines = 1)
+                androidx.compose.foundation.text.BasicTextField(
+                    text, { text = it; msg = null }, singleLine = true, textStyle = ts(14, c = d.tx),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(d.acc),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Go),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { go() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (text.isEmpty()) Text("لصق", style = ts(13, FontWeight.SemiBold, d.acc), modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable {
+                val c = ctx.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()
+                if (!c.isNullOrBlank()) { text = c; go() }
+            }.padding(horizontal = 14.dp, vertical = 10.dp))
+            else Box(
+                Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(d.mint).clickable(enabled = !busy) { go() }.padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(if (busy) "…" else "تحميل", style = ts(14, FontWeight.Bold, Color(0xFF04281F))) }
+        }
+        msg?.let { Text(it, style = ts(12, c = d.red), modifier = Modifier.padding(start = 12.dp, top = 4.dp)) }
     }
 }

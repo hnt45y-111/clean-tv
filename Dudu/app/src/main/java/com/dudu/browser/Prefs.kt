@@ -76,7 +76,7 @@ object S {
     var playerSpeed by str("playerSpeed", "1.0")
 
     // downloads
-    var connections by int("connections", 8)
+    var connections by int("connections", 16)
     var wifiOnly by bool("wifiOnly", false)
     var parallelDownloads by int("parallelDownloads", 3)
 

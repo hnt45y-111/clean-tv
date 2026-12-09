@@ -137,7 +137,7 @@ private fun PlayerOptionsShort() {
     }
     SectionTitle("اتصالات التحميل لكل ملف")
     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(4 to "عادي", 8 to "سريع", 16 to "أقصى").forEach { (n, l) -> Chip("$l · $n", S.connections == n, { S.connections = n }, R.drawable.ic_zap) }
+        listOf(8 to "عادي", 16 to "سريع", 24 to "أقصى").forEach { (n, l) -> Chip("$l · $n", S.connections == n, { S.connections = n }, R.drawable.ic_zap) }
     }
 }
 

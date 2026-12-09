@@ -18,7 +18,11 @@ object Net {
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
-            .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+            // HTTP/2 would squeeze every parallel range onto ONE connection: no speed-up.
+            // HTTP/1.1 gives each range its own connection, which is what makes downloads fast.
+            .protocols(listOf(Protocol.HTTP_1_1))
+            .connectionPool(okhttp3.ConnectionPool(64, 2, TimeUnit.MINUTES))
+            .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 128; maxRequestsPerHost = 64 })
             .build()
     }
 

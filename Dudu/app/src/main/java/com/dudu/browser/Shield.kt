@@ -156,6 +156,11 @@ object Shield {
             title = title.ifBlank { tab.title },
         )
         tab.media.add(m)
+        if (Ui.grabTab == tab.id && m.playable) scope.launch {
+            kotlinx.coroutines.delay(1200)
+            Ui.grabTab = -1L
+            (best(tab) ?: m).let { Ui.downloadFor = it }
+        }
         if (kind == "hls") scope.launch {
             val pl = withContext(Dispatchers.IO) { Net.text(url, headers)?.let { Hls.parse(url, it) } } ?: return@launch
             if (pl.isMaster && pl.variants.isNotEmpty()) {
