@@ -34,6 +34,8 @@ class Tab(val id: Long, val private: Boolean, val session: GeckoSession) {
     var autoPlayPending = false
     var nextPageUrl: String? = null
     var allowOnce: String? = null
+    /** The page failed to load: Gecko reports about:blank, which must not be mistaken for "go home". */
+    var failed = false
 
     val isHome get() = url.isEmpty() || url == "about:blank"
 }
@@ -99,10 +101,14 @@ object Tabs {
         t.lastAllowedNav = System.currentTimeMillis()
         t.url = u
         t.media.clear(); t.hidden.clear(); t.blocked = 0
+        t.failed = false
         t.session.loadUri(u)
     }
 
+    const val ERROR_PAGE = "resource://android/assets/error.html"
+
     fun goHome(t: Tab) {
+        t.failed = false
         t.session.loadUri("about:blank")
         t.url = ""
         t.title = ""
@@ -196,12 +202,32 @@ object Tabs {
         s.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onLocationChange(session: GeckoSession, url: String?, perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean) {
                 val u = url ?: ""
-                if (u == "about:blank" && t.url.isEmpty()) return
+                if (u.startsWith(ERROR_PAGE)) {
+                    t.url = Uri.parse(u).getQueryParameter("u") ?: t.url
+                    t.failed = true
+                    return
+                }
+                if (u == "about:blank" && (t.url.isEmpty() || t.failed)) return
+                if (u != "about:blank") t.failed = false
                 if (!Url.sameSite(u, t.url) || t.url.isEmpty()) {
                     t.blocked = 0
                 }
                 t.url = if (u == "about:blank") "" else u
                 saveState()
+            }
+
+            override fun onLoadError(session: GeckoSession, uri: String?, error: org.mozilla.geckoview.WebRequestError): GeckoResult<String>? {
+                t.failed = true
+                if (!uri.isNullOrEmpty() && uri != "about:blank") t.url = uri
+                val kind = when {
+                    error.code == org.mozilla.geckoview.WebRequestError.ERROR_UNKNOWN_HOST -> "dns"
+                    error.code == org.mozilla.geckoview.WebRequestError.ERROR_OFFLINE -> "net"
+                    error.code == org.mozilla.geckoview.WebRequestError.ERROR_NET_TIMEOUT -> "timeout"
+                    error.category == org.mozilla.geckoview.WebRequestError.ERROR_CATEGORY_SECURITY -> "ssl"
+                    error.category == org.mozilla.geckoview.WebRequestError.ERROR_CATEGORY_NETWORK -> "conn"
+                    else -> "other"
+                }
+                return GeckoResult.fromValue("$ERROR_PAGE?k=$kind&u=" + Uri.encode(uri ?: t.url))
             }
 
             override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) { t.canBack = canGoBack }
@@ -236,6 +262,7 @@ object Tabs {
                 t.loading = false
                 t.pageLoaded = true
                 t.progress = 100
+                if (!success && t.url.isNotEmpty()) t.failed = true
             }
 
             override fun onProgressChange(session: GeckoSession, progress: Int) { t.progress = progress }

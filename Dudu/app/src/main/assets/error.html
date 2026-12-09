@@ -1,0 +1,21 @@
+<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تعذّر فتح الصفحة</title>
+<style>
+:root{--bg:#f6f7fb;--tx:#14172a;--mu:#6b7090;--s:#fff;--bd:#e2e4ef}
+@media(prefers-color-scheme:dark){:root{--bg:#0c0e18;--tx:#eef0fb;--mu:#8a8fb0;--s:#161a2b;--bd:#262b44}}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--tx);font-family:sans-serif;padding:24px;box-sizing:border-box}
+.c{max-width:420px;width:100%;text-align:center}
+.i{width:84px;height:84px;border-radius:26px;margin:0 auto 20px;background:linear-gradient(135deg,#6a4dff,#3b6bff);display:flex;align-items:center;justify-content:center;font-size:42px;color:#fff}
+h1{font-size:22px;margin:0 0 8px}p{color:var(--mu);margin:0 0 6px;line-height:1.7;font-size:15px}
+.u{direction:ltr;background:var(--s);border:1px solid var(--bd);border-radius:14px;padding:10px 14px;margin:16px 0 22px;font-size:13px;color:var(--mu);word-break:break-all}
+button{width:100%;height:52px;border:0;border-radius:18px;background:linear-gradient(135deg,#6a4dff,#3b6bff);color:#fff;font-size:16px;font-weight:700}
+small{display:block;margin-top:14px;color:var(--mu);font-size:12px}
+</style></head><body><div class="c"><div class="i">!</div>
+<h1 id="t">تعذّر فتح الصفحة</h1><p id="m"></p><div class="u" id="u"></div>
+<button onclick="go()">إعادة المحاولة</button><small>يمكنك الضغط على رجوع للعودة</small></div>
+<script>
+var q=new URLSearchParams(location.search),u=q.get('u')||'',k=q.get('k')||'';
+var msg={net:'تحقق من اتصال الإنترنت ثم حاول مرة أخرى.',dns:'لم يتم العثور على الموقع. تأكد من كتابة العنوان بشكل صحيح.',conn:'الموقع لا يستجيب أو رفض الاتصال.',timeout:'استغرق الموقع وقتًا طويلًا للرد.',ssl:'تعذّر إنشاء اتصال آمن مع هذا الموقع.',other:'حدث خطأ أثناء فتح الصفحة.'};
+document.getElementById('m').textContent=msg[k]||msg.other;document.getElementById('u').textContent=u;
+function go(){if(u)location.replace(u);else history.back()}
+</script></body></html>

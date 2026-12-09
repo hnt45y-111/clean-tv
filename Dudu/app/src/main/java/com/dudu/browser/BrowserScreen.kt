@@ -113,7 +113,7 @@ fun runTool(c: Context, id: String) {
     when (id) {
         "back" -> t?.session?.goBack()
         "forward" -> t?.session?.goForward()
-        "reload" -> if (t?.loading == true) t.session.stop() else t?.session?.reload()
+        "reload" -> if (t?.loading == true) t.session.stop() else if (t?.failed == true && Url.isWeb(t.url)) Tabs.load(t, t.url) else t?.session?.reload()
         "home" -> t?.let { Tabs.goHome(it) }
         "tabs" -> Nav.go("tabs")
         "downloads" -> Nav.go("downloads")
