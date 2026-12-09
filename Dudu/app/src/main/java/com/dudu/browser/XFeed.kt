@@ -47,6 +47,9 @@ object XFeed {
 
     private fun Vid.files() = variants
 
+    @Synchronized
+    fun tweetOf(mid: String): String? = byMid[mid]?.tweet?.takeIf { it.isNotEmpty() }
+
     /** The video [dir] steps away from [mid] in the latest feed that holds it. */
     @Synchronized
     fun neighbour(mid: String, dir: Int): String? {

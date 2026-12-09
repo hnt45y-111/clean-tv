@@ -205,6 +205,7 @@ browser.runtime.onMessage.addListener((msg) => {
 });
 
 let lastSent = 0;
+let lastVideo = null;
 function intercept(v, why) {
   if (!cfg.autoOpen) return;
   const now = Date.now();
@@ -230,6 +231,7 @@ function intercept(v, why) {
   if (inline) track(v, token);
   v.__duduBusy = true;
   lastSent = Date.now();
+  lastVideo = v;
   toNative({
     type: 'play', why, src, token, pageUrl: location.href, title: document.title,
     tweet: tweetOf(v), reelPage, reel: why === 'reel',
@@ -343,5 +345,87 @@ if (isTop) {
       else toNative({ type: 'reel-fail' });
     };
     setTimeout(pick, 350);
+  });
+}
+
+// ---------- the site's own buttons (like, repost, save) for the video in the dudu player ----------
+// The player shows them and asks the page to press them on the right post.
+if (isTop) {
+  const lab = (...l) => l.map((x) => `[aria-label="${x}"]`).join(',');
+  const SITES = [
+    { host: /(^|\.)(x|twitter)\.com$/, acts: {
+      like: { sel: '[data-testid="like"],[data-testid="unlike"]', on: (b) => b.getAttribute('data-testid') === 'unlike' },
+      repost: { sel: '[data-testid="retweet"],[data-testid="unretweet"]', on: (b) => b.getAttribute('data-testid') === 'unretweet',
+        confirm: '[data-testid="retweetConfirm"],[data-testid="unretweetConfirm"]' },
+      save: { sel: '[data-testid="bookmark"],[data-testid="removeBookmark"]', on: (b) => b.getAttribute('data-testid') === 'removeBookmark' },
+    } },
+    { host: /(^|\.)instagram\.com$/, acts: {
+      like: { sel: lab('Like', 'Unlike', 'أعجبني', 'إلغاء الإعجاب'), up: true, on: (b) => /unlike|إلغاء/i.test(b.getAttribute('aria-label') || '') },
+      save: { sel: lab('Save', 'Remove', 'حفظ', 'إزالة'), up: true, on: (b) => /remove|إزالة/i.test(b.getAttribute('aria-label') || '') },
+    } },
+    { host: /(^|\.)tiktok\.com$/, acts: {
+      like: { sel: '[data-e2e="like-icon"],[data-e2e="browse-like-icon"],[data-e2e="video-player-like"]', up: true, on: (b) => b.getAttribute('aria-pressed') === 'true' },
+      save: { sel: '[data-e2e="undefined-icon"],[data-e2e="favorite-icon"]', up: true, on: (b) => b.getAttribute('aria-pressed') === 'true' },
+    } },
+    { host: /(^|\.)facebook\.com$/, acts: {
+      like: { sel: lab('Like', 'Remove Like', 'أعجبني', 'إزالة الإعجاب', 'إزالة أعجبني'), on: (b) => /remove|إزالة/i.test(b.getAttribute('aria-label') || '') },
+    } },
+  ];
+  const site = () => SITES.find((x) => x.host.test(location.hostname));
+  const btnOf = (el, up) => (up ? (el.closest('button,[role="button"]') || el) : el);
+
+  // the video playing in dudu: by its media id, its post, or the last one handed over
+  const videoFor = (msg) => {
+    const vs = Array.from(document.querySelectorAll('video'));
+    if (msg.mid) { const v = vs.find((x) => (posterOf(x) + ' ' + (x.currentSrc || '')).includes(msg.mid)); if (v) return v; }
+    if (msg.tweet) {
+      const a = document.querySelector(`a[href*="/status/${msg.tweet}"]`);
+      const art = a && (a.closest('article') || a.parentElement);
+      if (art) return art.querySelector('video') || art;
+    }
+    // asked for a precise video that is not on the page: never press a button on another post
+    if (msg.mid || msg.tweet) return null;
+    for (const v of handed.values()) if (v.isConnected) return v;
+    return (lastVideo && lastVideo.isConnected) ? lastVideo : null;
+  };
+  // the smallest box around the video that also holds the site's button
+  const buttonNear = (v, a) => {
+    for (let el = v, d = 0; el && d < 22; d++, el = el.parentElement) {
+      if (d > 0 && el.querySelectorAll('video').length > 1) return null;
+      const b = el.querySelector(a.sel);
+      if (b) return btnOf(b, a.up);
+    }
+    return null;
+  };
+  const linkOf = (v) => {
+    const t = tweetOf(v);
+    if (t) return t;
+    for (let el = v, d = 0; el && d < 14; d++, el = el.parentElement) {
+      const a = el.querySelector && el.querySelector('a[href*="/reel/"],a[href*="/p/"],a[href*="/video/"],a[href*="/videos/"]');
+      if (a && a.href) return a.href.split('?')[0];
+    }
+    return location.href;
+  };
+  const report = (v, s) => {
+    const state = {};
+    if (v && s) for (const k in s.acts) { const b = buttonNear(v, s.acts[k]); if (b) state[k] = !!s.acts[k].on(b); }
+    toNative({ type: 'acts', state, link: v ? linkOf(v) : location.href });
+  };
+
+  browser.runtime.onMessage.addListener((msg) => {
+    if (!msg || msg.type !== 'dudu-act') return;
+    let host = '';
+    try { host = new URL(msg.url).hostname; } catch (e) { /* ignore */ }
+    if (host !== location.hostname || Date.now() - lastSent > 60 * 60 * 1000) return;
+    const s = site();
+    const v = videoFor(msg);
+    if (msg.act === 'state' || !s || !v) { report(v, s); return; }
+    const a = s.acts[msg.act];
+    const b = a && buttonNear(v, a);
+    if (!b) { report(v, s); return; }
+    b.click();
+    // X asks "Repost / Quote": take the plain repost
+    if (a.confirm) setTimeout(() => { const c = document.querySelector(a.confirm); if (c) c.click(); }, 350);
+    setTimeout(() => report(v, s), a.confirm ? 900 : 500);
   });
 }

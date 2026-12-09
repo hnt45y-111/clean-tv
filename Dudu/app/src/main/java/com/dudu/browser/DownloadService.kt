@@ -98,7 +98,7 @@ class DownloadService : Service() {
             val pct = if (it.total > 0) (it.done * 100 / it.total).toInt().coerceIn(0, 100) else 0
             val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java).putExtra("open", "downloads").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val pause = PendingIntent.getService(this, it.id.toInt(), Intent(this, DownloadService::class.java).setAction(ACTION_PAUSE).putExtra("id", it.id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val text = if (it.status == DStatus.QUEUED) "في الانتظار"
+            val text = if (it.status == DStatus.QUEUED) "في الانتظار" else if (it.note.isNotEmpty()) it.note
             else listOfNotNull(
                 "$pct%",
                 if (it.total > 0) "${formatBytes(it.done)} / ${formatBytes(it.total)}" else formatBytes(it.done),

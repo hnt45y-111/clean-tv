@@ -5,7 +5,10 @@ import android.view.LayoutInflater
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -127,21 +130,57 @@ fun BoxScope.InlinePlayer(tab: Tab, box: IntSize) {
             }
         }
 
-        if (controls || !Hub.playing) {
-            Box(Modifier.fillMaxSize().background(Color(0x55000000)))
-            // close: the video goes back to the site's player
-            SmallBtn(R.drawable.ic_x, Modifier.align(Alignment.TopEnd).padding(6.dp)) { Hub.stop() }
-            Box(
-                Modifier.align(Alignment.Center).size(if (mini) 40.dp else 52.dp).clip(CircleShape).background(Color(0x66000000))
-                    .clickable {
-                        val p = Hub.p ?: return@clickable
-                        if (Hub.ended) { p.seekTo(0); p.play() } else if (p.isPlaying) p.pause() else p.play()
-                        touch = System.currentTimeMillis()
-                    },
-                contentAlignment = Alignment.Center,
-            ) { Ico(if (Hub.playing) R.drawable.ic_pause_fill else R.drawable.ic_play_fill, if (mini) 20.dp else 26.dp, Color.White) }
-            if (mini) SmallBtn(R.drawable.ic_maximize, Modifier.align(Alignment.TopStart).padding(6.dp)) { openFull(ctx) }
-            else SeekRow(Modifier.align(Alignment.BottomCenter)) { touch = System.currentTimeMillis() }
+        // always: a thin progress line at the bottom edge (like the sites' own players)
+        if (!mini && !(controls || !Hub.playing)) ThinProgress(Modifier.align(Alignment.BottomCenter))
+
+        androidx.compose.animation.AnimatedVisibility(
+            controls || !Hub.playing, Modifier.fillMaxSize(),
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)),
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                // soft shades only where the buttons are, the picture stays clear
+                Box(Modifier.fillMaxWidth().fillMaxHeight(0.42f).align(Alignment.TopCenter).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0x99000000), Color.Transparent))))
+                Box(Modifier.fillMaxWidth().fillMaxHeight(0.5f).align(Alignment.BottomCenter).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000)))))
+
+                // top: dudu mark and close (the video goes back to the site's player)
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (!mini) {
+                            Logo(18.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text("dudu", style = ts(12, FontWeight.Bold, Color(0xE6FFFFFF)))
+                        } else GlassBtn(R.drawable.ic_maximize, 30) { openFull(ctx) }
+                        Spacer(Modifier.weight(1f))
+                        GlassBtn(R.drawable.ic_x, 30) { Hub.stop() }
+                    }
+                }
+
+                // middle: back 10 s · play / pause · forward 10 s
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
+                        if (!mini) {
+                            GlassBtn(R.drawable.ic_rewind, 38) { Hub.p?.let { p -> p.seekTo((p.currentPosition - 10_000).coerceAtLeast(0)) }; hint = "-10 ث"; hintTick++; touch = System.currentTimeMillis() }
+                            Spacer(Modifier.width(22.dp))
+                        }
+                        Box(
+                            Modifier.size(if (mini) 42.dp else 56.dp).clip(CircleShape).background(Color(0x59000000))
+                                .border(1.2.dp, Color(0x66FFFFFF), CircleShape)
+                                .clickable {
+                                    val p = Hub.p ?: return@clickable
+                                    if (Hub.ended) { p.seekTo(0); p.play() } else if (p.isPlaying) p.pause() else p.play()
+                                    touch = System.currentTimeMillis()
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) { Ico(if (Hub.playing) R.drawable.ic_pause_fill else R.drawable.ic_play_fill, if (mini) 20.dp else 26.dp, Color.White) }
+                        if (!mini) {
+                            Spacer(Modifier.width(22.dp))
+                            GlassBtn(R.drawable.ic_fast_forward, 38) { Hub.p?.let { p -> p.seekTo(p.currentPosition + 10_000) }; hint = "+10 ث"; hintTick++; touch = System.currentTimeMillis() }
+                        }
+                    }
+                }
+                if (!mini) SeekRow(Modifier.align(Alignment.BottomCenter)) { touch = System.currentTimeMillis() }
+            }
         }
     }
 }
@@ -156,36 +195,73 @@ private fun SeekRow(modifier: Modifier, onTouch: () -> Unit) {
     val ctx = LocalContext.current
     var pos by remember { mutableLongStateOf(0L) }
     var dur by remember { mutableLongStateOf(0L) }
+    var buf by remember { mutableLongStateOf(0L) }
     var seeking by remember { mutableStateOf<Float?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
-            Hub.p?.let { pos = it.currentPosition; dur = it.duration.coerceAtLeast(0) }
-            delay(250)
+            Hub.p?.let { pos = it.currentPosition; dur = it.duration.coerceAtLeast(0); buf = it.bufferedPosition }
+            delay(200)
         }
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Row(modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, bottom = 2.dp)) {
             val shown = seeking ?: pos.toFloat()
-            Text(formatTime(shown.toLong()), style = ts(11, FontWeight.Medium, Color.White))
-            Slider(
-                value = if (dur > 0) shown.coerceIn(0f, dur.toFloat()) else 0f,
-                onValueChange = { seeking = it; onTouch() },
-                onValueChangeFinished = { seeking?.let { Hub.p?.seekTo(it.toLong()) }; seeking = null },
-                valueRange = 0f..(if (dur > 0) dur.toFloat() else 1f),
-                colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = d.mint, inactiveTrackColor = Color(0x55FFFFFF)),
-                modifier = Modifier.weight(1f).height(28.dp).padding(horizontal = 6.dp),
-            )
-            Text(if (dur > 0) formatTime(dur) else "مباشر", style = ts(11, FontWeight.Medium, Color.White))
-            Spacer(Modifier.width(4.dp))
-            SmallBtn(R.drawable.ic_maximize, Modifier) { openFull(ctx) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(formatTime(shown.toLong()), style = ts(11, FontWeight.SemiBold, Color.White))
+                Text(" / " + (if (dur > 0) formatTime(dur) else "مباشر"), style = ts(11, FontWeight.Medium, Color(0xB3FFFFFF)))
+                Spacer(Modifier.weight(1f))
+                GlassBtn(R.drawable.ic_maximize, 30) { openFull(ctx) }
+            }
+            // a slim bar: played (mint) and loaded (light), with a dot to drag
+            Box(
+                Modifier.fillMaxWidth().height(22.dp).pointerInput(dur) {
+                    if (dur <= 0) return@pointerInput
+                    detectHorizontalDragGestures(
+                        onDragStart = { o -> seeking = (o.x / size.width).coerceIn(0f, 1f) * dur; onTouch() },
+                        onDragEnd = { seeking?.let { Hub.p?.seekTo(it.toLong()) }; seeking = null },
+                        onDragCancel = { seeking = null },
+                    ) { ch, _ -> seeking = (ch.position.x / size.width).coerceIn(0f, 1f) * dur; onTouch() }
+                }.pointerInput(dur) {
+                    detectTapGestures { o -> if (dur > 0) { Hub.p?.seekTo(((o.x / size.width).coerceIn(0f, 1f) * dur).toLong()); onTouch() } }
+                },
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                val f = if (dur > 0) (shown / dur).coerceIn(0f, 1f) else 0f
+                val fb = if (dur > 0) (buf.toFloat() / dur).coerceIn(0f, 1f) else 0f
+                val h = if (seeking != null) 5.dp else 3.dp
+                Box(Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(2.dp)).background(Color(0x40FFFFFF)))
+                Box(Modifier.fillMaxWidth(fb).height(h).clip(RoundedCornerShape(2.dp)).background(Color(0x66FFFFFF)))
+                Box(Modifier.fillMaxWidth(f).height(h).clip(RoundedCornerShape(2.dp)).background(d.mint))
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    Box(Modifier.padding(start = (maxWidth - 12.dp) * f).size(12.dp).clip(CircleShape).background(Color.White))
+                }
+            }
         }
     }
 }
 
+/** The always-there thin line at the bottom while the controls are hidden. */
 @Composable
-private fun SmallBtn(res: Int, modifier: Modifier, onClick: () -> Unit) {
+private fun ThinProgress(modifier: Modifier) {
+    var f by remember { mutableStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            Hub.p?.let { p -> f = if (p.duration > 0) (p.currentPosition.toFloat() / p.duration).coerceIn(0f, 1f) else 0f }
+            delay(300)
+        }
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(modifier.fillMaxWidth().height(2.dp).background(Color(0x33FFFFFF))) {
+            Box(Modifier.fillMaxWidth(f).height(2.dp).background(d.mint))
+        }
+    }
+}
+
+/** A round see-through button over the picture. */
+@Composable
+private fun GlassBtn(res: Int, size: Int, onClick: () -> Unit) {
     Box(
-        modifier.size(32.dp).clip(CircleShape).background(Color(0x77000000)).clickable(onClick = onClick),
+        Modifier.size(size.dp).clip(CircleShape).background(Color(0x4D000000)).border(0.8.dp, Color(0x33FFFFFF), CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Ico(res, 16.dp, Color.White) }
+    ) { Ico(res, (size * 0.5f).dp, Color.White) }
 }

@@ -55,6 +55,10 @@ object Ui {
     var siteSheet by mutableStateOf(false)
     var menu by mutableStateOf(false)
 
+    private val main by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+    /** Runs [f] on the main thread (from download workers). */
+    fun post(f: () -> Unit) { main.post(f) }
+
     fun toast(text: String, icon: Int = R.drawable.ic_shield_ban, action: String? = null, onAction: (() -> Unit)? = null) {
         toast = ToastMsg(text, icon, action, onAction)
     }

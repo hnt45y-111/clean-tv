@@ -212,6 +212,26 @@ object Hub {
         if (pl.currentPosition > 5000 || index == 0) pl.seekTo(0) else play(index - 1, 0)
     }
 
+    // ---- the site's own buttons for the playing video (like, repost, save): state from the page
+    /** null: not known (yet); otherwise the buttons the page has, and whether each is on. */
+    var acts by mutableStateOf<Map<String, Boolean>?>(null)
+    var actsLink by mutableStateOf("")
+
+    private fun target(): Pair<String, String> {
+        val c = current ?: return "" to ""
+        val mid = LinkGrab.xMediaId(c.url) ?: c.variants.firstNotNullOfOrNull { LinkGrab.xMediaId(it.url) } ?: ""
+        val tweet = XFeed.tweetOf(mid) ?: Regex("/status/(\\d+)").find(c.pageUrl)?.groupValues?.get(1) ?: ""
+        return mid to tweet
+    }
+
+    /** Presses the site's button for the playing video ("like", "repost", "save") or just asks ("state"). */
+    fun act(what: String) {
+        val t = Tabs.list.firstOrNull { it.id == tabId } ?: return
+        val (mid, tweet) = target()
+        if (what != "state") acts = acts?.let { m -> m + (what to !(m[what] ?: false)) } // show it at once
+        Shield.requestAction(t, what, mid, tweet)
+    }
+
     /** A short message for the full player (reels that could not move, ...). */
     var notice by mutableStateOf<String?>(null)
     var noticeTick by mutableIntStateOf(0)

@@ -66,6 +66,8 @@ class DItem(
     var done by mutableLongStateOf(0L)
     var speed by mutableLongStateOf(0L)
     var error by mutableStateOf("")
+    /** What a running item is doing after the download (converting...), shown instead of the speed. */
+    var note by mutableStateOf("")
     var uri by mutableStateOf("")
     var quality by mutableStateOf("")
     /** hls/dash/mix: separate sound source (playlist url, DASH representation id or file url). */
@@ -341,7 +343,9 @@ object Downloads {
 
     /** Downloads YouTube already cut off once: fetched over 2 connections. */
     private val ytGentle: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
-    private fun ytConns(it: DItem) = if (it.id in ytGentle) 2 else if (S.accelerate) 6 else 4
+    // YouTube serves each request at about playback speed after a short burst: many small
+    // requests at once are what makes it fast (a 10 MB song in seconds, not minutes)
+    private fun ytConns(it: DItem) = if (it.id in ytGentle) 4 else if (S.accelerate) 12 else 8
 
     // bytes already on disk before this run
     private val DItem.doneBase: Long get() = baseMap[id] ?: 0L
@@ -399,6 +403,7 @@ object Downloads {
         if (it.chunkSize <= 0 || it.connectionsUsed == 0) {
             it.chunkSize = if (boost) (it.total / (conns * 8)).coerceIn(256L * 1024, 4L * 1024 * 1024)
             else (it.total / (conns * 4)).coerceIn(512L * 1024, 8L * 1024 * 1024)
+            if (isYt(it.url)) it.chunkSize = it.chunkSize.coerceAtMost(1L * 1024 * 1024) // short requests stay at full speed
             it.chunks = BitSet()
             it.connectionsUsed = conns
         }
@@ -601,7 +606,7 @@ object Downloads {
     /** One big file split into 4 MB ranges so it downloads in parallel and resumes. */
     private fun filePlan(it: DItem, url: String): Plan {
         if (isYt(url)) clen(url)?.let { size ->
-            val step = 2L * 1024 * 1024
+            val step = 1L * 1024 * 1024
             return Plan(null, (0 until ((size + step - 1) / step)).map { i -> Hls.Segment(url, 0.0, null, i, longArrayOf(i * step, minOf(step, size - i * step))) })
         }
         val req = Net.request(url, it.headers).header("Range", "bytes=0-0").build()
@@ -675,27 +680,34 @@ object Downloads {
     }
 
     /** Sound only: turns the track into the format the user chose. */
+    /**
+     * MP3 / M4A from the downloaded sound. Tried twice; if the phone still cannot convert it,
+     * the sound is kept as it came (M4A / WebM) rather than failing and downloading it all again.
+     */
     private fun convertAudio(it: DItem, src: File, dir: File): File {
-        when (it.audioFormat) {
-            "mp3" -> {
-                val out = File(dir, "final.mp3")
-                if (AudioConv.toMp3(src, out, it.audioKbps)) return out
-                throw Fail("تعذّر التحويل إلى MP3")
+        val target = it.audioFormat
+        if (target != "mp3" && target != "m4a") return src
+        if (target == "m4a" && src.name.endsWith(".m4a") && AudioConv.codec(src) == "audio/mp4a-latm") return src
+        val label = target.uppercase()
+        val out = File(dir, "final.$target")
+        try {
+            repeat(2) { attempt ->
+                it.note = "جارِ التحويل إلى $label…"
+                val p: (Float) -> Unit = { f -> it.note = "جارِ التحويل إلى $label · ${(f * 100).toInt()}%" }
+                val ok = if (target == "mp3") AudioConv.toMp3(src, out, it.audioKbps, p) else AudioConv.toM4a(src, out, it.audioKbps, p)
+                if (ok) return out
+                if (attempt == 0) System.gc()
             }
-            "m4a" -> {
-                if (src.name.endsWith(".m4a") && AudioConv.codec(src) == "audio/mp4a-latm") return src
-                val out = File(dir, "final.m4a")
-                if (AudioConv.toM4a(src, out, it.audioKbps)) return out
-                throw Fail("تعذّر التحويل إلى M4A")
-            }
-        }
+        } finally { it.note = "" }
+        it.error = "" // kept in its own format instead
+        Ui.post { Ui.toast("تعذّر التحويل إلى $label، حُفظ الصوت بصيغته الأصلية", R.drawable.ic_music) }
         return src
     }
 
     /** New links from YouTube for the same qualities (they expire, or get limited mid-way). */
     private fun refreshYouTube(it: DItem) {
         val id = YouTube.id(it.url) ?: YouTube.id(it.pageUrl) ?: throw Fail("انتهت صلاحية الرابط، حمّل الفيديو من جديد")
-        val info = YouTube.info(id)
+        val info = YouTube.fresh(id)
         var changed = false
         fun swap(u: String): String {
             if (!isYt(u)) return u

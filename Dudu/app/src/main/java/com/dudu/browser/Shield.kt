@@ -81,6 +81,14 @@ object Shield {
                         null
                     }
                     "play" -> onPlay(tab, o)
+                    "acts" -> {
+                        val st = o.optJSONObject("state")
+                        if (tab.id == Hub.tabId && st != null) {
+                            Hub.acts = st.keys().asSequence().associateWith { k -> st.optBoolean(k) }
+                            Hub.actsLink = o.optString("link")
+                        }
+                        null
+                    }
                     "reel-fail" -> { if (PlayerActivity.visible) Hub.reelFailed(); null }
                     "rect" -> {
                         val tk = o.optString("token")
@@ -211,6 +219,10 @@ object Shield {
     /** Asks the page to move to the next (+1) or previous (-1) video of a vertical feed. */
     fun requestReel(tab: Tab, dir: Int, quiet: Boolean = false) {
         try { port?.postMessage(JSONObject().put("type", "reel").put("dir", dir).put("url", tab.url).put("quiet", quiet)) } catch (e: Exception) { Log.w(TAG, "reel", e) }
+    }
+
+    fun requestAction(tab: Tab, act: String, mid: String, tweet: String) {
+        try { port?.postMessage(JSONObject().put("type", "act").put("act", act).put("url", tab.url).put("mid", mid).put("tweet", tweet)) } catch (e: Exception) { Log.w(TAG, "act", e) }
     }
 
     /** Latest position reported by the page, possibly before the player took the video. */

@@ -270,7 +270,7 @@ fun DownloadRow(it: DItem, compact: Boolean = false, onDelete: (() -> Unit)? = n
                 Text(it.name, style = ts(13, FontWeight.SemiBold, d.tx), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val sub = when (it.status) {
                     DStatus.DONE -> listOf(formatBytes(it.total.coerceAtLeast(it.done)), "مكتمل").joinToString(" · ")
-                    DStatus.RUNNING -> buildString {
+                    DStatus.RUNNING -> if (it.note.isNotEmpty()) it.note else buildString {
                         append(formatBytes(it.done)); if (it.total > 0) append(" / ${formatBytes(it.total)}")
                         append(" · ${formatBytes(it.speed)}/ث")
                         if (it.total > 0 && it.speed > 0) append(" · ${formatEta((it.total - it.done) / it.speed)}")
@@ -392,6 +392,8 @@ private fun LinkBox() {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val link = LinkGrab.clean(text)
     val valid = Url.isWeb(link)
+    // start reading the link as soon as it is pasted: by the time "download" is pressed it is ready
+    androidx.compose.runtime.LaunchedEffect(link, valid) { if (valid) LinkGrab.prefetch(link) }
     fun go() {
         if (!valid || busy) return
         busy = true; msg = null

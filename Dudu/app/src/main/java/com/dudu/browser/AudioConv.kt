@@ -41,7 +41,7 @@ object AudioConv {
      * Decodes the first audio track to 16-bit PCM. [onFormat] gets (sample rate, channels) before
      * the first samples (and again if the decoder changes them); [onPcm] gets interleaved samples.
      */
-    private fun decode(src: File, onFormat: (Int, Int) -> Unit, onPcm: (ShortArray, Int) -> Unit) {
+    private fun decode(src: File, onFormat: (Int, Int) -> Unit, progress: ((Float) -> Unit)? = null, onPcm: (ShortArray, Int) -> Unit) {
         val ex = MediaExtractor()
         var dec: MediaCodec? = null
         try {
@@ -54,6 +54,8 @@ object AudioConv {
             dec = codec
             codec.configure(fmt, null, null, 0)
             codec.start()
+            val durUs = if (fmt.containsKey(MediaFormat.KEY_DURATION)) fmt.getLong(MediaFormat.KEY_DURATION) else 0L
+            var lastP = 0L
             var rate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             var ch = fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             var told = false
@@ -67,7 +69,11 @@ object AudioConv {
                         val b = codec.getInputBuffer(i)!!
                         val n = ex.readSampleData(b, 0)
                         if (n < 0) { codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
-                        else { codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0); ex.advance() }
+                        else {
+                            val t = ex.sampleTime
+                            codec.queueInputBuffer(i, 0, n, t, 0); ex.advance()
+                            if (progress != null && durUs > 0 && t - lastP > 2_000_000) { lastP = t; progress((t.toFloat() / durUs).coerceIn(0f, 1f)) }
+                        }
                     }
                 }
                 val o = codec.dequeueOutputBuffer(info, 10_000)
@@ -126,23 +132,26 @@ object AudioConv {
             gfp.num_channels = ch.coerceIn(1, 2)
             gfp.in_samplerate = rate
             gfp.brate = kbps
-            gfp.quality = 5
+            gfp.quality = 7 // fast setting: same bitrate, a few times quicker on the phone
             id3.id3tag_init(gfp)
             gfp.write_id3tag_automatic = false
             if (lame.lame_init_params(gfp) < 0) throw IllegalStateException("lame init")
         }
     }
 
-    fun toMp3(src: File, out: File, kbps: Int): Boolean = try {
+    fun toMp3(src: File, out: File, kbps: Int, progress: ((Float) -> Unit)? = null): Boolean = try {
         var enc: Mp3? = null
         var inCh = 2
+        var wrote = false
         val os = out.outputStream().buffered(256 * 1024)
         var mp3 = ByteArray(64 * 1024)
         var l = IntArray(0); var r = IntArray(0)
         os.use {
             decode(src, { rate, ch ->
-                if (enc == null) { inCh = ch; enc = Mp3(rate, minOf(ch, 2), kbps) }
-            }) { pcm, n ->
+                // the decoder can correct the format (HE-AAC, mono/stereo) before the first samples
+                if (enc == null || !wrote) { enc?.let { e -> try { e.lame.lame_close(e.gfp) } catch (x: Throwable) { } }; enc = Mp3(rate, minOf(ch, 2), kbps) }
+                inCh = ch.coerceAtLeast(1)
+            }, progress) { pcm, n ->
                 val e = enc ?: return@decode
                 val frames = n / inCh
                 if (l.size < frames) { l = IntArray(frames); r = IntArray(frames) }
@@ -156,6 +165,7 @@ object AudioConv {
                 val k = e.lame.lame_encode_buffer_int(e.gfp, l, r, frames, mp3, 0, mp3.size)
                 if (k < 0) throw IllegalStateException("lame $k")
                 os.write(mp3, 0, k)
+                wrote = true
             }
             val e = enc ?: throw IllegalStateException("no audio")
             val k = e.lame.lame_encode_flush(e.gfp, mp3, 0, mp3.size)
@@ -169,7 +179,7 @@ object AudioConv {
 
     // ------------------------------------------------------------------ M4A (AAC, phone's encoder)
 
-    fun toM4a(src: File, out: File, kbps: Int): Boolean {
+    fun toM4a(src: File, out: File, kbps: Int, progress: ((Float) -> Unit)? = null): Boolean {
         var enc: MediaCodec? = null
         var mux: MediaMuxer? = null
         return try {
@@ -221,7 +231,7 @@ object AudioConv {
                     }
                     enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC).apply { configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); start() }
                 }
-            }) { pcm, n -> feed(pcm, n, false) }
+            }, progress) { pcm, n -> feed(pcm, n, false) }
             feed(ShortArray(0), 0, true)
             drain(true)
             true

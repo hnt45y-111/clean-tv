@@ -60,6 +60,10 @@ function connect() {
         browser.tabs.query({}).then((ts) => ts.forEach((t) => browser.tabs.sendMessage(t.id, { type: 'dudu-reel', dir: m.dir, url: m.url, quiet: !!m.quiet }, { frameId: 0 }).catch(() => {}))).catch(() => {});
         return;
       }
+      if (m && m.type === 'act') {
+        browser.tabs.query({}).then((ts) => ts.forEach((t) => browser.tabs.sendMessage(t.id, { type: 'dudu-act', act: m.act, url: m.url, mid: m.mid || '', tweet: m.tweet || '' }, { frameId: 0 }).catch(() => {}))).catch(() => {});
+        return;
+      }
       if (m && m.type === 'release') {
         browser.tabs.query({}).then((ts) => ts.forEach((t) => browser.tabs.sendMessage(t.id, { type: 'dudu-release', token: m.token, time: m.time }).catch(() => {}))).catch(() => {});
         return;

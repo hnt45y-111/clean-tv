@@ -38,19 +38,18 @@ object YouTube {
         },
     )
 
-    /** Does googlevideo really serve this link? Asks for 1 KB at the start and in the middle. */
+    /** Does googlevideo really serve this link? Asks for 1 KB at the start, middle and end, all at once. */
     private fun works(s: Stream, ua: String): Boolean {
         val size = s.size.takeIf { it > 4096 } ?: return true
-        for (at in longArrayOf(0, size / 2, size - 2048)) {
-            val u = s.url + (if ('?' in s.url) "&" else "?") + "range=$at-${at + 1023}"
-            val ok = try {
-                Net.client.newCall(Request.Builder().url(u).header("User-Agent", ua).build()).execute().use { r ->
-                    r.isSuccessful && r.body.bytes().isNotEmpty()
-                }
-            } catch (e: Exception) { false }
-            if (!ok) return false
+        val checks = longArrayOf(0, size / 2, size - 2048).map { at ->
+            pool.submit<Boolean> {
+                val u = s.url + (if ('?' in s.url) "&" else "?") + "range=$at-${at + 1023}"
+                try {
+                    quick.newCall(Request.Builder().url(u).header("User-Agent", ua).build()).execute().use { r -> r.isSuccessful && r.body.bytes().isNotEmpty() }
+                } catch (e: Exception) { false }
+            }
         }
-        return true
+        return checks.all { f -> try { f.get(15, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { false } }
     }
 
     class Stream(val url: String, val mime: String, val codecs: String, val width: Int, val height: Int, val fps: Int, val bitrate: Long, val size: Long, val audio: Boolean, val video: Boolean)
@@ -75,19 +74,46 @@ object YouTube {
 
     private fun isBotCheck(r: String?) = r != null && (r.contains("bot", true) || r.contains("روبوت") || r.contains("تسجيل الدخول") || r.contains("Sign in", true))
 
+    private val pool = java.util.concurrent.Executors.newCachedThreadPool()
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Info, Long>>()
+    private val inFlight = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.Future<Info>>()
+
+    /** Starts reading a video in the background (a link was pasted / shared): the sheet then opens at once. */
+    fun prefetch(id: String) {
+        if (cache[id]?.let { System.currentTimeMillis() - it.second < 10 * 60_000L } == true) return
+        inFlight.computeIfAbsent(id) { pool.submit<Info> { try { load(id) } finally { inFlight.remove(id) } } }
+    }
+
     /** Network: call off the main thread. Throws Fail with a readable reason. */
     fun info(id: String): Info {
+        cache[id]?.takeIf { System.currentTimeMillis() - it.second < 10 * 60_000L }?.let { return it.first }
+        inFlight[id]?.let { f -> try { return f.get() } catch (e: java.util.concurrent.ExecutionException) { (e.cause as? Fail)?.let { throw it } } catch (e: Exception) { } }
+        return load(id)
+    }
+
+    /** Used by downloads after a link expired: always fresh. */
+    fun fresh(id: String): Info { cache.remove(id); return load(id) }
+
+    private fun load(id: String): Info {
         var reason: String? = null
         for (round in 0..1) {
-            val vd = visitorData(fresh = round == 1)
-            for (c in clients) {
-                val r = try { ask(c, id, vd) } catch (e: Fail) { if (!isBotCheck(reason)) reason = e.message ?: reason; null }
-                if (r != null) return r
-            }
+            // the visitor id is cheap and kept; never wait long for it
+            val vf = pool.submit<String?> { visitorData(fresh = round == 1) }
+            val vd = try { vf.get(4, java.util.concurrent.TimeUnit.SECONDS) } catch (e: Exception) { visitor?.first }
+            // every app asked at the same time; the first that works, in order of preference, wins
+            val tries = clients.map { c -> pool.submit<Info?> { ask(c, id, vd) } }
+            try {
+                for (f in tries) {
+                    val r = try { f.get(40, java.util.concurrent.TimeUnit.SECONDS) } catch (e: java.util.concurrent.ExecutionException) {
+                        (e.cause as? Fail)?.let { x -> if (!isBotCheck(reason)) reason = x.message ?: reason }; null
+                    } catch (e: Exception) { null }
+                    if (r != null) { cache[id] = r to System.currentTimeMillis(); return r }
+                }
+            } finally { tries.forEach { it.cancel(true) } }
             if (!isBotCheck(reason)) break
         }
         // YouTube does not trust this connection right now: ask through public YouTube front-ends
-        mirrors(id)?.let { return it }
+        mirrors(id)?.let { cache[id] = it to System.currentTimeMillis(); return it }
         throw Fail(
             if (isBotCheck(reason)) "يوتيوب يطلب التحقق من هذا الاتصال الآن. جرّب شبكة أخرى (واي فاي / بيانات) أو أعد المحاولة بعد قليل"
             else reason ?: "تعذّر قراءة فيديو يوتيوب، حاول مرة أخرى"

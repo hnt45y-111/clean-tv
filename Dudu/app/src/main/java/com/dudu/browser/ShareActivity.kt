@@ -63,6 +63,7 @@ class ShareActivity : ComponentActivity() {
             else -> i?.dataString
         }.orEmpty()
         link = Regex("https?://\\S+").find(t)?.value?.trimEnd('.', ',', ')', '»', '"') ?: t.trim()
+        LinkGrab.prefetch(link)
     }
 
     private fun openInDudu() {

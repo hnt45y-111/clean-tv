@@ -1,6 +1,7 @@
 package com.dudu.browser
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -22,7 +23,26 @@ object LinkGrab {
         return if (t.startsWith("http", true)) t else if (t.contains('.') && !t.contains(' ')) "https://$t" else t
     }
 
-    suspend fun resolve(raw: String): Result = withContext(Dispatchers.IO) {
+    private val early = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<Result>>()
+    private val bg = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
+    /** Reads a pasted / shared link in the background, ahead of the user pressing download. */
+    fun prefetch(raw: String) {
+        val url = clean(raw)
+        if (!Url.isWeb(url)) return
+        YouTube.id(url)?.let { YouTube.prefetch(it); return }
+        if (early.size > 20) early.clear()
+        early.computeIfAbsent(url) { bg.async { find(url) } }
+    }
+
+    suspend fun resolve(raw: String): Result {
+        val url = clean(raw)
+        early.remove(url)?.let { d -> return try { d.await() } catch (e: Exception) { find(url) } }
+        YouTube.id(url)?.let { YouTube.prefetch(it) }
+        return find(url)
+    }
+
+    private suspend fun find(raw: String): Result = withContext(Dispatchers.IO) {
         val url = clean(raw)
         if (!Url.isWeb(url)) return@withContext Result.Error("الصق رابطًا صحيحًا يبدأ بـ http")
         val referer = mapOf("Referer" to url)

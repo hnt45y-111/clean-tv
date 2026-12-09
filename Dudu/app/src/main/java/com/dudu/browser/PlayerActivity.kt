@@ -90,6 +90,9 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import org.json.JSONArray
 import androidx.media3.common.MediaItem as XItem
 
@@ -277,18 +280,37 @@ class PlayerActivity : ComponentActivity() {
         BackHandler { if (landscape) toggleLandscape() else leave() }
 
         val item = items.getOrNull(index)
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
+        // reels: the video follows the finger and the next one slides in, like the sites' own feeds
+        val slide = remember { androidx.compose.animation.core.Animatable(0f) }
+        val slideScope = androidx.compose.runtime.rememberCoroutineScope()
+        var boxH by remember { mutableIntStateOf(1) }
+        fun flip(dir: Int) { // dir 1: next (goes up), -1: previous (goes down)
+            slideScope.launch {
+                val h = boxH.toFloat()
+                slide.animateTo(-dir * h, androidx.compose.animation.core.tween(170, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                if (dir > 0) next() else prev()
+                slide.snapTo(dir * h)
+                slide.animateTo(0f, androidx.compose.animation.core.tween(260, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+            }
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { boxH = it.height.coerceAtLeast(1) }) {
+            // the neighbouring "card" seen while dragging
+            if (reel && slide.value != 0f) {
+                val h = boxH.toFloat()
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer { translationY = if (slide.value < 0) slide.value + h else slide.value - h }.background(Color(0xFF0B0C12)),
+                    contentAlignment = Alignment.Center,
+                ) { CircularProgressIndicator(Modifier.size(34.dp), color = Color(0x88FFFFFF), strokeWidth = 2.5.dp) }
+            }
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
-                        useController = false
+                    // a TextureView surface, so the picture can move with the finger
+                    (android.view.LayoutInflater.from(ctx).inflate(R.layout.inline_player, null) as PlayerView).apply {
                         this.player = this@PlayerActivity.player
-                        setShutterBackgroundColor(android.graphics.Color.BLACK)
-                        setKeepContentOnPlayerReset(true)
                     }
                 },
-                update = { it.resizeMode = resize },
-                modifier = Modifier.fillMaxSize(),
+                update = { it.resizeMode = resize; it.setKeepContentOnPlayerReset(!reel) },
+                modifier = Modifier.fillMaxSize().graphicsLayer { translationY = slide.value },
             )
 
             if (!inPip) {
@@ -318,7 +340,10 @@ class PlayerActivity : ComponentActivity() {
                                 onDragEnd = {
                                     if (mode == 3) seeking?.let { s -> player.seekTo(s.toLong()) }
                                     if (mode == 4) {
-                                        if (total < -140f) { showHint("التالي"); next() } else if (total > 140f) { showHint("السابق"); prev() }
+                                        val far = boxH * 0.18f
+                                        if (total < -far) flip(1)
+                                        else if (total > far && (index > 0 || reel)) flip(-1)
+                                        else slideScope.launch { slide.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f)) }
                                     }
                                     seeking = null
                                 },
@@ -326,7 +351,7 @@ class PlayerActivity : ComponentActivity() {
                                     change.consume()
                                     if (mode == 0) mode = if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) 3 else if (reel) 4 else if (startX < size.width / 2) 1 else 2
                                     when (mode) {
-                                        4 -> total += drag.y
+                                        4 -> { total += drag.y; slideScope.launch { slide.snapTo(total) } }
                                         1 -> { // brightness (left)
                                             val lp = window.attributes
                                             val cur = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
@@ -364,6 +389,28 @@ class PlayerActivity : ComponentActivity() {
 
             hint?.let {
                 Text(it, style = ts(16, FontWeight.Bold, Color.White), modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(16.dp)).background(Color(0x99000000)).padding(horizontal = 18.dp, vertical = 10.dp))
+            }
+
+            // the site's own buttons for this video (like, repost, save) + share, down the right side
+            LaunchedEffect(item?.url) { Hub.acts = null; if (!local && item != null) { delay(400); Hub.act("state") } }
+            if (!inPip && !locked && !local && item != null && (controls || reel)) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Column(
+                        Modifier.align(Alignment.CenterEnd).padding(end = 10.dp, top = 60.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        val a = Hub.acts.orEmpty()
+                        if ("like" in a) SideBtn(if (a["like"] == true) R.drawable.ic_heart_fill else R.drawable.ic_heart, "إعجاب", if (a["like"] == true) Color(0xFFFF4D6D) else Color.White) { Hub.act("like") }
+                        if ("repost" in a) SideBtn(R.drawable.ic_repeat_2, "إعادة نشر", if (a["repost"] == true) d.mint else Color.White) { Hub.act("repost") }
+                        if ("save" in a) SideBtn(if (a["save"] == true) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark, "حفظ", if (a["save"] == true) Color(0xFFFFC145) else Color.White) { Hub.act("save") }
+                        SideBtn(R.drawable.ic_share_2, "مشاركة", Color.White) {
+                            val link = Hub.actsLink.ifBlank { item.pageUrl.ifBlank { item.url } }
+                            startActivity(android.content.Intent.createChooser(
+                                android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, link), "مشاركة",
+                            ))
+                        }
+                    }
+                }
             }
 
             if (!inPip) AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut()) {
@@ -606,4 +653,11 @@ class PlayerActivity : ComponentActivity() {
     }
 }
 
-
+/** A round button with a small label under it (the sites' side buttons). */
+@Composable
+private fun SideBtn(icon: Int, label: String, tint: Color, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(4.dp)) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x4D000000)), contentAlignment = Alignment.Center) { Ico(icon, 24.dp, tint) }
+        Text(label, style = ts(10, FontWeight.SemiBold, Color.White), modifier = Modifier.padding(top = 3.dp))
+    }
+}
