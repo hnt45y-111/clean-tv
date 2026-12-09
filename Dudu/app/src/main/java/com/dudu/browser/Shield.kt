@@ -81,6 +81,14 @@ object Shield {
                         null
                     }
                     "play" -> onPlay(tab, o)
+                    "rect" -> {
+                        val tk = o.optString("token")
+                        val v = if (o.optBoolean("gone")) VRect(0f, 0f, 0f, 0f, true)
+                        else VRect(o.optDouble("x").toFloat(), o.optDouble("y").toFloat(), o.optDouble("w").toFloat(), o.optDouble("h").toFloat())
+                        lastRect = tk to v
+                        if (tk == Hub.token && Hub.tabId == tab.id) Hub.rect = v
+                        null
+                    }
                     else -> null
                 }
             }
@@ -203,6 +211,14 @@ object Shield {
         try { port?.postMessage(JSONObject().put("type", "reel").put("dir", dir).put("url", tab.url)) } catch (e: Exception) { Log.w(TAG, "reel", e) }
     }
 
+    /** Latest position reported by the page, possibly before the player took the video. */
+    var lastRect: Pair<String, VRect>? = null
+
+    /** Gives a page video back to the site player, at [posMs] (or where it was, when -1). */
+    fun releasePage(token: String, posMs: Long) {
+        try { port?.postMessage(JSONObject().put("type", "release").put("token", token).put("time", if (posMs >= 0) posMs / 1000.0 else -1.0)) } catch (e: Exception) { Log.w(TAG, "release", e) }
+    }
+
     private val tweetCache = object : LinkedHashMap<String, MediaItem>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MediaItem>?) = size > 40
     }
@@ -223,20 +239,43 @@ object Shield {
         val tweet = o.optString("tweet")
         val isReelPage = o.optBoolean("reelPage") || reel
 
+        val r = GeckoResult<Any>()
+        val answered = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun answer(v: Boolean) { if (answered.compareAndSet(false, true)) r.complete(JSONObject().put("intercept", v)) }
+        // in place of the site's player (like the page's own), unless the page went full screen or is a reels feed
+        val token = o.optString("token")
+        val act = MainActivity.current
+        val inline = token.isNotEmpty() && act != null && !isReelPage && o.optString("why") != "fullscreen" && !Hub.full
+
         fun deliver(item: MediaItem) {
             tab.playing = item
-            if (swapping) PlayerActivity.instance?.swap(item, tab.nextPageUrl)
-            else Ui.play = PlayReq(tab, item, start, isReelPage)
+            when {
+                swapping -> { Hub.swap(item, tab.nextPageUrl); answer(true) }
+                inline -> {
+                    Hub.open(act!!, listOf(item), 0, start, tab.id, tab.nextPageUrl, isLocal = false, isReel = false, inlineToken = token) { ok ->
+                        if (ok) { Hub.shown = true; answer(true) }
+                        else {
+                            answer(false)
+                            if (Hub.token == token) { Hub.token = null; Hub.stop() }
+                        }
+                    }
+                    // a slow server: leave the video to the page rather than wait forever
+                    scope.launch {
+                        kotlinx.coroutines.delay(12_000)
+                        if (!answered.get() && Hub.token == token && !Hub.shown) { answer(false); Hub.token = null; Hub.stop() }
+                    }
+                }
+                else -> { Ui.play = PlayReq(tab, item, start, isReelPage); answer(true) }
+            }
         }
 
-        val r = GeckoResult<Any>()
         scope.launch {
             // X: the post itself tells exactly which video this is and lists every quality
             val xid = Regex("/status/(\\d+)").find(tweet)?.groupValues?.get(1)
             if (xid != null && Regex("^https?://(www\\.|mobile\\.)?(x|twitter)\\.com/").containsMatchIn(tweet)) {
                 val cached = tweetCache[xid]
                 val item = cached ?: (withContext(Dispatchers.IO) { LinkGrab.resolve(tweet) } as? LinkGrab.Result.Found)?.item?.also { tweetCache[xid] = it }
-                if (item != null) { deliver(item); r.complete(JSONObject().put("intercept", true)); return@launch }
+                if (item != null) { deliver(item); return@launch }
             }
 
             // qualities the page lists itself
@@ -258,7 +297,6 @@ object Shield {
                 )
                 if (existing >= 0) tab.media[existing] = item else tab.media.add(item)
                 deliver(item)
-                r.complete(JSONObject().put("intercept", true))
                 return@launch
             }
             // blob: (MSE) players: the stream was detected from the network; match by the media id in the poster
@@ -266,11 +304,11 @@ object Shield {
             repeat(24) {
                 val m = best(tab, hint)
                 if (m != null && (hint.isNotEmpty() || it >= 2 || !swapping)) {
-                    deliver(m); r.complete(JSONObject().put("intercept", true)); return@launch
+                    deliver(m); return@launch
                 }
                 kotlinx.coroutines.delay(150)
             }
-            r.complete(JSONObject().put("intercept", false))
+            answer(false)
         }
         return r
     }

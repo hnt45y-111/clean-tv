@@ -99,6 +99,11 @@ class MainActivity : ComponentActivity() {
         Downloads.save(true)
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!Hub.full) Hub.pause() // the inline player stops with the browser
+    }
+
     override fun onDestroy() {
         if (current === this) current = null
         super.onDestroy()

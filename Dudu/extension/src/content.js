@@ -108,10 +108,85 @@ function isTheTapped(v) {
   return false;
 }
 
+// ---------- the inline dudu player follows the page video ----------
+// Every frame reports where the handed-over video is; iframes pass it up to the top page,
+// which sends it (in screen pixels) to the app. The app draws its player exactly there.
+let tracked = null; // { v, token }
+const handed = new Map(); // token -> video dudu is playing in its place
+let lastKey = '';
+const newToken = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+function emitRect(token, r) {
+  if (!isTop) { try { window.parent.postMessage({ __dudu: 'rect', token, r }, '*'); } catch (e) { /* ignore */ } return; }
+  const vv = window.visualViewport;
+  const s = vv ? vv.scale : 1;
+  const ox = vv ? vv.offsetLeft : 0;
+  const oy = vv ? vv.offsetTop : 0;
+  const k = (window.devicePixelRatio || 1) * s;
+  const m = r && r.w > 1 && r.h > 1 ? { x: (r.x - ox) * k, y: (r.y - oy) * k, w: r.w * k, h: r.h * k } : null;
+  const key = token + ':' + (m ? [m.x, m.y, m.w, m.h].map(Math.round).join(',') : 'gone');
+  if (key === lastKey) return;
+  lastKey = key;
+  toNative(m ? { type: 'rect', token, x: m.x, y: m.y, w: m.w, h: m.h } : { type: 'rect', token, gone: true });
+}
+
+function trackLoop() {
+  if (!tracked) return;
+  const { v, token } = tracked;
+  let r = null;
+  if (v.isConnected) {
+    const b = v.getBoundingClientRect();
+    if (b.width > 1 && b.height > 1) r = { x: b.left, y: b.top, w: b.width, h: b.height };
+  }
+  emitRect(token, r);
+  requestAnimationFrame(trackLoop);
+}
+
+function track(v, token) {
+  const running = !!tracked;
+  tracked = { v, token };
+  lastKey = '';
+  if (!running) requestAnimationFrame(trackLoop);
+}
+
+function untrack(token) {
+  if (!tracked || (token && tracked.token !== token)) return null;
+  const v = tracked.v;
+  tracked = null;
+  return v;
+}
+
+// a child frame reports its video: add the iframe's own position and pass it on
+window.addEventListener('message', (e) => {
+  const d = e.data;
+  if (!d || d.__dudu !== 'rect') return;
+  let fr = null;
+  for (const f of document.querySelectorAll('iframe, frame')) { if (f.contentWindow === e.source) { fr = f; break; } }
+  if (!fr) return;
+  let r = null;
+  if (d.r && fr.isConnected) {
+    const b = fr.getBoundingClientRect();
+    if (b.width > 1 && b.height > 1) r = { x: b.left + fr.clientLeft + d.r.x, y: b.top + fr.clientTop + d.r.y, w: d.r.w, h: d.r.h };
+  }
+  emitRect(d.token, r);
+});
+
+// the app closed its player: give the video back to the page at the second it reached
+browser.runtime.onMessage.addListener((msg) => {
+  if (!msg || msg.type !== 'dudu-release') return;
+  const t = untrack(msg.token);
+  const v = handed.get(msg.token) || t;
+  handed.delete(msg.token);
+  if (!v) return;
+  v.__duduHanded = null;
+  v.__duduSkipUntil = Date.now() + 1500;
+  if (typeof msg.time === 'number' && msg.time >= 0) { try { v.currentTime = msg.time; } catch (e) { /* ignore */ } }
+});
+
 function intercept(v, why) {
   if (!cfg.autoOpen) return;
   const now = Date.now();
-  if (v.__duduBusy || (v.__duduSkipUntil && now < v.__duduSkipUntil)) return;
+  if (v.__duduBusy || v.__duduHanded || (v.__duduSkipUntil && now < v.__duduSkipUntil)) return;
   const ua = navigator.userActivation;
   if (why === 'play' || why === 'unmute') {
     if (!isTheTapped(v)) return; // not the video the user touched: let it play where it is
@@ -126,31 +201,40 @@ function intercept(v, why) {
   if (r.width > 0 && r.width < 100 && r.height < 70) return; // tiny previews
   let src = v.currentSrc || v.src || '';
   if (!/^https?:/i.test(src)) src = '';
-  const at = v.currentTime || 0;
+  const reelPage = isReelPage();
+  const token = newToken();
+  // the page keeps playing while dudu loads the same video; it hands over once dudu has a picture
+  const inline = why !== 'fullscreen' && why !== 'reel' && !reelPage;
+  if (inline) track(v, token);
   v.__duduBusy = true;
-  v.pause();
-  const resume = () => {
-    v.__duduBusy = false;
-    v.__duduSkipUntil = Date.now() + 4000; // let it play here; a later play is intercepted again
-    v.play().catch(() => {});
-  };
   toNative({
-    type: 'play', why, src, pageUrl: location.href, title: document.title,
-    tweet: tweetOf(v), reelPage: isReelPage(), reel: why === 'reel',
-    time: at, width: v.videoWidth || 0, height: v.videoHeight || 0,
+    type: 'play', why, src, token, pageUrl: location.href, title: document.title,
+    tweet: tweetOf(v), reelPage, reel: why === 'reel',
+    time: v.currentTime || 0, width: v.videoWidth || 0, height: v.videoHeight || 0,
     poster: v.poster || '', sources: sourcesOf(v), next: isTop ? findNext() : '',
   }).then((res) => {
+    v.__duduBusy = false;
     if (res && res.intercept) {
-      v.__duduBusy = false;
-      v.__duduSkipUntil = Date.now() + 1200; // ignore the player's own retry right after
+      v.__duduSkipUntil = Date.now() + 1200; // ignore the page's own retry right after
+      v.pause();
+      if (inline) { v.__duduHanded = token; handed.set(token, v); } else untrack(token);
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    } else resume();
-  }).catch(resume);
+    } else {
+      untrack(token);
+      v.__duduSkipUntil = Date.now() + 4000; // let it play here; a later play is intercepted again
+      if (why === 'reel' && v.paused) v.play().catch(() => {});
+    }
+  }).catch(() => { v.__duduBusy = false; untrack(token); });
 }
 
 const isVideo = (t) => t instanceof HTMLVideoElement;
 
-document.addEventListener('play', (e) => { if (isVideo(e.target)) intercept(e.target, 'play'); }, true);
+document.addEventListener('play', (e) => {
+  const v = e.target;
+  if (!isVideo(v)) return;
+  if (v.__duduHanded) { v.pause(); return; } // dudu is playing it in place
+  intercept(v, 'play');
+}, true);
 
 // muted autoplay (X, Instagram, Facebook...): tapping to turn the sound on means "watch this"
 document.addEventListener('volumechange', (e) => {

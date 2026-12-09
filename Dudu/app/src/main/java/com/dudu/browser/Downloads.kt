@@ -351,54 +351,151 @@ object Downloads {
         }
     }
 
+    /** One connection working on one chunk. */
+    private class Att(val chunk: Int, val len: Long) {
+        val written = AtomicLong(0)
+        @Volatile var job: Job? = null
+        @Volatile var startedAt = 0L
+        @Volatile var slow = false
+    }
+
+    /**
+     * Downloads a file in chunks over several connections at once. With the accelerator on
+     * (S.accelerate): smaller chunks, more connections while the speed keeps rising, slow
+     * connections are dropped and re-opened, and the last chunks are raced by two connections.
+     */
     private suspend fun multi(it: DItem, sink: Sink, conns: Int) = coroutineScope {
+        val boost = S.accelerate
         if (it.chunkSize <= 0 || it.connectionsUsed == 0) {
-            it.chunkSize = (it.total / (conns * 4)).coerceIn(512L * 1024, 8L * 1024 * 1024)
+            it.chunkSize = if (boost) (it.total / (conns * 8)).coerceIn(256L * 1024, 4L * 1024 * 1024)
+            else (it.total / (conns * 4)).coerceIn(512L * 1024, 8L * 1024 * 1024)
             it.chunks = BitSet()
             it.connectionsUsed = conns
         }
         val chunk = it.chunkSize
         val n = ((it.total + chunk - 1) / chunk).toInt()
-        val doneBefore = (0 until n).filter { i -> it.chunks.get(i) }.sumOf { i -> minOf(chunk, it.total - i * chunk) }
+        fun lenOf(i: Int) = minOf(chunk, it.total - i * chunk)
+        val lock = Any()
+        val pending = java.util.concurrent.ConcurrentLinkedDeque<Int>()
+        var doneBefore = 0L
+        for (i in 0 until n) if (it.chunks.get(i)) doneBefore += lenOf(i) else pending.add(i)
+        val remaining = AtomicInteger(pending.size)
         baseMap[it.id] = doneBefore
         it.counter.set(0)
         it.done = doneBefore
-        val next = AtomicInteger(0)
-        val lock = Any()
-        fun take(): Int? {
+        val running = java.util.concurrent.ConcurrentHashMap<Int, MutableList<Att>>()
+        fun isDone(i: Int) = synchronized(lock) { it.chunks.get(i) }
+
+        // next chunk; in the accelerator's end game, a second connection for the slowest running chunk
+        fun take(): Pair<Int, Boolean>? {
             while (true) {
-                val i = next.getAndIncrement()
-                if (i >= n) return null
-                if (!synchronized(lock) { it.chunks.get(i) }) return i
+                val i = pending.pollFirst() ?: break
+                if (!isDone(i)) return i to false
+            }
+            if (!boost) return null
+            val cand = running.entries.filter { (i, l) -> !isDone(i) && synchronized(l) { l.size } < 2 }
+                .maxByOrNull { (_, l) -> synchronized(l) { l.maxOfOrNull { a -> a.len - a.written.get() } ?: 0L } }
+            return cand?.let { c -> c.key to true }
+        }
+
+        suspend fun worker() {
+            while (true) {
+                val (i, dup) = take() ?: break
+                val start = i * chunk
+                val end = start + lenOf(i) - 1
+                val att = Att(i, lenOf(i))
+                val list = running.getOrPut(i) { mutableListOf() }
+                synchronized(list) { list.add(att) }
+                var attempt = 0
+                try {
+                    while (!isDone(i)) {
+                        ensureActive()
+                        var err: Exception? = null
+                        var ok = false
+                        att.written.set(0)
+                        att.slow = false
+                        att.startedAt = System.currentTimeMillis()
+                        val j = launch(Dispatchers.IO) {
+                            try {
+                                fetchRange(it, sink.channel, start, end, att.written)
+                                ok = true
+                            } catch (e: CancellationException) {
+                                it.counter.addAndGet(-att.written.get())
+                                throw e
+                            } catch (e: Exception) {
+                                it.counter.addAndGet(-att.written.get())
+                                err = e
+                            }
+                        }
+                        att.job = j
+                        j.join()
+                        if (ok) {
+                            val first = synchronized(lock) { if (it.chunks.get(i)) false else { it.chunks.set(i); true } }
+                            if (first) {
+                                remaining.decrementAndGet()
+                                // the other connection on this chunk lost the race
+                                synchronized(list) { list.filter { a -> a !== att }.forEach { a -> a.job?.cancel() } }
+                            } else it.counter.addAndGet(-att.written.get())
+                            break
+                        }
+                        if (isDone(i)) break
+                        if (att.slow) continue // dropped for being slow: open a fresh connection right away
+                        val e = err ?: break
+                        if (dup) break // a helper connection that failed: the main one carries on
+                        if (e is Fail || ++attempt > 6) throw e
+                        delay(800L * attempt)
+                    }
+                } finally {
+                    synchronized(list) { list.remove(att) }
+                }
             }
         }
-        val workers = (1..conns).map { _ ->
-            launch(Dispatchers.IO) {
-                while (true) {
-                    val i = take() ?: break
-                    val start = i * chunk
-                    val end = minOf(it.total, start + chunk) - 1
-                    var attempt = 0
-                    while (true) {
-                        ensureActive()
-                        val written = AtomicLong(0)
-                        try {
-                            fetchRange(it, sink.channel, start, end, written)
-                            synchronized(lock) { it.chunks.set(i) }
-                            break
-                        } catch (e: CancellationException) {
-                            it.counter.addAndGet(-written.get())
-                            throw e
-                        } catch (e: Exception) {
-                            it.counter.addAndGet(-written.get())
-                            if (e is Fail || ++attempt > 6) throw e
-                            delay(800L * attempt)
+
+        val alive = AtomicInteger(0)
+        fun spawn(scope: CoroutineScope) { alive.incrementAndGet(); scope.launch(Dispatchers.IO) { try { worker() } finally { alive.decrementAndGet() } } }
+
+        coroutineScope {
+        repeat(conns) { spawn(this) }
+
+        if (boost) {
+            // more connections while they make it faster
+            launch {
+                var workers = conns
+                var last = 0L
+                var prev = it.counter.get()
+                delay(2500)
+                while (remaining.get() > 0 && alive.get() > 0 && workers < 32 && pending.isNotEmpty()) {
+                    val now = it.counter.get()
+                    val speed = now - prev
+                    prev = now
+                    if (last > 0 && speed < last * 1.08) break // no gain any more: the line (or the server) is full
+                    last = speed
+                    val add = minOf(4, 32 - workers)
+                    repeat(add) { spawn(this@coroutineScope) }
+                    workers += add
+                    delay(2500)
+                }
+            }
+            // drop connections that are far slower than the others
+            launch {
+                while (remaining.get() > 0 && alive.get() > 0) {
+                    delay(1000)
+                    val now = System.currentTimeMillis()
+                    val all = running.values.flatMap { l -> synchronized(l) { l.toList() } }.filter { a -> a.job?.isActive == true }
+                    if (all.size < 3) continue
+                    val rate = all.associateWith { a -> a.written.get() * 1000.0 / (now - a.startedAt).coerceAtLeast(1) }
+                    val median = rate.values.sorted()[rate.size / 2]
+                    for ((a, r) in rate) {
+                        if (now - a.startedAt > 4000 && r < median * 0.3 && a.len - a.written.get() > a.len / 4) {
+                            a.slow = true
+                            a.job?.cancel()
                         }
                     }
                 }
             }
         }
-        workers.forEach { w -> w.join() }
+        }
+        if (remaining.get() > 0) throw IOException("انقطع الاتصال")
         it.counter.set(it.total - doneBefore)
         it.done = it.total
     }
@@ -566,7 +663,8 @@ object Downloads {
         estimate()
         val keys = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
         val next = AtomicInteger(0)
-        val conns = S.connections.coerceIn(1, 32)
+        // the accelerator fetches twice as many pieces at once
+        val conns = (if (S.accelerate) S.connections * 2 else S.connections).coerceIn(1, 32)
         coroutineScope {
             (1..conns).map { _ ->
                 launch {

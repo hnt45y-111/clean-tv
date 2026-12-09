@@ -77,6 +77,8 @@ object S {
 
     // downloads
     var connections by int("connections", 16)
+    /** Download accelerator: adapts connections to the line, drops slow ones, races the last pieces. */
+    var accelerate by bool("accelerate", false)
     var wifiOnly by bool("wifiOnly", false)
     var parallelDownloads by int("parallelDownloads", 3)
 

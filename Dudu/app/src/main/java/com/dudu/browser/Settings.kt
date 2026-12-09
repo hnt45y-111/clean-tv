@@ -130,7 +130,7 @@ private fun SettingsHome() {
         Group(Modifier.padding(horizontal = 16.dp)) {
             SettingRow(R.drawable.ic_clapperboard, "المشغل", if (S.autoOpenPlayer) "يفتح تلقائيًا عند التشغيل" else "يدوي", onClick = { Nav.go("settings/player") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_zap, "التحميل", "${S.connections} اتصالات · ${S.parallelDownloads} ملفات معًا", onClick = { Nav.go("settings/downloads") }) { Chev() }
+            SettingRow(R.drawable.ic_zap, "التحميل", "${S.connections} اتصالات · ${S.parallelDownloads} ملفات معًا" + if (S.accelerate) " · المسرّع" else "", onClick = { Nav.go("settings/downloads") }) { Chev() }
         }
         SectionTitle("البيانات")
         Group(Modifier.padding(horizontal = 16.dp)) {
@@ -377,7 +377,7 @@ fun ToolsPicker() {
 @Composable
 fun PlayerOptions() {
     Group(Modifier.padding(16.dp)) {
-        SettingRow(R.drawable.ic_clapperboard, "فتح مشغل dudu تلقائيًا", "عند تشغيل أي فيديو في الصفحة") { DSwitch(S.autoOpenPlayer) { S.autoOpenPlayer = it; Shield.pushConfig() } }
+        SettingRow(R.drawable.ic_clapperboard, "مشغل dudu هو الأساسي", "يشتغل الفيديو بمكانه في الصفحة بمشغل dudu فورًا") { DSwitch(S.autoOpenPlayer) { S.autoOpenPlayer = it; Shield.pushConfig() } }
         Divider()
         SettingRow(R.drawable.ic_list_end, "تشغيل التالي تلقائيًا", "ينتقل للفيديو أو الحلقة التالية بعد 5 ثوانٍ") { DSwitch(S.autoplayNext) { S.autoplayNext = it } }
     }
@@ -399,6 +399,20 @@ fun PlayerOptions() {
 
 @Composable
 fun DownloadOptions() {
+    Group(Modifier.padding(16.dp)) {
+        SettingRow(R.drawable.ic_zap, "مسرّع التحميل", if (S.accelerate) "مفعّل: يستغل كامل سرعة الإنترنت" else "متوقف") { DSwitch(S.accelerate) { S.accelerate = it } }
+    }
+    Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 6.dp)) {
+        Text("كيف يعمل؟", style = ts(13, FontWeight.SemiBold, d.tx))
+        listOf(
+            "يقسّم الملف إلى قطع أصغر ويحمّلها معًا من عدة اتصالات.",
+            "يزيد عدد الاتصالات تدريجيًا (حتى 32) ما دامت السرعة ترتفع، ويتوقف عن الزيادة عندما يمتلئ خط الإنترنت أو يحدّ الخادم.",
+            "يراقب كل اتصال؛ الاتصال الأبطأ بكثير من البقية يُقطع ويُفتح بدله اتصال جديد (غالبًا عبر مسار أسرع).",
+            "في النهاية يحمّل آخر القطع من اتصالين معًا ويأخذ الأسرع، فلا ينتظر الملف قطعة واحدة بطيئة.",
+            "في فيديوهات البث (m3u8 وغيرها) يضاعف عدد الأجزاء التي تُحمّل معًا.",
+        ).forEach { t -> Text("•  $t", style = ts(12, c = d.mu), modifier = Modifier.padding(top = 4.dp)) }
+        Text("لا يتجاوز سرعة باقتك؛ هو يقرّب التحميل منها قدر الإمكان. قد يستهلك البطارية والبيانات أكثر قليلًا.", style = ts(12, FontWeight.Medium, d.acc), modifier = Modifier.padding(top = 6.dp))
+    }
     SectionTitle("اتصالات لكل ملف: ${S.connections}")
     Text("كلما زاد العدد زادت السرعة. بعض الخوادم تحدّ من الاتصالات.", style = ts(12, c = d.mu), modifier = Modifier.padding(horizontal = 22.dp))
     Slider(

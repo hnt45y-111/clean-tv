@@ -210,7 +210,7 @@ fun DownloadsScreen() {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("${formatBytes(Downloads.totalSpeed)}/ث", style = ts(22, FontWeight.Bold, Color.White))
-                Text("${running.size} قيد التحميل · ${S.connections} اتصالات لكل ملف", style = ts(12, c = Color(0xDDFFFFFF)))
+                Text("${running.size} قيد التحميل · " + (if (S.accelerate) "المسرّع يعمل ⚡" else "${S.connections} اتصالات لكل ملف"), style = ts(12, c = Color(0xDDFFFFFF)))
             }
             Text("إيقاف الكل", style = ts(13, FontWeight.Bold, Color.White), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)).clickable { Downloads.pauseAll() }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
@@ -221,7 +221,7 @@ fun DownloadsScreen() {
             Column(Modifier.fillMaxWidth().weight(1f).padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 IconBox(R.drawable.ic_folder_down, size = 70.dp)
                 Text("لا توجد تحميلات", style = ts(17, FontWeight.Bold, d.tx), modifier = Modifier.padding(top = 14.dp))
-                Text("شغّل أي فيديو في المتصفح واضغط زر التحميل", style = ts(13, c = d.mu), modifier = Modifier.padding(top = 4.dp), textAlign = TextAlign.Center)
+                Text("شغّل أي فيديو في المتصفح واضغط أيقونة التحميل في الأعلى", style = ts(13, c = d.mu), modifier = Modifier.padding(top = 4.dp), textAlign = TextAlign.Center)
             }
         } else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(items, key = { it.id }) { DownloadRow(it, onDelete = { confirmDelete = it }) }

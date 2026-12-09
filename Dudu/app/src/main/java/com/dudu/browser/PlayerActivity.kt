@@ -93,28 +93,24 @@ import kotlinx.coroutines.delay
 import org.json.JSONArray
 import androidx.media3.common.MediaItem as XItem
 
-/** dudu's own full-screen player: download button, auto-play next and landscape full screen. */
+/** dudu's full-screen player. It shows [Hub]'s player, the same one used inside the page. */
 @OptIn(UnstableApi::class)
 class PlayerActivity : ComponentActivity() {
-    private lateinit var player: ExoPlayer
-    private var items by mutableStateOf(listOf<MediaItem>())
-    private var index by mutableIntStateOf(0)
-    private var nextPage by mutableStateOf<String?>(null)
-    private var tabId = -1L
-    private var local = false
+    private val player: ExoPlayer get() = Hub.player(this)
+    private val items get() = Hub.items
+    private val index get() = Hub.index
+    private val local get() = Hub.local
+    private val reel get() = Hub.reel
+    private val playing get() = Hub.playing
+    private val buffering get() = Hub.buffering
+    private val ended get() = Hub.ended
+    private val error get() = Hub.error
+    private val tracksVersion get() = Hub.tracksVersion
+    private val hasNext get() = Hub.hasNext
     private var inPip by mutableStateOf(false)
     private var landscape by mutableStateOf(false)
-    /** Reels mode: the page is a vertical video feed, swiping flips to the next video of the page. */
-    private var reel by mutableStateOf(false)
-
-    // playback state for the UI
-    private var playing by mutableStateOf(false)
-    private var buffering by mutableStateOf(true)
-    private var ended by mutableStateOf(false)
-    private var error by mutableStateOf<String?>(null)
-    private var tracksVersion by mutableIntStateOf(0)
-    private var videoW = 16
-    private var videoH = 9
+    /** Leaving back to the player inside the page: keep playing. */
+    private var toInline = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,132 +121,57 @@ class PlayerActivity : ComponentActivity() {
         }
         immersive()
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_USER
-        player = ExoPlayer.Builder(this)
-            .setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
-            .setHandleAudioBecomingNoisy(true)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
-            .build()
-        player.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-            override fun onPlaybackStateChanged(state: Int) {
-                buffering = state == Player.STATE_BUFFERING
-                ended = state == Player.STATE_ENDED
-            }
-            override fun onPlayerError(e: PlaybackException) {
-                error = when (e.errorCode) {
-                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "الخادم رفض تشغيل الفيديو"
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "تحقق من اتصال الإنترنت"
-                    PlaybackException.ERROR_CODE_DRM_UNSPECIFIED, PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED -> "هذا الفيديو محمي"
-                    else -> "تعذّر تشغيل الفيديو"
-                }
-            }
-            override fun onTracksChanged(tracks: Tracks) { tracksVersion++ }
-            override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
-                if (videoSize.width > 0 && videoSize.height > 0) {
-                    videoW = videoSize.width; videoH = videoSize.height
-                    updatePip()
-                }
-            }
-        })
-        player.setPlaybackSpeed(S.playerSpeed.toFloatOrNull() ?: 1f)
+        player
+        Hub.full = true
         load(intent)
-        setContent { DuduTheme { PlayerScreen() } }
+        setContent {
+            DuduTheme {
+                val w = Hub.videoW; val h = Hub.videoH; val p = Hub.playing
+                LaunchedEffect(w, h, p) { updatePip() }
+                PlayerScreen()
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        savePosition()
+        toInline = false
+        Hub.full = true
         load(intent)
     }
 
     private fun load(intent: Intent) {
-        local = false
+        if (intent.getBooleanExtra("attach", false)) {
+            if (!Hub.active) finish()
+            return
+        }
         if (intent.action == Intent.ACTION_VIEW && intent.data != null) {
             val uri = intent.data!!
-            local = true
-            items = listOf(MediaItem(uri.toString(), MediaItem.kindFor(uri.toString(), intent.type ?: ""), intent.type ?: "", title = displayName(uri)))
-            index = 0
-            nextPage = null
-            play(0, 0)
+            val m = MediaItem(uri.toString(), MediaItem.kindFor(uri.toString(), intent.type ?: ""), intent.type ?: "", title = displayName(uri))
+            Hub.open(this, listOf(m), 0, 0, -1, null, isLocal = true, isReel = false)
             return
         }
         val arr = try { JSONArray(intent.getStringExtra("playlist") ?: "[]") } catch (e: Exception) { JSONArray() }
-        items = (0 until arr.length()).map { MediaItem.fromJson(arr.getJSONObject(it)) }
-        local = intent.getBooleanExtra("local", false)
-        reel = intent.getBooleanExtra("reel", false)
-        nextPage = intent.getStringExtra("next")
-        tabId = intent.getLongExtra("tab", -1)
-        val i = intent.getIntExtra("index", 0).coerceIn(0, (items.size - 1).coerceAtLeast(0))
-        if (items.isEmpty()) { finish(); return }
-        play(i, intent.getLongExtra("start", 0))
+        val list = (0 until arr.length()).map { MediaItem.fromJson(arr.getJSONObject(it)) }
+        if (list.isEmpty()) { finish(); return }
+        Hub.open(
+            this, list, intent.getIntExtra("index", 0), intent.getLongExtra("start", 0), intent.getLongExtra("tab", -1),
+            intent.getStringExtra("next"), intent.getBooleanExtra("local", false), intent.getBooleanExtra("reel", false),
+        )
     }
 
     private fun displayName(uri: Uri): String = try {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
     } catch (e: Exception) { null } ?: uri.lastPathSegment ?: "فيديو"
 
-    private fun play(i: Int, startMs: Long) {
-        val item = items.getOrNull(i) ?: return
-        index = i
-        error = null
-        ended = false
-        val http = DefaultHttpDataSource.Factory()
-            .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(20_000).setReadTimeoutMs(30_000)
-            .setUserAgent(item.headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value ?: GECKO_UA)
-            .setDefaultRequestProperties(item.headers.filterKeys { !it.equals("user-agent", true) && !it.equals("range", true) })
-        val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http))
-        val b = XItem.Builder().setUri(item.url)
-        when (item.kind) {
-            "hls" -> b.setMimeType(MimeTypes.APPLICATION_M3U8)
-            "dash" -> b.setMimeType(MimeTypes.APPLICATION_MPD)
-        }
-        player.setMediaSource(factory.createMediaSource(b.build()))
-        player.prepare()
-        val pos = if (startMs > 0) startMs else S.position(item.url)
-        if (pos > 0) player.seekTo(pos)
-        player.playWhenReady = true
-    }
+    private fun play(i: Int, startMs: Long) = Hub.play(i, startMs)
+    private fun next() { if (!Hub.next()) finish() }
+    private fun prev() = Hub.prev()
 
-    private val hasNext get() = reel || index < items.lastIndex || (!nextPage.isNullOrEmpty() && !local)
-
-    private fun reelStep(dir: Int) {
-        val t = Tabs.list.firstOrNull { it.id == tabId } ?: Tabs.current ?: return
-        savePosition(done = true)
-        Shield.requestReel(t, dir)
-    }
-
-    /** The page started another video while the player is open (reels): show it here. */
-    fun swap(item: MediaItem, next: String?) {
-        runOnUiThread {
-            savePosition()
-            if (!next.isNullOrEmpty()) nextPage = next
-            val i = items.indexOfFirst { it.url == item.url }
-            if (i >= 0) { items = items.toMutableList().also { l -> l[i] = item }; play(i, 0) }
-            else { items = items + item; play(items.lastIndex, 0) }
-        }
-    }
-
-    private fun next() {
-        if (reel) { reelStep(1); return }
-        savePosition(done = true)
-        if (index < items.lastIndex) play(index + 1, 0)
-        else if (!nextPage.isNullOrEmpty()) {
-            Ui.nextPage = tabId to nextPage!!
-            finish()
-        }
-    }
-
-    private fun prev() {
-        if (reel) { reelStep(-1); return }
-        if (player.currentPosition > 5000 || index == 0) player.seekTo(0) else play(index - 1, 0)
-    }
-
-    private fun savePosition(done: Boolean = false) {
-        val item = items.getOrNull(index) ?: return
-        val dur = player.duration
-        val pos = player.currentPosition
-        if (done || dur <= 0 || dur < 60_000 || pos > dur - 15_000) S.savePosition(item.url, 0) else S.savePosition(item.url, pos)
+    /** Back: return to the video inside the page when it came from there. */
+    private fun leave() {
+        if (Hub.token != null && !Hub.reel && Hub.active) { toInline = true; Hub.full = false }
+        finish()
     }
 
     private fun immersive() {
@@ -266,7 +187,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun pipParams(): PictureInPictureParams? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
-        val r = Rational(videoW, videoH).let { if (it.toFloat() > 2.39f) Rational(239, 100) else if (it.toFloat() < 0.42f) Rational(42, 100) else it }
+        val r = Rational(Hub.videoW, Hub.videoH).let { if (it.toFloat() > 2.39f) Rational(239, 100) else if (it.toFloat() < 0.42f) Rational(42, 100) else it }
         val b = PictureInPictureParams.Builder().setAspectRatio(r)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAutoEnterEnabled(playing).setSeamlessResizeEnabled(true)
         return b.build()
@@ -300,14 +221,13 @@ class PlayerActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         visible = false
-        savePosition()
-        if (!inPip) player.pause()
+        Hub.savePosition()
+        if (!inPip && !toInline) Hub.pause()
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null
-        savePosition()
-        player.release()
+        if (toInline) Hub.full = false else Hub.stop()
         super.onDestroy()
     }
 
@@ -353,7 +273,7 @@ class PlayerActivity : ComponentActivity() {
                 if (countdown == 0) { countdown = -1; next() }
             } else countdown = -1
         }
-        BackHandler(enabled = landscape) { toggleLandscape() }
+        BackHandler { if (landscape) toggleLandscape() else leave() }
 
         val item = items.getOrNull(index)
         Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -458,7 +378,7 @@ class PlayerActivity : ComponentActivity() {
 
                     // top bar
                     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        PBtn(R.drawable.ic_x, 42) { finish() }
+                        PBtn(R.drawable.ic_x, 42) { finish() } // closes everything
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(item?.displayName ?: "", style = ts(14, FontWeight.SemiBold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
