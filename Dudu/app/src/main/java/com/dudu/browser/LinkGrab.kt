@@ -29,6 +29,10 @@ object LinkGrab {
             if (MEDIA_EXT.containsMatchIn(url.substringBefore('#'))) {
                 return@withContext Result.Found(MediaItem(url, MediaItem.kindFor(url), headers = mapOf("Referer" to Url.site(url).let { "https://$it/" }), pageUrl = url, title = Url.fileName(url)))
             }
+            // 2. YouTube: the qualities are read in the download sheet
+            YouTube.id(url)?.let { id ->
+                return@withContext Result.Found(MediaItem(url, "youtube", pageUrl = url, title = "", fileName = "youtube-$id"))
+            }
             // 2. X / Twitter posts
             xId(url)?.let { id -> x(id, url)?.let { return@withContext Result.Found(it) } }
             // 3. read the page for og:video / <video> / playlists
@@ -37,6 +41,14 @@ object LinkGrab {
         } catch (e: Exception) {
             Result.OpenedPage
         }
+    }
+
+    /** A short name for what the link points to, shown as soon as it is pasted. */
+    fun siteName(url: String): String = when {
+        YouTube.id(url) != null -> "فيديو يوتيوب"
+        xId(url) != null -> "منشور X (تويتر)"
+        MEDIA_EXT.containsMatchIn(url.substringBefore('#')) -> "رابط ملف مباشر"
+        else -> "رابط من ${Url.display(url).substringBefore('/')}"
     }
 
     private fun xId(url: String): String? =

@@ -37,7 +37,7 @@ data class Fmt(
         }
 }
 
-class FmtResult(val formats: List<Fmt>, val duration: Double, val error: String? = null)
+class FmtResult(val formats: List<Fmt>, val duration: Double, val error: String? = null, val title: String = "", val headers: Map<String, String>? = null)
 
 fun codecName(c: String): String {
     val parts = c.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.sortedBy { isAudioCodec(it) }
@@ -68,6 +68,7 @@ object Formats {
 
     suspend fun load(m: MediaItem): FmtResult = withContext(Dispatchers.IO) {
         try {
+            if (m.kind == "youtube" || YouTube.id(m.url) != null) return@withContext youtube(m)
             when (m.kind) {
                 "hls" -> hls(m)
                 "dash" -> dash(m)
@@ -76,6 +77,17 @@ object Formats {
         } catch (e: Exception) {
             FmtResult(emptyList(), 0.0, "تعذّر قراءة معلومات الفيديو")
         }
+    }
+
+    private fun youtube(m: MediaItem): FmtResult = try {
+        val id = YouTube.id(m.url) ?: YouTube.id(m.pageUrl) ?: throw Fail("رابط يوتيوب غير صحيح")
+        val info = YouTube.info(id)
+        val l = YouTube.formats(info)
+        FmtResult(l, info.duration, if (l.isEmpty()) "لا توجد جودات قابلة للتحميل" else null, info.title, info.headers)
+    } catch (e: Fail) {
+        FmtResult(emptyList(), 0.0, e.message)
+    } catch (e: Exception) {
+        FmtResult(emptyList(), 0.0, "تعذّر الاتصال بيوتيوب، تحقق من الإنترنت")
     }
 
     private fun mb(bps: Long, dur: Double) = if (bps > 0 && dur > 0) (bps / 8.0 * dur).toLong() else -1L

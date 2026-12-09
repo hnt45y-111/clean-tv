@@ -46,6 +46,7 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
     LaunchedEffect(m.url) {
         val r = Formats.load(m)
         res = r
+        if (r.title.isNotBlank() && m.title.isBlank()) name = Downloads.cleanName(r.title)
         sel = r.formats.firstOrNull { !it.audioOnly } ?: r.formats.firstOrNull()
         tab = if (sel?.audioOnly == true) 1 else 0
     }
@@ -58,7 +59,7 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
         Thumb(m.url, if (m.kind == "audio") R.drawable.ic_music else R.drawable.ic_film, Modifier.size(width = 70.dp, height = 50.dp), m.badge)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(m.title.ifBlank { m.displayName }, style = ts(15, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(m.title.ifBlank { r?.title?.ifBlank { null } ?: m.displayName }, style = ts(15, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis)
             val info = listOfNotNull(
                 r?.duration?.takeIf { it > 0 }?.let { formatTime((it * 1000).toLong()) },
                 Url.display(m.pageUrl.ifBlank { m.url }).ifEmpty { null },
@@ -78,7 +79,7 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
         Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Ico(R.drawable.ic_triangle_alert, 30.dp, d.red)
             Text(r.error ?: "لا توجد جودات قابلة للتحميل", style = ts(14, FontWeight.SemiBold, d.tx), modifier = Modifier.padding(top = 10.dp))
-            if (r.error == null || m.kind == "video" || m.kind == "audio") GhostButton("تحميل مباشر", Modifier.padding(top = 14.dp), R.drawable.ic_download) {
+            if (m.kind != "youtube" && (r.error == null || m.kind == "video" || m.kind == "audio")) GhostButton("تحميل مباشر", Modifier.padding(top = 14.dp), R.drawable.ic_download) {
                 Downloads.enqueue(m); onStarted("بدأ التحميل"); onClose()
             }
         }
@@ -146,7 +147,7 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
             Modifier.fillMaxWidth(), R.drawable.ic_download, mint = true, enabled = s != null,
         ) {
             val f = s ?: return@PrimaryButton
-            Downloads.enqueue(m, f, name)
+            Downloads.enqueue(r.headers?.let { h -> m.copy(headers = h, title = m.title.ifBlank { r.title }) } ?: m, f, name)
             onStarted(if (f.audioOnly) "بدأ تحميل الصوت" else "بدأ تحميل ${f.label}")
             onClose()
         }

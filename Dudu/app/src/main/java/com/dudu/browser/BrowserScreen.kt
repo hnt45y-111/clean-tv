@@ -479,7 +479,8 @@ private fun FindBar(tab: Tab) {
 @Composable
 private fun MediaIcon(tab: Tab) {
     val n = tab.media.count { it.playable }
-    val has = n > 0 || tab.playing != null
+    val yt = YouTube.id(tab.url) != null
+    val has = n > 0 || tab.playing != null || yt
     AnimatedVisibility(has, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
         Row {
             Spacer(Modifier.width(8.dp))
@@ -487,13 +488,14 @@ private fun MediaIcon(tab: Tab) {
                 Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(d.mint).clickable {
                     val list = tab.media.filter { it.playable }
                     val cur = tab.playing
-                    if (cur != null) Ui.downloadFor = cur
+                    if (yt) Ui.downloadFor = MediaItem(tab.url, "youtube", pageUrl = tab.url, title = tab.title.removeSuffix(" - YouTube"))
+                    else if (cur != null) Ui.downloadFor = cur
                     else if (list.size == 1) Ui.downloadFor = list[0] else Ui.mediaSheet = true
                 },
                 contentAlignment = Alignment.Center,
             ) {
                 Ico(R.drawable.ic_download, 19.dp, Color(0xFF04281F))
-                if (n > 1 && tab.playing == null) Box(
+                if (n > 1 && tab.playing == null && !yt) Box(
                     Modifier.align(Alignment.TopEnd).padding(3.dp).size(15.dp).clip(CircleShape).background(d.acc),
                     contentAlignment = Alignment.Center,
                 ) { Text(if (n > 9) "9+" else "$n", style = ts(9, FontWeight.Bold, Color.White)) }

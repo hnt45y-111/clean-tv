@@ -130,4 +130,13 @@ class ParsersTest {
         assertEquals(3723.5, Dash.seconds("PT1H2M3.5S"), 0.001)
         assertEquals(90.0, Dash.seconds("PT1M30S"), 0.001)
     }
+
+    @Test fun youtubeIds() {
+        val id = "dQw4w9WgXcQ"
+        listOf(
+            "https://www.youtube.com/watch?v=$id", "https://m.youtube.com/watch?feature=share&v=$id&t=10",
+            "https://youtu.be/$id?si=abc", "https://www.youtube.com/shorts/$id", "https://youtube.com/live/$id",
+        ).forEach { assertEquals(it, id, YouTube.id(it)) }
+        assertEquals(null, YouTube.id("https://example.com/watch?v=$id"))
+    }
 }

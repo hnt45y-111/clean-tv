@@ -110,7 +110,7 @@ class DItem(
     }
 }
 
-private class Fail(msg: String) : IOException(msg)
+class Fail(msg: String) : IOException(msg)
 
 /** Fast multi-connection download manager with resume and HLS support. */
 object Downloads {

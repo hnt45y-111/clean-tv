@@ -390,14 +390,16 @@ private fun LinkBox() {
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val link = LinkGrab.clean(text)
+    val valid = Url.isWeb(link)
     fun go() {
-        if (text.isBlank() || busy) return
+        if (!valid || busy) return
         busy = true; msg = null
         scope.launch {
             when (val r = LinkGrab.resolve(text)) {
                 is LinkGrab.Result.Found -> { Ui.downloadFor = r.item; Nav.back(); text = "" }
                 is LinkGrab.Result.OpenedPage -> {
-                    val t = Tabs.create(LinkGrab.clean(text), select = true)
+                    val t = Tabs.create(link, select = true)
                     Ui.grabTab = t.id
                     Ui.toast("شغّل الفيديو وسيظهر اختيار الجودة", R.drawable.ic_download)
                     Nav.back(); text = ""
@@ -407,15 +409,15 @@ private fun LinkBox() {
             busy = false
         }
     }
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-        Row(
-            Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(27.dp)).background(d.s1).border(1.dp, d.bd, RoundedCornerShape(27.dp)).padding(start = 16.dp, end = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Ico(R.drawable.ic_link, 19.dp, d.mu)
-            Spacer(Modifier.width(9.dp))
+    Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(d.s1)
+            .border(1.dp, if (valid) d.acc.copy(alpha = .6f) else d.bd, RoundedCornerShape(22.dp)).padding(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBox(R.drawable.ic_link, size = 36.dp)
+            Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f)) {
-                if (text.isEmpty()) Text("الصق رابط فيديو (X، يوتيوب، أي موقع)", style = ts(13, c = d.mu), maxLines = 1)
+                if (text.isEmpty()) Text("رابط فيديو من يوتيوب، X أو أي موقع", style = ts(13, c = d.mu), maxLines = 1)
                 androidx.compose.foundation.text.BasicTextField(
                     text, { text = it; msg = null }, singleLine = true, textStyle = ts(14, c = d.tx),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(d.acc),
@@ -424,15 +426,54 @@ private fun LinkBox() {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            if (text.isEmpty()) Text("لصق", style = ts(13, FontWeight.SemiBold, d.acc), modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable {
-                val c = ctx.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()
-                if (!c.isNullOrBlank()) { text = c; go() }
-            }.padding(horizontal = 14.dp, vertical = 10.dp))
-            else Box(
-                Modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(d.mint).clickable(enabled = !busy) { go() }.padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) { Text(if (busy) "…" else "تحميل", style = ts(14, FontWeight.Bold, Color(0xFF04281F))) }
+            if (text.isNotEmpty() && !busy) Box(Modifier.size(32.dp).clip(CircleShape).clickable { text = ""; msg = null }, contentAlignment = Alignment.Center) {
+                Ico(R.drawable.ic_circle_x, 18.dp, d.mu)
+            }
         }
-        msg?.let { Text(it, style = ts(12, c = d.red), modifier = Modifier.padding(start = 12.dp, top = 4.dp)) }
+        Spacer(Modifier.height(10.dp))
+        if (text.isEmpty()) {
+            // 1. paste
+            Row(
+                Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(15.dp)).background(d.accSoft).clickable {
+                    val c = ctx.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()
+                    if (c.isNullOrBlank()) msg = "الحافظة فارغة، انسخ رابط الفيديو أولًا" else { text = LinkGrab.clean(c); msg = null }
+                },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+            ) {
+                Ico(R.drawable.ic_clipboard_paste, 18.dp, d.acc)
+                Spacer(Modifier.width(8.dp))
+                Text("لصق الرابط", style = ts(14, FontWeight.Bold, d.acc))
+            }
+        } else {
+            // 2. what the link is, then download
+            if (valid) Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ico(R.drawable.ic_circle_check, 14.dp, d.mint)
+                Spacer(Modifier.width(6.dp))
+                Text(LinkGrab.siteName(link), style = ts(12, FontWeight.Medium, d.mint))
+            }
+            Row(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(15.dp))
+                    .background(if (valid) d.mint else d.s2).clickable(enabled = valid && !busy) { go() },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+            ) {
+                val fg = if (valid) Color(0xFF04281F) else d.mu
+                if (busy) {
+                    androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text("جارِ التعرّف على الفيديو…", style = ts(14, FontWeight.Bold, fg))
+                } else {
+                    Ico(R.drawable.ic_download, 18.dp, fg)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (valid) "تحميل" else "الرابط غير صحيح", style = ts(15, FontWeight.Bold, fg))
+                }
+            }
+        }
+        msg?.let {
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Ico(R.drawable.ic_triangle_alert, 14.dp, d.red)
+                Spacer(Modifier.width(6.dp))
+                Text(it, style = ts(12, c = d.red))
+            }
+        }
     }
 }
