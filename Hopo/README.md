@@ -42,3 +42,6 @@ docker build -f server/Dockerfile -t hopo . && docker run -d -p 8080:8080 -v hop
 cd server && npm test
 cd ../tests && npm install && node core.e2e.js && node ui.smoke.js && node native.smoke.js
 ```
+
+## تشغيل سريع للفحص على نفس الشبكة
+شغّل `start.bat` (Windows) أو `./start.sh` (Mac/Linux) على كمبيوتر متصل بنفس الواي فاي، ثم اكتب العنوان الذي يظهر (مثل `http://192.168.1.5:8080`) في تطبيق الموبايل والشاشة. الكمبيوتر نفسه يفتح العنوان في المتصفح ليستخدم الويب.
