@@ -1,0 +1,1 @@
+{ "name": "hopo-tests", "private": true, "version": "1.0.0", "scripts": { "test": "node core.e2e.js" } }

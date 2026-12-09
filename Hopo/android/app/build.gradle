@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.hopo.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.hopo.app'
+        minSdk 24
+        targetSdk 34
+        versionCode(project.hasProperty('buildNum') ? project.property('buildNum').toString().toInteger() : 1)
+        versionName '1.0.0'
+        // optional: bake your server address into the app (the user can still change it in Settings)
+        buildConfigField 'String', 'DEFAULT_SERVER', '"' + (project.hasProperty('hopoServer') ? project.property('hopoServer') : '') + '"'
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        fixed {
+            storeFile file('hopo.keystore')
+            storePassword 'hopo1234'
+            keyAlias 'hopo'
+            keyPassword 'hopo1234'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixed }
+        release { signingConfig signingConfigs.fixed; minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // the whole web client is the app's UI: copied in at build time, never duplicated in the repository
+    sourceSets.main.assets.srcDirs += layout.buildDirectory.dir('web-assets').get().asFile
+}
+tasks.register('copyWeb', Copy) {
+    from('../../web') { exclude '**/*.md' }
+    into layout.buildDirectory.dir('web-assets')
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'copyWeb' }
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.core:core:1.13.1'
+    // scanning a QR code: Google's code scanner (no camera permission needed)
+    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+}
