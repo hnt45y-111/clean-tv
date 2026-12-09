@@ -1,151 +1,1318 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<style>
-:root{--bg:#0E1016;--card:#181B25;--card2:#212535;--txt:#F2F4FA;--mut:#8B91A7;--acc:#7C5CFF;--acc2:#22D3A6;--red:#FF5C7A}
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@font-face{font-family:Plex;font-weight:400;src:url(fonts/plex-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F,U+060C}@font-face{font-family:Plex;font-weight:400;src:url(fonts/plex-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}@font-face{font-family:Plex;font-weight:500;src:url(fonts/plex-arabic-500.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F,U+060C}@font-face{font-family:Plex;font-weight:500;src:url(fonts/plex-latin-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}@font-face{font-family:Plex;font-weight:600;src:url(fonts/plex-arabic-600.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F,U+060C}@font-face{font-family:Plex;font-weight:600;src:url(fonts/plex-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}@font-face{font-family:Plex;font-weight:700;src:url(fonts/plex-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F,U+060C}@font-face{font-family:Plex;font-weight:700;src:url(fonts/plex-latin-700.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+:root{--bg:#0A0C12;--s1:#12151F;--s2:#1A1E2B;--bd:#262B3D;--tx:#F3F5FB;--mu:#8D94AB;--vi:#7B61FF;--vi2:#4C7DFF;--mint:#2DE3B3;--red:#FF6B87}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#05060A;font-family:"DejaVu Sans",sans-serif;color:var(--txt);padding:40px;display:flex;flex-wrap:wrap;gap:40px;width:1560px}
-.phone{width:360px;height:760px;background:var(--bg);border-radius:36px;border:6px solid #2A2E3F;overflow:hidden;position:relative;display:flex;flex-direction:column}
-.status{height:28px;display:flex;justify-content:space-between;padding:8px 20px 0;font-size:11px;color:var(--mut);direction:ltr}
-.url{margin:8px 14px;background:var(--card);border-radius:22px;height:42px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:13px;color:var(--mut);direction:ltr}
-.url b{color:var(--txt);font-weight:500}
-.shield{margin-inline-start:auto;background:#12372F;color:var(--acc2);border-radius:12px;padding:3px 9px;font-size:11px}
-.nav{margin-top:auto;height:64px;background:var(--card);display:flex;justify-content:space-around;align-items:center;font-size:20px;color:var(--mut);border-top:1px solid #262A3B}
-.nav .on{color:var(--acc)}
-.nav small{display:block;font-size:10px;margin-top:2px}
-.nav div{text-align:center}
-.title{font-size:20px;font-weight:700;padding:14px 18px 6px}
-.logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:50px}
-.logo .mark{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--acc),#4B8BFF);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px #7C5CFF55}
-.logo .word{font-size:42px;font-weight:800;letter-spacing:1px;direction:ltr}
-.logo .word i{color:var(--acc2);font-style:normal}
-.search{margin:24px 22px 10px;background:var(--card);border-radius:26px;height:52px;display:flex;align-items:center;padding:0 18px;color:var(--mut);font-size:14px;border:1px solid #2B3047}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:18px 22px}
-.tile{text-align:center;font-size:11px;color:var(--mut)}
-.tile span{display:flex;width:56px;height:56px;border-radius:18px;background:var(--card2);margin:0 auto 6px;align-items:center;justify-content:center;font-size:22px}
-.stats{margin:8px 22px;background:linear-gradient(135deg,#1B1F33,#16283A);border-radius:20px;padding:16px;display:flex;justify-content:space-around;text-align:center}
-.stats b{display:block;font-size:22px;color:var(--acc2)}
-.stats small{font-size:11px;color:var(--mut)}
-.page{flex:1;position:relative;background:#fff;color:#222;padding:16px}
-.page h3{font-size:17px;margin-bottom:8px}
-.page .vid{height:190px;border-radius:12px;background:linear-gradient(135deg,#334,#668);display:flex;align-items:center;justify-content:center;color:#fff;font-size:38px;position:relative}
-.page p{font-size:12px;color:#666;margin-top:10px;line-height:1.7}
-.ad{margin-top:12px;height:70px;border:2px dashed #FF5C7A88;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#FF5C7A;font-size:12px;background:#FF5C7A12}
-.fab{position:absolute;bottom:18px;inset-inline-start:16px;background:linear-gradient(135deg,var(--acc),#4B8BFF);color:#fff;border-radius:26px;padding:12px 18px;font-size:13px;box-shadow:0 8px 24px #7C5CFF77;font-weight:700}
-.toast{position:absolute;top:10px;inset-inline:14px;background:#12372F;color:var(--acc2);border-radius:14px;padding:11px 14px;font-size:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 6px 20px #0006}
-.toast u{color:#fff;text-decoration:none;background:#ffffff22;padding:3px 10px;border-radius:10px}
-.player{flex:1;display:flex;flex-direction:column}
-.screen{height:250px;background:linear-gradient(135deg,#1c2340,#3b2f6b,#143a4a);position:relative;display:flex;align-items:center;justify-content:center}
-.screen .play{width:64px;height:64px;border-radius:50%;background:#ffffff26;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font-size:26px}
-.screen .top{position:absolute;top:10px;inset-inline:12px;display:flex;justify-content:space-between;font-size:13px}
-.dl{background:var(--acc2);color:#05261E;font-weight:800;border-radius:16px;padding:6px 14px;font-size:12px}
-.seek{position:absolute;bottom:14px;inset-inline:14px;direction:ltr}
-.bar{height:4px;background:#ffffff44;border-radius:4px;position:relative}
-.bar i{position:absolute;left:0;top:0;height:4px;width:38%;background:var(--acc);border-radius:4px}
-.bar i:after{content:"";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff}
-.seek small{display:flex;justify-content:space-between;font-size:10px;margin-top:8px;color:#ddd}
-.q{padding:16px 18px}
-.q h4{font-size:14px;margin-bottom:10px}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{background:var(--card2);border-radius:14px;padding:8px 14px;font-size:12px}
-.chip.on{background:var(--acc);color:#fff}
-.dlbtn{margin:16px 18px;background:linear-gradient(135deg,var(--acc2),#16A98A);color:#05261E;border-radius:18px;text-align:center;padding:15px;font-weight:800;font-size:15px}
-.item{margin:8px 16px;background:var(--card);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:center}
-.thumb{width:76px;height:56px;border-radius:12px;background:linear-gradient(135deg,#3b2f6b,#143a4a);flex:none;display:flex;align-items:center;justify-content:center;font-size:18px}
-.item .info{flex:1;min-width:0}
-.item .info b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item .info small{font-size:10px;color:var(--mut)}
-.prog{height:5px;background:#2A2F44;border-radius:5px;margin:7px 0 4px}
-.prog i{display:block;height:5px;border-radius:5px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
-.tabs{display:flex;gap:8px;padding:6px 16px}
-.tabs span{font-size:12px;padding:7px 14px;border-radius:14px;background:var(--card)}
-.tabs .on{background:var(--acc)}
-.row{margin:8px 16px;background:var(--card);border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
-.row small{display:block;color:var(--mut);font-size:10px;margin-top:3px}
-.sw{width:42px;height:24px;border-radius:14px;background:var(--acc2);position:relative;flex:none}
-.sw:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
-.sw.off{background:#3A3F57}.sw.off:after{left:21px}
-.cap{position:absolute;bottom:-34px;left:0;right:0;text-align:center;font-size:14px;color:#aab}
-.wrap{position:relative;padding-bottom:0}
-</style>
-</head>
-<body>
-
-<!-- 1 Home -->
+body{background:radial-gradient(1200px 700px at 50% -10%,#1a1740,#06070B 60%);font-family:Plex,sans-serif;color:var(--tx);padding:56px 60px;width:1500px;display:grid;grid-template-columns:repeat(3,380px);gap:56px 60px;justify-content:center}
+.ic{display:inline-flex;vertical-align:middle}.ic svg{display:block}
+.wrap{display:flex;flex-direction:column;align-items:center;gap:18px}
+.phone{width:380px;height:800px;background:var(--bg);border-radius:44px;border:7px solid #1c2030;box-shadow:0 0 0 1.5px #343a52,0 30px 70px #000a;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.phone:before{content:"";position:absolute;top:11px;left:50%;width:11px;height:11px;border-radius:50%;background:#000;transform:translateX(-50%);z-index:9}
+.cap{font-size:15px;color:var(--mu);font-weight:500}.cap b{color:var(--tx);font-weight:600;margin-inline-start:6px}
+.status{height:38px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0;font-size:12.5px;font-weight:600;direction:ltr;flex:none}
+.status .sr{display:flex;gap:7px;align-items:center}.bat{width:22px;height:11px;border:1.5px solid #fff;border-radius:3px;position:relative;display:inline-block}.bat:after{content:"";position:absolute;inset:1.5px;right:5px;background:#fff;border-radius:1px}
+.gesture{height:20px;flex:none;display:flex;align-items:center;justify-content:center}.gesture:after{content:"";width:118px;height:4.5px;border-radius:3px;background:#ffffff66}
+.hdr{display:flex;justify-content:space-between;align-items:center;padding:10px 20px 4px;flex:none}
+.brand{display:flex;align-items:center;gap:10px}.wm{font-size:26px;font-weight:700;direction:ltr;letter-spacing:.3px}.wm i{font-style:normal;color:var(--mint)}
+.h1{font-size:24px;font-weight:700}
+.round{width:42px;height:42px;border-radius:50%;background:var(--s1);border:1px solid var(--bd);color:var(--tx);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.round.g{background:#0009;border:0;backdrop-filter:blur(8px)}.round.s{width:38px;height:38px;background:var(--s2)}.round.r{color:var(--red)}
+.search{margin:14px 20px 4px;height:52px;border-radius:26px;background:var(--s1);border:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 18px;color:var(--mu);font-size:14.5px;flex:none}
+.sec{display:flex;justify-content:space-between;align-items:center;padding:16px 22px 9px;font-size:15px;font-weight:600;flex:none}.sec a{font-size:12.5px;color:var(--vi);font-weight:500}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 20px;flex:none}
+.quick div{text-align:center}.quick span{display:flex;height:60px;border-radius:20px;background:var(--s1);border:1px solid var(--bd);align-items:center;justify-content:center;color:#B9A8FF;margin-bottom:7px}.quick small{font-size:12px;color:var(--mu)}
+.prot{margin:20px 20px 0;border-radius:22px;padding:16px;background:linear-gradient(135deg,#14213a,#10223a 40%,#0f2d33);border:1px solid #23406a;flex:none}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:14px}.ph b{font-size:14px;font-weight:600}.ph em{margin-inline-start:auto;font-style:normal;font-size:11.5px;color:var(--mu)}
+.nums{display:flex}.nums div{flex:1;text-align:center}.nums b{display:block;font-size:24px;font-weight:700;color:var(--mint)}.nums small{font-size:11.5px;color:var(--mu)}
+.nums div+div{border-inline-start:1px solid #ffffff14}
+.item{margin:0 20px 10px;background:var(--s1);border:1px solid var(--bd);border-radius:20px;padding:11px;display:flex;align-items:center;gap:12px;flex:none}
+.thumb{width:84px;height:62px;border-radius:14px;position:relative;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.thumb em{position:absolute;bottom:5px;inset-inline-end:5px;font-style:normal;font-size:9.5px;background:#000a;padding:1.5px 6px;border-radius:6px;direction:ltr}
+.info{flex:1;min-width:0}.info b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.info small{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mu);margin-top:5px}
+.info small span{direction:ltr}.rd{color:var(--red)!important}
+.ok{color:var(--mint)}
+.prog{height:6px;background:var(--s2);border-radius:6px;margin-top:10px;overflow:hidden}.prog i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--vi),var(--mint))}
+.item.err{border-color:#4a2433}
+.nav{margin-top:auto;height:70px;background:var(--s1);border-top:1px solid var(--bd);display:flex;flex:none}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mu)}.nav small{font-size:11px;font-weight:500}.nav b{display:flex;width:56px;height:30px;border-radius:15px;align-items:center;justify-content:center}
+.nav .on{color:var(--tx)}.nav .on b{background:#2A2360;color:#C9BEFF}
+.tabs{display:flex;gap:8px;padding:12px 20px 14px;flex:none}.tabs span{font-size:13px;padding:8px 16px;border-radius:18px;background:var(--s1);border:1px solid var(--bd);color:var(--mu);font-weight:500}.tabs span i{font-style:normal;background:var(--vi);color:#fff;border-radius:9px;padding:1px 7px;font-size:11px;margin-inline-start:4px}
+.tabs .on{background:var(--vi);border-color:var(--vi);color:#fff}
+.item.dl .thumb{height:68px}
+/* browse */
+.url{margin:6px 16px 10px;height:46px;border-radius:23px;background:var(--s1);border:1px solid var(--bd);display:flex;align-items:center;gap:10px;padding:0 16px;font-size:14px;direction:ltr;flex:none}.url b{font-weight:500}
+.chipm{margin-inline-start:auto;display:inline-flex;gap:4px;align-items:center;background:#0f3a30;color:var(--mint);border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600}
+.page{flex:1;background:#F6F7FB;color:#1b1e29;padding:14px;position:relative;overflow:hidden}
+.toast{display:flex;gap:12px;align-items:center;background:#10181f;color:var(--mint);border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px #0005;border:1px solid #1d4a40;position:relative;z-index:2}
+.toast div{flex:1}.toast b{display:block;font-size:13px;color:#fff;font-weight:600}.toast small{font-size:11.5px;color:var(--mu)}.toast u{text-decoration:none;font-size:12px;color:#fff;background:#ffffff1f;padding:6px 13px;border-radius:12px;font-weight:500}
+.ptitle{font-size:18px;font-weight:700;margin:16px 2px 12px}
+.pvid{height:196px;border-radius:18px;background:linear-gradient(135deg,#3a3f68,#6b5aa8 55%,#3d7a93);display:flex;align-items:center;justify-content:center;position:relative}
+.pp{width:60px;height:60px;border-radius:50%;background:#ffffff33;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center}
+.dets{position:absolute;top:10px;inset-inline-start:10px;background:#000a;color:#fff;border-radius:12px;padding:5px 11px;font-size:11.5px;display:flex;gap:6px;align-items:center}
+.pl{height:9px;background:#dfe2ec;border-radius:5px;margin-top:12px}.pl.s{width:62%}
+.blk{margin-top:16px;height:74px;border:1.5px dashed #ff6b8799;border-radius:14px;background:#ff6b8712;color:#e04768;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12.5px;font-weight:500}
+.fab{position:absolute;bottom:16px;inset-inline-start:14px;display:flex;align-items:center;gap:9px;background:linear-gradient(135deg,var(--vi),var(--vi2));color:#fff;border-radius:28px;padding:13px 20px;font-weight:600;font-size:14px;box-shadow:0 12px 28px #6b52ff77}.fab i{font-style:normal;background:#ffffff30;border-radius:10px;padding:2px 9px;font-size:11.5px}
+.bnav{height:58px;background:var(--s1);border-top:1px solid var(--bd);display:flex;justify-content:space-around;align-items:center;color:var(--tx);flex:none}.bnav .dim{color:#4c5269}
+.tabn{width:28px;height:28px;border:2px solid var(--tx);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700}
+/* player */
+.pl3{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.scr{height:300px;background:linear-gradient(135deg,#1c2347,#43338a 55%,#17566a);position:relative;flex:none;margin-top:-38px;padding-top:38px}
+.scr .top{position:absolute;top:44px;inset-inline:14px;display:flex;align-items:center;gap:10px}.ttl{flex:1;font-size:13.5px;font-weight:600;text-align:center}
+.dlpill{display:flex;align-items:center;gap:6px;background:var(--mint);color:#04281f;border:0;border-radius:21px;height:38px;padding:0 15px;font-size:13px;font-weight:700;font-family:inherit}
+.ctl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:26px;padding-top:30px;direction:ltr}
+.big{width:68px;height:68px;border-radius:50%;background:#ffffff2e;backdrop-filter:blur(8px);border:1.5px solid #ffffff55;display:flex;align-items:center;justify-content:center;color:#fff}
+.seek{position:absolute;bottom:14px;inset-inline:16px;direction:ltr}.bar{height:4px;background:#ffffff44;border-radius:3px;position:relative}.bar i{position:absolute;left:0;top:0;height:100%;width:38%;background:var(--mint);border-radius:3px}.bar i:after{content:"";position:absolute;right:-7px;top:-5px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0008}
+.tm{display:flex;justify-content:space-between;font-size:11px;margin-top:11px;color:#e6e8f4}
+.opts{padding:6px 18px 0;flex:1}.og{padding:14px 0 4px}.ot{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:#cfd3e4;margin-bottom:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips span{padding:8px 16px;border-radius:16px;background:var(--s1);border:1px solid var(--bd);font-size:13px;color:var(--mu);font-weight:500}.chips .on{background:var(--vi);border-color:var(--vi);color:#fff}
+.cta{margin:10px 18px 14px;height:64px;border-radius:22px;background:linear-gradient(135deg,var(--mint),#18B98F);color:#04281f;display:flex;align-items:center;justify-content:center;gap:12px;flex:none}.cta b{display:block;font-size:15.5px;font-weight:700}.cta small{font-size:12px;opacity:.75;font-weight:500}
+/* settings */
+.sec+.grp{margin-top:0}
+.grp{margin:0 20px;background:var(--s1);border:1px solid var(--bd);border-radius:22px;overflow:hidden;flex:none}
+.row{display:flex;align-items:center;gap:13px;padding:10px 14px}.row+.row{border-top:1px solid var(--bd)}
+.ri{width:38px;height:38px;border-radius:12px;background:#221f4d;color:#B9A8FF;display:flex;align-items:center;justify-content:center;flex:none}
+.rt{flex:1}.rt b{display:block;font-size:14px;font-weight:600}.rt small{font-size:11.5px;color:var(--mu);margin-top:3px;display:block}
+.sw{width:46px;height:27px;border-radius:14px;background:var(--mint);position:relative;flex:none}.sw:after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:21px;height:21px;border-radius:50%;background:#fff;transform:translateX(0)}
+.sw{direction:ltr}.sw:after{left:22px;inset-inline-start:auto}.sw.off{background:#343a52}.sw.off:after{left:3px}
+.val{background:var(--s2);border:1px solid var(--bd);border-radius:12px;padding:6px 16px;font-weight:700;font-size:14px}.chev{color:var(--mu)}
+</style></head><body>
 <div class="wrap" id="s1"><div class="phone">
- <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
- <div class="logo"><div class="mark"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M7.5 10 12 14.5 16.5 10"/><path d="M5 19h14"/></svg></div><div class="word">du<i>du</i></div></div>
- <div class="search">🔍 &nbsp;ابحث أو اكتب عنوان موقع</div>
- <div class="tiles">
-  <div class="tile"><span>▶️</span>يوتيوب</div><div class="tile"><span>🎬</span>أفلام</div><div class="tile"><span>📺</span>مسلسلات</div><div class="tile"><span>➕</span>إضافة</div>
+<div class="status "><span>9:41</span><span class="sr"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>
+</span><i class="bat"></i></span></div>
+<div class="hdr"><div class="brand"><svg width="34" height="34" viewBox="0 0 64 64"><defs><linearGradient id="g34" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B6CFF"/><stop offset="1" stop-color="#4C7DFF"/></linearGradient></defs><rect width="64" height="64" rx="19" fill="url(#g34)"/><path d="M32 15v21" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 28l10 10 10-10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 48h26" stroke="#2DE3B3" stroke-width="5" stroke-linecap="round"/></svg><span class="wm">du<i>du</i></span></div><button class="round"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+  <path d="M3 3v5h5" />
+  <path d="M12 7v5l4 2" />
+</svg>
+</span></button></div>
+<div class="search"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m21 21-4.34-4.34" />
+  <circle cx="11" cy="11" r="8" />
+</svg>
+</span><span>ابحث أو اكتب عنوان الموقع</span></div>
+<div class="sec">وصول سريع</div>
+<div class="quick">
+ <div><span><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+  <path d="M2 12h20" />
+</svg>
+</span></span><small>متصفح</small></div><div><span><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m12.296 3.464 3.02 3.956" />
+  <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />
+  <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+  <path d="m6.18 5.276 3.1 3.899" />
+</svg>
+</span></span><small>أفلام</small></div><div><span><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m17 2-5 5-5-5" />
+  <rect width="20" height="15" x="2" y="7" rx="2" />
+</svg>
+</span></span><small>مسلسلات</small></div><div><span><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</svg>
+</span></span><small>إضافة</small></div>
+</div>
+<div class="prot">
+ <div class="ph"><span class="ic" style="color:var(--mint)">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>
+</span><b>الحماية مفعّلة</b><em>اليوم</em></div>
+ <div class="nums"><div><b>1,284</b><small>إعلان</small></div><div><b>37</b><small>نافذة منبثقة</small></div><div><b>12</b><small>توجيه</small></div></div>
+</div>
+<div class="sec">آخر التحميلات <a>عرض الكل</a></div>
+<div class="item"><div class="thumb" style="background:linear-gradient(135deg,#4B3FBF,#1D6E8C)"><span class="ic" style="opacity:.9">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M7 3v18" />
+  <path d="M3 7.5h4" />
+  <path d="M3 12h18" />
+  <path d="M3 16.5h4" />
+  <path d="M17 3v18" />
+  <path d="M17 7.5h4" />
+  <path d="M17 16.5h4" />
+</svg>
+</span><em>12:40</em></div><div class="info"><b>رحلة الشمال - الجزء 2</b><small>148 MB · قبل ساعة</small></div><span class="ok"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg>
+</span></span></div>
+<div class="item"><div class="thumb" style="background:linear-gradient(135deg,#B8437A,#5B3FBF)"><span class="ic" style="opacity:.9">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" />
+  <circle cx="18" cy="16" r="3" />
+  <circle cx="6" cy="19" r="3" />
+</svg>
+</span><em>03:15</em></div><div class="info"><b>مقطع صوتي</b><small>8 MB · أمس</small></div><span class="ok"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg>
+</span></span></div>
+<div class="nav"><div class="on"><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+  <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+</svg>
+</span></b><small>الرئيسية</small></div><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+</svg>
+</span></b><small>التبويبات</small></div><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+</span></b><small>التحميلات</small></div><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" />
+</svg>
+</span></b><small>الإعدادات</small></div></div><div class="gesture"></div></div><div class="cap">1<b>الرئيسية</b></div></div><div class="wrap" id="s2"><div class="phone">
+<div class="status "><span>9:41</span><span class="sr"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>
+</span><i class="bat"></i></span></div>
+<div class="url"><span class="ic" style="color:var(--mint)">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+</svg>
+</span><b>example-movies.com</b><span class="chipm"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>
+</span>7</span></div>
+<div class="page">
+ <div class="toast"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m4.243 5.21 14.39 12.472" />
+</svg>
+</span><div><b>تم حظر نافذة منبثقة</b><small>وتوجيه إلى موقع آخر</small></div><u>السماح</u></div>
+ <div class="ptitle">الفيلم - الحلقة 5</div>
+ <div class="pvid"><div class="pp"><span class="ic" style="fill:#fff">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="26"
+  height="26"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg>
+</span></div><div class="dets"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+  <circle cx="12" cy="12" r="3" />
+  <path d="m16 16-1.9-1.9" />
+</svg>
+</span> تم اكتشاف فيديو</div></div>
+ <div class="pl"></div><div class="pl s"></div><div class="pl"></div>
+ <div class="blk"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M4.929 4.929 19.07 19.071" />
+</svg>
+</span> إعلان محظور</div>
+ <div class="pl s"></div>
+ <div class="fab"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+</span><span>شغّل أو حمّل</span><i>720p</i></div>
+</div>
+<div class="bnav"><span><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="m12 5 7 7-7 7" />
+</svg>
+</span></span><span class="dim"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m12 19-7-7 7-7" />
+  <path d="M19 12H5" />
+</svg>
+</span></span><span class="tabn">3</span><span><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+</span></span><span><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="12" cy="5" r="1" />
+  <circle cx="12" cy="19" r="1" />
+</svg>
+</span></span></div>
+<div class="gesture"></div></div><div class="cap">2<b>التصفح</b></div></div><div class="wrap" id="s3"><div class="phone">
+<div class="status light"><span>9:41</span><span class="sr"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>
+</span><i class="bat"></i></span></div>
+<div class="pl3">
+ <div class="scr">
+  <div class="top"><button class="round g"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M18 6 6 18" />
+  <path d="m6 6 12 12" />
+</svg>
+</span></button><div class="ttl">الفيلم - الحلقة 5</div><button class="dlpill"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+</span> تحميل</button></div>
+  <div class="ctl"><button class="round g"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 12 18z" />
+  <path d="M22 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 22 18z" />
+</svg>
+</span></button><button class="big"><span class="ic" style="fill:#fff">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="28"
+  height="28"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect x="14" y="3" width="5" height="18" rx="1" />
+  <rect x="5" y="3" width="5" height="18" rx="1" />
+</svg>
+</span></button><button class="round g"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z" />
+  <path d="M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z" />
+</svg>
+</span></button></div>
+  <div class="seek"><div class="bar"><i></i></div><div class="tm"><span>42:10</span><span>16:25</span></div></div>
  </div>
- <div class="stats"><div><b>1,284</b><small>إعلان محظور</small></div><div><b>37</b><small>نافذة منبثقة</small></div><div><b>12</b><small>توجيه مزعج</small></div></div>
- <div class="title">آخر التحميلات</div>
- <div class="item"><div class="thumb">🎞️</div><div class="info"><b>فيديو_رحلة.mp4</b><small>148 MB · اكتمل</small></div>✅</div>
- <div class="nav"><div class="on">🏠<small>الرئيسية</small></div><div>🌐<small>التبويبات</small></div><div>⬇️<small>التحميلات</small></div><div>⚙️<small>الإعدادات</small></div></div>
-</div><div class="cap">١ · الشاشة الرئيسية</div></div>
-
-<!-- 2 Browsing -->
-<div class="wrap" id="s2"><div class="phone">
- <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
- <div class="url">🔒 <b>example-movies.com</b><span class="shield">🛡 7 محظور</span></div>
- <div class="page">
-  <div class="toast"><span>🚫 تم حظر نافذة منبثقة وتوجيه مزعج</span><u>السماح</u></div>
-  <h3 style="margin-top:50px">اسم الفيلم - الحلقة 5</h3>
-  <div class="vid">▶</div>
-  <div class="ad">إعلان محظور ✕</div>
-  <p>موقع نظيف بعد الحظر، لا نوافذ ولا تحويلات لمواقع أخرى.</p>
-  <div class="fab">⬇ تم اكتشاف فيديو · شغّل / حمّل</div>
+ <div class="opts">
+  <div class="og"><div class="ot"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 5H3" />
+  <path d="M12 19H3" />
+  <path d="M14 3v4" />
+  <path d="M16 17v4" />
+  <path d="M21 12h-9" />
+  <path d="M21 19h-5" />
+  <path d="M21 5h-7" />
+  <path d="M8 10v4" />
+  <path d="M8 12H3" />
+</svg>
+</span> الجودة</div><div class="chips"><span>360p</span><span>480p</span><span class="on">720p</span><span>1080p</span></div></div>
+  <div class="og"><div class="ot"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m12 14 4-4" />
+  <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+</svg>
+</span> السرعة</div><div class="chips"><span>0.5x</span><span class="on">1x</span><span>1.25x</span><span>1.5x</span><span>2x</span></div></div>
+  <div class="og"><div class="ot"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="14" x="3" y="5" rx="2" ry="2" />
+  <path d="M7 15h4m4 0h2M7 11h2m4 0h4" />
+</svg>
+</span> الترجمة</div><div class="chips"><span class="on">العربية</span><span>English</span><span>إيقاف</span></div></div>
  </div>
- <div class="nav"><div>◀</div><div>▶</div><div class="on">🌐<small>3</small></div><div>⬇️</div><div>⋮</div></div>
-</div><div class="cap">٢ · التصفح مع حظر الإعلانات واكتشاف الفيديو</div></div>
-
-<!-- 3 Player -->
-<div class="wrap" id="s3"><div class="phone">
- <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
- <div class="player">
-  <div class="screen">
-   <div class="top"><span>✕</span><span class="dl">⬇ تحميل</span></div>
-   <div class="play">▶</div>
-   <div class="seek"><div class="bar"><i></i></div><small><span>42:10</span><span>16:25</span></small></div>
-  </div>
-  <div class="q"><h4>اسم الفيلم - الحلقة 5</h4>
-   <div class="chips"><span class="chip">360p</span><span class="chip">480p</span><span class="chip on">720p HD</span><span class="chip">1080p</span></div>
-  </div>
-  <div class="q"><h4>السرعة</h4><div class="chips"><span class="chip">0.5x</span><span class="chip on">1x</span><span class="chip">1.25x</span><span class="chip">1.5x</span><span class="chip">2x</span></div></div>
-  <div class="q"><h4>الترجمة</h4><div class="chips"><span class="chip on">عربي</span><span class="chip">English</span><span class="chip">بدون</span></div></div>
-  <div class="dlbtn">⬇ تحميل بجودة 720p · 312 MB</div>
- </div>
-</div><div class="cap">٣ · المشغّل الخاص مع زر التحميل</div></div>
-
-<!-- 4 Downloads -->
-<div class="wrap" id="s4"><div class="phone">
- <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
- <div class="title">التحميلات</div>
- <div class="tabs"><span class="on">الكل</span><span>جاري</span><span>مكتمل</span><span>فيديو</span></div>
- <div class="item"><div class="thumb">🎞️</div><div class="info"><b>الحلقة_5_720p.mp4</b><div class="prog"><i style="width:64%"></i></div><small>199 / 312 MB · 4.2 MB/s · 27 ث</small></div>⏸</div>
- <div class="item"><div class="thumb">🎞️</div><div class="info"><b>مقطع_رحلة.mp4</b><div class="prog"><i style="width:23%"></i></div><small>35 / 148 MB · 2.1 MB/s</small></div>⏸</div>
- <div class="item"><div class="thumb">🎵</div><div class="info"><b>اغنية.mp3</b><small>8 MB · اكتمل</small></div>✅</div>
- <div class="item"><div class="thumb">📄</div><div class="info"><b>ملف.pdf</b><small>2 MB · اكتمل</small></div>✅</div>
- <div class="item"><div class="thumb">🎞️</div><div class="info"><b>فيلم_كامل.mp4</b><small style="color:#FF5C7A">انقطع الاتصال · اضغط للاستئناف</small></div>🔄</div>
- <div class="nav"><div>🏠<small>الرئيسية</small></div><div>🌐<small>التبويبات</small></div><div class="on">⬇️<small>التحميلات</small></div><div>⚙️<small>الإعدادات</small></div></div>
-</div><div class="cap">٤ · مدير التحميلات</div></div>
-
-<!-- 5 Settings -->
-<div class="wrap" id="s5"><div class="phone">
- <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
- <div class="title">حماية dudu</div>
- <div class="row"><div>حظر الإعلانات<small>قوائم EasyList + uBlock</small></div><div class="sw"></div></div>
- <div class="row"><div>منع النوافذ المنبثقة<small>أي نافذة بدون ضغطة منك</small></div><div class="sw"></div></div>
- <div class="row"><div>منع التوجيه التلقائي<small>لا انتقال لمواقع أخرى بدون إذنك</small></div><div class="sw"></div></div>
- <div class="row"><div>منع فتح التطبيقات والمتجر<small>روابط intent:// والمشبوهة</small></div><div class="sw"></div></div>
- <div class="row"><div>حظر المتتبعات<small>تحسين الخصوصية والسرعة</small></div><div class="sw"></div></div>
- <div class="row"><div>المواقع المستثناة<small>2 موقع</small></div><div>◀</div></div>
- <div class="title" style="margin-top:6px">التحميل</div>
- <div class="row"><div>اتصالات متزامنة<small>لكل ملف</small></div><div class="chip on">8</div></div>
- <div class="row"><div>التحميل على الواي فاي فقط</div><div class="sw off"></div></div>
- <div class="nav"><div>🏠<small>الرئيسية</small></div><div>🌐<small>التبويبات</small></div><div>⬇️<small>التحميلات</small></div><div class="on">⚙️<small>الإعدادات</small></div></div>
-</div><div class="cap">٥ · الإعدادات والحماية</div></div>
-
+ <div class="cta"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+</span><div><b>تحميل بجودة 720p</b><small>312 MB · MP4</small></div></div>
+</div>
+<div class="gesture"></div></div><div class="cap">3<b>المشغّل</b></div></div><div class="wrap" id="s4"><div class="phone">
+<div class="status "><span>9:41</span><span class="sr"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>
+</span><i class="bat"></i></span></div>
+<div class="hdr"><div class="h1">التحميلات</div><button class="round"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 11v6" />
+  <path d="M14 11v6" />
+  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+  <path d="M3 6h18" />
+  <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+</svg>
+</span></button></div>
+<div class="tabs"><span class="on">الكل</span><span>جاري <i>2</i></span><span>مكتمل</span><span>فيديو</span></div>
+<div class="item dl"><div class="thumb" style="background:linear-gradient(135deg,#4B3FBF,#1D6E8C)"><span class="ic" style="opacity:.9">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M7 3v18" />
+  <path d="M3 7.5h4" />
+  <path d="M3 12h18" />
+  <path d="M3 16.5h4" />
+  <path d="M17 3v18" />
+  <path d="M17 7.5h4" />
+  <path d="M17 16.5h4" />
+</svg>
+</span><em>24:05</em></div><div class="info"><b>الفيلم - الحلقة 5 · 720p</b><div class="prog"><i style="width:64%"></i></div><small>199 / 312 MB<span>4.2 MB/s · 27 ث</span></small></div><button class="round s"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect x="14" y="3" width="5" height="18" rx="1" />
+  <rect x="5" y="3" width="5" height="18" rx="1" />
+</svg>
+</span></button></div>
+<div class="item dl"><div class="thumb" style="background:linear-gradient(135deg,#BF7A3F,#8C1D5B)"><span class="ic" style="opacity:.9">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M7 3v18" />
+  <path d="M3 7.5h4" />
+  <path d="M3 12h18" />
+  <path d="M3 16.5h4" />
+  <path d="M17 3v18" />
+  <path d="M17 7.5h4" />
+  <path d="M17 16.5h4" />
+</svg>
+</span><em>12:40</em></div><div class="info"><b>مقطع الرحلة · 1080p</b><div class="prog"><i style="width:23%"></i></div><small>35 / 148 MB<span>2.1 MB/s · 54 ث</span></small></div><button class="round s"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect x="14" y="3" width="5" height="18" rx="1" />
+  <rect x="5" y="3" width="5" height="18" rx="1" />
+</svg>
+</span></button></div>
+<div class="item"><div class="thumb" style="background:linear-gradient(135deg,#3FBF8C,#1D4E8C)"><span class="ic" style="opacity:.9">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19" />
+  <circle cx="18" cy="16" r="3" />
+  <circle cx="6" cy="19" r="3" />
+</svg>
+</span><em>03:15</em></div><div class="info"><b>أغنية.mp3</b><small>8 MB · اكتمل</small></div><span class="ok"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg>
+</span></span></div>
+<div class="item"><div class="thumb" style="background:linear-gradient(135deg,#555B7A,#2B3047)"><span class="ic" style="opacity:.9">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />
+  <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+  <path d="M10 9H8" />
+  <path d="M16 13H8" />
+  <path d="M16 17H8" />
+</svg>
+</span></div><div class="info"><b>مستند.pdf</b><small>2 MB · اكتمل</small></div><span class="ok"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg>
+</span></span></div>
+<div class="item err"><div class="thumb" style="background:linear-gradient(135deg,#7A3F4B,#2B3047)"><span class="ic" style="opacity:.9">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M7 3v18" />
+  <path d="M3 7.5h4" />
+  <path d="M3 12h18" />
+  <path d="M3 16.5h4" />
+  <path d="M17 3v18" />
+  <path d="M17 7.5h4" />
+  <path d="M17 16.5h4" />
+</svg>
+</span><em>1:42:10</em></div><div class="info"><b>فيلم كامل · 1080p</b><small class="rd">انقطع الاتصال عند 71%</small></div><button class="round s r"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="18"
+  height="18"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+  <path d="M21 3v5h-5" />
+</svg>
+</span></button></div>
+<div class="nav"><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+  <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+</svg>
+</span></b><small>الرئيسية</small></div><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+</svg>
+</span></b><small>التبويبات</small></div><div class="on"><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+</span></b><small>التحميلات</small></div><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" />
+</svg>
+</span></b><small>الإعدادات</small></div></div><div class="gesture"></div></div><div class="cap">4<b>التحميلات</b></div></div><div class="wrap" id="s5"><div class="phone">
+<div class="status "><span>9:41</span><span class="sr"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>
+</span><i class="bat"></i></span></div>
+<div class="hdr"><div class="h1">الإعدادات</div></div>
+<div class="sec">الحماية</div>
+<div class="grp">
+ <div class="row"><span class="ri"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg>
+</span></span><div class="rt"><b>حظر الإعلانات</b><small>قوائم EasyList وuBlock</small></div><div class="sw "></div></div>
+ <div class="row"><span class="ri"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+  <path d="M3 9h18" />
+  <path d="m9 16 3-3 3 3" />
+</svg>
+</span></span><div class="rt"><b>منع النوافذ المنبثقة</b><small>أي نافذة تُفتح بدون ضغطة منك</small></div><div class="sw "></div></div>
+ <div class="row"><span class="ri"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6" />
+  <path d="m21 3-9 9" />
+  <path d="M15 3h6v6" />
+</svg>
+</span></span><div class="rt"><b>منع التوجيه التلقائي</b><small>لا انتقال لموقع آخر بدون إذنك</small></div><div class="sw "></div></div>
+ <div class="row"><span class="ri"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2" />
+  <rect x="14" y="2" width="8" height="8" rx="1" />
+</svg>
+</span></span><div class="rt"><b>منع فتح التطبيقات</b><small>روابط intent والمتجر المشبوهة</small></div><div class="sw "></div></div>
+ <div class="row"><span class="ri"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742" />
+  <path d="m2 2 20 20" />
+  <path d="M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05" />
+</svg>
+</span></span><div class="rt"><b>حظر المتتبعات</b><small>خصوصية أكثر وتحميل أسرع</small></div><div class="sw "></div></div>
+</div>
+<div class="sec">التحميل</div>
+<div class="grp">
+ <div class="row"><span class="ri"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+</span></span><div class="rt"><b>اتصالات متزامنة</b><small>لكل ملف</small></div><div class="val">8</div></div>
+ <div class="row"><span class="ri"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 20h.01" />
+  <path d="M2 8.82a15 15 0 0 1 20 0" />
+  <path d="M5 12.859a10 10 0 0 1 14 0" />
+  <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+</svg>
+</span></span><div class="rt"><b>الواي فاي فقط</b><small>إيقاف التحميل ببيانات الجوال</small></div><div class="sw off"></div></div>
+ <div class="row"><span class="ri"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+  <path d="M12 10v6" />
+  <path d="m15 13-3 3-3-3" />
+</svg>
+</span></span><div class="rt"><b>مجلد الحفظ</b><small>Download/dudu</small></div><span class="chev"><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="20"
+  height="20"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m15 18-6-6 6-6" />
+</svg>
+</span></span></div>
+</div>
+<div class="nav"><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+  <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+</svg>
+</span></b><small>الرئيسية</small></div><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" />
+  <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" />
+  <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" />
+</svg>
+</span></b><small>التبويبات</small></div><div class=""><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 15V3" />
+  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+  <path d="m7 10 5 5 5-5" />
+</svg>
+</span></b><small>التحميلات</small></div><div class="on"><b><span class="ic" style="">
+<svg
+  
+  xmlns="http://www.w3.org/2000/svg"
+  width="22"
+  height="22"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" />
+</svg>
+</span></b><small>الإعدادات</small></div></div><div class="gesture"></div></div><div class="cap">5<b>الإعدادات</b></div></div>
+<div class="wrap" id="s6"><div class="logosheet">
+ <div class="lg"><svg width="120" height="120" viewBox="0 0 64 64"><defs><linearGradient id="g120" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B6CFF"/><stop offset="1" stop-color="#4C7DFF"/></linearGradient></defs><rect width="64" height="64" rx="19" fill="url(#g120)"/><path d="M32 15v21" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 28l10 10 10-10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 48h26" stroke="#2DE3B3" stroke-width="5" stroke-linecap="round"/></svg></div>
+ <div class="lw">du<i>du</i></div>
+ <div class="lt">مدير تحميل ومتصفح بلا إعلانات</div>
+ <div class="pal"><span style="background:#7B61FF"></span><span style="background:#4C7DFF"></span><span style="background:#2DE3B3"></span><span style="background:#12151F"></span><span style="background:#0A0C12"></span></div>
+ <div class="ft">خط IBM Plex Sans Arabic · أيقونات Lucide خطية موحّدة</div>
+</div><div class="cap">6<b>الشعار والهوية</b></div></div>
+<style>.logosheet{width:380px;height:800px;border-radius:44px;background:linear-gradient(160deg,#16133a,#0a0c12 70%);border:7px solid #1c2030;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}.lw{font-size:60px;font-weight:700;direction:ltr}.lw i{font-style:normal;color:var(--mint)}.lt{color:var(--mu);font-size:15px}.pal{display:flex;gap:10px;margin-top:20px}.pal span{width:36px;height:36px;border-radius:12px;border:1px solid #ffffff22}.ft{margin-top:20px;font-size:12px;color:var(--mu)}.lg{filter:drop-shadow(0 18px 36px #6b52ff66)}</style>
 </body></html>
