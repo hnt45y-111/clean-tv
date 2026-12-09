@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- dudu face logo -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
-    <path android:pathData="M19,0h26a19,19 0,0 1,19 19v26a19,19 0,0 1,-19 19h-26a19,19 0,0 1,-19 -19v-26a19,19 0,0 1,19 -19z">
+    android:width="64dp" android:height="64dp" android:viewportWidth="200" android:viewportHeight="200">
+    <path android:pathData="M200.00,100.00 L199.95,130.73 L199.78,140.52 L199.51,147.61 L199.12,153.35 L198.62,158.24 L198.01,162.52 L197.29,166.33 L196.45,169.78 L195.49,172.92 L194.41,175.79 L193.20,178.42 L191.87,180.85 L190.41,183.09 L188.80,185.15 L187.06,187.06 L185.15,188.80 L183.09,190.41 L180.85,191.87 L178.42,193.20 L175.79,194.41 L172.92,195.49 L169.78,196.45 L166.33,197.29 L162.52,198.01 L158.24,198.62 L153.35,199.12 L147.61,199.51 L140.52,199.78 L130.73,199.95 L100.00,200.00 L69.27,199.95 L59.48,199.78 L52.39,199.51 L46.65,199.12 L41.76,198.62 L37.48,198.01 L33.67,197.29 L30.22,196.45 L27.08,195.49 L24.21,194.41 L21.58,193.20 L19.15,191.87 L16.91,190.41 L14.85,188.80 L12.94,187.06 L11.20,185.15 L9.59,183.09 L8.13,180.85 L6.80,178.42 L5.59,175.79 L4.51,172.92 L3.55,169.78 L2.71,166.33 L1.99,162.52 L1.38,158.24 L0.88,153.35 L0.49,147.61 L0.22,140.52 L0.05,130.73 L0.00,100.00 L0.05,69.27 L0.22,59.48 L0.49,52.39 L0.88,46.65 L1.38,41.76 L1.99,37.48 L2.71,33.67 L3.55,30.22 L4.51,27.08 L5.59,24.21 L6.80,21.58 L8.13,19.15 L9.59,16.91 L11.20,14.85 L12.94,12.94 L14.85,11.20 L16.91,9.59 L19.15,8.13 L21.58,6.80 L24.21,5.59 L27.08,4.51 L30.22,3.55 L33.67,2.71 L37.48,1.99 L41.76,1.38 L46.65,0.88 L52.39,0.49 L59.48,0.22 L69.27,0.05 L100.00,0.00 L130.73,0.05 L140.52,0.22 L147.61,0.49 L153.35,0.88 L158.24,1.38 L162.52,1.99 L166.33,2.71 L169.78,3.55 L172.92,4.51 L175.79,5.59 L178.42,6.80 L180.85,8.13 L183.09,9.59 L185.15,11.20 L187.06,12.94 L188.80,14.85 L190.41,16.91 L191.87,19.15 L193.20,21.58 L194.41,24.21 L195.49,27.08 L196.45,30.22 L197.29,33.67 L198.01,37.48 L198.62,41.76 L199.12,46.65 L199.51,52.39 L199.78,59.48 L199.95,69.27Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="64" android:endY="64"
-                android:startColor="#6A4DFF" android:endColor="#3B6BFF" />
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="200" android:endY="200"
+                android:startColor="#6C5CFF" android:endColor="#3D7BFF" />
         </aapt:attr>
     </path>
-    <path android:pathData="M16,35a13,13 0,1 0,26 0a13,13 0,1 0,-26 0z" android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:fillColor="#00000000" />
-    <path android:pathData="M42,14L42,50" android:strokeColor="#FFFFFF" android:strokeWidth="5.5" android:strokeLineCap="round" />
-    <path android:pathData="M26,29.5L35,35L26,40.5Z" android:fillColor="#2DE3B3" android:strokeColor="#2DE3B3" android:strokeWidth="2.4" android:strokeLineJoin="round" />
+    <path android:pathData="M61,92a13,13 0,1 0,26 0a13,13 0,1 0,-26 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M88.5,61.5L88.5,99.5" android:strokeColor="#FFFFFF" android:strokeWidth="11" android:strokeLineCap="round" />
+    <path android:pathData="M107,92a13,13 0,1 0,26 0a13,13 0,1 0,-26 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M134.5,61.5L134.5,99.5" android:strokeColor="#FFFFFF" android:strokeWidth="11" android:strokeLineCap="round" />
+    <path android:pathData="M66,124Q100,156 134,124" android:strokeColor="#2DE3B3" android:strokeWidth="13" android:strokeLineCap="round" android:fillColor="#00000000" />
 </vector>

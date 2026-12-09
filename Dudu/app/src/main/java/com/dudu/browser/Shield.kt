@@ -81,6 +81,7 @@ object Shield {
                         null
                     }
                     "play" -> onPlay(tab, o)
+                    "reel-fail" -> { if (PlayerActivity.visible) Hub.reelFailed(); null }
                     "rect" -> {
                         val tk = o.optString("token")
                         val v = if (o.optBoolean("gone")) VRect(0f, 0f, 0f, 0f, true)
@@ -250,7 +251,11 @@ object Shield {
         fun deliver(item: MediaItem) {
             tab.playing = item
             when {
-                swapping -> { Hub.swap(item, tab.nextPageUrl); answer(true) }
+                swapping -> {
+                    // the feed did not really move (same video again): say so instead of replaying it
+                    if (reel && Hub.current?.url == item.url) { Hub.reelFailed(); answer(true) }
+                    else { Hub.swap(item, tab.nextPageUrl); answer(true) }
+                }
                 inline -> {
                     Hub.open(act!!, listOf(item), 0, start, tab.id, tab.nextPageUrl, isLocal = false, isReel = false, inlineToken = token) { ok ->
                         if (ok) { Hub.shown = true; answer(true) }

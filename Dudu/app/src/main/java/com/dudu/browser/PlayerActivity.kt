@@ -265,7 +265,8 @@ class PlayerActivity : ComponentActivity() {
                 controls = false
             }
         }
-        LaunchedEffect(hintTick) { if (hintTick > 0) { delay(900); hint = null } }
+        LaunchedEffect(hintTick) { if (hintTick > 0) { delay(if (hint == Hub.notice) 1800 else 900); hint = null } }
+        LaunchedEffect(Hub.noticeTick) { if (Hub.noticeTick > 0) Hub.notice?.let { showHint(it) } }
         LaunchedEffect(ended) {
             if (ended && S.autoplayNext && hasNext) {
                 countdown = 5

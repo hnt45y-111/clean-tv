@@ -61,7 +61,28 @@ function tweetOf(v) {
       const l = links.find((a) => a.querySelector('time')) || links[0];
       if (l && l.href) return l.href.split('?')[0];
     }
+    // immersive / reels viewers: the nearest container that holds only this video and a post link
+    let el = v.parentElement;
+    for (let d = 0; el && d < 14; d++, el = el.parentElement) {
+      if (el.querySelectorAll('video').length > 1) break;
+      const a = el.querySelector('a[href*="/status/"]');
+      if (a && a.href) return a.href.split('?')[0].replace(/\/(video|photo|analytics).*$/, '');
+    }
     if (/^https?:\/\/(www\.|mobile\.)?(x|twitter)\.com\/[^/]+\/status\/\d+/.test(location.href)) return location.href.split('?')[0];
+  } catch (e) { /* ignore */ }
+  return '';
+}
+
+// The poster of a video, or a thumbnail drawn next to it (X drops the poster once playing).
+function posterOf(v) {
+  if (v.poster) return v.poster;
+  try {
+    let el = v.parentElement;
+    for (let d = 0; el && d < 6; d++, el = el.parentElement) {
+      if (el.querySelectorAll('video').length > 1) break;
+      const img = el.querySelector('img[src*="video_thumb"], img[src*="/media/"]');
+      if (img && img.src) return img.src;
+    }
   } catch (e) { /* ignore */ }
   return '';
 }
@@ -183,6 +204,7 @@ browser.runtime.onMessage.addListener((msg) => {
   if (typeof msg.time === 'number' && msg.time >= 0) { try { v.currentTime = msg.time; } catch (e) { /* ignore */ } }
 });
 
+let lastSent = 0;
 function intercept(v, why) {
   if (!cfg.autoOpen) return;
   const now = Date.now();
@@ -207,11 +229,12 @@ function intercept(v, why) {
   const inline = why !== 'fullscreen' && why !== 'reel' && !reelPage;
   if (inline) track(v, token);
   v.__duduBusy = true;
+  lastSent = Date.now();
   toNative({
     type: 'play', why, src, token, pageUrl: location.href, title: document.title,
     tweet: tweetOf(v), reelPage, reel: why === 'reel',
     time: v.currentTime || 0, width: v.videoWidth || 0, height: v.videoHeight || 0,
-    poster: v.poster || '', sources: sourcesOf(v), next: isTop ? findNext() : '',
+    poster: posterOf(v), sources: sourcesOf(v), next: isTop ? findNext() : '',
   }).then((res) => {
     v.__duduBusy = false;
     if (res && res.intercept) {
@@ -222,7 +245,6 @@ function intercept(v, why) {
     } else {
       untrack(token);
       v.__duduSkipUntil = Date.now() + 4000; // let it play here; a later play is intercepted again
-      if (why === 'reel' && v.paused) v.play().catch(() => {});
     }
   }).catch(() => { v.__duduBusy = false; untrack(token); });
 }
@@ -255,34 +277,70 @@ document.addEventListener('fullscreenchange', () => {
 
 // The dudu player asked for the next / previous video of a vertical feed: move the page there.
 if (isTop) {
+  const keyOf = (x) => (x ? (posterOf(x) || '') + '|' + (x.currentSrc || x.src || '') : '');
+  const centered = () => {
+    let best = null; let bd = Infinity;
+    for (const x of document.querySelectorAll('video')) {
+      const r = x.getBoundingClientRect();
+      if (r.height < 100 || r.bottom < 0 || r.top > innerHeight) continue;
+      const dd = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+      if (dd < bd) { bd = dd; best = x; }
+    }
+    return best;
+  };
+  // the element that actually scrolls the feed (often a div with scroll-snap, not the window)
+  const scroller = (v) => {
+    for (let el = v && v.parentElement; el && el !== document.body; el = el.parentElement) {
+      const st = getComputedStyle(el);
+      if (/(auto|scroll)/.test(st.overflowY) && el.scrollHeight > el.clientHeight + 20) return el;
+    }
+    return null;
+  };
+  let reelBusy = 0;
   browser.runtime.onMessage.addListener((msg) => {
     if (!msg || msg.type !== 'dudu-reel') return;
-    if (msg.url && msg.url.split('#')[0] !== location.href.split('#')[0]) return;
+    // only the tab whose video is in the player (X changes its address as you move, so match loosely)
+    let host = '';
+    try { host = new URL(msg.url).hostname; } catch (e) { /* ignore */ }
+    const same = msg.url && msg.url.split('#')[0] === location.href.split('#')[0];
+    if (!same && !(host === location.hostname && Date.now() - lastSent < 30 * 60 * 1000)) return;
     const dir = msg.dir > 0 ? 1 : -1;
-    const centered = () => {
-      let best = null; let bd = Infinity;
-      for (const x of document.querySelectorAll('video')) {
-        const r = x.getBoundingClientRect();
-        if (r.height < 100 || r.bottom < 0 || r.top > innerHeight) continue;
-        const dd = Math.abs(r.top + r.height / 2 - innerHeight / 2);
-        if (dd < bd) { bd = dd; best = x; }
-      }
-      return best;
-    };
-    const cur = centered();
+    const now = Date.now();
+    if (now - reelBusy < 600) return;
+    reelBusy = now;
+    // the video dudu is showing now (handed over) or the one in the middle of the screen
+    let cur = null;
+    for (const v of handed.values()) if (v.isConnected) cur = v;
+    if (!cur) cur = centered();
+    const curKey = keyOf(cur);
     const all = Array.from(document.querySelectorAll('video')).filter((x) => x.getBoundingClientRect().height >= 100);
     const i = cur ? all.indexOf(cur) : -1;
     const tgt = i >= 0 ? all[i + dir] : null;
-    if (tgt) tgt.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    else window.scrollBy({ top: dir * innerHeight * 0.9, behavior: 'smooth' });
-    // sites with their own pager react to keys
-    try { document.dispatchEvent(new KeyboardEvent('keydown', { key: dir > 0 ? 'ArrowDown' : 'ArrowUp', bubbles: true })); } catch (e) { /* ignore */ }
+    if (tgt) tgt.scrollIntoView({ block: 'center' });
+    else {
+      const sc = scroller(cur);
+      if (sc) sc.scrollBy({ top: dir * sc.clientHeight });
+      else window.scrollBy({ top: dir * innerHeight });
+    }
+    // sites with their own pager react to keys / wheel
+    try {
+      const t = cur || document.body;
+      t.dispatchEvent(new WheelEvent('wheel', { deltaY: dir * 600, bubbles: true, cancelable: true }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: dir > 0 ? 'ArrowDown' : 'ArrowUp', code: dir > 0 ? 'ArrowDown' : 'ArrowUp', bubbles: true }));
+      if (/(x|twitter)\.com$/.test(location.hostname)) document.dispatchEvent(new KeyboardEvent('keydown', { key: dir > 0 ? 'j' : 'k', bubbles: true }));
+    } catch (e) { /* ignore */ }
     let tries = 0;
     const pick = () => {
       const n = centered();
-      if (n && n !== cur) { n.__duduBusy = false; n.__duduSkipUntil = 0; intercept(n, 'reel'); return; }
-      if (++tries < 6) setTimeout(pick, 450);
+      // a new element, or the same element now showing another video (players that reuse one <video>)
+      if (n && (n !== cur || keyOf(n) !== curKey) && (posterOf(n) || n.currentSrc || tries > 4)) {
+        n.__duduBusy = false; n.__duduSkipUntil = 0; n.__duduHanded = null;
+        intercept(n, 'reel');
+        return;
+      }
+      if (++tries < 14) setTimeout(pick, 300);
+      else toNative({ type: 'reel-fail' });
     };
-    setTimeout(pick, 700);
+    setTimeout(pick, 350);
   });
 }

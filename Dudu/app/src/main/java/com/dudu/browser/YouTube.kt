@@ -19,10 +19,17 @@ object YouTube {
 
     private class Client(val name: String, val num: Int, val version: String, val ua: String, val extra: JSONObject.() -> Unit)
 
+    private fun vr(v: String) = Client("ANDROID_VR", 28, v, "com.google.android.apps.youtube.vr.oculus/$v (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip") {
+        put("deviceMake", "Oculus"); put("deviceModel", "Quest 3"); put("androidSdkVersion", 32); put("osName", "Android"); put("osVersion", "12L")
+    }
+
+    // The VR app's links work without the extra "proof" tokens YouTube now asks of its phone apps;
+    // the iOS / Android links often stop after a few MB, so they are only a last resort and are
+    // checked before use.
     private val clients = listOf(
-        Client("ANDROID_VR", 28, "1.62.27", "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip") {
-            put("deviceMake", "Oculus"); put("deviceModel", "Quest 3"); put("androidSdkVersion", 32); put("osName", "Android"); put("osVersion", "12L")
-        },
+        vr("1.65.10"),
+        vr("1.62.27"),
+        vr("1.71.26"),
         Client("IOS", 5, "20.10.4", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)") {
             put("deviceMake", "Apple"); put("deviceModel", "iPhone16,2"); put("osName", "iPhone"); put("osVersion", "18.3.2.22D82")
         },
@@ -30,6 +37,21 @@ object YouTube {
             put("androidSdkVersion", 34); put("osName", "Android"); put("osVersion", "14")
         },
     )
+
+    /** Does googlevideo really serve this link? Asks for 1 KB at the start and in the middle. */
+    private fun works(s: Stream, ua: String): Boolean {
+        val size = s.size.takeIf { it > 4096 } ?: return true
+        for (at in longArrayOf(0, size / 2, size - 2048)) {
+            val u = s.url + (if ('?' in s.url) "&" else "?") + "range=$at-${at + 1023}"
+            val ok = try {
+                Net.client.newCall(Request.Builder().url(u).header("User-Agent", ua).build()).execute().use { r ->
+                    r.isSuccessful && r.body.bytes().isNotEmpty()
+                }
+            } catch (e: Exception) { false }
+            if (!ok) return false
+        }
+        return true
+    }
 
     class Stream(val url: String, val mime: String, val codecs: String, val width: Int, val height: Int, val fps: Int, val bitrate: Long, val size: Long, val audio: Boolean, val video: Boolean)
     class Info(val title: String, val duration: Double, val streams: List<Stream>, val headers: Map<String, String>)
@@ -40,7 +62,7 @@ object YouTube {
         for (c in clients) {
             val body = JSONObject()
                 .put("context", JSONObject().put("client", JSONObject().apply {
-                    put("clientName", c.name); put("clientVersion", c.version); put("hl", "ar"); put("gl", "US"); c.extra(this)
+                    put("clientName", c.name); put("clientVersion", c.version); put("userAgent", c.ua); put("hl", "ar"); put("gl", "US"); c.extra(this)
                 }))
                 .put("videoId", id)
                 .put("playbackContext", JSONObject().put("contentPlaybackContext", JSONObject().put("html5Preference", "HTML5_PREF_WANTS")))
@@ -84,10 +106,13 @@ object YouTube {
             read(sd.optJSONArray("formats"))
             read(sd.optJSONArray("adaptiveFormats"))
             if (list.isEmpty()) continue
+            // links that are refused (or would be cut off mid-way) are no use: try the next app
+            val probe = list.filter { it.video && !it.audio && it.size > 0 }.maxByOrNull { it.size } ?: list.filter { it.size > 0 }.maxByOrNull { it.size }
+            if (probe != null && !works(probe, c.ua)) { reason = reason ?: "يوتيوب يرفض تحميل هذا الفيديو الآن، حاول بعد قليل"; continue }
             val vd = j.optJSONObject("videoDetails")
             return Info(
                 vd?.optString("title").orEmpty(), (vd?.optString("lengthSeconds")?.toDoubleOrNull() ?: 0.0),
-                list, mapOf("User-Agent" to c.ua, "Referer" to "https://www.youtube.com/"),
+                list, mapOf("User-Agent" to c.ua),
             )
         }
         throw Fail(reason ?: "تعذّر قراءة فيديو يوتيوب، حاول مرة أخرى")

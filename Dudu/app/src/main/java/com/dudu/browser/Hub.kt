@@ -212,6 +212,11 @@ object Hub {
         if (pl.currentPosition > 5000 || index == 0) pl.seekTo(0) else play(index - 1, 0)
     }
 
+    /** A short message for the full player (reels that could not move, ...). */
+    var notice by mutableStateOf<String?>(null)
+    var noticeTick by mutableIntStateOf(0)
+    fun reelFailed() { notice = "تعذّر الانتقال، اسحب مرة أخرى"; noticeTick++ }
+
     private fun reelStep(dir: Int) {
         val t = Tabs.list.firstOrNull { it.id == tabId } ?: Tabs.current ?: return
         savePosition(done = true)

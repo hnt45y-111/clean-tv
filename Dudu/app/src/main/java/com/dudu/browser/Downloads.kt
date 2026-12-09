@@ -300,6 +300,7 @@ object Downloads {
                         break
                     } catch (e: Refresh) {
                         if (++refreshed > 4) throw Fail("يوتيوب يرفض التحميل الآن، حاول بعد قليل")
+                        ytGentle.add(it.id) // fewer connections at once from now on: YouTube cuts busy ones
                         delay(1500L * refreshed)
                         withContext(Dispatchers.IO) { refreshYouTube(it) }
                     }
@@ -338,6 +339,10 @@ object Downloads {
         }
     }
 
+    /** Downloads YouTube already cut off once: fetched over 2 connections. */
+    private val ytGentle: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private fun ytConns(it: DItem) = if (it.id in ytGentle) 2 else if (S.accelerate) 6 else 4
+
     // bytes already on disk before this run
     private val DItem.doneBase: Long get() = baseMap[id] ?: 0L
     private val baseMap = java.util.concurrent.ConcurrentHashMap<Long, Long>()
@@ -368,7 +373,7 @@ object Downloads {
         if (it.uri.isEmpty() || it.total <= 0) probe(it)
         val sink = Sink.open(app, it)
         try {
-            val conns = if (isYt(it.url)) (if (S.accelerate) 6 else 4) else S.connections.coerceIn(1, 32)
+            val conns = if (isYt(it.url)) ytConns(it) else S.connections.coerceIn(1, 32)
             if (it.supportsRange && it.total > 2L * 1024 * 1024 && conns > 1) multi(it, sink, conns) else single(it, sink)
             sink.finish(app, it)
         } finally {
@@ -695,7 +700,14 @@ object Downloads {
         fun swap(u: String): String {
             if (!isYt(u)) return u
             val tag = itag(u)
-            val n = info.streams.firstOrNull { s -> itag(s.url) == tag }?.url ?: throw Fail("هذه الجودة لم تعد متوفرة، اختر جودة أخرى")
+            val mime = Regex("[?&]mime=([^&]+)").find(u)?.groupValues?.get(1)?.let { m -> Uri.decode(m) }
+            val res = Regex("(\\d{3,4})p").find(it.quality)?.groupValues?.get(1)?.toIntOrNull()
+            val n = info.streams.firstOrNull { s -> itag(s.url) == tag }?.url
+                // another app's links can use other ids for the same quality
+                ?: info.streams.filter { s -> s.mime == mime && !s.audio && s.video && res != null && minOf(s.width, s.height) == res }.maxByOrNull { s -> s.bitrate }?.url
+                ?: info.streams.filter { s -> s.mime == mime && s.video && !s.audio }.minByOrNull { s -> kotlin.math.abs(s.size - (clen(u) ?: 0)) }?.takeIf { mime?.startsWith("video") == true }?.url
+                ?: info.streams.filter { s -> s.mime == mime && !s.video }.maxByOrNull { s -> s.bitrate }?.takeIf { mime?.startsWith("audio") == true }?.url
+                ?: throw Fail("هذه الجودة لم تعد متوفرة، اختر جودة أخرى")
             if (clen(n) != clen(u)) changed = true
             return n
         }
@@ -739,7 +751,7 @@ object Downloads {
         val next = AtomicInteger(0)
         // the accelerator fetches twice as many pieces at once
         val yt = isYt(it.variantUrl) || isYt(it.audioUrl)
-        val conns = if (yt) (if (S.accelerate) 6 else 4) else (if (S.accelerate) S.connections * 2 else S.connections).coerceIn(1, 32)
+        val conns = if (yt) ytConns(it) else (if (S.accelerate) S.connections * 2 else S.connections).coerceIn(1, 32)
         coroutineScope {
             (1..conns).map { _ ->
                 launch {
