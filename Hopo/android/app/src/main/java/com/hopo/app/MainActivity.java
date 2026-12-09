@@ -74,6 +74,27 @@ public class MainActivity extends Activity {
     private final Map<Integer, Sink> sinks = new HashMap<>();
     private final Map<String, Uri> views = new HashMap<>();
 
+    /* the built-in server: one per app process, alive as long as the app (the keep-alive service keeps it running) */
+    static LocalHub hub; static Discovery disc; static int hubPort = 0;
+    private static android.net.wifi.WifiManager.MulticastLock mlock;
+    void startHub() {
+        if (hub != null) return;
+        final android.content.res.AssetManager am = getApplicationContext().getAssets();
+        try {
+            LocalHub h = new LocalHub(p -> am.open(p));
+            hubPort = h.start(47800);
+            hub = h;
+        } catch (Throwable t) { hub = null; return; }
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            mlock = wm.createMulticastLock("hopo"); mlock.setReferenceCounted(false); mlock.acquire();
+        } catch (Throwable ignored) { }
+        String hid = prefs().getString("hid", null);
+        if (hid == null) { hid = Long.toHexString(new java.security.SecureRandom().nextLong() | 0x1000000000000000L); prefs().edit().putString("hid", hid).apply(); }
+        disc = new Discovery(hid, tv ? "tv" : "phone", hubPort, (ws, http) -> { LocalHub h = hub; if (h != null) h.setRedirect(ws); });
+        disc.start();
+    }
+
     static class Src { Uri uri; ParcelFileDescriptor pfd; FileChannel ch; }
     static class Sink { Uri uri; File file; OutputStream os; String name; boolean media; }
 
@@ -100,13 +121,14 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if (HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/__dl/")) return serveView(u, r);
-                return loader.shouldInterceptRequest(u);
+                if (u.getPath() != null && u.getPath().startsWith("/__dl/") && (HOST.equals(u.getHost()) || "127.0.0.1".equals(u.getHost()))) return serveView(u, r);
+                return HOST.equals(u.getHost()) ? loader.shouldInterceptRequest(u) : null;
             }
             @Override public void onPageFinished(WebView v, String url) { pageReady = true; flushShare(); }
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { String h = r.getUrl().getHost(); return !(HOST.equals(h) || "127.0.0.1".equals(h)); }
         });
-        web.loadUrl(HOME);
+        startHub();
+        web.loadUrl(hub != null ? "http://127.0.0.1:" + hubPort + "/" : HOME);
         handleIntent(getIntent());
     }
 
@@ -293,7 +315,7 @@ public class MainActivity extends Activity {
     String viewUrl(String uri) {
         Uri u = Uri.parse(uri); String tok = Long.toHexString(System.nanoTime()) + ids.getAndIncrement();
         synchronized (views) { if (views.size() > 200) views.clear(); views.put(tok, u); }
-        return "https://" + HOST + "/__dl/" + tok + "/" + Uri.encode(nameOf(u));
+        return (hub != null ? "http://127.0.0.1:" + hubPort : "https://" + HOST) + "/__dl/" + tok + "/" + Uri.encode(nameOf(u));
     }
     WebResourceResponse serveView(Uri u, WebResourceRequest r) {
         try {
@@ -349,6 +371,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String info() {
             try { JSONObject o = new JSONObject(); o.put("kind", tv ? "tv" : "phone"); o.put("server", BuildConfig.DEFAULT_SERVER); o.put("version", BuildConfig.VERSION_NAME); return o.toString(); } catch (Throwable t) { return "{}"; }
         }
+        @JavascriptInterface public String lanBase() { Discovery d = disc; return d == null ? "" : d.httpBase(); }
         @JavascriptInterface public void pickFiles(String kind) { runOnUiThread(() -> pick(kind)); }
         @JavascriptInterface public String readB64(int nid, double off, double len) {
             Src s = srcs.get(nid); if (s == null) return null;

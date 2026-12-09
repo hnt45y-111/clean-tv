@@ -184,6 +184,7 @@
   };
   ui.httpBase = function () {
     if (!NB) return location.origin;
+    if (!core.serverUrl && NB.lanBase) { try { var lb = NB.lanBase(); if (lb) return lb; } catch (e) { /* ignore */ } }
     var u = core.wsUrl(); return u.replace(/^ws/i, 'http').replace(/\/ws$/, '');
   };
 

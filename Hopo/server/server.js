@@ -20,6 +20,8 @@ const MAX_MSG = 96 * 1024;
 const MAX_ROOM_MEMBERS = 50;
 const MAX_ROOMS_PER_DEVICE = 5;
 const MAX_PAIRS = 200;
+const TUNNEL = process.env.TUNNEL === '1'; // pipe transfers through this server instead of WebRTC (LAN hubs)
+const TUN_MAX = 1024 * 1024;
 
 /* ---------- ICE servers handed to clients ---------- */
 function iceServers() {
@@ -135,8 +137,8 @@ function link(a, b) {
 }
 function unlink(a, b) {
   const da = state.devices[a], db = state.devices[b];
-  if (da) da.pairs = da.pairs.filter(x => x !== b);
-  if (db) db.pairs = db.pairs.filter(x => x !== a);
+  if (da) { da.pairs = da.pairs.filter(x => x !== b); da.claims = (da.claims || []).filter(x => x !== b); }
+  if (db) { db.pairs = db.pairs.filter(x => x !== a); db.claims = (db.claims || []).filter(x => x !== a); }
   saveSoon();
   send(a, { t: 'unpaired', id: b });
   send(b, { t: 'unpaired', id: a });
@@ -310,7 +312,45 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MSG });
+const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MSG });
+const tss = new WebSocketServer({ noServer: true, maxPayload: TUN_MAX });
+server.on('upgrade', (req, socket, head) => {
+  let p = '';
+  try { p = new URL(req.url, 'http://x').pathname; } catch (e) { /* bad url */ }
+  if (p === '/ws') wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
+  else if (p === '/tun' && TUNNEL) tss.handleUpgrade(req, socket, head, ws => tss.emit('connection', ws, req));
+  else socket.destroy();
+});
+
+/* ---------- tunnels: one transfer = two sockets (sender + receiver) piped together ---------- */
+const tunnels = new Map(); // tid -> { id, peer, side, ws, timer }
+tss.on('connection', (ws, req) => {
+  let q;
+  try { q = new URL(req.url, 'http://x').searchParams; } catch (e) { return ws.close(); }
+  const tid = String(q.get('tid') || ''), side = q.get('side'), id = q.get('id'), peer = q.get('peer'), token = String(q.get('token') || '');
+  const d = state.devices[id];
+  if (!/^[a-f0-9]{8,32}$/.test(tid) || (side !== 'in' && side !== 'out') || !isId(id) || !isId(peer) || !d || d.th !== sha(token) || !allowed(id, peer)) return ws.close(4003, 'denied');
+  const w = tunnels.get(tid);
+  if (w && w.side !== side && w.id === peer && w.peer === id && w.ws.readyState === 1) {
+    tunnels.delete(tid); clearTimeout(w.timer);
+    pipe(ws, w.ws); pipe(w.ws, ws);
+    ws.send('{"t":"_open"}'); w.ws.send('{"t":"_open"}');
+    return;
+  }
+  if (w) { try { w.ws.close(); } catch (e) { /* ignore */ } clearTimeout(w.timer); }
+  const me = { id, peer, side, ws, timer: setTimeout(() => { if (tunnels.get(tid) === me) tunnels.delete(tid); ws.close(); }, 30000) };
+  tunnels.set(tid, me);
+  ws.on('close', () => { if (tunnels.get(tid) === me) { tunnels.delete(tid); clearTimeout(me.timer); } });
+});
+function pipe(a, b) {
+  a.on('message', (data, bin) => {
+    if (b.readyState !== 1) return;
+    b.send(data, { binary: bin });
+    if (b.bufferedAmount > 4 * 1024 * 1024 && a._socket) { a._socket.pause(); const r = () => { if (b.bufferedAmount < 1024 * 1024 || b.readyState !== 1) a._socket.resume(); else setTimeout(r, 20); }; setTimeout(r, 20); }
+  });
+  a.on('close', () => { try { b.close(); } catch (e) { /* ignore */ } });
+  a.on('error', () => { /* close follows */ });
+}
 wss.on('connection', (ws, req) => {
   const ip = ipOf(req);
   let id = null;
@@ -343,6 +383,12 @@ wss.on('connection', (ws, req) => {
       d.name = clean(m.name, 40) || d.name || 'جهاز';
       d.kind = KINDS.includes(m.kind) ? m.kind : 'web';
       d.seen = Date.now();
+      // pairs both sides still remember (e.g. after this hub restarted with empty state)
+      d.claims = Array.isArray(m.claims) ? m.claims.filter(isId).slice(0, MAX_PAIRS) : [];
+      for (const c of d.claims) {
+        const o = state.devices[c];
+        if (o && c !== m.id && (o.claims || []).includes(m.id) && !d.pairs.includes(c)) { d.pairs.push(c); if (!o.pairs.includes(m.id)) o.pairs.push(m.id); }
+      }
       saveSoon();
       id = m.id;
       clearTimeout(helloTimer);
@@ -351,7 +397,7 @@ wss.on('connection', (ws, req) => {
       conn = { ws, ip, group: groupOf(ip), rooms: new Set(), fails: 0, failAt: 0 };
       online.set(id, conn);
       ws.send(JSON.stringify({
-        t: 'welcome', id, ice: iceServers(), serverTime: Date.now(),
+        t: 'welcome', id, ice: TUNNEL ? [] : iceServers(), tun: TUNNEL, serverTime: Date.now(),
         peers: d.pairs.map(info).filter(Boolean), nearby: nearbyOf(id)
       }));
       presence(id);

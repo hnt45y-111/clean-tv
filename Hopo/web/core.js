@@ -200,6 +200,7 @@
       jset('hopo.settings', this.settings);
     }
     this.favs = new Set(jget('hopo.favs', []));
+    this.claims = new Set(jget('hopo.paired', [])); // devices we paired with (re-announced to a new local hub)
     this.known = jget('hopo.known', {}); // id -> {name,kind} remembered for offline favorites
     this.peers = new Map();   // paired: id -> {id,name,kind,online}
     this.nearby = [];         // unpaired same-network devices
@@ -214,7 +215,7 @@
     this.ice = [{ urls: ['stun:stun.l.google.com:19302'] }];
     this.connected = false; this.everConnected = false;
     this.pairCode = null; this._favNext = 0;
-    this._retry = 0; this._last = 0;
+    this._retry = 0; this._last = 0; this._hubUrl = null; this._hops = []; this.tun = false;
   }
   var P = Core.prototype;
   P.on = function (n, f) { (this.ev[n] = this.ev[n] || []).push(f); return this; };
@@ -228,7 +229,7 @@
   /* ----- connection ----- */
   P.wsUrl = function () {
     var u = this.serverUrl;
-    if (!u) { if (NB || !/^https?:$/.test(location.protocol)) return ''; return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'; }
+    if (!u) { if (!/^https?:$/.test(location.protocol) || location.hostname === 'appassets.androidplatform.net') return ''; return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'; }
     u = u.trim().replace(/\/+$/, '');
     if (!/^[a-z]+:\/\//i.test(u)) u = (/^[\w.-]+(:\d+)?$/.test(u) && /^(localhost|\d+\.\d+\.\d+\.\d+)/.test(u) ? 'http://' : 'https://') + u;
     return u.replace(/^http/i, 'ws') + '/ws';
@@ -241,13 +242,13 @@
   };
   P.connect = function () {
     var self = this; clearTimeout(this._rt);
-    var url = this.wsUrl();
+    var url = this._hubUrl || this.wsUrl(); this._redirOk = false;
     if (!url) { this.emit('conn', false, 'nourl'); return; }
     var ws;
     try { ws = new WebSocket(url); } catch (e) { this._reconnect(); return; }
     this.ws = ws;
     ws.onopen = function () {
-      ws.send(JSON.stringify({ t: 'hello', id: self.id, token: self.token, name: self.settings.name, kind: self.kind }));
+      ws.send(JSON.stringify({ t: 'hello', id: self.id, token: self.token, name: self.settings.name, kind: self.kind, claims: Array.from(self.claims).slice(0, 200) }));
     };
     ws.onmessage = function (e) { self._last = Date.now(); var m; try { m = JSON.parse(e.data); } catch (x) { return; } try { self._onMsg(m); } catch (x2) { console.error(x2); } };
     ws.onclose = function (e) {
@@ -256,7 +257,9 @@
       if (e.code === 4003) { self.emit('conn', false, 'auth'); return; }
       self.peers.forEach(function (p) { p.online = false; }); self.nearby = [];
       self.emit('conn', false, e.code === 4000 ? 'replaced' : 'down');
-      if (e.code !== 4000) self._reconnect(); else self._retry = 5;
+      if (e.code === 4005 && self._hubUrl && self._redirOk) { self._retry = 0; self.connect(); } // redirected to the network's hub
+      else if (e.code !== 4000) { if (self._hubUrl && url === self._hubUrl) { self._hubUrl = null; self._retry = 0; } self._reconnect(); }
+      else self._retry = 5;
       if (was) self.emit('peers');
     };
     ws.onerror = function () { /* onclose follows */ };
@@ -267,7 +270,9 @@
     this._rt = setTimeout(function () { self.connect(); }, d);
   };
   P.reconnectNow = function () { this._retry = 0; try { if (this.ws) { var w = this.ws; this.ws = null; w.close(); } } catch (e) { /* ignore */ } this.connected = false; this.connect(); };
-  P.setServer = function (url) { this.serverUrl = url; this.reconnectNow(); };
+  P.setServer = function (url) { this.serverUrl = url; this._hubUrl = null; this.reconnectNow(); };
+  P.curUrl = function () { return this._hubUrl || this.wsUrl(); };
+  P._claim = function (id, on) { if (on) this.claims.add(id); else this.claims.delete(id); jset('hopo.paired', Array.from(this.claims)); };
   P.send = function (m) { if (this.ws && this.ws.readyState === 1) { this.ws.send(JSON.stringify(m)); return true; } return false; };
   P.relay = function (to, data) { return this.send({ t: 'relay', to: to, data: data }); };
 
@@ -276,29 +281,30 @@
     switch (m.t) {
       case 'welcome':
         this.connected = true; this.everConnected = true; this._retry = 0;
-        if (m.ice && m.ice.length) this.ice = m.ice;
+        if (m.ice) this.ice = m.ice;
+        this.tun = !!m.tun;
         this.peers = new Map();
-        (m.peers || []).forEach(function (p) { self.peers.set(p.id, p); self._remember(p); });
+        (m.peers || []).forEach(function (p) { self.peers.set(p.id, p); self._remember(p); if (!self.claims.has(p.id)) self._claim(p.id, true); });
         this.nearby = m.nearby || [];
         this.emit('conn', true); this.emit('peers');
         this._resumeAll();
         break;
       case 'presence': {
         var p = m.peer; if (!p) break;
-        this.peers.set(p.id, p); this._remember(p);
+        this.peers.set(p.id, p); this._remember(p); if (!this.claims.has(p.id)) this._claim(p.id, true);
         this.emit('peers'); if (!p.online) this._peerGone(p.id);
         break;
       }
       case 'nearby': this.nearby = m.list || []; this.emit('peers'); break;
       case 'paired': {
         var np = m.peer; var first = !this.peers.has(np.id);
-        this.peers.set(np.id, np); this._remember(np);
+        this.peers.set(np.id, np); this._remember(np); this._claim(np.id, true);
         if (first && this._favNext > Date.now()) { this.favs.add(np.id); jset('hopo.favs', Array.from(this.favs)); this._favNext = 0; }
         this.pairCode = null;
         this.emit('paired', np); this.emit('peers');
         break;
       }
-      case 'unpaired': this.peers.delete(m.id); this.favs.delete(m.id); jset('hopo.favs', Array.from(this.favs)); this.emit('peers'); break;
+      case 'unpaired': this.peers.delete(m.id); this._claim(m.id, false); this.favs.delete(m.id); jset('hopo.favs', Array.from(this.favs)); this.emit('peers'); break;
       case 'pair-code': this.pairCode = { code: m.code, exp: Date.now() + m.ttl }; this.emit('paircode', this.pairCode); break;
       case 'pair-fail': this.emit('pairfail', m.reason); break;
       case 'pair-request': this.pairReq.push(m.from); this.emit('pairreq', m.from); break;
@@ -311,6 +317,11 @@
       case 'room-closed': this.rooms.delete(m.rid); this._dropOffers(m.rid); this.emit('rooms'); this.emit('roomclosed', m.rid); break;
       case 'room-fail': this.emit('roomfail', m.reason, m.rid); break;
       case 'error': if (m.reason === 'auth') this.emit('conn', false, 'auth'); break;
+      case 'hub': { // this local server is not the network's hub: follow it (loop-guarded)
+        var now = Date.now(); this._hops = this._hops.filter(function (x) { return now - x < 20000; });
+        if (typeof m.url === 'string' && /^wss?:\/\/[\w.:\[\]-]+\/ws$/.test(m.url) && this._hops.length < 6) { this._hops.push(now); this._hubUrl = m.url; this._redirOk = true; }
+        break;
+      }
       default:
     }
   };
@@ -330,12 +341,13 @@
   };
   P.pairedList = function () {
     var self = this, a = Array.from(this.peers.values());
+    this.claims.forEach(function (id) { if (!self.peers.has(id) && self.known[id]) a.push({ id: id, name: self.known[id].name, kind: self.known[id].kind, online: false }); });
     a.sort(function (x, y) { return (self.isFav(y.id) - self.isFav(x.id)) || ((y.online ? 1 : 0) - (x.online ? 1 : 0)) || String(x.name).localeCompare(String(y.name)); });
     return a;
   };
   P.favorites = function () { var self = this; return this.pairedList().filter(function (p) { return self.isFav(p.id); }); };
   P.others = function () { var self = this; return this.pairedList().filter(function (p) { return !self.isFav(p.id); }); };
-  P.unpair = function (id) { this.send({ t: 'unpair', id: id }); };
+  P.unpair = function (id) { this.send({ t: 'unpair', id: id }); this._claim(id, false); this.peers.delete(id); this.emit('peers'); };
   P.createPairCode = function () { this.send({ t: 'pair-create' }); };
   P.joinPair = function (code, fav) { this._favNext = fav ? Date.now() + 15000 : 0; return this.send({ t: 'pair-join', code: String(code).replace(/\D/g, '') }); };
   P.requestPair = function (id, fav) { this._favNext = fav ? Date.now() + 120000 : 0; this.send({ t: 'pair-request', to: id }); };
@@ -397,6 +409,7 @@
       case 'res': this._onRes(from, d); break;
       case 'sdp': this._onSdp(from, d); break;
       case 'ice': this._onIce(from, d); break;
+      case 'tun': this._onTun(from, d); break;
       case 'bye': { var t = this.transfers.get(d.tid); if (t && t.peer === from) this._end(t, 'canceled', 'remote'); break; }
       case 'lib?': this._onLibReq(from); break;
       case 'lib': this.emit('lib', from, d); break;
@@ -475,8 +488,46 @@
     };
     return pc;
   };
+  /* Tunnel (local hub): the hub pipes this transfer's channel between the two devices over plain WebSockets */
+  function TunDC(url) {
+    var self = this; this.readyState = 'connecting'; this.bufferedAmountLowThreshold = 0; this.binaryType = 'arraybuffer';
+    var ws = this.ws = new WebSocket(url); ws.binaryType = 'arraybuffer';
+    ws.onmessage = function (e) {
+      if (self.readyState === 'connecting') { if (e.data === '{"t":"_open"}') { self.readyState = 'open'; if (self.onopen) self.onopen(); } return; }
+      if (self.onmessage) self.onmessage({ data: e.data });
+    };
+    ws.onclose = function () { var was = self.readyState; self.readyState = 'closed'; if (was !== 'closed' && self.onclose) self.onclose(); };
+    ws.onerror = function () { /* close follows */ };
+  }
+  Object.defineProperty(TunDC.prototype, 'bufferedAmount', { get: function () { return this.ws.bufferedAmount; } });
+  TunDC.prototype.send = function (d) { if (this.readyState !== 'open') throw new Error('closed'); this.ws.send(d); };
+  TunDC.prototype.close = function () { var was = this.readyState; this.readyState = 'closed'; try { this.ws.close(); } catch (e) { /* ignore */ } if (was !== 'closed' && this.onclose) { var f = this.onclose; this.onclose = null; setTimeout(f, 0); } };
+  P._tunUrl = function (t, side) {
+    var u = this.curUrl().replace(/\/ws$/, '/tun');
+    return u + '?tid=' + t.tid + '&side=' + side + '&id=' + this.id + '&token=' + encodeURIComponent(this.token) + '&peer=' + t.peer;
+  };
+  P._newTun = function (t, side) {
+    if (t.pc) { try { t.pc.onconnectionstatechange = null; t.pc.close(); } catch (e) { /* ignore */ } }
+    t.dc = null;
+    var dc = new TunDC(this._tunUrl(t, side));
+    var pc = { tun: true, sctp: { maxMessageSize: 65536 }, close: function () { dc.onclose = null; dc.close(); } };
+    t.pc = pc;
+    this._bindDC(t, dc);
+    return pc;
+  };
+  P._onTun = function (from, d) {
+    var t = this.transfers.get(d.tid); if (!t || t.peer !== from || t.dead || t.dir !== 'in' || t.state === 'asking') return;
+    this._newTun(t, 'in');
+  };
   P._connectOut = async function (t) {
     var self = this;
+    if (this.tun) {
+      var tp = this._newTun(t, 'out');
+      this.relay(t.peer, { k: 'tun', tid: t.tid });
+      clearTimeout(t.cto);
+      t.cto = setTimeout(function () { if (t.pc === tp && !t.dcOpen && !t.dead) self._lost(t, tp); }, 25000);
+      return;
+    }
     try {
       var pc = this._newPC(t);
       var dc = pc.createDataChannel('hopo', { ordered: true });

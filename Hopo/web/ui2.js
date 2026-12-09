@@ -58,7 +58,7 @@
     }).join('');
   }
   function connChip() {
-    if (core.connected) return '<span class="chip">' + ic('wifi', 14) + ' متصل بالسيرفر</span>';
+    if (core.connected) return '<span class="chip">' + ic('wifi', 14) + ' متصل</span>';
     if (core.everConnected || core.ws) return '<span class="chip a">' + ic('wifi', 14) + ' جاري الاتصال…</span>';
     return '<span class="chip r">' + ic('wifi', 14) + ' غير متصل</span>';
   }
@@ -125,7 +125,7 @@
     h += '<div class="opt ' + (st.recvMode === 'auto' ? 'on' : '') + '" role="button" tabindex="0" data-a="rm" data-v="auto" data-fk="rm-auto"><span class="radio"></span><div class="fl"><b>استلام تلقائي</b><span class="mu sm" style="white-space:normal">تُستلم الملفات من كل الأجهزة بدون سؤال</span></div><div class="ico ' + (st.recvMode === 'auto' ? 'im' : 'iv') + '">' + ic('bolt', 22) + '</div></div>';
     h += '<div class="row card amb" style="padding:11px 14px"><span class="amb">' + ic('star', 22, true) + '</span><div class="fl"><b style="white-space:normal;font-size:13px">أجهزة المفضلة تستلم منها بدون موافقة دائمًا</b></div><span class="chip a">' + core.favorites().length + ' أجهزة</span></div>';
     h += '<div class="sec"><h2><span class="mint">' + ic('gear', 18) + '</span> عام</h2></div><div class="card pad" style="display:flex;flex-direction:column;gap:10px">';
-    h += swRow('lock', 'im', 'تشفير من طرف لطرف', 'دائم: الملفات لا تمر عبر السيرفر', true, 'x', true);
+    h += swRow('lock', 'im', 'تشفير من طرف لطرف', 'دائم: الملفات تنتقل بين أجهزتك فقط', true, 'x', true);
     h += swRow('clip', 'iv', 'الحافظة المشتركة', 'ينسخ النص الوارد من المفضلة تلقائيًا', st.clipSync, 'set-clipSync');
     h += swRow('shrink', 'ia', 'ضغط الملفات قبل الإرسال', 'يضغط أي ملف يقبل الضغط (نصوص، مستندات، قواعد بيانات…) ويصغّر الصور الكبيرة', st.compress, 'set-compress');
     h += swRow('bell', 'im', 'إشعارات الطلبات الواردة', NB ? 'يُبقي التطبيق جاهزًا للاستلام في الخلفية' : 'تنبيه عند وصول طلب والصفحة في الخلفية', st.notify, 'set-notify');
@@ -133,7 +133,7 @@
     h += '</div>';
     h += '<div class="card pad" style="display:flex;flex-direction:column;gap:12px">';
     h += '<div class="row" role="button" tabindex="0" data-a="rename" data-fk="set-name"><div class="ico s iv">' + ic('pen', 20) + '</div><div class="fl"><b>اسم هذا الجهاز</b></div><span class="mu">' + esc(st.name) + ' ‹</span></div>';
-    if (NB) h += '<div class="row" role="button" tabindex="0" data-a="server" data-fk="set-server"><div class="ico s im">' + ic('globe', 20) + '</div><div class="fl"><b>عنوان السيرفر</b><span class="mu sm en" style="text-align:right">' + esc(core.serverUrl || '—') + '</span></div><span class="mu">‹</span></div>';
+    if (NB) h += '<div class="row" role="button" tabindex="0" data-a="server" data-fk="set-server"><div class="ico s im">' + ic('globe', 20) + '</div><div class="fl"><b>الاتصال عبر الإنترنت (اختياري)</b><span class="mu sm' + (core.serverUrl ? ' en' : '') + '" style="text-align:right">' + esc(core.serverUrl || 'تلقائي: الأجهزة على نفس الواي فاي') + '</span></div><span class="mu">‹</span></div>';
     h += '<div class="row"><div class="ico s ia">' + ic('wifi', 20) + '</div><div class="fl"><b>الاتصال</b></div>' + connChip() + '</div>';
     h += '<div class="row" role="button" tabindex="0" data-a="go" data-s="library" data-fk="set-lib"><div class="ico s im">' + ic('folder', 20) + '</div><div class="fl"><b>الملفات المستلمة</b><span class="mu sm">' + core.library.length + ' ملف</span></div><span class="mu">‹</span></div>';
     h += '<div class="row" role="button" tabindex="0" data-a="go" data-s="history" data-fk="set-hist"><div class="ico s iv">' + ic('hist', 20) + '</div><div class="fl"><b>سجل العمليات</b></div><span class="mu">‹</span></div>';
@@ -272,7 +272,7 @@
     if (s) { var sc = SCREENS[s.name](s); return topbar(sc.title, true) + '<div class="body">' + sc.body + '</div><div class="hints"><span><b>◀ ▶ ▲ ▼</b> تنقّل</span><span><b>OK</b> فتح</span><span><b>Back</b> رجوع</span></div>'; }
     var c = codeNow();
     var h = '<div class="top"><div class="row" style="gap:18px">' + ui.av({ kind: 'tv' }, 70, { dot: core.connected }) + '<div><b style="font-size:34px" data-a="rename" role="button" tabindex="0" data-fk="me">' + esc(core.settings.name) + '</b><div class="mu">' + (core.connected ? '<span class="dot"></span> جاهزة · وضع الاستلام: ' + (core.settings.recvMode === 'ask' ? 'بموافقة' : 'تلقائي') : 'غير متصلة بالسيرفر') + '</div></div></div><div class="brand">' + H.logo(54) + '<span>Hopo</span></div></div>';
-    h += '<div class="body"><div class="tvgrid"><div class="card tvqr"><b style="font-size:28px">اربط جهازك</b>' + (c ? H.qrSvg(ui.httpBase() + '/?pair=' + c.code, 210) : '<div class="mu" style="padding:100px 0">جاري تجهيز الرمز…</div>') + '<div class="bigcode">' + (c ? esc(c.code.slice(0, 3) + ' ' + c.code.slice(3)) : '--- ---') + '</div><div class="mu" style="text-align:center">امسح الرمز بالموبايل أو افتح ' + esc(ui.httpBase().replace(/^https?:\/\//, '')) + '</div></div>';
+    h += '<div class="body"><div class="tvgrid"><div class="card tvqr"><b style="font-size:28px">اربط جهازك</b>' + (c ? H.qrSvg(ui.httpBase() + '/?pair=' + c.code, 210) : '<div class="mu" style="padding:100px 0">جاري تجهيز الرمز…</div>') + '<div class="bigcode">' + (c ? esc(c.code.slice(0, 3) + ' ' + c.code.slice(3)) : '--- ---') + '</div><div class="mu" style="text-align:center">امسح الرمز بتطبيق Hopo في الموبايل · وعلى الكمبيوتر افتح <bdi dir="ltr" class="mint">' + esc(ui.httpBase().replace(/^https?:\/\//, '')) + '</bdi></div></div>';
     h += '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:26px"><div class="card pad"><div class="row" style="margin-bottom:16px"><span class="amb">' + ic('star', 30, true) + '</span><b style="font-size:28px">المفضلة</b><span class="mu">· الاستلام منها بدون موافقة</span></div>' + favRow() + '</div>' + banners() + activeList() +
       '<div class="tiles"><button class="tile" data-a="go" data-s="library" data-fk="tile-lib"><div class="ico im" style="width:66px;height:66px">' + ic('down', 34) + '</div>الملفات المستلمة</button><button class="tile" data-a="slideshow" data-fk="tile-slides"><div class="ico iv" style="width:66px;height:66px">' + ic('slides', 34) + '</div>عرض الصور</button><button class="tile" data-a="go" data-s="settings" data-fk="tile-set"><div class="ico ia" style="width:66px;height:66px">' + ic('gear', 34) + '</div>الإعدادات</button></div></div></div></div>';
     h += '<div class="hints"><span><b>◀ ▶ ▲ ▼</b> تنقّل</span><span><b>OK</b> فتح</span><span><b>Back</b> رجوع</span></div>';
@@ -449,7 +449,7 @@
     'clear-hist': function () { core.clearHistory(); },
     copy: function (d) { ui.copyText(d.v).then(function (ok) { ui.toast(ok ? 'تم النسخ' : 'تعذر النسخ'); }); },
     rename: function () { ui.prompt({ title: 'اسم هذا الجهاز', value: core.settings.name, max: 40, fn: function (v) { v = v.trim(); if (v) core.saveSettings({ name: v }); } }); },
-    server: function () { ui.prompt({ title: 'عنوان السيرفر', value: core.serverUrl, placeholder: 'https://hopo.example.com', cls: 'en', max: 200, fn: function (v) { saveServer(v); } }); },
+    server: function () { ui.prompt({ title: 'عنوان سيرفر Hopo (اتركه فارغًا للعمل على نفس الواي فاي)', value: core.serverUrl, placeholder: 'https://hopo.example.com', cls: 'en', max: 200, fn: function (v) { saveServer(v); } }); },
     'setup-save': function () { saveServer(ui.$('#setup-url').value); },
     rm: function (d) { core.saveSettings({ recvMode: d.v }); render(true); },
     'set-clipSync': function () { core.saveSettings({ clipSync: !core.settings.clipSync }); render(true); },
@@ -483,8 +483,7 @@
   function deviceSheetRefresh() { /* sheet toggles re-render via the next open; nothing to do */ }
   function saveServer(v) {
     v = String(v || '').trim();
-    if (!v) { ui.toast('أدخل عنوان السيرفر'); return; }
-    try { localStorage.setItem('hopo.server', v); } catch (e) { /* ignore */ }
+    try { if (v) localStorage.setItem('hopo.server', v); else localStorage.removeItem('hopo.server'); } catch (e) { /* ignore */ }
     core.setServer(v); render(true);
   }
   function applyKeepAlive() { if (NB) { try { NB.setKeepAlive(!!(core.settings.notify && core.settings.keepAlive)); } catch (e) { /* ignore */ } } }
@@ -555,7 +554,7 @@
   function peerName(id) { return core.peerInfo(id).name; }
   core.on('conn', function (ok, why) {
     if (ok) { ensureCode(); if (S.pendingDeepLink) deepLinks(); }
-    if (why === 'auth') ui.toast('تعذر التحقق من هوية الجهاز مع السيرفر');
+    if (why === 'auth') ui.toast('تعذر التحقق من هوية الجهاز');
     if (why === 'replaced') ui.toast('فُتح Hopo من نافذة أخرى لنفس الجهاز');
     render();
   });

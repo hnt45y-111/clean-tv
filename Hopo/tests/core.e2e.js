@@ -36,7 +36,7 @@ async function mkPage(browser, port, name) {
 }
 
 (async () => {
-  const port = await srv.start(0);
+  const port = process.env.HUB_PORT ? +process.env.HUB_PORT : await srv.start(0);
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream'] });
   const A = await mkPage(browser, port, 'A-dev'), B = await mkPage(browser, port, 'B-dev');
   const aid = await A.evaluate('c.id'), bid = await B.evaluate('c.id');
