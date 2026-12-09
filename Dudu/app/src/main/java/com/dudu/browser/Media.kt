@@ -76,6 +76,8 @@ data class MediaItem(
     val title: String = "",
     val variants: List<Variant> = emptyList(),
     val time: Long = System.currentTimeMillis(),
+    /** A small picture of it (posts with several pieces), when known. */
+    val thumb: String = "",
 ) {
     val playable get() = kind == "hls" || kind == "dash" || kind == "video" || kind == "audio"
     val badge: String

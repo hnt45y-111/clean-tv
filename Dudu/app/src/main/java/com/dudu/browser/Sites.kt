@@ -115,9 +115,15 @@ object Sites {
 
     // ---------------- Instagram ----------------
 
-    private fun instagram(url: String): MediaItem? {
+    /** Every photo and video of an Instagram post (a carousel has several), in order. */
+    fun instagramAll(url: String): List<MediaItem>? = try { instagramPost(url) } catch (e: Exception) { null }
+
+    private fun instagram(url: String): MediaItem? = instagramAll(url)?.firstOrNull { it.kind == "video" }
+
+    private fun instagramPost(url: String): List<MediaItem>? {
         val code = Regex("instagram\\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)").find(url)?.groupValues?.get(1) ?: return null
         val post = "https://www.instagram.com/p/$code/"
+        val headers = mapOf("Referer" to "https://www.instagram.com/", "User-Agent" to CHROME)
         // 1. the post data the web app asks for (works for public posts without signing in)
         val home = fetch(post)
         val csrf = home?.cookies?.split("; ")?.firstOrNull { it.startsWith("csrftoken=") }?.substringAfter('=') ?: "missing"
@@ -134,17 +140,15 @@ object Sites {
         val media = try {
             Net.client.newCall(req).execute().use { r -> if (r.isSuccessful) JSONObject(r.body.string()) else null }
         } catch (e: Exception) { null }?.optJSONObject("data")?.let { it.optJSONObject("xdt_shortcode_media") ?: it.optJSONObject("shortcode_media") }
-        val headers = mapOf("Referer" to "https://www.instagram.com/", "User-Agent" to CHROME)
         if (media != null) {
             val caption = media.optJSONObject("edge_media_to_caption")?.optJSONArray("edges")?.optJSONObject(0)?.optJSONObject("node")?.optString("text").orEmpty()
-            val title = caption.ifBlank { "Instagram " + media.optJSONObject("owner")?.optString("username").orEmpty() }
-            media.optString("video_url").takeIf { it.startsWith("http") }?.let { return item(it, url, title, headers).copy(kind = "video", mime = "video/mp4") }
-            // a carousel: its first video
-            val edges = media.optJSONObject("edge_sidecar_to_children")?.optJSONArray("edges") ?: JSONArray()
-            for (i in 0 until edges.length()) {
-                edges.optJSONObject(i)?.optJSONObject("node")?.optString("video_url")?.takeIf { it.startsWith("http") }
-                    ?.let { return item(it, url, title, headers).copy(kind = "video", mime = "video/mp4") }
-            }
+            val title = clip(caption.ifBlank { "Instagram " + media.optJSONObject("owner")?.optString("username").orEmpty() })
+            val nodes = mutableListOf<JSONObject>()
+            val edges = media.optJSONObject("edge_sidecar_to_children")?.optJSONArray("edges")
+            if (edges != null && edges.length() > 0) for (i in 0 until edges.length()) edges.optJSONObject(i)?.optJSONObject("node")?.let { nodes += it }
+            else nodes += media
+            val out = nodes.mapIndexedNotNull { i, n -> piece(n, url, if (nodes.size > 1) "$title (${i + 1})" else title, headers) }
+            if (out.isNotEmpty()) return out
         }
         // 2. the embed page and the post page carry the video link in their data
         for (pg in listOfNotNull(fetch("https://www.instagram.com/p/$code/embed/captioned/"), home)) {
@@ -152,9 +156,28 @@ object Sites {
             repeat(2) { h = h.replace("\\\\", "\\").replace("\\\"", "\"").replace("\\/", "/") }
             val v = Regex("\"video_url\"\\s*:\\s*\"(https:[^\"]+)\"").find(h)?.groupValues?.get(1)
                 ?: og(pg.body, "og:video(?::secure_url)?")
-            if (v != null) return item(unescape(v), url, og(pg.body, "og:title") ?: "Instagram", headers).copy(kind = "video", mime = "video/mp4")
+            val pic = og(pg.body, "og:image")?.let { unescape(it) }
+            val title = clip(og(pg.body, "og:title")?.let { unescape(it) } ?: "Instagram")
+            if (v != null) return listOf(MediaItem(unescape(v), "video", "video/mp4", headers = headers, pageUrl = url, title = title, thumb = pic.orEmpty()))
+            if (pic != null && pg === home) return listOf(MediaItem(pic, "file", "image/jpeg", headers = headers, pageUrl = url, title = title, fileName = "instagram-$code.jpg", thumb = pic))
         }
         return null
+    }
+
+    /** One photo or video of a post. */
+    private fun piece(n: JSONObject, page: String, title: String, headers: Map<String, String>): MediaItem? {
+        // the largest picture listed
+        var pic = n.optString("display_url")
+        n.optJSONArray("display_resources")?.let { a ->
+            var w = -1
+            for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; if (o.optInt("config_width") > w) { w = o.optInt("config_width"); pic = o.optString("src") } }
+        }
+        val v = n.optString("video_url")
+        return when {
+            n.optBoolean("is_video") && v.startsWith("http") -> MediaItem(v, "video", "video/mp4", headers = headers, pageUrl = page, title = title, thumb = pic)
+            pic.startsWith("http") -> MediaItem(pic, "file", "image/jpeg", headers = headers, pageUrl = page, title = title, fileName = Downloads.cleanName(title) + ".jpg", thumb = pic)
+            else -> null
+        }
     }
 
     // ---------------- Facebook ----------------

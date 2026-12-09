@@ -8,6 +8,8 @@ import org.json.JSONObject
 object LinkGrab {
     sealed class Result {
         class Found(val item: MediaItem) : Result()
+        /** A post with several pieces (photos and videos): the user picks. */
+        class Many(val items: List<MediaItem>) : Result()
         /** Nothing readable without playing: the page was opened and will offer the download once the video is detected. */
         object OpenedPage : Result()
         class Error(val msg: String) : Result()
@@ -35,7 +37,14 @@ object LinkGrab {
             }
             // 2. X / Twitter posts
             xId(url)?.let { id -> x(id, url)?.let { return@withContext Result.Found(it) } }
-            // 3. TikTok, Instagram, Facebook, Reddit, Vimeo, Dailymotion
+            // 3. Instagram: every photo / video of the post to choose from
+            if (Regex("^https?://([a-z0-9-]+\\.)*instagram\\.com/", RegexOption.IGNORE_CASE).containsMatchIn(url)) {
+                Sites.instagramAll(url)?.let { l ->
+                    if (l.size == 1 && l[0].kind == "video") return@withContext Result.Found(l[0])
+                    if (l.isNotEmpty()) return@withContext Result.Many(l)
+                }
+            }
+            // TikTok, Facebook, Reddit, Vimeo, Dailymotion
             Sites.resolve(url)?.let { return@withContext Result.Found(it) }
             // 4. read the page for og:video / <video> / playlists
             page(url, referer)?.let { return@withContext Result.Found(it) }

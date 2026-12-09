@@ -54,6 +54,18 @@
                 <action android:name="android.intent.action.WEB_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+        </activity>
+
+        <!-- Share → dudu: a small download sheet over the other app -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:label="تحميل بـ dudu"
+            android:theme="@style/Theme.Dudu.Share"
+            android:taskAffinity="com.dudu.browser.share"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

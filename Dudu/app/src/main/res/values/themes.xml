@@ -9,4 +9,11 @@
     <style name="Theme.Dudu.Player" parent="Theme.Dudu">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+    <style name="Theme.Dudu.Share" parent="Theme.Dudu">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

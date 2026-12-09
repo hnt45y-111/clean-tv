@@ -564,6 +564,11 @@ private fun Sheets(tab: Tab) {
     if (Ui.siteSheet) SiteSheet(tab)
     Ui.context?.let { ContextSheet(it, ctx) }
     Ui.downloadAsk?.let { DownloadAskSheet(it, ctx) }
+    Ui.pickFrom?.let { l ->
+        DSheet({ Ui.pickFrom = null }) {
+            MediaPicker(l, { m -> Ui.pickFrom = null; Ui.downloadFor = m }) { msg -> Ui.toast(msg, R.drawable.ic_download, "عرض") { Nav.go("downloads") } }
+        }
+    }
     Ui.downloadFor?.let { m ->
         DSheet({ Ui.downloadFor = null }) {
             DownloadOptions(m, { Ui.downloadFor = null }) { msg -> Ui.toast(msg, R.drawable.ic_download, "عرض") { Nav.go("downloads") } }

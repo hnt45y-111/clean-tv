@@ -398,6 +398,7 @@ private fun LinkBox() {
         scope.launch {
             when (val r = LinkGrab.resolve(text)) {
                 is LinkGrab.Result.Found -> { Ui.downloadFor = r.item; Nav.back(); text = "" }
+                is LinkGrab.Result.Many -> { Ui.pickFrom = r.items; Nav.back(); text = "" }
                 is LinkGrab.Result.OpenedPage -> {
                     val t = Tabs.create(link, select = true)
                     Ui.grabTab = t.id

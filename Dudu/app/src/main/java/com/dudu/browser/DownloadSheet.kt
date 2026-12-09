@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -183,4 +187,77 @@ private fun Tag(text: String, fg: Color, bg: Color) {
         text, style = ts(10, FontWeight.Bold, fg),
         modifier = Modifier.padding(start = 7.dp).clip(RoundedCornerShape(7.dp)).background(bg).padding(horizontal = 7.dp, vertical = 1.dp),
     )
+}
+
+// ------------------------------------------------------------------ posts with several pieces
+
+private val picCache = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(40)
+
+/** A picture from the web (thumbnails), loaded off the main thread and kept for a while. */
+@Composable
+fun NetImage(url: String, headers: Map<String, String>, modifier: Modifier) {
+    val img by androidx.compose.runtime.produceState<ImageBitmap?>(picCache.get(url), url) {
+        if (value != null || url.isBlank()) return@produceState
+        value = kotlinx.coroutines.withContext<ImageBitmap?>(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                Net.client.newCall(Net.request(url, headers).build()).execute().use { r ->
+                    if (!r.isSuccessful) null else {
+                        val bytes = r.body.bytes()
+                        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+                        var s = 1
+                        while (o.outWidth / (s * 2) >= 320) s *= 2
+                        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = s })
+                            ?.asImageBitmap()?.also { picCache.put(url, it) }
+                    }
+                }
+            } catch (e: Exception) { null }
+        }
+    }
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(d.s2), contentAlignment = Alignment.Center) {
+        img?.let { androidx.compose.foundation.Image(it, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }
+            ?: CircularProgressIndicator(Modifier.size(18.dp), color = d.mu, strokeWidth = 2.dp)
+    }
+}
+
+/**
+ * The pieces of a post (Instagram carousel...): pick one, or take them all.
+ * A video opens the quality choice ([onVideo]); a photo is saved straight away.
+ */
+@Composable
+fun MediaPicker(items: List<MediaItem>, onVideo: (MediaItem) -> Unit, onStarted: (String) -> Unit) {
+    val photos = items.count { it.kind != "video" }
+    val videos = items.size - photos
+    Column(Modifier.padding(horizontal = 20.dp)) {
+        Text(items.firstOrNull()?.title?.substringBeforeLast(" (")?.ifBlank { null } ?: "منشور", style = ts(15, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(if (videos > 0) "$videos فيديو" else null, if (photos > 0) "$photos صورة" else null).joinToString(" · ") + " · اختر ما تريد تحميله",
+            style = ts(12, c = d.mu), modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
+        items.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { m ->
+                    Box(Modifier.weight(1f).aspectRatio(0.8f).clickable {
+                        if (m.kind == "video") onVideo(m)
+                        else { Downloads.enqueueUrl(m.url, m.fileName, "image/jpeg", m.headers, m.pageUrl); onStarted("بدأ تحميل الصورة") }
+                    }) {
+                        NetImage(m.thumb.ifBlank { m.url }, m.headers, Modifier.fillMaxSize())
+                        Row(
+                            Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xAA000000)).padding(horizontal = 6.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Ico(if (m.kind == "video") R.drawable.ic_film else R.drawable.ic_download, 12.dp, Color.White)
+                            Spacer(Modifier.width(3.dp))
+                            Text(if (m.kind == "video") "فيديو" else "صورة", style = ts(10, FontWeight.SemiBold, Color.White))
+                        }
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        if (items.size > 1) PrimaryButton("تحميل الكل (${items.size})", Modifier.fillMaxWidth().padding(top = 4.dp), R.drawable.ic_download, mint = true) {
+            items.forEach { m ->
+                if (m.kind == "video") Downloads.enqueue(m) else Downloads.enqueueUrl(m.url, m.fileName, "image/jpeg", m.headers, m.pageUrl)
+            }
+            onStarted("بدأ تحميل ${items.size} ملفات")
+        }
+    }
 }
