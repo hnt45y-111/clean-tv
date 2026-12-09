@@ -257,7 +257,7 @@ object Tabs {
                 t.loading = true
                 t.pageLoaded = false
                 t.progress = 5
-                if (!Url.sameSite(url, t.url)) { t.media.clear(); t.hidden.clear() }
+                if (!Url.sameSite(url, t.url)) { t.media.clear(); t.hidden.clear(); t.playing = null }
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {

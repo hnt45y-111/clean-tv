@@ -76,11 +76,46 @@ function isReelPage() {
   } catch (e) { return false; }
 }
 
+// Where the user last touched: only the video under the finger is "the one being watched".
+// (X autoplays other videos in view right after a tap; those must not steal the player.)
+let lastTap = null;
+const rememberTap = (e) => {
+  const p = (e.touches && e.touches[0]) || e;
+  lastTap = { x: p.clientX, y: p.clientY, t: Date.now(), href: location.href };
+};
+document.addEventListener('pointerdown', rememberTap, true);
+document.addEventListener('touchstart', rememberTap, true);
+document.addEventListener('click', (e) => { if (!lastTap || Date.now() - lastTap.t > 1500) rememberTap(e); }, true);
+
+function areaVisible(x) {
+  const r = x.getBoundingClientRect();
+  const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+  const h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+  return w * h;
+}
+
+function isTheTapped(v) {
+  if (!lastTap || Date.now() - lastTap.t > 6000) return false;
+  const r = v.getBoundingClientRect();
+  const m = 12;
+  if (lastTap.x >= r.left - m && lastTap.x <= r.right + m && lastTap.y >= r.top - m && lastTap.y <= r.bottom + m) return true;
+  // the tap opened another view of the same app (SPA): take the biggest visible video
+  if (lastTap.href !== location.href) {
+    let best = null; let ba = 0;
+    for (const x of document.querySelectorAll('video')) { const a = areaVisible(x); if (a > ba) { ba = a; best = x; } }
+    return best === v;
+  }
+  return false;
+}
+
 function intercept(v, why) {
   if (!cfg.autoOpen) return;
   const now = Date.now();
   if (v.__duduBusy || (v.__duduSkipUntil && now < v.__duduSkipUntil)) return;
   const ua = navigator.userActivation;
+  if (why === 'play' || why === 'unmute') {
+    if (!isTheTapped(v)) return; // not the video the user touched: let it play where it is
+  }
   if (why === 'play') {
     if (ua && !ua.isActive && !ua.hasBeenActive) return; // autoplay without the user
     if (v.muted && ua && !ua.isActive) return; // muted background / preview videos
