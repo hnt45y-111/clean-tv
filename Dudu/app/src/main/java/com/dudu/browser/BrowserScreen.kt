@@ -205,6 +205,7 @@ fun BrowserScreen() {
                 )
                 if (tab.isHome && !tab.fullscreen) HomePage(tab)
                 InlinePlayer(tab, webSize)
+                if (!tab.fullscreen) PlayerFab(tab, Modifier.align(Alignment.BottomStart).padding(16.dp))
                 if (mode == 3 && !showBars) SwipeEdge(Modifier.align(Alignment.BottomCenter))
                 if (B.editing) Suggestions(tab)
                 ToastHost(Modifier.align(Alignment.BottomCenter))
@@ -475,12 +476,31 @@ private fun FindBar(tab: Tab) {
 
 // ------------------------------------------------------------------ media
 
+private fun playerOn(tab: Tab) = Hub.token != null && Hub.shown && Hub.tabId == tab.id && !Hub.full
+
+/** While dudu plays the page video: the download button at the bottom, as it used to be. */
+@Composable
+private fun PlayerFab(tab: Tab, modifier: Modifier) {
+    AnimatedVisibility(playerOn(tab) && !B.editing, modifier = modifier, enter = fadeIn() + slideInVertically { it }, exit = fadeOut()) {
+        Row(
+            Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(d.mint)
+                .clickable { (tab.playing ?: Hub.current)?.let { Ui.downloadFor = it } }
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Ico(R.drawable.ic_download, 18.dp, Color(0xFF04281F))
+            Spacer(Modifier.width(6.dp))
+            Text("تحميل", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
+        }
+    }
+}
+
 /** Small download icon by the address bar: only there while the page has a video or file. */
 @Composable
 private fun MediaIcon(tab: Tab) {
     val n = tab.media.count { it.playable }
     val yt = YouTube.id(tab.url) != null
-    val has = n > 0 || tab.playing != null || yt
+    val has = (n > 0 || tab.playing != null || yt) && !playerOn(tab)
     AnimatedVisibility(has, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
         Row {
             Spacer(Modifier.width(8.dp))

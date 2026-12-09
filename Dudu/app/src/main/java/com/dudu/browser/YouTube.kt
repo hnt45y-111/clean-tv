@@ -235,6 +235,33 @@ object YouTube {
         return null
     }
 
+    /**
+     * The channel of a video and its picture (the round avatar on the channel page), for the
+     * cover of audio files. Falls back to the video's own thumbnail.
+     */
+    fun channelCover(id: String): Pair<String, ByteArray?> {
+        val ua = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        var author = ""
+        var pic: String? = null
+        get("https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$id&format=json")?.let { t ->
+            try {
+                val j = JSONObject(t)
+                author = j.optString("author_name")
+                val page = j.optString("author_url")
+                if (page.startsWith("http")) Net.text(page, mapOf("User-Agent" to ua))?.let { h ->
+                    pic = Regex("<meta\\s+property=\"og:image\"\\s+content=\"([^\"]+)\"").find(h)?.groupValues?.get(1)
+                        ?: Regex("\"avatar\":\\{\"thumbnails\":\\[\\{\"url\":\"([^\"]+)\"").find(h)?.groupValues?.get(1)
+                }
+            } catch (e: Exception) { }
+        }
+        fun bytes(u: String) = try {
+            Net.client.newCall(Request.Builder().url(u).header("User-Agent", ua).build()).execute().use { r -> if (r.isSuccessful) r.body.bytes() else null }
+        } catch (e: Exception) { null }
+        val img = pic?.replace("&amp;", "&")?.let { bytes(it) }
+            ?: bytes("https://i.ytimg.com/vi/$id/maxresdefault.jpg") ?: bytes("https://i.ytimg.com/vi/$id/hqdefault.jpg")
+        return author to img?.let { Tagger.jpeg(it) }
+    }
+
     /** Download choices: each picture quality joined with the best matching sound, plus audio only. */
     fun formats(info: Info): List<Fmt> {
         val out = mutableListOf<Fmt>()

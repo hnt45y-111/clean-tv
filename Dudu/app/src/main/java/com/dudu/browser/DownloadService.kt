@@ -31,6 +31,10 @@ class DownloadService : Service() {
         if (intent?.action == ACTION_PAUSE_ALL) {
             Downloads.pauseAll()
         }
+        if (intent?.action == ACTION_PAUSE) {
+            val id = intent.getLongExtra("id", -1)
+            Downloads.items.firstOrNull { it.id == id }?.let { Downloads.pause(it) }
+        }
         channels(this)
         val n = build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -46,11 +50,13 @@ class DownloadService : Service() {
             while (isActive) {
                 delay(1000)
                 if (Downloads.running == 0) {
+                    perFile()
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                     break
                 }
                 getSystemService(NotificationManager::class.java).notify(ID, build())
+                perFile()
             }
         }
         return START_NOT_STICKY
@@ -76,8 +82,53 @@ class DownloadService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
+            .setGroup(GROUP)
+            .setGroupSummary(true)
             .addAction(Notification.Action.Builder(null, "إيقاف الكل", pause).build())
             .build()
+    }
+
+    /** One notification per file, each with its own progress and pause button. */
+    private val showing = HashSet<Long>()
+
+    private fun perFile() {
+        val nm = getSystemService(NotificationManager::class.java)
+        val running = Downloads.items.filter { it.status == DStatus.RUNNING || it.status == DStatus.QUEUED }
+        for (it in running) {
+            val pct = if (it.total > 0) (it.done * 100 / it.total).toInt().coerceIn(0, 100) else 0
+            val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java).putExtra("open", "downloads").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val pause = PendingIntent.getService(this, it.id.toInt(), Intent(this, DownloadService::class.java).setAction(ACTION_PAUSE).putExtra("id", it.id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val text = if (it.status == DStatus.QUEUED) "في الانتظار"
+            else listOfNotNull(
+                "$pct%",
+                if (it.total > 0) "${formatBytes(it.done)} / ${formatBytes(it.total)}" else formatBytes(it.done),
+                if (it.speed > 0) "${formatBytes(it.speed)}/ث" else null,
+            ).joinToString(" · ")
+            val n = Notification.Builder(this, CH_PROGRESS)
+                .setSmallIcon(R.drawable.ic_download)
+                .setContentTitle(it.name)
+                .setContentText(text)
+                .setSubText(it.quality.ifBlank { null })
+                .setProgress(100, pct, it.total <= 0 && it.status == DStatus.RUNNING)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setGroup(GROUP)
+                .setContentIntent(open)
+                .addAction(Notification.Action.Builder(null, "إيقاف مؤقت", pause).build())
+                .build()
+            try { nm.notify(it.id.toInt(), n); showing += it.id } catch (e: SecurityException) { }
+        }
+        // stopped ones: done / failed are shown by their own notice, paused ones are just removed
+        val ids = running.map { it.id }.toSet()
+        showing.filter { it !in ids }.forEach { id ->
+            val item = Downloads.items.firstOrNull { it.id == id }
+            when (item?.status) {
+                DStatus.DONE -> notifyDone(this, item) // over a late progress notice, without a second sound
+                DStatus.FAILED -> notifyFailed(this, item)
+                else -> nm.cancel(id.toInt())
+            }
+            showing.remove(id)
+        }
     }
 
     override fun onDestroy() {
@@ -91,6 +142,22 @@ class DownloadService : Service() {
         private const val CH_PROGRESS = "downloads"
         private const val CH_DONE = "downloads_done"
         const val ACTION_PAUSE_ALL = "com.dudu.browser.PAUSE_ALL"
+        const val ACTION_PAUSE = "com.dudu.browser.PAUSE"
+        private const val GROUP = "dudu_downloads"
+
+        fun notifyFailed(c: Context, it: DItem) {
+            try {
+                val open = PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java).putExtra("open", "downloads").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                val n = Notification.Builder(c, CH_DONE)
+                    .setSmallIcon(R.drawable.ic_download)
+                    .setContentTitle("تعذّر التحميل: ${it.name}")
+                    .setContentText(it.error.ifBlank { "اضغط لإعادة المحاولة" })
+                    .setAutoCancel(true)
+                    .setContentIntent(open)
+                    .build()
+                c.getSystemService(NotificationManager::class.java).notify(it.id.toInt(), n)
+            } catch (e: SecurityException) { }
+        }
 
         fun channels(c: Context) {
             val nm = c.getSystemService(NotificationManager::class.java)
@@ -106,6 +173,7 @@ class DownloadService : Service() {
                     .setSmallIcon(R.drawable.ic_circle_check)
                     .setContentTitle("اكتمل التحميل")
                     .setContentText(it.name)
+                    .setOnlyAlertOnce(true)
                     .setAutoCancel(true)
                     .setContentIntent(open)
                     .build()

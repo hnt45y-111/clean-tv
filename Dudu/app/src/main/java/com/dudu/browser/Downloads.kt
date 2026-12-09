@@ -820,7 +820,16 @@ object Downloads {
                 else -> v // keep the raw stream (TS / fMP4) if it can't be remuxed
             }
         }
-        if (it.audioOnly) final = convertAudio(it, final, dir)
+        if (it.audioOnly) {
+            final = convertAudio(it, final, dir)
+            // YouTube sound: title, channel name and the channel's picture as the cover
+            (YouTube.id(it.pageUrl) ?: YouTube.id(it.url))?.let { vid ->
+                try {
+                    val (author, cover) = YouTube.channelCover(vid)
+                    Tagger.tag(final, it.name.replace(Regex("\\.(mp3|m4a|mp4|webm|aac|opus)$", RegexOption.IGNORE_CASE), ""), author, cover)
+                } catch (e: Exception) { }
+            }
+        }
         val ext = final.name.substringAfterLast('.')
         it.mime = when (ext) {
             "m4a" -> "audio/mp4"

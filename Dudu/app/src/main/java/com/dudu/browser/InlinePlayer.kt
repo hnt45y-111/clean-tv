@@ -131,9 +131,6 @@ fun BoxScope.InlinePlayer(tab: Tab, box: IntSize) {
             Box(Modifier.fillMaxSize().background(Color(0x55000000)))
             // close: the video goes back to the site's player
             SmallBtn(R.drawable.ic_x, Modifier.align(Alignment.TopEnd).padding(6.dp)) { Hub.stop() }
-            if (!mini) SmallBtn(R.drawable.ic_download, Modifier.align(Alignment.TopStart).padding(6.dp)) {
-                (tab.playing ?: Hub.current)?.let { Ui.downloadFor = it }
-            }
             Box(
                 Modifier.align(Alignment.Center).size(if (mini) 40.dp else 52.dp).clip(CircleShape).background(Color(0x66000000))
                     .clickable {

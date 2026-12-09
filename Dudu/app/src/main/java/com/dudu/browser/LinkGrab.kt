@@ -35,7 +35,9 @@ object LinkGrab {
             }
             // 2. X / Twitter posts
             xId(url)?.let { id -> x(id, url)?.let { return@withContext Result.Found(it) } }
-            // 3. read the page for og:video / <video> / playlists
+            // 3. TikTok, Instagram, Facebook, Reddit, Vimeo, Dailymotion
+            Sites.resolve(url)?.let { return@withContext Result.Found(it) }
+            // 4. read the page for og:video / <video> / playlists
             page(url, referer)?.let { return@withContext Result.Found(it) }
             Result.OpenedPage
         } catch (e: Exception) {
@@ -47,6 +49,7 @@ object LinkGrab {
     fun siteName(url: String): String = when {
         YouTube.id(url) != null -> "فيديو يوتيوب"
         xId(url) != null -> "منشور X (تويتر)"
+        Sites.name(url) != null -> Sites.name(url)!!
         MEDIA_EXT.containsMatchIn(url.substringBefore('#')) -> "رابط ملف مباشر"
         else -> "رابط من ${Url.display(url).substringBefore('/')}"
     }
