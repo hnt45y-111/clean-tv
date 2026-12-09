@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+:root{--bg:#0E1016;--card:#181B25;--card2:#212535;--txt:#F2F4FA;--mut:#8B91A7;--acc:#7C5CFF;--acc2:#22D3A6;--red:#FF5C7A}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#05060A;font-family:"DejaVu Sans",sans-serif;color:var(--txt);padding:40px;display:flex;flex-wrap:wrap;gap:40px;width:1560px}
+.phone{width:360px;height:760px;background:var(--bg);border-radius:36px;border:6px solid #2A2E3F;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:28px;display:flex;justify-content:space-between;padding:8px 20px 0;font-size:11px;color:var(--mut);direction:ltr}
+.url{margin:8px 14px;background:var(--card);border-radius:22px;height:42px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:13px;color:var(--mut);direction:ltr}
+.url b{color:var(--txt);font-weight:500}
+.shield{margin-inline-start:auto;background:#12372F;color:var(--acc2);border-radius:12px;padding:3px 9px;font-size:11px}
+.nav{margin-top:auto;height:64px;background:var(--card);display:flex;justify-content:space-around;align-items:center;font-size:20px;color:var(--mut);border-top:1px solid #262A3B}
+.nav .on{color:var(--acc)}
+.nav small{display:block;font-size:10px;margin-top:2px}
+.nav div{text-align:center}
+.title{font-size:20px;font-weight:700;padding:14px 18px 6px}
+.logo{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:50px}
+.logo .mark{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--acc),#4B8BFF);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px #7C5CFF55}
+.logo .word{font-size:42px;font-weight:800;letter-spacing:1px;direction:ltr}
+.logo .word i{color:var(--acc2);font-style:normal}
+.search{margin:24px 22px 10px;background:var(--card);border-radius:26px;height:52px;display:flex;align-items:center;padding:0 18px;color:var(--mut);font-size:14px;border:1px solid #2B3047}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:18px 22px}
+.tile{text-align:center;font-size:11px;color:var(--mut)}
+.tile span{display:flex;width:56px;height:56px;border-radius:18px;background:var(--card2);margin:0 auto 6px;align-items:center;justify-content:center;font-size:22px}
+.stats{margin:8px 22px;background:linear-gradient(135deg,#1B1F33,#16283A);border-radius:20px;padding:16px;display:flex;justify-content:space-around;text-align:center}
+.stats b{display:block;font-size:22px;color:var(--acc2)}
+.stats small{font-size:11px;color:var(--mut)}
+.page{flex:1;position:relative;background:#fff;color:#222;padding:16px}
+.page h3{font-size:17px;margin-bottom:8px}
+.page .vid{height:190px;border-radius:12px;background:linear-gradient(135deg,#334,#668);display:flex;align-items:center;justify-content:center;color:#fff;font-size:38px;position:relative}
+.page p{font-size:12px;color:#666;margin-top:10px;line-height:1.7}
+.ad{margin-top:12px;height:70px;border:2px dashed #FF5C7A88;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#FF5C7A;font-size:12px;background:#FF5C7A12}
+.fab{position:absolute;bottom:18px;inset-inline-start:16px;background:linear-gradient(135deg,var(--acc),#4B8BFF);color:#fff;border-radius:26px;padding:12px 18px;font-size:13px;box-shadow:0 8px 24px #7C5CFF77;font-weight:700}
+.toast{position:absolute;top:10px;inset-inline:14px;background:#12372F;color:var(--acc2);border-radius:14px;padding:11px 14px;font-size:12px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 6px 20px #0006}
+.toast u{color:#fff;text-decoration:none;background:#ffffff22;padding:3px 10px;border-radius:10px}
+.player{flex:1;display:flex;flex-direction:column}
+.screen{height:250px;background:linear-gradient(135deg,#1c2340,#3b2f6b,#143a4a);position:relative;display:flex;align-items:center;justify-content:center}
+.screen .play{width:64px;height:64px;border-radius:50%;background:#ffffff26;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;font-size:26px}
+.screen .top{position:absolute;top:10px;inset-inline:12px;display:flex;justify-content:space-between;font-size:13px}
+.dl{background:var(--acc2);color:#05261E;font-weight:800;border-radius:16px;padding:6px 14px;font-size:12px}
+.seek{position:absolute;bottom:14px;inset-inline:14px;direction:ltr}
+.bar{height:4px;background:#ffffff44;border-radius:4px;position:relative}
+.bar i{position:absolute;left:0;top:0;height:4px;width:38%;background:var(--acc);border-radius:4px}
+.bar i:after{content:"";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff}
+.seek small{display:flex;justify-content:space-between;font-size:10px;margin-top:8px;color:#ddd}
+.q{padding:16px 18px}
+.q h4{font-size:14px;margin-bottom:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card2);border-radius:14px;padding:8px 14px;font-size:12px}
+.chip.on{background:var(--acc);color:#fff}
+.dlbtn{margin:16px 18px;background:linear-gradient(135deg,var(--acc2),#16A98A);color:#05261E;border-radius:18px;text-align:center;padding:15px;font-weight:800;font-size:15px}
+.item{margin:8px 16px;background:var(--card);border-radius:18px;padding:12px;display:flex;gap:12px;align-items:center}
+.thumb{width:76px;height:56px;border-radius:12px;background:linear-gradient(135deg,#3b2f6b,#143a4a);flex:none;display:flex;align-items:center;justify-content:center;font-size:18px}
+.item .info{flex:1;min-width:0}
+.item .info b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .info small{font-size:10px;color:var(--mut)}
+.prog{height:5px;background:#2A2F44;border-radius:5px;margin:7px 0 4px}
+.prog i{display:block;height:5px;border-radius:5px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.tabs{display:flex;gap:8px;padding:6px 16px}
+.tabs span{font-size:12px;padding:7px 14px;border-radius:14px;background:var(--card)}
+.tabs .on{background:var(--acc)}
+.row{margin:8px 16px;background:var(--card);border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.row small{display:block;color:var(--mut);font-size:10px;margin-top:3px}
+.sw{width:42px;height:24px;border-radius:14px;background:var(--acc2);position:relative;flex:none}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw.off{background:#3A3F57}.sw.off:after{left:21px}
+.cap{position:absolute;bottom:-34px;left:0;right:0;text-align:center;font-size:14px;color:#aab}
+.wrap{position:relative;padding-bottom:0}
+</style>
+</head>
+<body>
+
+<!-- 1 Home -->
+<div class="wrap" id="s1"><div class="phone">
+ <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+ <div class="logo"><div class="mark"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10"/><path d="M7.5 10 12 14.5 16.5 10"/><path d="M5 19h14"/></svg></div><div class="word">du<i>du</i></div></div>
+ <div class="search">🔍 &nbsp;ابحث أو اكتب عنوان موقع</div>
+ <div class="tiles">
+  <div class="tile"><span>▶️</span>يوتيوب</div><div class="tile"><span>🎬</span>أفلام</div><div class="tile"><span>📺</span>مسلسلات</div><div class="tile"><span>➕</span>إضافة</div>
+ </div>
+ <div class="stats"><div><b>1,284</b><small>إعلان محظور</small></div><div><b>37</b><small>نافذة منبثقة</small></div><div><b>12</b><small>توجيه مزعج</small></div></div>
+ <div class="title">آخر التحميلات</div>
+ <div class="item"><div class="thumb">🎞️</div><div class="info"><b>فيديو_رحلة.mp4</b><small>148 MB · اكتمل</small></div>✅</div>
+ <div class="nav"><div class="on">🏠<small>الرئيسية</small></div><div>🌐<small>التبويبات</small></div><div>⬇️<small>التحميلات</small></div><div>⚙️<small>الإعدادات</small></div></div>
+</div><div class="cap">١ · الشاشة الرئيسية</div></div>
+
+<!-- 2 Browsing -->
+<div class="wrap" id="s2"><div class="phone">
+ <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+ <div class="url">🔒 <b>example-movies.com</b><span class="shield">🛡 7 محظور</span></div>
+ <div class="page">
+  <div class="toast"><span>🚫 تم حظر نافذة منبثقة وتوجيه مزعج</span><u>السماح</u></div>
+  <h3 style="margin-top:50px">اسم الفيلم - الحلقة 5</h3>
+  <div class="vid">▶</div>
+  <div class="ad">إعلان محظور ✕</div>
+  <p>موقع نظيف بعد الحظر، لا نوافذ ولا تحويلات لمواقع أخرى.</p>
+  <div class="fab">⬇ تم اكتشاف فيديو · شغّل / حمّل</div>
+ </div>
+ <div class="nav"><div>◀</div><div>▶</div><div class="on">🌐<small>3</small></div><div>⬇️</div><div>⋮</div></div>
+</div><div class="cap">٢ · التصفح مع حظر الإعلانات واكتشاف الفيديو</div></div>
+
+<!-- 3 Player -->
+<div class="wrap" id="s3"><div class="phone">
+ <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+ <div class="player">
+  <div class="screen">
+   <div class="top"><span>✕</span><span class="dl">⬇ تحميل</span></div>
+   <div class="play">▶</div>
+   <div class="seek"><div class="bar"><i></i></div><small><span>42:10</span><span>16:25</span></small></div>
+  </div>
+  <div class="q"><h4>اسم الفيلم - الحلقة 5</h4>
+   <div class="chips"><span class="chip">360p</span><span class="chip">480p</span><span class="chip on">720p HD</span><span class="chip">1080p</span></div>
+  </div>
+  <div class="q"><h4>السرعة</h4><div class="chips"><span class="chip">0.5x</span><span class="chip on">1x</span><span class="chip">1.25x</span><span class="chip">1.5x</span><span class="chip">2x</span></div></div>
+  <div class="q"><h4>الترجمة</h4><div class="chips"><span class="chip on">عربي</span><span class="chip">English</span><span class="chip">بدون</span></div></div>
+  <div class="dlbtn">⬇ تحميل بجودة 720p · 312 MB</div>
+ </div>
+</div><div class="cap">٣ · المشغّل الخاص مع زر التحميل</div></div>
+
+<!-- 4 Downloads -->
+<div class="wrap" id="s4"><div class="phone">
+ <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+ <div class="title">التحميلات</div>
+ <div class="tabs"><span class="on">الكل</span><span>جاري</span><span>مكتمل</span><span>فيديو</span></div>
+ <div class="item"><div class="thumb">🎞️</div><div class="info"><b>الحلقة_5_720p.mp4</b><div class="prog"><i style="width:64%"></i></div><small>199 / 312 MB · 4.2 MB/s · 27 ث</small></div>⏸</div>
+ <div class="item"><div class="thumb">🎞️</div><div class="info"><b>مقطع_رحلة.mp4</b><div class="prog"><i style="width:23%"></i></div><small>35 / 148 MB · 2.1 MB/s</small></div>⏸</div>
+ <div class="item"><div class="thumb">🎵</div><div class="info"><b>اغنية.mp3</b><small>8 MB · اكتمل</small></div>✅</div>
+ <div class="item"><div class="thumb">📄</div><div class="info"><b>ملف.pdf</b><small>2 MB · اكتمل</small></div>✅</div>
+ <div class="item"><div class="thumb">🎞️</div><div class="info"><b>فيلم_كامل.mp4</b><small style="color:#FF5C7A">انقطع الاتصال · اضغط للاستئناف</small></div>🔄</div>
+ <div class="nav"><div>🏠<small>الرئيسية</small></div><div>🌐<small>التبويبات</small></div><div class="on">⬇️<small>التحميلات</small></div><div>⚙️<small>الإعدادات</small></div></div>
+</div><div class="cap">٤ · مدير التحميلات</div></div>
+
+<!-- 5 Settings -->
+<div class="wrap" id="s5"><div class="phone">
+ <div class="status"><span>9:41</span><span>5G ▮▮▮</span></div>
+ <div class="title">حماية dudu</div>
+ <div class="row"><div>حظر الإعلانات<small>قوائم EasyList + uBlock</small></div><div class="sw"></div></div>
+ <div class="row"><div>منع النوافذ المنبثقة<small>أي نافذة بدون ضغطة منك</small></div><div class="sw"></div></div>
+ <div class="row"><div>منع التوجيه التلقائي<small>لا انتقال لمواقع أخرى بدون إذنك</small></div><div class="sw"></div></div>
+ <div class="row"><div>منع فتح التطبيقات والمتجر<small>روابط intent:// والمشبوهة</small></div><div class="sw"></div></div>
+ <div class="row"><div>حظر المتتبعات<small>تحسين الخصوصية والسرعة</small></div><div class="sw"></div></div>
+ <div class="row"><div>المواقع المستثناة<small>2 موقع</small></div><div>◀</div></div>
+ <div class="title" style="margin-top:6px">التحميل</div>
+ <div class="row"><div>اتصالات متزامنة<small>لكل ملف</small></div><div class="chip on">8</div></div>
+ <div class="row"><div>التحميل على الواي فاي فقط</div><div class="sw off"></div></div>
+ <div class="nav"><div>🏠<small>الرئيسية</small></div><div>🌐<small>التبويبات</small></div><div>⬇️<small>التحميلات</small></div><div class="on">⚙️<small>الإعدادات</small></div></div>
+</div><div class="cap">٥ · الإعدادات والحماية</div></div>
+
+</body></html>
