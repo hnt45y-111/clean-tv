@@ -56,66 +56,183 @@ object YouTube {
     class Stream(val url: String, val mime: String, val codecs: String, val width: Int, val height: Int, val fps: Int, val bitrate: Long, val size: Long, val audio: Boolean, val video: Boolean)
     class Info(val title: String, val duration: Double, val streams: List<Stream>, val headers: Map<String, String>)
 
+    /** YouTube's id for this device ("visitor"): without it YouTube asks more often to sign in. */
+    @Volatile private var visitor: Pair<String, Long>? = null
+
+    private fun visitorData(fresh: Boolean = false): String? {
+        visitor?.takeIf { !fresh && System.currentTimeMillis() - it.second < 3 * 3600_000L }?.let { return it.first }
+        val ua = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        val v = try {
+            Net.text("https://www.youtube.com/sw.js_data", mapOf("User-Agent" to ua))?.let { t ->
+                JSONArray(t.substringAfter('\n')).getJSONArray(0).getJSONArray(2).getJSONArray(0).getJSONArray(0).getString(13)
+            }
+        } catch (e: Exception) { null } ?: Net.text("https://www.youtube.com/", mapOf("User-Agent" to ua))?.let { h ->
+            Regex("\"VISITOR_DATA\":\"([^\"]+)\"").find(h)?.groupValues?.get(1)
+        }
+        if (!v.isNullOrBlank()) visitor = v to System.currentTimeMillis()
+        return v
+    }
+
+    private fun isBotCheck(r: String?) = r != null && (r.contains("bot", true) || r.contains("روبوت") || r.contains("تسجيل الدخول") || r.contains("Sign in", true))
+
     /** Network: call off the main thread. Throws Fail with a readable reason. */
     fun info(id: String): Info {
         var reason: String? = null
-        for (c in clients) {
-            val body = JSONObject()
-                .put("context", JSONObject().put("client", JSONObject().apply {
-                    put("clientName", c.name); put("clientVersion", c.version); put("userAgent", c.ua); put("hl", "ar"); put("gl", "US"); c.extra(this)
-                }))
-                .put("videoId", id)
-                .put("playbackContext", JSONObject().put("contentPlaybackContext", JSONObject().put("html5Preference", "HTML5_PREF_WANTS")))
-                .put("contentCheckOk", true).put("racyCheckOk", true)
-            val req = Request.Builder().url("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
-                .header("User-Agent", c.ua)
-                .header("X-YouTube-Client-Name", c.num.toString())
-                .header("X-YouTube-Client-Version", c.version)
-                .header("Origin", "https://www.youtube.com")
-                .post(body.toString().toRequestBody("application/json".toMediaType()))
-                .build()
-            val j = try {
-                Net.client.newCall(req).execute().use { r -> if (r.isSuccessful) JSONObject(r.body.string()) else null }
-            } catch (e: Exception) { null } ?: continue
-            val ps = j.optJSONObject("playabilityStatus")
-            if (ps?.optString("status") != "OK") {
-                reason = ps?.optString("reason")?.takeIf { it.isNotBlank() } ?: reason
-                if (ps?.optString("status") == "LOGIN_REQUIRED" && reason == null) reason = "هذا الفيديو يحتاج تسجيل دخول"
-                continue
+        for (round in 0..1) {
+            val vd = visitorData(fresh = round == 1)
+            for (c in clients) {
+                val r = try { ask(c, id, vd) } catch (e: Fail) { if (!isBotCheck(reason)) reason = e.message ?: reason; null }
+                if (r != null) return r
             }
-            val sd = j.optJSONObject("streamingData") ?: continue
-            val list = mutableListOf<Stream>()
-            fun read(a: JSONArray?) {
-                a ?: return
-                for (i in 0 until a.length()) {
-                    val f = a.getJSONObject(i)
-                    val u = f.optString("url")
-                    if (!u.startsWith("http")) continue // ciphered: not for us
-                    if (f.has("drmFamilies")) continue
-                    val mt = f.optString("mimeType")
-                    val mime = mt.substringBefore(';').trim()
-                    val codecs = Regex("codecs=\"([^\"]+)\"").find(mt)?.groupValues?.get(1) ?: ""
-                    val isV = mime.startsWith("video/")
-                    val hasA = !isV || codecs.contains("mp4a") || codecs.contains("opus")
-                    list += Stream(
-                        u, mime, codecs, f.optInt("width"), f.optInt("height"), f.optInt("fps"),
-                        f.optLong("bitrate"), f.optString("contentLength").toLongOrNull() ?: -1, hasA, isV,
-                    )
-                }
-            }
-            read(sd.optJSONArray("formats"))
-            read(sd.optJSONArray("adaptiveFormats"))
-            if (list.isEmpty()) continue
-            // links that are refused (or would be cut off mid-way) are no use: try the next app
-            val probe = list.filter { it.video && !it.audio && it.size > 0 }.maxByOrNull { it.size } ?: list.filter { it.size > 0 }.maxByOrNull { it.size }
-            if (probe != null && !works(probe, c.ua)) { reason = reason ?: "يوتيوب يرفض تحميل هذا الفيديو الآن، حاول بعد قليل"; continue }
-            val vd = j.optJSONObject("videoDetails")
-            return Info(
-                vd?.optString("title").orEmpty(), (vd?.optString("lengthSeconds")?.toDoubleOrNull() ?: 0.0),
-                list, mapOf("User-Agent" to c.ua),
-            )
+            if (!isBotCheck(reason)) break
         }
-        throw Fail(reason ?: "تعذّر قراءة فيديو يوتيوب، حاول مرة أخرى")
+        // YouTube does not trust this connection right now: ask through public YouTube front-ends
+        mirrors(id)?.let { return it }
+        throw Fail(
+            if (isBotCheck(reason)) "يوتيوب يطلب التحقق من هذا الاتصال الآن. جرّب شبكة أخرى (واي فاي / بيانات) أو أعد المحاولة بعد قليل"
+            else reason ?: "تعذّر قراءة فيديو يوتيوب، حاول مرة أخرى"
+        )
+    }
+
+    private fun ask(c: Client, id: String, visitorData: String?): Info? {
+        val body = JSONObject()
+            .put("context", JSONObject().put("client", JSONObject().apply {
+                put("clientName", c.name); put("clientVersion", c.version); put("userAgent", c.ua); put("hl", "ar"); put("gl", "US"); c.extra(this)
+                if (visitorData != null) put("visitorData", visitorData)
+            }))
+            .put("videoId", id)
+            .put("playbackContext", JSONObject().put("contentPlaybackContext", JSONObject().put("html5Preference", "HTML5_PREF_WANTS")))
+            .put("contentCheckOk", true).put("racyCheckOk", true)
+        val req = Request.Builder().url("https://www.youtube.com/youtubei/v1/player?prettyPrint=false")
+            .header("User-Agent", c.ua)
+            .header("X-YouTube-Client-Name", c.num.toString())
+            .header("X-YouTube-Client-Version", c.version)
+            .header("Origin", "https://www.youtube.com")
+            .apply { if (visitorData != null) header("X-Goog-Visitor-Id", visitorData) }
+            .post(body.toString().toRequestBody("application/json".toMediaType()))
+            .build()
+        val j = try {
+            Net.client.newCall(req).execute().use { r -> if (r.isSuccessful) JSONObject(r.body.string()) else null }
+        } catch (e: Exception) { null } ?: return null
+        val ps = j.optJSONObject("playabilityStatus")
+        if (ps?.optString("status") != "OK") {
+            val why = ps?.optString("reason")?.takeIf { it.isNotBlank() }
+                ?: if (ps?.optString("status") == "LOGIN_REQUIRED") "هذا الفيديو يحتاج تسجيل دخول" else null
+            if (why != null) throw Fail(why)
+            return null
+        }
+        val sd = j.optJSONObject("streamingData") ?: return null
+        val list = mutableListOf<Stream>()
+        fun read(a: JSONArray?) {
+            a ?: return
+            for (i in 0 until a.length()) {
+                val f = a.getJSONObject(i)
+                val u = f.optString("url")
+                if (!u.startsWith("http")) continue // ciphered: not for us
+                if (f.has("drmFamilies")) continue
+                list += stream(u, f.optString("mimeType"), f.optInt("width"), f.optInt("height"), f.optInt("fps"), f.optLong("bitrate"), f.optString("contentLength").toLongOrNull() ?: -1)
+            }
+        }
+        read(sd.optJSONArray("formats"))
+        read(sd.optJSONArray("adaptiveFormats"))
+        if (list.isEmpty()) return null
+        // links that are refused (or would be cut off mid-way) are no use: try the next app
+        val probe = list.filter { it.video && !it.audio && it.size > 0 }.maxByOrNull { it.size } ?: list.filter { it.size > 0 }.maxByOrNull { it.size }
+        if (probe != null && !works(probe, c.ua)) throw Fail("يوتيوب يرفض تحميل هذا الفيديو الآن، حاول بعد قليل")
+        val vd = j.optJSONObject("videoDetails")
+        return Info(
+            vd?.optString("title").orEmpty(), (vd?.optString("lengthSeconds")?.toDoubleOrNull() ?: 0.0),
+            list, mapOf("User-Agent" to c.ua),
+        )
+    }
+
+    private fun stream(u: String, mt: String, w: Int, h: Int, fps: Int, bitrate: Long, size: Long): Stream {
+        val mime = mt.substringBefore(';').trim()
+        val codecs = Regex("codecs=\"([^\"]+)\"").find(mt)?.groupValues?.get(1) ?: ""
+        val isV = mime.startsWith("video/")
+        val hasA = !isV || codecs.contains("mp4a") || codecs.contains("opus")
+        return Stream(u, mime, codecs, w, h, fps, bitrate, size, hasA, isV)
+    }
+
+    // ---------------- public front-ends (Invidious / Piped) ----------------
+
+    private val quick by lazy {
+        Net.client.newBuilder().connectTimeout(6, java.util.concurrent.TimeUnit.SECONDS).readTimeout(12, java.util.concurrent.TimeUnit.SECONDS).build()
+    }
+
+    private fun get(url: String): String? = try {
+        quick.newCall(Request.Builder().url(url).header("User-Agent", GECKO_UA).build()).execute().use { r -> if (r.isSuccessful) r.body.string() else null }
+    } catch (e: Exception) { null }
+
+    /** A link really gives data (proxied links answer to an ordinary Range request). */
+    private fun serves(u: String): Boolean = try {
+        quick.newCall(Request.Builder().url(u).header("User-Agent", GECKO_UA).header("Range", "bytes=0-1023").build()).execute().use { r ->
+            (r.code == 206 || r.code == 200) && r.body.byteStream().read(ByteArray(512)) > 0
+        }
+    } catch (e: Exception) { false }
+
+    private fun invidiousHosts(): List<String> {
+        val live = get("https://api.invidious.io/instances.json?sort_by=health")?.let { t ->
+            try {
+                val a = JSONArray(t)
+                (0 until a.length()).mapNotNull { i ->
+                    val e = a.optJSONArray(i) ?: return@mapNotNull null
+                    val o = e.optJSONObject(1) ?: return@mapNotNull null
+                    if (o.optString("type") == "https" && o.optBoolean("api")) o.optString("uri").trimEnd('/') else null
+                }
+            } catch (e: Exception) { null }
+        } ?: emptyList()
+        return (live + listOf("https://inv.nadeko.net", "https://invidious.nerdvpn.de", "https://yewtu.be", "https://invidious.f5.si")).distinct().take(6)
+    }
+
+    private fun invidious(host: String, id: String): Info? {
+        val j = get("$host/api/v1/videos/$id?local=true")?.let { try { JSONObject(it) } catch (e: Exception) { null } } ?: return null
+        val list = mutableListOf<Stream>()
+        fun abs(u: String) = if (u.startsWith("/")) host + u else u
+        fun dims(o: JSONObject): Pair<Int, Int> = o.optString("size").split('x').let { p -> (p.getOrNull(0)?.toIntOrNull() ?: 0) to (p.getOrNull(1)?.toIntOrNull() ?: 0) }
+        for (key in listOf("formatStreams", "adaptiveFormats")) {
+            val a = j.optJSONArray(key) ?: continue
+            for (i in 0 until a.length()) {
+                val f = a.getJSONObject(i)
+                val u = abs(f.optString("url"))
+                if (!u.startsWith("http") || u.contains(".googlevideo.com/")) continue // only links that go through the front-end
+                val (w, h) = dims(f)
+                val s = stream(u, f.optString("type"), w, h, f.optInt("fps"), f.optString("bitrate").toLongOrNull() ?: f.optLong("bitrate"), f.optString("clen").toLongOrNull() ?: -1)
+                list += if (key == "formatStreams") Stream(s.url, s.mime, s.codecs, s.width, s.height, s.fps, s.bitrate, s.size, true, true) else s
+            }
+        }
+        val probe = list.firstOrNull { !it.video } ?: list.firstOrNull() ?: return null
+        if (!serves(probe.url)) return null
+        return Info(j.optString("title"), j.optDouble("lengthSeconds", 0.0), list, mapOf("User-Agent" to GECKO_UA))
+    }
+
+    private fun piped(api: String, id: String): Info? {
+        val j = get("$api/streams/$id")?.let { try { JSONObject(it) } catch (e: Exception) { null } } ?: return null
+        val list = mutableListOf<Stream>()
+        j.optJSONArray("videoStreams")?.let { a ->
+            for (i in 0 until a.length()) {
+                val f = a.getJSONObject(i)
+                val u = f.optString("url"); if (!u.startsWith("http")) continue
+                val mime = f.optString("mimeType")
+                list += Stream(u, mime, f.optString("codec"), f.optInt("width"), f.optInt("height"), f.optInt("fps"), f.optLong("bitrate"), f.optLong("contentLength", -1).takeIf { it > 0 } ?: -1, !f.optBoolean("videoOnly", true), true)
+            }
+        }
+        j.optJSONArray("audioStreams")?.let { a ->
+            for (i in 0 until a.length()) {
+                val f = a.getJSONObject(i)
+                val u = f.optString("url"); if (!u.startsWith("http")) continue
+                list += Stream(u, f.optString("mimeType"), f.optString("codec"), 0, 0, 0, f.optLong("bitrate"), f.optLong("contentLength", -1).takeIf { it > 0 } ?: -1, true, false)
+            }
+        }
+        val probe = list.firstOrNull { !it.video } ?: list.firstOrNull() ?: return null
+        if (!serves(probe.url)) return null
+        return Info(j.optString("title"), j.optDouble("duration", 0.0), list, mapOf("User-Agent" to GECKO_UA))
+    }
+
+    private fun mirrors(id: String): Info? {
+        for (h in invidiousHosts()) invidious(h, id)?.let { return it }
+        for (a in listOf("https://pipedapi.kavin.rocks", "https://pipedapi.adminforge.de", "https://api.piped.private.coffee")) piped(a, id)?.let { return it }
+        return null
     }
 
     /** Download choices: each picture quality joined with the best matching sound, plus audio only. */

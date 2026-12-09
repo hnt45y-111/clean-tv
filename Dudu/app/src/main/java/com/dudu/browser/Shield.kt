@@ -130,6 +130,7 @@ object Shield {
                     }
                 }
             }
+            "xfeed" -> o.optJSONArray("list")?.let { XFeed.add(it) }
             "media" -> {
                 val item = o.optJSONObject("item") ?: return
                 val top = item.optString("topUrl")
@@ -208,8 +209,8 @@ object Shield {
     }
 
     /** Asks the page to move to the next (+1) or previous (-1) video of a vertical feed. */
-    fun requestReel(tab: Tab, dir: Int) {
-        try { port?.postMessage(JSONObject().put("type", "reel").put("dir", dir).put("url", tab.url)) } catch (e: Exception) { Log.w(TAG, "reel", e) }
+    fun requestReel(tab: Tab, dir: Int, quiet: Boolean = false) {
+        try { port?.postMessage(JSONObject().put("type", "reel").put("dir", dir).put("url", tab.url).put("quiet", quiet)) } catch (e: Exception) { Log.w(TAG, "reel", e) }
     }
 
     /** Latest position reported by the page, possibly before the player took the video. */
@@ -282,13 +283,17 @@ object Shield {
             if (isX) {
                 val mid = LinkGrab.xMediaId(o.optString("poster")) ?: LinkGrab.xMediaId(src)
                 fun fromPage() = mid?.let { id -> tab.media.lastOrNull { it.playable && it.kind != "audio" && it.url.contains("/$id/") && !tab.hidden.contains(it.url) } }
+                // 0. the feed data the page already loaded: instant
+                mid?.let { XFeed.item(it, tweet.ifBlank { tab.url }) }?.let { deliver(it); return@launch }
                 // 1. the stream the page itself is loading for this exact video
                 repeat(8) {
                     fromPage()?.let { m -> kotlinx.coroutines.delay(250); deliver(fromPage() ?: m); return@launch }
                     if (mid == null) return@repeat
                     kotlinx.coroutines.delay(150)
                 }
-                // 2. the post's data: only the video with this media id
+                // 2. the feed data the page already loaded
+                mid?.let { XFeed.item(it, tweet.ifBlank { tab.url }) }?.let { deliver(it); return@launch }
+                // 3. the post's data: only the video with this media id
                 if (xid != null) {
                     val key = "$xid/${mid ?: ""}"
                     val item = tweetCache[key] ?: withContext(Dispatchers.IO) {

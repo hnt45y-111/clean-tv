@@ -124,10 +124,15 @@ object LinkGrab {
             }
         }
         val v = vids.firstOrNull { matches(it) && (it.files.isNotEmpty() || it.hls != null) } ?: return null
-        val files = v.files.distinctBy { it.url }.sortedByDescending { it.height * 100000L + it.bandwidth }
+        return xItem(v.files.map { it.url to it.bandwidth }, v.hls, page, title.ifBlank { "X $id" })
+    }
+
+    /** An X video from its mp4 files (url, bitrate) or its playlist. */
+    fun xItem(mp4: List<Pair<String, Long>>, hls: String?, page: String, title: String): MediaItem? {
+        val files = mp4.map { (u, b) -> variantOf(u, b) }.distinctBy { it.url }.sortedByDescending { it.height * 100000L + it.bandwidth }
         val h = mapOf("Referer" to "https://x.com/")
-        if (files.isNotEmpty()) return MediaItem(files[0].url, "video", "video/mp4", headers = h, pageUrl = page, title = title.ifBlank { "X $id" }, variants = files)
-        return MediaItem(v.hls!!, "hls", headers = h, pageUrl = page, title = title.ifBlank { "X $id" })
+        if (files.isNotEmpty()) return MediaItem(files[0].url, "video", "video/mp4", headers = h, pageUrl = page, title = title, variants = files)
+        return hls?.let { MediaItem(it, "hls", headers = h, pageUrl = page, title = title) }
     }
 
     private fun page(url: String, headers: Map<String, String>): MediaItem? {

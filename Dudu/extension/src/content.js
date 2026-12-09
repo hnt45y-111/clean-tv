@@ -329,6 +329,7 @@ if (isTop) {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: dir > 0 ? 'ArrowDown' : 'ArrowUp', code: dir > 0 ? 'ArrowDown' : 'ArrowUp', bubbles: true }));
       if (/(x|twitter)\.com$/.test(location.hostname)) document.dispatchEvent(new KeyboardEvent('keydown', { key: dir > 0 ? 'j' : 'k', bubbles: true }));
     } catch (e) { /* ignore */ }
+    if (msg.quiet) return; // dudu already has the next video: the page only follows along
     let tries = 0;
     const pick = () => {
       const n = centered();

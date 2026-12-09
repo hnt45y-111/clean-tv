@@ -220,6 +220,19 @@ object Hub {
     private fun reelStep(dir: Int) {
         val t = Tabs.list.firstOrNull { it.id == tabId } ?: Tabs.current ?: return
         savePosition(done = true)
+        // already seen in this direction: go back to it
+        if (dir < 0 && index > 0) { play(index - 1, 0); Shield.requestReel(t, dir, quiet = true); return }
+        if (dir > 0 && index < items.lastIndex) { play(index + 1, 0); Shield.requestReel(t, dir, quiet = true); return }
+        // X: the next video of the feed is known from the data the page loaded
+        val mid = current?.let { LinkGrab.xMediaId(it.url) ?: it.variants.firstNotNullOfOrNull { v -> LinkGrab.xMediaId(v.url) } }
+        val nextMid = mid?.let { XFeed.neighbour(it, dir) }
+        val item = nextMid?.let { XFeed.item(it, current?.pageUrl ?: t.url) }
+        if (item != null) {
+            if (dir > 0) { items = items + item; play(items.lastIndex, 0) }
+            else { items = listOf(item) + items; play(0, 0) }
+            Shield.requestReel(t, dir, quiet = true) // the page follows, and loads more of the feed
+            return
+        }
         Shield.requestReel(t, dir)
     }
 

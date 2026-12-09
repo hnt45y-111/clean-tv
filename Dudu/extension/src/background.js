@@ -57,7 +57,7 @@ function connect() {
     state.port = port;
     port.onMessage.addListener((m) => {
       if (m && m.type === 'reel') {
-        browser.tabs.query({}).then((ts) => ts.forEach((t) => browser.tabs.sendMessage(t.id, { type: 'dudu-reel', dir: m.dir, url: m.url }, { frameId: 0 }).catch(() => {}))).catch(() => {});
+        browser.tabs.query({}).then((ts) => ts.forEach((t) => browser.tabs.sendMessage(t.id, { type: 'dudu-reel', dir: m.dir, url: m.url, quiet: !!m.quiet }, { frameId: 0 }).catch(() => {}))).catch(() => {});
         return;
       }
       if (m && m.type === 'release') {
@@ -238,9 +238,60 @@ function sniff(d, hdr, headers) {
   f.onerror = () => { /* the request goes on without us */ };
 }
 
+// ---------- X: the videos of the feeds the page loads, in order ----------
+// Lets the dudu player move to the next / previous video of an X feed without the page
+// having to scroll (it is hidden behind the player and loads nothing new then).
+const X_API = /^https:\/\/(x|twitter)\.com\/i\/api\/(graphql|2|1\.1)\//;
+function xVideos(json) {
+  const out = []; const seen = new Set();
+  const walk = (o, tweet, text, depth) => {
+    if (!o || typeof o !== 'object' || depth > 60) return;
+    if (Array.isArray(o)) { for (const x of o) walk(x, tweet, text, depth + 1); return; }
+    if (typeof o.rest_id === 'string' && o.legacy) { tweet = o.rest_id; text = o.legacy.full_text || text; }
+    else if (typeof o.id_str === 'string' && (o.full_text !== undefined || o.extended_entities)) { tweet = o.id_str; text = o.full_text || text; }
+    const media = o.extended_entities && o.extended_entities.media;
+    if (Array.isArray(media)) {
+      for (const m of media) {
+        const vi = m && m.video_info;
+        if (!vi || !Array.isArray(vi.variants) || seen.has(m.id_str)) continue;
+        seen.add(m.id_str);
+        out.push({
+          mid: m.id_str, tweet: tweet || '', text: (text || '').replace(/https?:\/\/t\.co\/\S+/g, '').trim().slice(0, 80),
+          variants: vi.variants.map((v) => ({ url: v.url, bitrate: v.bitrate || 0, type: v.content_type || '' })),
+        });
+      }
+    }
+    for (const k in o) { if (k !== 'extended_entities') walk(o[k], tweet, text, depth + 1); }
+  };
+  walk(json, '', '', 0);
+  return out;
+}
+function sniffX(d) {
+  if (!browser.webRequest.filterResponseData) return;
+  let f;
+  try { f = browser.webRequest.filterResponseData(d.requestId); } catch (e) { return; }
+  const parts = [];
+  let size = 0;
+  f.ondata = (ev) => { f.write(ev.data); if (size < 8 * 1024 * 1024) { parts.push(ev.data); size += ev.data.byteLength; } };
+  f.onstop = () => {
+    try { f.close(); } catch (e) { /* ignore */ }
+    if (size >= 8 * 1024 * 1024) return;
+    try {
+      const buf = new Uint8Array(size); let at = 0;
+      for (const p of parts) { buf.set(new Uint8Array(p), at); at += p.byteLength; }
+      const t = new TextDecoder('utf-8').decode(buf);
+      if (t.indexOf('video_info') < 0) return;
+      const list = xVideos(JSON.parse(t));
+      if (list.length) post({ type: 'xfeed', topUrl: topUrlOf(d), list });
+    } catch (e) { /* not JSON */ }
+  };
+  f.onerror = () => { /* the request goes on without us */ };
+}
+
 browser.webRequest.onHeadersReceived.addListener((d) => {
   try {
     if (d.tabId < 0 || d.statusCode >= 400) return {};
+    if (X_API.test(d.url) && d.type === 'xmlhttprequest') { sniffX(d); return {}; }
     const hdr = {};
     for (const x of d.responseHeaders || []) hdr[x.name.toLowerCase()] = x.value;
     const headers = reqHeaders.get(d.requestId) || {};
