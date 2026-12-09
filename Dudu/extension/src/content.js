@@ -52,6 +52,30 @@ function sourcesOf(v) {
 
 // Hand a video the user is watching to the dudu player.
 // why: 'play' (pressed play), 'unmute' (tapped a muted autoplaying video), 'fullscreen'.
+// The id of the X post a video belongs to (timeline card, or the post page itself).
+function tweetOf(v) {
+  try {
+    const art = v.closest('article');
+    if (art) {
+      const links = Array.from(art.querySelectorAll('a[href*="/status/"]'));
+      const l = links.find((a) => a.querySelector('time')) || links[0];
+      if (l && l.href) return l.href.split('?')[0];
+    }
+    if (/^https?:\/\/(www\.|mobile\.)?(x|twitter)\.com\/[^/]+\/status\/\d+/.test(location.href)) return location.href.split('?')[0];
+  } catch (e) { /* ignore */ }
+  return '';
+}
+
+// Is this page a vertical feed of full-height videos (reels / shorts / immersive viewers)?
+function isReelPage() {
+  try {
+    const vs = Array.from(document.querySelectorAll('video'));
+    const tall = vs.filter((x) => { const r = x.getBoundingClientRect(); return r.height >= innerHeight * 0.7 && r.width >= innerWidth * 0.6; });
+    if (!tall.length) return false;
+    return vs.length >= 2 || /reel|short|immersive|video|watch|tiktok|clip/i.test(location.href);
+  } catch (e) { return false; }
+}
+
 function intercept(v, why) {
   if (!cfg.autoOpen) return;
   const now = Date.now();
@@ -77,6 +101,7 @@ function intercept(v, why) {
   };
   toNative({
     type: 'play', why, src, pageUrl: location.href, title: document.title,
+    tweet: tweetOf(v), reelPage: isReelPage(), reel: why === 'reel',
     time: at, width: v.videoWidth || 0, height: v.videoHeight || 0,
     poster: v.poster || '', sources: sourcesOf(v), next: isTop ? findNext() : '',
   }).then((res) => {
@@ -108,3 +133,37 @@ document.addEventListener('fullscreenchange', () => {
   const v = isVideo(el) ? el : el.querySelector('video');
   if (v && !v.paused) intercept(v, 'fullscreen');
 }, true);
+
+// The dudu player asked for the next / previous video of a vertical feed: move the page there.
+if (isTop) {
+  browser.runtime.onMessage.addListener((msg) => {
+    if (!msg || msg.type !== 'dudu-reel') return;
+    if (msg.url && msg.url.split('#')[0] !== location.href.split('#')[0]) return;
+    const dir = msg.dir > 0 ? 1 : -1;
+    const centered = () => {
+      let best = null; let bd = Infinity;
+      for (const x of document.querySelectorAll('video')) {
+        const r = x.getBoundingClientRect();
+        if (r.height < 100 || r.bottom < 0 || r.top > innerHeight) continue;
+        const dd = Math.abs(r.top + r.height / 2 - innerHeight / 2);
+        if (dd < bd) { bd = dd; best = x; }
+      }
+      return best;
+    };
+    const cur = centered();
+    const all = Array.from(document.querySelectorAll('video')).filter((x) => x.getBoundingClientRect().height >= 100);
+    const i = cur ? all.indexOf(cur) : -1;
+    const tgt = i >= 0 ? all[i + dir] : null;
+    if (tgt) tgt.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else window.scrollBy({ top: dir * innerHeight * 0.9, behavior: 'smooth' });
+    // sites with their own pager react to keys
+    try { document.dispatchEvent(new KeyboardEvent('keydown', { key: dir > 0 ? 'ArrowDown' : 'ArrowUp', bubbles: true })); } catch (e) { /* ignore */ }
+    let tries = 0;
+    const pick = () => {
+      const n = centered();
+      if (n && n !== cur) { n.__duduBusy = false; n.__duduSkipUntil = 0; intercept(n, 'reel'); return; }
+      if (++tries < 6) setTimeout(pick, 450);
+    };
+    setTimeout(pick, 700);
+  });
+}

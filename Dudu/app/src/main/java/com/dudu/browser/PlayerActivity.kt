@@ -104,6 +104,8 @@ class PlayerActivity : ComponentActivity() {
     private var local = false
     private var inPip by mutableStateOf(false)
     private var landscape by mutableStateOf(false)
+    /** Reels mode: the page is a vertical video feed, swiping flips to the next video of the page. */
+    private var reel by mutableStateOf(false)
 
     // playback state for the UI
     private var playing by mutableStateOf(false)
@@ -175,6 +177,7 @@ class PlayerActivity : ComponentActivity() {
         val arr = try { JSONArray(intent.getStringExtra("playlist") ?: "[]") } catch (e: Exception) { JSONArray() }
         items = (0 until arr.length()).map { MediaItem.fromJson(arr.getJSONObject(it)) }
         local = intent.getBooleanExtra("local", false)
+        reel = intent.getBooleanExtra("reel", false)
         nextPage = intent.getStringExtra("next")
         tabId = intent.getLongExtra("tab", -1)
         val i = intent.getIntExtra("index", 0).coerceIn(0, (items.size - 1).coerceAtLeast(0))
@@ -209,9 +212,27 @@ class PlayerActivity : ComponentActivity() {
         player.playWhenReady = true
     }
 
-    private val hasNext get() = index < items.lastIndex || (!nextPage.isNullOrEmpty() && !local)
+    private val hasNext get() = reel || index < items.lastIndex || (!nextPage.isNullOrEmpty() && !local)
+
+    private fun reelStep(dir: Int) {
+        val t = Tabs.list.firstOrNull { it.id == tabId } ?: Tabs.current ?: return
+        savePosition(done = true)
+        Shield.requestReel(t, dir)
+    }
+
+    /** The page started another video while the player is open (reels): show it here. */
+    fun swap(item: MediaItem, next: String?) {
+        runOnUiThread {
+            savePosition()
+            if (!next.isNullOrEmpty()) nextPage = next
+            val i = items.indexOfFirst { it.url == item.url }
+            if (i >= 0) { items = items.toMutableList().also { l -> l[i] = item }; play(i, 0) }
+            else { items = items + item; play(items.lastIndex, 0) }
+        }
+    }
 
     private fun next() {
+        if (reel) { reelStep(1); return }
         savePosition(done = true)
         if (index < items.lastIndex) play(index + 1, 0)
         else if (!nextPage.isNullOrEmpty()) {
@@ -221,6 +242,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun prev() {
+        if (reel) { reelStep(-1); return }
         if (player.currentPosition > 5000 || index == 0) player.seekTo(0) else play(index - 1, 0)
     }
 
@@ -271,6 +293,7 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        instance = this
         visible = !isInPictureInPictureMode
     }
 
@@ -282,6 +305,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         savePosition()
         player.release()
         super.onDestroy()
@@ -300,6 +324,8 @@ class PlayerActivity : ComponentActivity() {
         var seeking by remember { mutableStateOf<Float?>(null) }
         var resize by remember { mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT) }
         var hint by remember { mutableStateOf<String?>(null) }
+        var hintTick by remember { mutableIntStateOf(0) }
+        fun showHint(t: String) { hint = t; hintTick++ }
         var sheet by remember { mutableStateOf<String?>(null) }
         var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
         var countdown by remember { mutableIntStateOf(-1) }
@@ -319,7 +345,7 @@ class PlayerActivity : ComponentActivity() {
                 controls = false
             }
         }
-        LaunchedEffect(hint) { if (hint != null) { delay(900); hint = null } }
+        LaunchedEffect(hintTick) { if (hintTick > 0) { delay(900); hint = null } }
         LaunchedEffect(ended) {
             if (ended && S.autoplayNext && hasNext) {
                 countdown = 5
@@ -355,7 +381,7 @@ class PlayerActivity : ComponentActivity() {
                                     if (locked) return@detectTapGestures
                                     val forward = o.x > size.width / 2
                                     player.seekTo((player.currentPosition + if (forward) 10_000 else -10_000).coerceAtLeast(0))
-                                    hint = if (forward) "+10 ث" else "-10 ث"
+                                    showHint(if (forward) "+10 ث" else "-10 ث")
                                 },
                             )
                         }
@@ -365,22 +391,27 @@ class PlayerActivity : ComponentActivity() {
                             var startX = 0f
                             var startPos = 0L
                             var acc = 0f
+                            var total = 0f
                             detectDragGestures(
-                                onDragStart = { o -> mode = 0; startX = o.x; startPos = player.currentPosition; acc = 0f },
+                                onDragStart = { o -> mode = 0; startX = o.x; startPos = player.currentPosition; acc = 0f; total = 0f },
                                 onDragEnd = {
                                     if (mode == 3) seeking?.let { s -> player.seekTo(s.toLong()) }
+                                    if (mode == 4) {
+                                        if (total < -140f) { showHint("التالي"); next() } else if (total > 140f) { showHint("السابق"); prev() }
+                                    }
                                     seeking = null
                                 },
                                 onDrag = { change, drag ->
                                     change.consume()
-                                    if (mode == 0) mode = if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) 3 else if (startX < size.width / 2) 1 else 2
+                                    if (mode == 0) mode = if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) 3 else if (reel) 4 else if (startX < size.width / 2) 1 else 2
                                     when (mode) {
+                                        4 -> total += drag.y
                                         1 -> { // brightness (left)
                                             val lp = window.attributes
                                             val cur = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
                                             val v = (cur - drag.y / size.height).coerceIn(0.02f, 1f)
                                             window.attributes = lp.apply { screenBrightness = v }
-                                            hint = "السطوع ${(v * 100).toInt()}%"
+                                            showHint("السطوع ${(v * 100).toInt()}%")
                                         }
                                         2 -> { // volume (right)
                                             acc -= drag.y
@@ -391,14 +422,14 @@ class PlayerActivity : ComponentActivity() {
                                                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
                                                 acc = 0f
                                             }
-                                            hint = "الصوت ${audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max}%"
+                                            showHint("الصوت ${audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max}%")
                                         }
                                         3 -> {
                                             val d0 = player.duration
                                             if (d0 > 0) {
                                                 val target = (startPos + (change.position.x - startX) / size.width * minOf(d0, 600_000L)).coerceIn(0f, d0.toFloat())
                                                 seeking = target
-                                                hint = formatTime(target.toLong())
+                                                showHint(formatTime(target.toLong()))
                                             }
                                         }
                                     }
@@ -431,7 +462,7 @@ class PlayerActivity : ComponentActivity() {
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(item?.displayName ?: "", style = ts(14, FontWeight.SemiBold, Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (items.size > 1) Text("${index + 1} / ${items.size}", style = ts(11, c = Color(0xFFCCCCDD)))
+                            if (items.size > 1 && !reel) Text("${index + 1} / ${items.size}", style = ts(11, c = Color(0xFFCCCCDD)))
                         }
                         // auto play next toggle
                         Row(
@@ -464,13 +495,13 @@ class PlayerActivity : ComponentActivity() {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             PBtn(R.drawable.ic_skip_back, 44, enabled = index > 0 || pos > 5000) { prev() }
-                            PBtn(R.drawable.ic_rewind, 48) { player.seekBack(); hint = "-10 ث" }
+                            PBtn(R.drawable.ic_rewind, 48) { player.seekBack(); showHint("-10 ث") }
                             Box(
                                 Modifier.size(72.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(1.5.dp, Color(0x66FFFFFF), CircleShape)
                                     .clickable { if (ended) { player.seekTo(0); player.play() } else if (player.isPlaying) player.pause() else player.play(); lastTouch = System.currentTimeMillis() },
                                 contentAlignment = Alignment.Center,
                             ) { Ico(if (playing) R.drawable.ic_pause_fill else R.drawable.ic_play_fill, 32.dp, Color.White) }
-                            PBtn(R.drawable.ic_fast_forward, 48) { player.seekForward(); hint = "+10 ث" }
+                            PBtn(R.drawable.ic_fast_forward, 48) { player.seekForward(); showHint("+10 ث") }
                             PBtn(R.drawable.ic_skip_forward, 44, enabled = hasNext) { next() }
                         }
                     }
@@ -504,7 +535,7 @@ class PlayerActivity : ComponentActivity() {
                                     AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
                                     else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
                                 }
-                                hint = when (resize) { AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "تكبير"; AspectRatioFrameLayout.RESIZE_MODE_FILL -> "ملء الشاشة"; else -> "ملاءمة" }
+                                showHint(when (resize) { AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "تكبير"; AspectRatioFrameLayout.RESIZE_MODE_FILL -> "ملء الشاشة"; else -> "ملاءمة" })
                             }
                             Spacer(Modifier.width(8.dp))
                             PBtn(R.drawable.ic_sliders_horizontal, 40) { sheet = "options" }
@@ -650,6 +681,7 @@ class PlayerActivity : ComponentActivity() {
     companion object {
         /** True while the player is on screen: page play requests are not re-opened then. */
         @Volatile var visible = false
+        @Volatile var instance: PlayerActivity? = null
     }
 }
 

@@ -149,6 +149,8 @@ object Shield {
         recentHeaders[url] = headers
         val kind = item.optString("kind")
         if (kind == "file") return
+        // audio-only renditions (X: /mp4a/..., generic: audio / aac playlists) are never a video on their own
+        if (kind == "hls" && Regex("/(mp4a|audio|aac)[/_.-]", RegexOption.IGNORE_CASE).containsMatchIn(url.substringBefore('?'))) { tab.hidden.add(url); return }
         if (tab.media.any { it.url == url } || tab.hidden.contains(url)) return
         val m = MediaItem(
             url = url, kind = kind, mime = item.optString("mime"), size = item.optLong("size", -1),
@@ -164,7 +166,7 @@ object Shield {
         if (kind == "hls") scope.launch {
             val pl = withContext(Dispatchers.IO) { Net.text(url, headers)?.let { Hls.parse(url, it) } } ?: return@launch
             if (pl.isMaster && pl.variants.isNotEmpty()) {
-                val vs = pl.variants.map { it.url }.toSet()
+                val vs = pl.variants.map { it.url }.toSet() + pl.audioTracks.map { it.url }
                 tab.hidden.addAll(vs)
                 tab.media.removeAll { it.url in vs }
                 val i = tab.media.indexOfFirst { it.url == url }
@@ -196,58 +198,77 @@ object Shield {
             ?: l.lastOrNull()
     }
 
+    /** Asks the page to move to the next (+1) or previous (-1) video of a vertical feed. */
+    fun requestReel(tab: Tab, dir: Int) {
+        try { port?.postMessage(JSONObject().put("type", "reel").put("dir", dir).put("url", tab.url)) } catch (e: Exception) { Log.w(TAG, "reel", e) }
+    }
+
+    private val tweetCache = object : LinkedHashMap<String, MediaItem>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MediaItem>?) = size > 40
+    }
+
+    private fun intercept(v: Boolean) = GeckoResult.fromValue<Any>(JSONObject().put("intercept", v))
+
     private fun onPlay(tab: Tab, o: JSONObject): GeckoResult<Any> {
-        val no = GeckoResult.fromValue<Any>(JSONObject().put("intercept", false))
-        if (!S.autoOpenPlayer) return no
-        // the dudu player is already open (the page retried play behind it): keep the page quiet
-        if (PlayerActivity.visible) return GeckoResult.fromValue(JSONObject().put("intercept", true))
+        if (!S.autoOpenPlayer) return intercept(false)
+        val reel = o.optBoolean("reel") || o.optString("why") == "reel"
+        val swapping = PlayerActivity.visible
+        // the player is open and the page only retried play behind it: keep the page quiet
+        if (swapping && o.optString("why") != "reel") return intercept(true)
+
         val src = o.optString("src")
         val title = o.optString("title").ifBlank { tab.title }
         tab.nextPageUrl = o.optString("next").takeIf { it.startsWith("http") }
         val start = (o.optDouble("time", 0.0) * 1000).toLong()
+        val tweet = o.optString("tweet")
+        val isReelPage = o.optBoolean("reelPage") || reel
 
-        // qualities the page lists itself
-        val sources = o.optJSONArray("sources")
-        val alt = mutableListOf<Variant>()
-        if (sources != null) for (i in 0 until sources.length()) {
-            val x = sources.optJSONObject(i) ?: continue
-            val u = x.optString("src")
-            if (!u.startsWith("http")) continue
-            val h = Regex("(\\d{3,4})").find(x.optString("label"))?.value?.toIntOrNull() ?: 0
-            alt += Variant(u, 0, 0, h, null)
+        fun deliver(item: MediaItem) {
+            tab.playing = item
+            if (swapping) PlayerActivity.instance?.swap(item, tab.nextPageUrl)
+            else Ui.play = PlayReq(tab, item, start, isReelPage)
         }
 
-        if (src.startsWith("http")) {
-            val variants = alt.distinctBy { it.url }.takeIf { it.size > 1 }?.sortedByDescending { it.height } ?: emptyList()
-            val existing = tab.media.indexOfFirst { it.url == src }
-            val item = if (existing >= 0) tab.media[existing].let { if (variants.isNotEmpty()) it.copy(variants = variants) else it }
-            else MediaItem(
-                url = src, kind = MediaItem.kindFor(src), headers = recentHeaders[src] ?: mapOf("Referer" to tab.url),
-                pageUrl = tab.url, title = title, variants = variants,
-            )
-            if (existing >= 0) tab.media[existing] = item else tab.media.add(item)
-            // a direct file on a page that also loaded a stream of it: prefer the stream with its qualities
-            Ui.play = PlayReq(tab, item, start)
-            return GeckoResult.fromValue(JSONObject().put("intercept", true))
-        }
-
-        // blob: (MSE) players: the stream was detected from the network
-        val hint = o.optString("poster") + " " + o.optString("pageUrl")
-        best(tab, hint)?.let {
-            Ui.play = PlayReq(tab, it, start)
-            return GeckoResult.fromValue(JSONObject().put("intercept", true))
-        }
-        // nothing yet: many players fetch the playlist right after pressing play, wait a little
         val r = GeckoResult<Any>()
         scope.launch {
-            repeat(20) {
-                kotlinx.coroutines.delay(150)
+            // X: the post itself tells exactly which video this is and lists every quality
+            val xid = Regex("/status/(\\d+)").find(tweet)?.groupValues?.get(1)
+            if (xid != null && Regex("^https?://(www\\.|mobile\\.)?(x|twitter)\\.com/").containsMatchIn(tweet)) {
+                val cached = tweetCache[xid]
+                val item = cached ?: (withContext(Dispatchers.IO) { LinkGrab.resolve(tweet) } as? LinkGrab.Result.Found)?.item?.also { tweetCache[xid] = it }
+                if (item != null) { deliver(item); r.complete(JSONObject().put("intercept", true)); return@launch }
+            }
+
+            // qualities the page lists itself
+            val sources = o.optJSONArray("sources")
+            val alt = mutableListOf<Variant>()
+            if (sources != null) for (i in 0 until sources.length()) {
+                val x = sources.optJSONObject(i) ?: continue
+                val u = x.optString("src")
+                if (!u.startsWith("http")) continue
+                alt += Variant(u, 0, 0, Regex("(\\d{3,4})").find(x.optString("label"))?.value?.toIntOrNull() ?: 0, null)
+            }
+            if (src.startsWith("http")) {
+                val variants = alt.distinctBy { it.url }.takeIf { it.size > 1 }?.sortedByDescending { it.height } ?: emptyList()
+                val existing = tab.media.indexOfFirst { it.url == src }
+                val item = if (existing >= 0) tab.media[existing].let { if (variants.isNotEmpty()) it.copy(variants = variants) else it }
+                else MediaItem(
+                    url = src, kind = MediaItem.kindFor(src), headers = recentHeaders[src] ?: mapOf("Referer" to tab.url),
+                    pageUrl = tab.url, title = title, variants = variants,
+                )
+                if (existing >= 0) tab.media[existing] = item else tab.media.add(item)
+                deliver(item)
+                r.complete(JSONObject().put("intercept", true))
+                return@launch
+            }
+            // blob: (MSE) players: the stream was detected from the network; match by the media id in the poster
+            val hint = o.optString("poster")
+            repeat(24) {
                 val m = best(tab, hint)
-                if (m != null) {
-                    Ui.play = PlayReq(tab, m, start)
-                    r.complete(JSONObject().put("intercept", true))
-                    return@launch
+                if (m != null && (hint.isNotEmpty() || it >= 2 || !swapping)) {
+                    deliver(m); r.complete(JSONObject().put("intercept", true)); return@launch
                 }
+                kotlinx.coroutines.delay(150)
             }
             r.complete(JSONObject().put("intercept", false))
         }

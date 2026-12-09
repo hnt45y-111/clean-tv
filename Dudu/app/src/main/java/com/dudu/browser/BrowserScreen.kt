@@ -475,7 +475,7 @@ private fun MediaFab(tab: Tab, modifier: Modifier) {
     AnimatedVisibility(n > 0 && !B.editing, modifier = modifier, enter = fadeIn() + slideInVertically { it }, exit = fadeOut()) {
         Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(d.mint), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.fillMaxHeight().clickable { Shield.best(tab)?.let { MainActivity.play(ctx, it, tab) } }.padding(start = 16.dp, end = 12.dp),
+                Modifier.fillMaxHeight().clickable { (tab.playing ?: Shield.best(tab))?.let { MainActivity.play(ctx, it, tab) } }.padding(start = 16.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Ico(R.drawable.ic_play_fill, 18.dp, Color(0xFF04281F))
@@ -486,13 +486,15 @@ private fun MediaFab(tab: Tab, modifier: Modifier) {
             Row(
                 Modifier.fillMaxHeight().clickable {
                     val list = tab.media.filter { it.playable }
-                    if (list.size == 1) Ui.downloadFor = list[0] else Ui.mediaSheet = true
+                    val cur = tab.playing
+                    if (cur != null) Ui.downloadFor = cur
+                    else if (list.size == 1) Ui.downloadFor = list[0] else Ui.mediaSheet = true
                 }.padding(start = 12.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Ico(R.drawable.ic_download, 18.dp, Color(0xFF04281F))
                 Spacer(Modifier.width(6.dp))
-                Text(if (n == 1) "تحميل" else "تحميل ($n)", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
+                Text(if (n == 1 || tab.playing != null) "تحميل" else "تحميل ($n)", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
             }
         }
     }

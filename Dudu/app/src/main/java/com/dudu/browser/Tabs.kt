@@ -33,6 +33,8 @@ class Tab(val id: Long, val private: Boolean, val session: GeckoSession) {
     var pageLoaded = false
     var autoPlayPending = false
     var nextPageUrl: String? = null
+    /** The video the user is watching now: the download button acts on this one only. */
+    var playing: MediaItem? = null
     var allowOnce: String? = null
     /** The page failed to load: Gecko reports about:blank, which must not be mistaken for "go home". */
     var failed = false

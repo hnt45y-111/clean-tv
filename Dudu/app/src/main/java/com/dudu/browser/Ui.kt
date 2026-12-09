@@ -29,7 +29,7 @@ class PromptReq(
 
 class ContextReq(val tab: Tab, val el: ContextElement)
 
-class PlayReq(val tab: Tab?, val item: MediaItem, val startMs: Long) {
+class PlayReq(val tab: Tab?, val item: MediaItem, val startMs: Long, val reel: Boolean = false) {
     val at = System.currentTimeMillis()
 }
 

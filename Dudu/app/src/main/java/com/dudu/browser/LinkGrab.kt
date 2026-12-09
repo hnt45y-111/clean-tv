@@ -47,7 +47,7 @@ object LinkGrab {
         return Variant(url, bw, m?.groupValues?.get(1)?.toIntOrNull() ?: 0, m?.groupValues?.get(2)?.toIntOrNull() ?: 0, null)
     }
 
-    private fun x(id: String, page: String): MediaItem? {
+    fun x(id: String, page: String): MediaItem? {
         val token = run {
             val d = id.toDouble() / 1e15 * Math.PI
             val ip = d.toLong()

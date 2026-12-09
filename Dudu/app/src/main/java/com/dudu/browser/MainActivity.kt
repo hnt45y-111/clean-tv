@@ -178,13 +178,12 @@ class MainActivity : ComponentActivity() {
         var current: MainActivity? = null
 
         /** Opens dudu's player with every playable video of the tab, starting at [item]. */
-        fun play(c: Context, item: MediaItem, tab: Tab?, startMs: Long = 0) {
-            val list = (tab?.media?.filter { it.playable && it.kind != "audio" || it.url == item.url } ?: listOf(item)).ifEmpty { listOf(item) }
-            val idx = list.indexOfFirst { it.url == item.url }.coerceAtLeast(0)
-            val arr = JSONArray().apply { list.forEach { put(it.toJson()) } }
+        fun play(c: Context, item: MediaItem, tab: Tab?, startMs: Long = 0, reel: Boolean = false) {
+            val arr = JSONArray().apply { put(item.toJson()) }
             val i = Intent(c, PlayerActivity::class.java)
-                .putExtra("playlist", arr.toString()).putExtra("index", idx).putExtra("start", startMs)
-                .putExtra("tab", tab?.id ?: -1L).putExtra("next", tab?.nextPageUrl)
+                .putExtra("playlist", arr.toString()).putExtra("index", 0).putExtra("start", startMs)
+                .putExtra("tab", tab?.id ?: -1L).putExtra("next", tab?.nextPageUrl).putExtra("reel", reel)
+            tab?.playing = item
             if (c !is android.app.Activity) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             c.startActivity(i)
         }
@@ -210,7 +209,7 @@ fun AppRoot() {
         val r = Ui.play ?: return@LaunchedEffect
         Ui.play = null
         if (System.currentTimeMillis() - r.at > 5000 || PlayerActivity.visible) return@LaunchedEffect
-        act?.let { MainActivity.play(it, r.item, r.tab, r.startMs) }
+        act?.let { MainActivity.play(it, r.item, r.tab, r.startMs, r.reel) }
     }
     // the player reached the end of the playlist: open the next episode page and auto-play it
     LaunchedEffect(Ui.nextPage) {
