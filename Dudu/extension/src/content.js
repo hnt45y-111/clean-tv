@@ -107,7 +107,8 @@ function intercept(v, why) {
   if (v.__duduBusy || (v.__duduSkipUntil && now < v.__duduSkipUntil)) return;
   let src = v.currentSrc || v.src || '';
   if (!/^https?:/i.test(src)) src = '';
-  const reelPage = isReelPage();
+  // in full screen every video fills the screen: only real reels / shorts pages count as a feed
+  const reelPage = why === 'fullscreen' ? /(\/reels?\/|\/shorts\/|tiktok\.com)/i.test(location.href) : isReelPage();
   v.__duduBusy = true;
   lastSent = now;
   lastVideo = v;
@@ -214,3 +215,34 @@ if (isTop) {
     setTimeout(pick, 350);
   });
 }
+
+// ---------- the download button asks which video is on screen now ----------
+function areaVisible(x) {
+  const r = x.getBoundingClientRect();
+  const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+  const h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+  return w * h;
+}
+if (isTop) {
+  browser.runtime.onMessage.addListener((msg) => {
+    if (!msg || msg.type !== 'dudu-current') return;
+    if (!msg.url || msg.url.split('#')[0] !== location.href.split('#')[0]) {
+      let host = '';
+      try { host = new URL(msg.url).hostname; } catch (e) { /* ignore */ }
+      if (host !== location.hostname) return;
+    }
+    // the playing video that shows the most of itself; else the most visible one
+    let best = null; let score = 0;
+    for (const v of document.querySelectorAll('video')) {
+      const a = areaVisible(v);
+      if (a < 2000) continue;
+      const s = a * (!v.paused ? 4 : 1);
+      if (s > score) { score = s; best = v; }
+    }
+    if (!best) { toNative({ type: 'current' }); return; }
+    let src = best.currentSrc || best.src || '';
+    if (!/^https?:/i.test(src)) src = '';
+    toNative({ type: 'current', src, poster: posterOf(best), tweet: tweetOf(best), title: document.title });
+  });
+}
+

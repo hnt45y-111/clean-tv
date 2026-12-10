@@ -494,11 +494,17 @@ private fun MediaFab(tab: Tab, modifier: Modifier) {
             }
             Row(
                 Modifier.fillMaxHeight().clickable {
-                    val list = tab.media.filter { it.playable }
-                    val cur = tab.playing
-                    if (yt) Ui.downloadFor = MediaItem(tab.url, "youtube", pageUrl = tab.url, title = tab.title.removeSuffix(" - YouTube"))
-                    else if (cur != null) Ui.downloadFor = cur
-                    else if (list.size == 1) Ui.downloadFor = list[0] else Ui.mediaSheet = true
+                    if (yt) { Ui.downloadFor = MediaItem(tab.url, "youtube", pageUrl = tab.url, title = tab.title.removeSuffix(" - YouTube")); return@clickable }
+                    // the video on screen now, not one watched earlier on this page
+                    Shield.currentVideo(tab) { now ->
+                        val list = tab.media.filter { it.playable }
+                        when {
+                            now != null -> Ui.downloadFor = now
+                            list.size == 1 -> Ui.downloadFor = list[0]
+                            list.isEmpty() && tab.playing != null -> Ui.downloadFor = tab.playing
+                            else -> Ui.mediaSheet = true
+                        }
+                    }
                 }.padding(start = if (canPlay) 12.dp else 18.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

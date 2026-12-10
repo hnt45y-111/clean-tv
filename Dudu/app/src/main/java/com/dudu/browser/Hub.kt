@@ -55,9 +55,9 @@ object Hub {
     fun player(c: Context): ExoPlayer {
         exo?.let { return it }
         app = c.applicationContext
-        // start as soon as half a second is buffered: the page was already playing it
+        // start as soon as a quarter of a second is buffered: the page was already playing it
         val load = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(15_000, 50_000, 400, 1_500)
+            .setBufferDurationsMs(10_000, 50_000, 250, 1_200)
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
         val p = ExoPlayer.Builder(app)

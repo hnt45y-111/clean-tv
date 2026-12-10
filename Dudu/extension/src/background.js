@@ -56,6 +56,10 @@ function connect() {
     const port = browser.runtime.connectNative('dudu');
     state.port = port;
     port.onMessage.addListener((m) => {
+      if (m && m.type === 'current') {
+        browser.tabs.query({}).then((ts) => ts.forEach((t) => browser.tabs.sendMessage(t.id, { type: 'dudu-current', url: m.url }, { frameId: 0 }).catch(() => {}))).catch(() => {});
+        return;
+      }
       if (m && m.type === 'reel') {
         browser.tabs.query({}).then((ts) => ts.forEach((t) => browser.tabs.sendMessage(t.id, { type: 'dudu-reel', dir: m.dir, url: m.url, quiet: !!m.quiet }, { frameId: 0 }).catch(() => {}))).catch(() => {});
         return;

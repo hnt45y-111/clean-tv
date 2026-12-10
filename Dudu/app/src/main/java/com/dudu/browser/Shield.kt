@@ -82,6 +82,7 @@ object Shield {
                     }
                     "play" -> onPlay(tab, o)
                     "reel-fail" -> { if (PlayerActivity.visible) Hub.reelFailed(); null }
+                    "current" -> { onCurrent(tab, o); null }
                     else -> null
                 }
             }
@@ -198,6 +199,53 @@ object Shield {
             ?: l.filter { it.kind == "hls" || it.kind == "dash" }.maxByOrNull { it.time }
             ?: l.filter { it.kind == "video" }.maxByOrNull { it.size }
             ?: l.lastOrNull()
+    }
+
+    // ---- the video on screen right now (the download button acts on this one)
+    private var currentAsk: Pair<Long, (MediaItem?) -> Unit>? = null
+
+    /** Asks the page which video is on screen; [cb] gets it, or null when the page cannot tell. */
+    fun currentVideo(tab: Tab, cb: (MediaItem?) -> Unit) {
+        val ask = tab.id to cb
+        currentAsk = ask
+        try { port?.postMessage(JSONObject().put("type", "current").put("url", tab.url)) } catch (e: Exception) { Log.w(TAG, "current", e) }
+        scope.launch {
+            kotlinx.coroutines.delay(900)
+            if (currentAsk === ask) { currentAsk = null; cb(null) }
+        }
+    }
+
+    private fun onCurrent(tab: Tab, o: JSONObject) {
+        val ask = currentAsk ?: return
+        if (ask.first != tab.id) return
+        currentAsk = null
+        val cb = ask.second
+        val poster = o.optString("poster")
+        val src = o.optString("src")
+        val tweet = o.optString("tweet")
+        scope.launch {
+            val isX = Regex("^https?://(www\\.|mobile\\.)?(x|twitter)\\.com/").containsMatchIn(tab.url)
+            if (isX) {
+                val mid = LinkGrab.xMediaId(poster) ?: LinkGrab.xMediaId(src)
+                if (mid == null) { cb(null); return@launch }
+                XFeed.item(mid, tweet.ifBlank { tab.url })?.let { cb(it); return@launch }
+                tab.media.lastOrNull { it.playable && it.kind != "audio" && it.url.contains("/$mid/") }?.let { cb(it); return@launch }
+                val xid = Regex("/status/(\\d+)").find(tweet)?.groupValues?.get(1)
+                val item = if (xid == null) null else withContext(Dispatchers.IO) {
+                    try { LinkGrab.x(xid, tweet, mid) } catch (e: Exception) { null }
+                }
+                cb(item); return@launch
+            }
+            if (src.startsWith("http")) {
+                cb(tab.media.firstOrNull { it.url == src } ?: MediaItem(
+                    url = src, kind = MediaItem.kindFor(src), headers = recentHeaders[src] ?: mapOf("Referer" to tab.url),
+                    pageUrl = tab.url, title = o.optString("title").ifBlank { tab.title },
+                ))
+                return@launch
+            }
+            // streamed (blob:) players: the stream detected from the network, matched by the poster when possible
+            cb(if (poster.isNotEmpty()) best(tab, poster) else null)
+        }
     }
 
     /** Asks the page to move to the next (+1) or previous (-1) video of a vertical feed. */

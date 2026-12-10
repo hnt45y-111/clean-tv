@@ -215,6 +215,7 @@ object Downloads {
         if (f.audioOnly && f.kind != "file") { it.audioFormat = audioFormat; it.audioKbps = audioKbps }
         it.quality = if (f.audioOnly) (if (it.audioFormat == "mp3") "MP3" else if (it.audioFormat == "m4a") "M4A" else "صوت") else f.badge.ifEmpty { if (f.res > 0) f.label else "" }
         if (f.size > 0) it.total = f.size
+        twin(it)?.let { return it }
         items.add(0, it)
         save(true)
         schedule()
@@ -229,10 +230,27 @@ object Downloads {
             System.currentTimeMillis(), variant?.url ?: "")
         if (variant != null) { it.quality = variant.label; it.audioUrl = variant.audioUrl ?: "" }
         if (media.size > 0 && kind == "file") it.total = media.size
+        twin(it)?.let { return it }
         items.add(0, it)
         save(true)
         schedule()
         return it
+    }
+
+    /**
+     * The same video in the same quality, already downloaded or on its way: not added twice by
+     * mistake. A finished one can still be downloaded again from the message.
+     */
+    private fun twin(n: DItem): DItem? {
+        val key = { d: DItem -> listOf(d.url, d.variantUrl, d.audioUrl, d.quality, d.audioOnly, d.audioFormat) }
+        val k = key(n)
+        val old = items.firstOrNull { it.status != DStatus.FAILED && key(it) == k } ?: return null
+        Ui.post {
+            if (old.status == DStatus.DONE) Ui.toast("هذا الفيديو محمّل من قبل", R.drawable.ic_download, "حمّله مرة ثانية") {
+                items.add(0, n); save(true); schedule()
+            } else Ui.toast("هذا الفيديو موجود بالتحميلات", R.drawable.ic_download)
+        }
+        return old
     }
 
     fun enqueueUrl(url: String, name: String = "", mime: String = "", headers: Map<String, String> = emptyMap(), page: String = ""): DItem =

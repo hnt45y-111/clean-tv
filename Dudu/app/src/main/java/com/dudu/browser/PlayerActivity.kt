@@ -345,7 +345,13 @@ class PlayerActivity : ComponentActivity() {
                                 },
                                 onDrag = { change, drag ->
                                     change.consume()
-                                    if (mode == 0) mode = if (kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y)) 3 else if (reel) 4 else if (startX < size.width / 2) 1 else 2
+                                    if (mode == 0) mode = when {
+                                        kotlin.math.abs(drag.x) > kotlin.math.abs(drag.y) -> 3
+                                        // reels: the middle flips videos, the two edges still set brightness / volume
+                                        reel && startX > size.width * 0.22f && startX < size.width * 0.78f -> 4
+                                        startX < size.width / 2 -> 1
+                                        else -> 2
+                                    }
                                     when (mode) {
                                         4 -> { total += drag.y; slideScope.launch { slide.snapTo(total) } }
                                         1 -> { // brightness (left)
