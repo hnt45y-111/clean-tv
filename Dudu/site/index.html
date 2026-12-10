@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dudu للأندرويد</title>
+<meta name="claude:search" content="Arabic landing page for dudu, an Android browser that finds and downloads the videos and audio on any page. It shows the app in phone mock-ups drawn like an engineering blueprint, with animated download lanes, a screens carousel, steps, privacy, FAQ and APK download buttons. Dark theme with a violet-to-blue face logo and mint download accents.">
+<meta name="description" content="dudu متصفح أندرويد يلقى الفيديو والصوت بأي صفحة ويحمّله بسرعة: جودات متعددة، MP3 مع صورة الغلاف، مشغّل كامل، ومانع إعلانات.">
+<meta name="theme-color" content="#0A0C12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a product launch page from a careful engineering studio, calm and exact
+   IDEA the app's own technical drawing: a blueprint sheet with grid, construction lines and dimension callouts
+   PICTURE the dudu phone drawn on the sheet, measured and annotated, its download filling live
+   COLOUR night ground #0A0C12 (the app's dark theme), blueprint blue lines, mint #2DE3B3 for every download action, logo gradient only on the mark
+   TYPE IBM Plex Sans Arabic (the app's own face), 700 for titles, 400/500 for text
+   LAYOUT laptop: copy at the start side, the measured phone at the end; phone: title, phone, buttons, then bands stacked */
+:root{color-scheme:dark;--bg:#0A0C12;--s1:#12151F;--s2:#1A1E2B;--bd:#262B3D;--ink:#F3F5FB;--mu:#8D94AB;--acc:#7B61FF;--acc2:#4C7DFF;--mint:#2DE3B3;--mintInk:#04281F;--red:#FF6B87;--gold:#FFC145;--line:rgba(76,125,255,.16);--line2:rgba(76,125,255,.38)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img,svg{max-width:100%}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em;text-wrap:balance;font-weight:700}
+h1{font-size:clamp(34px,5.2vw,58px)}
+h2{font-size:clamp(28px,3.6vw,42px)}
+h3{font-size:19px}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto}
+.band{position:relative;padding-block:clamp(56px,8vw,112px);padding-inline:max(5vw,16px)}
+.grid-bg{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(rgba(76,125,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(76,125,255,.06) 1px,transparent 1px);background-size:96px 96px,96px 96px,24px 24px,24px 24px;background-position:center top}
+.lead{color:var(--mu);font-size:17px;max-width:60ch}
+.head{display:grid;gap:14px;margin-bottom:clamp(32px,5vw,56px);max-width:760px}
+.tag{display:inline-flex;align-items:center;gap:8px;width:max-content;color:var(--mint);font-weight:600;font-size:14px}
+.tag::before{content:"";width:22px;height:1px;background:var(--mint)}
+.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:26px;font-weight:700;font-size:16px;border:1px solid transparent;transition:transform .2s,box-shadow .2s,background .2s;cursor:pointer;white-space:nowrap}
+.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.btn-main{background:var(--mint);color:var(--mintInk);box-shadow:0 0 0 0 rgba(45,227,179,.5)}
+.btn-main:hover{transform:translateY(-2px);box-shadow:0 10px 30px -10px rgba(45,227,179,.7)}
+.btn-ghost{border-color:var(--bd);background:rgba(255,255,255,.02)}
+.btn-ghost:hover{border-color:var(--line2);background:rgba(76,125,255,.08)}
+.btn small{font-weight:500;opacity:.75;font-size:13px}
+.pulse{animation:pulse 2.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(45,227,179,.45)}70%{box-shadow:0 0 0 16px rgba(45,227,179,0)}100%{box-shadow:0 0 0 0 rgba(45,227,179,0)}}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;padding-inline:max(5vw,16px);transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.nav.scrolled{background:rgba(10,12,18,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--bd)}
+.nav .wrap{display:flex;align-items:center;gap:20px;height:72px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px}
+.brand svg{width:38px;height:38px}
+.links{display:flex;gap:4px;margin-inline-start:auto}
+.links a{padding:10px 14px;border-radius:12px;color:var(--mu);font-weight:500;font-size:15px;transition:color .2s,background .2s}
+.links a:hover{color:var(--ink);background:var(--s1)}
+.nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+@media(max-width:900px){.links{display:none}.nav .btn{margin-inline-start:auto}}
+
+/* hero */
+.hero{padding-top:clamp(28px,5vw,64px);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
+.hero-copy{display:grid;gap:22px}
+.hero h1 .ln{display:block}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:12px}
+.specs{display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--mu);font-size:14px}
+.specs b{color:var(--ink);font-weight:600}
+.specs span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.specs .ico{width:17px;height:17px;color:var(--mint)}
+.stage{position:relative;display:grid;place-items:center;padding:40px 56px 64px}
+.stage .phone{width:clamp(240px,26vw,318px)}
+.float{animation:float 7s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-12px) rotate(.6deg)}}
+.draw{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.draw .cl{stroke:var(--line2);stroke-width:1;fill:none;stroke-dasharray:4 6}
+.draw .dim{stroke:#6f8fff;stroke-width:1.2;fill:none}
+.draw text{fill:#9fb3ff;font:500 12px "IBM Plex Sans Arabic",sans-serif}
+.draw .grow{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:grow 1.4s .5s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes grow{to{stroke-dashoffset:0}}
+.callout{position:absolute;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:rgba(18,21,31,.92);border:1px solid var(--bd);font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 12px 30px -12px #000;animation:pop .6s both}
+.callout i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(45,227,179,.18);flex:none}
+.callout.c1{top:13%;left:-92px;animation-delay:1.1s}
+.callout.c3{top:40%;right:-64px;animation-delay:1.7s}
+.callout.c3 i{background:var(--acc2);box-shadow:0 0 0 4px rgba(76,125,255,.2)}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.stage{order:2;padding:28px 16px 54px}.hero-ctas{order:3}}
+@media(max-width:600px){.callout{display:none}.hero-copy{text-align:start}}
+
+/* phone mock-up (all inner sizes follow the phone width) */
+.phone{container-type:inline-size;aspect-ratio:9/19.2;border-radius:14% / 6.6%;padding:3.2%;background:linear-gradient(150deg,#3a3f52,#15171f 40%,#2a2e3c);box-shadow:0 40px 80px -30px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.08);position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:12cqw;overflow:hidden;background:#0A0C12;font-size:4.2cqw;line-height:1.35;color:var(--ink);display:flex;flex-direction:column}
+.scr::before{content:"";position:absolute;top:2.6cqw;left:50%;width:22cqw;height:6.4cqw;margin-left:-11cqw;border-radius:4cqw;background:#000;z-index:5}
+.sb{display:flex;justify-content:space-between;padding:3.4cqw 8cqw 1cqw;font-size:3.6cqw;font-weight:600;direction:ltr}
+.sb .r{display:flex;gap:1.4cqw;align-items:center}
+.sb .bat{width:6cqw;height:3cqw;border:.4cqw solid #fff;border-radius:1cqw;position:relative}
+.sb .bat::after{content:"";position:absolute;inset:.4cqw;right:1.4cqw;background:#fff;border-radius:.3cqw}
+.bar{display:flex;align-items:center;gap:2.4cqw;padding:2cqw 4cqw;direction:ltr}
+.tabs{width:9cqw;height:9cqw;border:.5cqw solid #fff;border-radius:2.6cqw;display:grid;place-items:center;font-size:3.6cqw;font-weight:700;flex:none}
+.url{flex:1;height:9.6cqw;border-radius:5cqw;background:var(--s2);border:.3cqw solid var(--bd);display:flex;align-items:center;gap:2cqw;padding:0 3.4cqw;font-size:3.5cqw;color:#cfd4e6;direction:ltr}
+.url .ico{width:3.6cqw;height:3.6cqw;stroke-width:2.4}
+.shd{height:9.6cqw;padding:0 2.6cqw;border-radius:5cqw;border:.4cqw solid rgba(45,227,179,.5);color:var(--mint);background:rgba(45,227,179,.08);display:flex;align-items:center;gap:1.2cqw;font-weight:700;font-size:3.6cqw;flex:none}
+.shd .ico{width:4cqw;height:4cqw;stroke-width:2.2}
+.page{flex:1;position:relative;background:#14161d;padding:3cqw 4cqw;display:flex;flex-direction:column;gap:2.6cqw;overflow:hidden}
+.ph{border-radius:3cqw;background:#262a36;height:2.6cqw}
+.thumb{position:relative;border-radius:4cqw;overflow:hidden;aspect-ratio:16/9;background:linear-gradient(160deg,#ff9a5a 0%,#ff5c8a 42%,#4c2e7a 72%,#1b1736 100%)}
+.thumb::before{content:"";position:absolute;width:26%;aspect-ratio:1;border-radius:50%;background:#ffd27a;top:16%;right:22%;box-shadow:0 0 6cqw #ffcf7a}
+.thumb::after{content:"";position:absolute;inset:auto 0 0 0;height:48%;background:linear-gradient(170deg,transparent 30%,#1c1430 31%),linear-gradient(-160deg,transparent 40%,#2a1d48 41%);}
+.thumb.b{background:linear-gradient(170deg,#7ee8fa 0%,#3d7bff 55%,#14204a 100%)}
+.thumb.b::before{background:#fff8d6;box-shadow:0 0 6cqw #fff3b0;right:auto;left:18%;top:20%;width:18%}
+.thumb.c{background:linear-gradient(160deg,#2de3b3 0%,#18a9b9 45%,#0d3440 100%)}
+.thumb.c::before{background:#eafff8;width:20%;top:24%;right:40%;box-shadow:none}
+.thumb.d{background:linear-gradient(160deg,#ffc145,#ff7a3d 50%,#5a1f1a)}
+.thumb .tp{position:absolute;inset:0;display:grid;place-items:center;z-index:2}
+.thumb .tp span{width:13cqw;height:13cqw;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center}
+.thumb .tp svg{width:5cqw;height:5cqw;fill:#fff;margin-left:.8cqw}
+.thumb .dur{position:absolute;bottom:2cqw;left:2cqw;z-index:2;background:rgba(0,0,0,.6);border-radius:1.4cqw;padding:.2cqw 1.6cqw;font-size:3cqw;direction:ltr}
+.fab{position:absolute;bottom:4cqw;inset-inline-start:4cqw;height:12.6cqw;border-radius:6.3cqw;background:var(--mint);color:var(--mintInk);display:flex;align-items:center;font-weight:700;font-size:3.8cqw;box-shadow:0 3cqw 6cqw -2cqw rgba(45,227,179,.55)}
+.fab span{display:flex;align-items:center;gap:1.4cqw;padding:0 3.4cqw;height:100%}
+.fab span+span{border-inline-start:.3cqw solid rgba(4,40,31,.22)}
+.fab .ico{width:4.4cqw;height:4.4cqw;stroke-width:2.4}
+.fab .pl{fill:var(--mintInk);stroke:none}
+.nb{display:flex;justify-content:space-around;align-items:center;padding:3cqw 2cqw 4.2cqw;background:#0A0C12;border-top:.3cqw solid var(--bd)}
+.nb .ico{width:5.4cqw;height:5.4cqw;color:#c9cede}
+.nb .t{width:5.4cqw;height:5.4cqw;border:.5cqw solid #c9cede;border-radius:1.4cqw;font-size:2.8cqw;display:grid;place-items:center;font-weight:700;color:#c9cede}
+.ttl{font-weight:700;font-size:4.4cqw}
+.mu{color:var(--mu);font-size:3.3cqw}
+.sheet{position:absolute;inset:auto 0 0 0;background:var(--s1);border-radius:7cqw 7cqw 0 0;padding:2.4cqw 5cqw 5cqw;display:flex;flex-direction:column;gap:2.6cqw;border-top:.3cqw solid var(--bd);box-shadow:0 -6cqw 12cqw rgba(0,0,0,.6)}
+.sheet .grab{width:10cqw;height:1.2cqw;border-radius:1cqw;background:#3a3f52;margin:0 auto 1cqw}
+.opt{display:flex;align-items:center;gap:2.6cqw;padding:2.4cqw 3cqw;border-radius:3.6cqw;background:var(--s2);border:.35cqw solid transparent;font-size:3.6cqw}
+.opt.on{border-color:var(--acc);background:rgba(123,97,255,.14)}
+.opt b{font-weight:700}
+.opt .mu{margin-inline-start:auto;direction:ltr}
+.rad{width:4cqw;height:4cqw;border-radius:50%;border:.5cqw solid #5a6080;flex:none}
+.opt.on .rad{border-color:var(--acc);background:radial-gradient(var(--acc) 45%,transparent 50%)}
+.seg{display:flex;gap:1.6cqw}
+.seg span{flex:1;text-align:center;padding:1.8cqw 0;border-radius:3cqw;background:var(--s2);font-size:3.4cqw;font-weight:600}
+.seg span.on{background:var(--mint);color:var(--mintInk)}
+.go{height:11cqw;border-radius:5.5cqw;background:var(--mint);color:var(--mintInk);display:flex;align-items:center;justify-content:center;gap:1.6cqw;font-weight:700;font-size:3.9cqw}
+.go .ico{width:4.4cqw;height:4.4cqw;stroke-width:2.4}
+.row{display:flex;gap:3cqw;align-items:center;padding:2.6cqw 0;border-bottom:.3cqw solid var(--bd)}
+.row .ic{width:12cqw;height:12cqw;border-radius:3.4cqw;flex:none;overflow:hidden;position:relative}
+.row .ic .thumb{aspect-ratio:auto;height:100%;border-radius:0}
+.row .bd{flex:1;display:grid;gap:1.2cqw}
+.row .nm{font-weight:600;font-size:3.6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:1.4cqw;border-radius:1cqw;background:#262a36;overflow:hidden}
+.prog i{display:block;height:100%;width:var(--p,40%);background:linear-gradient(90deg,var(--acc2),var(--mint));border-radius:1cqw}
+.row .st{display:flex;justify-content:space-between;font-size:3cqw;color:var(--mu)}
+.row .st b{color:var(--mint);font-weight:600}
+.row .pz{width:8cqw;height:8cqw;border-radius:50%;background:var(--s2);display:grid;place-items:center;flex:none}
+.row .pz .ico{width:3.8cqw;height:3.8cqw}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:2cqw 5cqw}
+.chips{display:flex;gap:1.6cqw;padding:0 5cqw 2cqw}
+.chips span{padding:1.2cqw 3cqw;border-radius:4cqw;background:var(--s2);font-size:3.2cqw}
+.chips span.on{background:var(--acc);color:#fff}
+.play{background:#000}
+.vid{position:absolute;inset:0;background:radial-gradient(120% 70% at 60% 40%,#3d7bff55,transparent),linear-gradient(170deg,#1c2a52,#0a0c12 70%)}
+.vid::after{content:"";position:absolute;left:-10%;right:-10%;bottom:22%;height:40%;background:linear-gradient(175deg,transparent 40%,#121a33 41%),linear-gradient(-170deg,transparent 45%,#0e1428 46%)}
+.pc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:12cqw 5cqw 6cqw;background:linear-gradient(#000a,transparent 25%,transparent 70%,#000c)}
+.pc .top{display:flex;align-items:center;gap:2cqw}
+.circ{width:9cqw;height:9cqw;border-radius:50%;background:rgba(0,0,0,.4);display:grid;place-items:center;flex:none}
+.circ .ico{width:4.2cqw;height:4.2cqw}
+.pill{height:8.6cqw;padding:0 3cqw;border-radius:4.3cqw;display:flex;align-items:center;gap:1.2cqw;font-weight:700;font-size:3.3cqw}
+.pill .ico{width:3.8cqw;height:3.8cqw;stroke-width:2.3}
+.mid{display:flex;justify-content:center;align-items:center;gap:4cqw;direction:ltr}
+.mid .big{width:16cqw;height:16cqw;border-radius:50%;background:rgba(255,255,255,.18);border:.4cqw solid rgba(255,255,255,.4);display:grid;place-items:center}
+.mid .big i{width:1.6cqw;height:6cqw;background:#fff;border-radius:.6cqw;box-shadow:3cqw 0 #fff;margin-right:3cqw}
+.seek{direction:ltr;display:grid;gap:1.6cqw}
+.seek .tr{height:1.2cqw;border-radius:1cqw;background:rgba(255,255,255,.3);position:relative}
+.seek .tr i{position:absolute;inset:0 auto 0 0;width:42%;background:var(--mint);border-radius:1cqw}
+.seek .tr i::after{content:"";position:absolute;right:-1.6cqw;top:-1.4cqw;width:4cqw;height:4cqw;border-radius:50%;background:#fff}
+.seek .tm{display:flex;justify-content:space-between;font-size:3cqw;color:#e6e8f4}
+.tools{display:flex;align-items:center;gap:2cqw;margin-top:2cqw}
+.swipe{position:absolute;inset-inline-end:5cqw;top:44%;display:grid;justify-items:center;gap:1cqw;font-size:2.8cqw;color:#dfe3f2;opacity:.9}
+.other{background:#f2f3f7;color:#1a1d29}
+.other .page{background:#f2f3f7}
+.other .ph{background:#dcdfe8}
+.dim-bg{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.gridp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6cqw}
+.gridp div{position:relative;aspect-ratio:1;border-radius:2.4cqw;overflow:hidden}
+.gridp div .thumb{aspect-ratio:auto;height:100%;border-radius:0}
+.gridp em{position:absolute;top:1.2cqw;right:1.2cqw;z-index:3;font-style:normal;font-size:2.6cqw;padding:.2cqw 1.4cqw;border-radius:1.4cqw;background:rgba(0,0,0,.55)}
+.gridp .ck{position:absolute;bottom:1.2cqw;left:1.2cqw;z-index:3;width:4.6cqw;height:4.6cqw;border-radius:50%;background:var(--mint);display:grid;place-items:center}
+.gridp .ck .ico{width:3cqw;height:3cqw;color:var(--mintInk);stroke-width:3}
+
+/* sites strip */
+.strip{border-block:1px solid var(--bd);background:var(--s1);overflow:hidden;padding:18px 0}
+.marq{display:flex;gap:48px;width:max-content;animation:marq 38s linear infinite}
+.marq span{display:inline-flex;align-items:center;gap:12px;color:#b9c0d6;font-weight:600;font-size:17px;white-space:nowrap}
+.marq span::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--line2);margin-inline-start:36px}
+@keyframes marq{to{transform:translateX(50%)}}
+
+/* features */
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:24px;overflow:hidden}
+.feat{position:relative;background:var(--bg);padding:30px 28px 32px;display:grid;gap:12px;align-content:start;transition:background .3s}
+.feat:hover{background:#0e1119}
+.feat .fi{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--s1);border:1px solid var(--bd);color:var(--mint);position:relative}
+.feat .fi::after{content:"";position:absolute;inset:-7px;border:1px dashed var(--line2);border-radius:20px;opacity:0;transition:opacity .3s,transform .6s;transform:rotate(-8deg)}
+.feat:hover .fi::after{opacity:1;transform:rotate(0)}
+.feat p{color:var(--mu);font-size:15.5px}
+.feat .n{position:absolute;top:24px;inset-inline-end:26px;color:#3a4160;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.feats{grid-template-columns:minmax(0,1fr)}}
+
+/* speed */
+.speed .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.lab{background:var(--s1);border:1px solid var(--bd);border-radius:24px;padding:clamp(18px,3vw,30px);display:grid;gap:22px}
+.lane-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-weight:600}
+.lane-h output{font-variant-numeric:tabular-nums;color:var(--mint);font-size:22px;font-weight:700;white-space:nowrap}
+.lane-h output.slow{color:var(--mu)}
+.file{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;direction:ltr}
+.cell{height:30px;border-radius:6px;background:#1d2130;position:relative;overflow:hidden}
+.cell i{position:absolute;inset:0;width:0;background:linear-gradient(90deg,var(--acc2),var(--mint))}
+.one .cell i{background:#5a6080}
+.lab .mu2{color:var(--mu);font-size:14px}
+.facts{display:grid;gap:16px;margin-top:26px}
+.facts div{display:flex;gap:14px;align-items:flex-start}
+.facts .ico{color:var(--mint);margin-top:3px}
+.facts p{color:var(--mu)}
+.facts b{color:var(--ink);display:block}
+@media(max-width:900px){.speed .wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* screens */
+.screens{background:linear-gradient(180deg,var(--bg),#0d1018 50%,var(--bg))}
+.car{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 4px 28px;scrollbar-width:none}
+.car::-webkit-scrollbar{display:none}
+.shot{flex:none;width:250px;scroll-snap-align:center;display:grid;gap:14px;justify-items:center;text-align:center}
+.shot .phone{width:100%;transition:transform .5s}
+.shot:hover .phone{transform:translateY(-8px)}
+.shot h3{font-size:17px}
+.shot p{color:var(--mu);font-size:14px;max-width:24ch}
+.car-nav{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.car-nav button{width:48px;height:48px;border-radius:50%;border:1px solid var(--bd);background:var(--s1);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background .2s,border-color .2s}
+.car-nav button:hover{border-color:var(--mint);background:#14231f}
+.note{color:#646b84;font-size:13px;text-align:center;margin-top:10px}
+
+/* steps */
+.steps{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.route{position:absolute;top:36px;inset-inline:16% 16%;height:2px;background:repeating-linear-gradient(90deg,var(--line2) 0 8px,transparent 8px 16px)}
+.route i{position:absolute;top:-6px;right:0;width:14px;height:14px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 6px rgba(45,227,179,.15),0 0 20px var(--mint);animation:travel 5s cubic-bezier(.6,0,.4,1) infinite}
+@keyframes travel{0%{right:0}45%,55%{right:50%}100%{right:100%}}
+.step{display:grid;align-content:start;justify-items:center;text-align:center;gap:14px;position:relative}
+.step .disc{width:72px;height:72px;border-radius:50%;background:var(--bg);border:1px solid var(--line2);display:grid;place-items:center;color:var(--mint);position:relative}
+.step .disc::before{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px dashed var(--line);animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.step .k{font-size:13px;color:var(--acc2);font-weight:700}
+.step p{color:var(--mu);max-width:30ch}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr);gap:34px}.route{display:none}}
+
+/* privacy */
+.priv .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.plist{display:grid;gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:22px;overflow:hidden}
+.plist div{background:var(--s1);padding:20px 22px;display:flex;gap:14px}
+.plist .ico{color:var(--mint);margin-top:2px}
+.plist p{color:var(--mu);font-size:15px}
+.plist b{color:var(--ink);display:block;margin-bottom:2px}
+@media(max-width:900px){.priv .wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* faq */
+.faq{display:grid;gap:12px;max-width:900px}
+details{border:1px solid var(--bd);border-radius:18px;background:var(--s1);transition:border-color .3s}
+details[open]{border-color:var(--line2)}
+summary{list-style:none;cursor:pointer;padding:20px 22px;display:flex;align-items:center;gap:14px;font-weight:600;font-size:17px;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary .pm{margin-inline-start:auto;width:28px;height:28px;border-radius:50%;border:1px solid var(--bd);display:grid;place-items:center;flex:none;transition:transform .3s,background .3s}
+details[open] summary .pm{transform:rotate(45deg);background:var(--mint);color:var(--mintInk);border-color:var(--mint)}
+details .ans{padding:0 22px 22px;color:var(--mu);max-width:72ch}
+
+/* download band */
+.cta{overflow:hidden;text-align:center}
+.cta .card{position:relative;max-width:980px;margin:0 auto;border-radius:32px;padding:clamp(36px,6vw,72px) clamp(20px,5vw,64px);background:radial-gradient(90% 120% at 50% 0%,rgba(108,92,255,.28),transparent 60%),var(--s1);border:1px solid var(--bd);display:grid;justify-items:center;gap:20px}
+.cta .card::before{content:"";position:absolute;inset:14px;border:1px dashed var(--line);border-radius:22px;pointer-events:none}
+.cta .mark{width:96px;height:96px}
+.cta .row2{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.cta .fine{color:var(--mu);font-size:14px}
+
+footer{border-top:1px solid var(--bd);padding:36px max(5vw,16px)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:center}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 22px;color:var(--mu);font-size:15px}
+footer nav a:hover{color:var(--ink)}
+footer .cp{margin-inline-start:auto;color:#646b84;font-size:14px}
+
+/* logo life */
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 5.5s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.smile{stroke-dasharray:90;stroke-dashoffset:90;animation:smile 1.2s .3s cubic-bezier(.5,0,.2,1) forwards}
+@keyframes smile{to{stroke-dashoffset:0}}
+
+/* scroll reveal (only when the script runs; content is never hidden without it) */
+.js .rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}.smile{stroke-dashoffset:0}.draw .grow{stroke-dashoffset:0}html{scroll-behavior:auto}}
+
+/* measured hero phone */
+.measure .cx,.measure .cy{position:absolute;pointer-events:none;border:0 dashed var(--line2)}
+.measure .cx{left:-40px;right:-40px;height:0;border-top-width:1px;transform-origin:center;animation:sx 1.2s .2s cubic-bezier(.6,0,.2,1) both}
+.measure .cx.t{top:0}.measure .cx.b{bottom:0}
+.measure .cy{top:-34px;bottom:-34px;width:0;border-left-width:1px;animation:sy 1.2s .35s cubic-bezier(.6,0,.2,1) both}
+.measure .cy.s{right:0}.measure .cy.e{left:0}
+@keyframes sx{from{transform:scaleX(0)}}
+@keyframes sy{from{transform:scaleY(0)}}
+.dimx{position:absolute;left:0;right:0;bottom:-34px;height:0;border-top:1px solid #6f8fff;animation:sx 1s .9s cubic-bezier(.6,0,.2,1) both}
+.dimx::before,.dimx::after{content:"";position:absolute;top:-6px;width:1px;height:11px;background:#6f8fff}
+.dimx::before{left:0}.dimx::after{right:0}
+.dimx b{position:absolute;left:50%;top:-11px;transform:translateX(-50%);padding:0 10px;background:var(--bg);color:#9fb3ff;font-size:12px;font-weight:500;white-space:nowrap}
+.dimy{position:absolute;top:0;bottom:0;right:-30px;width:0;border-left:1px solid #6f8fff;animation:sy 1s 1s cubic-bezier(.6,0,.2,1) both}
+.dimy::before,.dimy::after{content:"";position:absolute;left:-6px;width:11px;height:1px;background:#6f8fff}
+.dimy::before{top:0}.dimy::after{bottom:0}
+.dimy b{position:absolute;top:50%;left:-1px;transform:translate(-50%,-50%) rotate(-90deg);padding:0 8px;background:var(--bg);color:#9fb3ff;font-size:12px;font-weight:500;white-space:nowrap}
+.dlcard{position:absolute;bottom:21%;left:-96px;width:230px;padding:14px 16px;border-radius:18px;background:rgba(18,21,31,.95);border:1px solid var(--bd);box-shadow:0 24px 50px -18px #000;display:grid;gap:10px;animation:pop .6s 1.3s both}
+.dlc-top{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden}
+.dlc-top span{overflow:hidden;text-overflow:ellipsis}
+.dlc-top .ico{width:18px;height:18px;color:var(--mint);flex:none}
+.prog.big{height:6px;border-radius:4px}
+.prog.big i{width:0;border-radius:4px}
+.dlc-st{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mu);font-variant-numeric:tabular-nums}
+.dlc-st span:last-child{color:var(--mint);font-weight:600}
+@media(max-width:900px){.dimy{display:none}}
+@media(max-width:600px){.dlcard{left:50%;margin-left:-115px;bottom:31%;width:230px}}
+</style>
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6C5CFF"/><stop offset="1" stop-color="#3D7BFF"/></linearGradient>
+    <symbol id="logo" viewBox="0 0 200 200"><rect width="200" height="200" rx="60" fill="url(#lg)"/><circle cx="74" cy="92" r="13" fill="#fff"/><path d="M88.5 61.5v38M134.5 61.5v38" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="120" cy="92" r="13" fill="#fff"/><path d="M66 124q34 32 68 0" stroke="#2DE3B3" stroke-width="13" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5l12.5 7.5L7 19.5z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M8.6 12.2l2.4 2.4 4.4-4.8"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6M12 3v12M8 7l4-4 4 4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8.5 3 8.5H3S6 15 6 8M10 20.5a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+    <symbol id="i-swipe" viewBox="0 0 24 24"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.2"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="12" width="6" height="4" rx="1"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  </defs>
+</svg>
+
+<header class="nav" id="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="dudu"><svg><use href="#logo"/></svg><span>dudu</span></a>
+    <nav class="links" aria-label="أقسام الصفحة">
+      <a href="#features">المميزات</a>
+      <a href="#speed">السرعة</a>
+      <a href="#screens">الشاشات</a>
+      <a href="#how">طريقة الاستخدام</a>
+      <a href="#faq">الأسئلة</a>
+    </nav>
+    <a class="btn btn-main" href="#download"><svg class="ico"><use href="#i-dl"/></svg>حمّل التطبيق</a>
+  </div>
+</header>
+
+<main>
+<section class="band hero grid-bg">
+  <div class="wrap">
+    <div class="hero-copy">
+      <span class="tag">متصفح أندرويد للتحميل</span>
+      <h1><span class="ln">أي فيديو تشوفه،</span><span class="ln">يصير عندك بنقرة.</span></h1>
+      <p class="lead">dudu متصفح يلقى الفيديو والصوت بأي صفحة تفتحها، ويحمّلهم بالجودة اللي تختارها وبسرعة عالية، وكلشي يبقى على جهازك.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-main pulse" href="dudu-1.9.0-arm64.apk"><svg class="ico"><use href="#i-dl"/></svg>تحميل dudu <small>APK · 1.9.0</small></a>
+        <a class="btn btn-ghost" href="#screens"><svg class="ico"><use href="#i-phone"/></svg>شوف الشاشات</a>
+      </div>
+      <div class="specs">
+        <span><svg class="ico"><use href="#i-phone"/></svg>أندرويد <b>8.0</b> أو أحدث</span>
+        <span><svg class="ico"><use href="#i-user"/></svg>بدون حساب</span>
+        <span><svg class="ico"><use href="#i-shield"/></svg>مانع إعلانات مدمج</span>
+      </div>
+    </div>
+
+    <div class="stage" aria-label="شاشة dudu وهو يحمّل فيديو من صفحة">
+      <div class="measure float" style="position:relative">
+        <span class="cx t" aria-hidden="true"></span><span class="cx b" aria-hidden="true"></span>
+        <span class="cy s" aria-hidden="true"></span><span class="cy e" aria-hidden="true"></span>
+        <div class="dimx" aria-hidden="true"><b>شاشة واحدة · كل الأدوات</b></div>
+        <div class="dimy" aria-hidden="true"><b>19.5 : 9</b></div>
+
+        <div class="phone">
+          <div class="scr">
+            <div class="sb"><span>9:41</span><span class="r"><span>5G</span><span class="bat"></span></span></div>
+            <div class="bar">
+              <span class="tabs">3</span>
+              <span class="url"><svg class="ico"><use href="#i-lock"/></svg>videos.example.com</span>
+              <span class="shd"><svg class="ico"><use href="#i-shield"/></svg><span id="blocked">28</span></span>
+            </div>
+            <div class="page">
+              <div class="thumb"><div class="tp"><span><svg><use href="#i-play"/></svg></span></div><span class="dur">12:48</span></div>
+              <div class="ph" style="width:88%;height:3.4cqw;background:#3a3f52"></div>
+              <div class="ph" style="width:56%"></div>
+              <div style="display:flex;gap:2cqw;margin-top:1cqw"><div class="ph" style="width:20%;height:7cqw;border-radius:4cqw"></div><div class="ph" style="width:20%;height:7cqw;border-radius:4cqw"></div><div class="ph" style="width:24%;height:7cqw;border-radius:4cqw"></div></div>
+              <div class="thumb b" style="aspect-ratio:16/7;margin-top:2cqw"></div>
+              <div class="ph" style="width:70%"></div>
+              <div class="fab"><span><svg class="ico pl"><use href="#i-play"/></svg>تشغيل</span><span><svg class="ico"><use href="#i-dl"/></svg>تحميل</span></div>
+            </div>
+            <div class="nb"><svg class="ico"><use href="#i-dots"/></svg><svg class="ico"><use href="#i-dl"/></svg><span class="t">3</span><svg class="ico"><use href="#i-home"/></svg><svg class="ico"><use href="#i-right"/></svg></div>
+          </div>
+        </div>
+
+        <div class="callout c1"><i></i>الفيديو انكشف تلقائيًا</div>
+        <div class="callout c3"><i></i>28 إعلان انمنع</div>
+        <div class="dlcard" aria-live="off">
+          <div class="dlc-top"><svg class="ico"><use href="#i-dl"/></svg><span>غروب على الطريق · 1080p</span></div>
+          <div class="prog big"><i id="heroBar"></i></div>
+          <div class="dlc-st"><span id="heroPct">0%</span><span id="heroSpd">0.0 MB/ث</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="strip" aria-label="مواقع يحمّل منها dudu">
+  <div class="marq" id="marq">
+    <span>يوتيوب</span><span>تيك توك</span><span>إنستغرام</span><span>إكس</span><span>فيسبوك</span><span>ريديت</span><span>فيميو</span><span>ديلي موشن</span><span>مواقع الأفلام والمسلسلات</span><span>أي صفحة فيها فيديو</span>
+  </div>
+</div>
+
+<section class="band" id="features">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="tag">المميزات</span>
+      <h2>كل اللي تحتاجه حتى تحمّل، بمكان واحد</h2>
+      <p class="lead">تتصفح عادي، و dudu يشتغل وراك: يلقى الملفات، يرتب الجودات، ويحمّل بأقصى سرعة يتحملها خطك.</p>
+    </div>
+    <div class="feats" id="featGrid"></div>
+  </div>
+</section>
+
+<section class="band speed grid-bg" id="speed">
+  <div class="wrap">
+    <div class="rv">
+      <div class="head" style="margin-bottom:0">
+        <span class="tag">السرعة</span>
+        <h2>الملف يتقسّم، وكل جزء ينزل بخط مستقل</h2>
+        <p class="lead">بدل ما ينزل الملف من بدايته لنهايته على اتصال واحد، dudu يقسّمه لأجزاء صغيرة ويحمّلها سوا. ولمّا تفتح صفحة، التحميل يوسّع إلها حتى يبقى التصفح سلس.</p>
+      </div>
+      <div class="facts">
+        <div><svg class="ico"><use href="#i-layers"/></svg><p><b>لحد 16 اتصال للملف الواحد</b>وتكدر تشغّل المسرّع حتى يزيد الاتصالات ما دام الخط يتحمّل.</p></div>
+        <div><svg class="ico"><use href="#i-pause"/></svg><p><b>إيقاف واستئناف من نفس النقطة</b>إذا انقطع النت، التحميل يكمل من آخر جزء نزل.</p></div>
+        <div><svg class="ico"><use href="#i-zap"/></svg><p><b>التطبيق يبقى خفيف</b>التحميل يشتغل بأولوية أقل من الشاشة، فالتمرير والتشغيل ما يتأثرون.</p></div>
+      </div>
+    </div>
+    <div class="lab rv" aria-label="مقارنة توضيحية بين اتصال واحد وعدة اتصالات">
+      <div class="one">
+        <div class="lane-h"><span>اتصال واحد</span><output class="slow" id="oneOut">0%</output></div>
+        <div class="file" id="oneFile"></div>
+      </div>
+      <div class="many">
+        <div class="lane-h"><span>dudu · 8 اتصالات سوا</span><output id="manyOut">0%</output></div>
+        <div class="file" id="manyFile"></div>
+      </div>
+      <p class="mu2">رسم توضيحي: نفس الملف بنفس الخط. كل مربع جزء من الملف.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band screens" id="screens">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="tag">الشاشات</span>
+      <h2>صُمّم حتى توصل للتحميل بأقل عدد نقرات</h2>
+    </div>
+    <div class="car" id="car" tabindex="0" aria-label="شاشات التطبيق">
+
+      <figure class="shot" style="margin:0">
+        <div class="phone"><div class="scr">
+          <div class="sb"><span>9:41</span><span class="r"><span>5G</span><span class="bat"></span></span></div>
+          <div class="bar"><span class="tabs">2</span><span class="url"><svg class="ico"><use href="#i-lock"/></svg>series.example.com</span><span class="shd"><svg class="ico"><use href="#i-shield"/></svg>41</span></div>
+          <div class="page">
+            <div class="thumb d"><div class="tp"><span><svg><use href="#i-play"/></svg></span></div><span class="dur">42:10</span></div>
+            <div class="ph" style="width:80%;height:3.4cqw;background:#3a3f52"></div><div class="ph" style="width:50%"></div>
+            <div class="ph" style="width:92%;margin-top:2cqw"></div><div class="ph" style="width:86%"></div><div class="ph" style="width:64%"></div>
+            <div class="fab"><span><svg class="ico pl"><use href="#i-play"/></svg>تشغيل</span><span><svg class="ico"><use href="#i-dl"/></svg>تحميل (2)</span></div>
+          </div>
+          <div class="nb"><svg class="ico"><use href="#i-dots"/></svg><svg class="ico"><use href="#i-dl"/></svg><span class="t">2</span><svg class="ico"><use href="#i-home"/></svg><svg class="ico"><use href="#i-right"/></svg></div>
+        </div></div>
+        <h3>المتصفح</h3><p>زر التحميل يطلع تحت بس لمّا الصفحة بيها فيديو.</p>
+      </figure>
+
+      <figure class="shot" style="margin:0">
+        <div class="phone"><div class="scr">
+          <div class="sb"><span>9:41</span><span class="r"><span>5G</span><span class="bat"></span></span></div>
+          <div class="page" style="padding:0"><div class="thumb" style="border-radius:0"></div><div class="dim-bg"></div></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div style="display:flex;gap:3cqw;align-items:center"><div style="width:20cqw;flex:none"><div class="thumb" style="border-radius:2.4cqw"></div></div><div><div class="ttl">غروب على الطريق</div><div class="mu">12:48 · جودة الصفحة 1080p</div></div></div>
+            <div class="seg"><span class="on">فيديو</span><span>صوت</span></div>
+            <div class="opt on"><span class="rad"></span><b>1080p</b><span class="mu">412 MB</span></div>
+            <div class="opt"><span class="rad"></span><b>720p</b><span class="mu">186 MB</span></div>
+            <div class="opt"><span class="rad"></span><b>480p</b><span class="mu">94 MB</span></div>
+            <div class="go"><svg class="ico"><use href="#i-dl"/></svg>تحميل · 412 MB</div>
+          </div>
+        </div></div>
+        <h3>اختيار الجودة</h3><p>كل الجودات بحجمها قبل لا تبدي.</p>
+      </figure>
+
+      <figure class="shot" style="margin:0">
+        <div class="phone"><div class="scr">
+          <div class="sb"><span>9:41</span><span class="r"><span>5G</span><span class="bat"></span></span></div>
+          <div class="hdr"><span class="ttl" style="font-size:5.4cqw">التحميلات</span><span class="circ" style="background:var(--s2)"><svg class="ico"><use href="#i-folder"/></svg></span></div>
+          <div class="chips"><span class="on">الكل</span><span>فيديو</span><span>صوت</span><span>مكتمل</span></div>
+          <div style="padding:0 5cqw;flex:1">
+            <div class="row"><div class="ic"><div class="thumb"></div></div><div class="bd"><span class="nm">غروب على الطريق · 1080p</span><div class="prog"><i style="--p:68%"></i></div><div class="st"><span>280 / 412 MB</span><b>6.2 MB/ث</b></div></div><span class="pz"><svg class="ico"><use href="#i-pause"/></svg></span></div>
+            <div class="row"><div class="ic"><div class="thumb c"></div></div><div class="bd"><span class="nm">أغنية الصيف · MP3</span><div class="prog"><i style="--p:62%;background:var(--acc)"></i></div><div class="st"><span>جارِ التحويل إلى MP3 · 62%</span></div></div><span class="pz"><svg class="ico"><use href="#i-music"/></svg></span></div>
+            <div class="row"><div class="ic"><div class="thumb b"></div></div><div class="bd"><span class="nm">رحلة البحر · 720p</span><div class="prog"><i style="--p:100%"></i></div><div class="st"><span>186 MB</span><b>اكتمل</b></div></div><span class="pz"><svg class="ico" style="color:var(--mint)"><use href="#i-check"/></svg></span></div>
+            <div class="row" style="border:0"><div class="ic"><div class="thumb d"></div></div><div class="bd"><span class="nm">الحلقة 7 · 1080p</span><div class="prog"><i style="--p:24%"></i></div><div class="st"><span>210 / 870 MB</span><b>8.9 MB/ث</b></div></div><span class="pz"><svg class="ico"><use href="#i-pause"/></svg></span></div>
+          </div>
+        </div></div>
+        <h3>التحميلات</h3><p>السرعة والحجم لكل ملف، وإشعار مستقل لكل واحد.</p>
+      </figure>
+
+      <figure class="shot" style="margin:0">
+        <div class="phone"><div class="scr play">
+          <div class="vid"></div>
+          <div class="pc">
+            <div class="top"><span class="circ"><svg class="ico"><use href="#i-x"/></svg></span><span style="flex:1;font-weight:600;font-size:3.6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">رحلة البحر</span><span class="pill" style="background:var(--mint);color:var(--mintInk)"><svg class="ico"><use href="#i-dl"/></svg>تحميل</span></div>
+            <div class="mid"><span class="circ" style="width:11cqw;height:11cqw"><svg class="ico"><use href="#i-left"/></svg></span><span class="big"><i></i></span><span class="circ" style="width:11cqw;height:11cqw"><svg class="ico"><use href="#i-right"/></svg></span></div>
+            <div>
+              <div class="seek"><div class="tr"><i></i></div><div class="tm"><span>05:21</span><span>12:48</span></div></div>
+              <div class="tools"><span class="circ"><svg class="ico"><use href="#i-lock"/></svg></span><span class="circ"><svg class="ico"><use href="#i-pip"/></svg></span><span style="flex:1"></span><span class="pill" style="background:var(--acc);color:#fff"><svg class="ico"><use href="#i-max"/></svg>شاشة كاملة</span></div>
+            </div>
+          </div>
+          <div class="swipe"><svg class="ico" style="width:5cqw;height:5cqw"><use href="#i-swipe"/></svg>اسحب</div>
+        </div></div>
+        <h3>المشغّل</h3><p>يفتح من زر الشاشة الكاملة بالموقع. اسحب للفيديو الجاي.</p>
+      </figure>
+
+      <figure class="shot" style="margin:0">
+        <div class="phone"><div class="scr other">
+          <div class="sb" style="color:#1a1d29"><span>9:41</span><span class="r"><span>5G</span><span class="bat" style="border-color:#1a1d29"></span></span></div>
+          <div class="page"><div class="thumb c"></div><div class="ph" style="width:80%;height:3.4cqw"></div><div class="ph" style="width:46%"></div><div class="ph" style="width:90%;margin-top:2cqw"></div></div>
+          <div class="dim-bg"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div style="display:flex;gap:3cqw;align-items:center"><svg style="width:11cqw;height:11cqw"><use href="#logo"/></svg><div><div class="ttl">تحميل بـ dudu</div><div class="mu">من تطبيق ثاني، بدون ما تطلع منه</div></div></div>
+            <div class="seg"><span class="on">فيديو</span><span>صوت</span></div>
+            <div class="opt on"><span class="rad"></span><b>720p</b><span class="mu">58 MB</span></div>
+            <div class="opt"><span class="rad"></span><b>MP3</b><span class="mu">4.1 MB</span></div>
+            <div class="go"><svg class="ico"><use href="#i-dl"/></svg>تحميل</div>
+          </div>
+        </div></div>
+        <h3>المشاركة إلى dudu</h3><p>شارك الرابط من أي تطبيق، وتطلع نافذة صغيرة فوقه.</p>
+      </figure>
+
+      <figure class="shot" style="margin:0">
+        <div class="phone"><div class="scr">
+          <div class="sb"><span>9:41</span><span class="r"><span>5G</span><span class="bat"></span></span></div>
+          <div class="page" style="padding:0"><div class="thumb b" style="border-radius:0;aspect-ratio:auto;height:100%"></div><div class="dim-bg"></div></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="ttl">اختر شنو تحمّل</div>
+            <div class="gridp">
+              <div><div class="thumb"></div><em>فيديو</em><span class="ck"><svg class="ico"><use href="#i-check"/></svg></span></div>
+              <div><div class="thumb b"></div><em>صورة</em></div>
+              <div><div class="thumb c"></div><em>صورة</em><span class="ck"><svg class="ico"><use href="#i-check"/></svg></span></div>
+              <div><div class="thumb d"></div><em>فيديو</em></div>
+              <div><div class="thumb c"></div><em>صورة</em></div>
+              <div><div class="thumb"></div><em>صورة</em></div>
+            </div>
+            <div class="go"><svg class="ico"><use href="#i-dl"/></svg>تحميل الكل · 6</div>
+          </div>
+        </div></div>
+        <h3>منشورات متعددة</h3><p>منشور بي صور وفيديوهات؟ اختار اللي تريده أو حمّل الكل.</p>
+      </figure>
+
+    </div>
+    <div class="car-nav"><button type="button" id="prev" aria-label="السابق"><svg class="ico"><use href="#i-right"/></svg></button><button type="button" id="next" aria-label="التالي"><svg class="ico"><use href="#i-left"/></svg></button></div>
+    <p class="note">الشاشات مرسومة من واجهة التطبيق، والأسماء والمحتوى أمثلة.</p>
+  </div>
+</section>
+
+<section class="band grid-bg" id="how">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="tag">طريقة الاستخدام</span>
+      <h2>ثلاث خطوات، ولا وحدة بيها إعدادات</h2>
+    </div>
+    <div class="steps rv">
+      <div class="route" aria-hidden="true"><i></i></div>
+      <div class="step"><span class="disc"><svg class="ico" style="width:30px;height:30px"><use href="#i-link"/></svg></span><span class="k">الخطوة 1</span><h3>افتح الصفحة أو الصق الرابط</h3><p>تصفّح من dudu، أو شارك الرابط إله من يوتيوب أو أي تطبيق ثاني.</p></div>
+      <div class="step"><span class="disc"><svg class="ico" style="width:30px;height:30px"><use href="#i-dl"/></svg></span><span class="k">الخطوة 2</span><h3>اضغط تحميل</h3><p>الزر يطلع بس لمّا يلقى فيديو أو صوت بالصفحة.</p></div>
+      <div class="step"><span class="disc"><svg class="ico" style="width:30px;height:30px"><use href="#i-check"/></svg></span><span class="k">الخطوة 3</span><h3>اختار الجودة وخلّيه يشتغل</h3><p>فيديو بالجودة اللي تريدها، أو صوت MP3 أو M4A، والملف يوصل لمجلد التنزيلات.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band priv" id="privacy">
+  <div class="wrap">
+    <div class="head rv" style="margin-bottom:0">
+      <span class="tag">الخصوصية</span>
+      <h2>ملفاتك وتصفحك يبقون على جهازك</h2>
+      <p class="lead">dudu يتصل بس بالمواقع اللي تفتحها أنت. ما يطلب حساب، وما بيه أدوات تتبع أو تحليلات.</p>
+    </div>
+    <div class="plist rv">
+      <div><svg class="ico"><use href="#i-user"/></svg><p><b>بدون تسجيل</b>تنصّب التطبيق وتبدي تستخدمه مباشرة.</p></div>
+      <div><svg class="ico"><use href="#i-folder"/></svg><p><b>الملفات بمجلد التنزيلات</b>كل التحميلات تنحفظ بـ Download/dudu على جهازك، وتكدر تفتحها من أي تطبيق.</p></div>
+      <div><svg class="ico"><use href="#i-music"/></svg><p><b>التحويل على الجهاز</b>تحويل الصوت إلى MP3 وإضافة الغلاف يصير على تلفونك، ما ينرفع الملف لأي مكان.</p></div>
+      <div><svg class="ico"><use href="#i-shield"/></svg><p><b>حماية من الإعلانات والمتتبعات</b>مانع مدمج تكدر توقفه لأي موقع من زر الدرع.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="tag">الأسئلة الشائعة</span>
+      <h2>قبل لا تنصّب</h2>
+    </div>
+    <div class="faq rv">
+      <details open><summary>شلون أنصّب التطبيق؟<span class="pm"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg></span></summary><div class="ans">حمّل ملف APK من هذه الصفحة وافتحه. إذا طلع تنبيه، اسمح بـ «تثبيت تطبيقات غير معروفة» للمتصفح أو مدير الملفات اللي فتحت منه الملف، وبعدها اضغط تثبيت.</div></details>
+      <details><summary>أي نسخة أحمّل: arm64 لو arm32؟<span class="pm"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg></span></summary><div class="ans">أغلب التلفونات من 2017 وطالع تشتغل على arm64، فحمّلها أول. إذا طلع «التطبيق غير متوافق»، حمّل نسخة arm32.</div></details>
+      <details><summary>يشتغل على الآيفون؟<span class="pm"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg></span></summary><div class="ans">لا، dudu للأندرويد فقط، ويحتاج أندرويد 8.0 أو أحدث.</div></details>
+      <details><summary>وين تنحفظ الملفات؟<span class="pm"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg></span></summary><div class="ans">بمجلد Download/dudu. تكدر تفتحها من شاشة التحميلات داخل التطبيق، أو من المعرض ومدير الملفات.</div></details>
+      <details><summary>يوتيوب أحيانًا يرفض التحميل، ليش؟<span class="pm"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg></span></summary><div class="ans">يوتيوب أحيانًا يطلب تأكيد إنك مو روبوت. dudu يجرّب طرق ثانية تلقائيًا، وإذا بقى الرفض، رجّع التحميل بعد كم دقيقة ويكمل من مكانه.</div></details>
+      <details><summary>أكدر أحمّل الصوت بس؟<span class="pm"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg></span></summary><div class="ans">إي. اختار «صوت» وحدد MP3 أو M4A أو الصيغة الأصلية. مقاطع يوتيوب الصوتية تاخذ اسم المقطع والقناة، وصورة القناة تصير غلاف للملف.</div></details>
+      <details><summary>شنو اللي مسموح أحمّله؟<span class="pm"><svg class="ico" style="width:16px;height:16px"><use href="#i-plus"/></svg></span></summary><div class="ans">حمّل بس المحتوى اللي عندك حق تحفظه، واحترم حقوق أصحابه وشروط كل موقع.</div></details>
+    </div>
+  </div>
+</section>
+
+<section class="band cta grid-bg" id="download">
+  <div class="card rv">
+    <svg class="mark" viewBox="0 0 200 200" aria-label="شعار dudu"><rect width="200" height="200" rx="60" fill="url(#lg)"/><g class="eye"><circle cx="74" cy="92" r="13" fill="#fff"/><path d="M88.5 61.5v38" stroke="#fff" stroke-width="11" stroke-linecap="round"/></g><g class="eye"><circle cx="120" cy="92" r="13" fill="#fff"/><path d="M134.5 61.5v38" stroke="#fff" stroke-width="11" stroke-linecap="round"/></g><path class="smile" d="M66 124q34 32 68 0" stroke="#2DE3B3" stroke-width="13" stroke-linecap="round" fill="none"/></svg>
+    <h2>حمّل dudu وجرّبه هسه</h2>
+    <p class="lead">النسخة 1.9.0 · أندرويد 8.0 أو أحدث · حوالي 100 MB</p>
+    <div class="row2">
+      <a class="btn btn-main pulse" href="dudu-1.9.0-arm64.apk"><svg class="ico"><use href="#i-dl"/></svg>تحميل arm64 <small>أغلب التلفونات</small></a>
+      <a class="btn btn-ghost" href="dudu-1.9.0-arm32.apk"><svg class="ico"><use href="#i-dl"/></svg>تحميل arm32 <small>التلفونات القديمة</small></a>
+    </div>
+    <p class="fine">إذا ما تعرف أي وحدة، حمّل arm64.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><svg><use href="#logo"/></svg><span>dudu</span></a>
+    <nav aria-label="روابط"><a href="#features">المميزات</a><a href="#screens">الشاشات</a><a href="#privacy">الخصوصية</a><a href="#faq">الأسئلة</a><a href="#download">تحميل</a></nav>
+    <span class="cp">© 2026 dudu</span>
+  </div>
+</footer>
+
+<script>
+{
+const feats=[
+ ['i-film','يلقى الفيديو بنفسه','أي صفحة بيها فيديو أو صوت، حتى البث المقسّم مثل HLS و DASH، يطلع إلها زر التحميل تحت الشاشة.'],
+ ['i-layers','كل الجودات بحجمها','تشوف الجودات المتوفرة وحجم كل وحدة قبل لا تبدي، من أقل جودة لأعلاها.'],
+ ['i-music','صوت MP3 مع غلاف','حوّل أي فيديو لصوت MP3 أو M4A. مقاطع يوتيوب تاخذ اسم المقطع والقناة وصورتها غلاف.'],
+ ['i-zap','تحميل بعدة اتصالات','الملف يتقسّم وينزل بعدة خطوط سوا، ومسرّع اختياري يزيدها ما دام خطك يتحمّل.'],
+ ['i-share','المشاركة إلى dudu','من يوتيوب أو أي تطبيق: مشاركة، dudu، وتطلع نافذة التحميل فوقه بدون ما تطلع منه.'],
+ ['i-play','مشغّل كامل','يفتح من زر الشاشة الكاملة بالموقع. سحب للفيديو الجاي، صورة داخل صورة، قفل، وسرعة تشغيل.'],
+ ['i-bell','إشعار لكل ملف','كل تحميل بإشعار مستقل بيه التقدم والسرعة وزر إيقاف مؤقت.'],
+ ['i-shield','مانع إعلانات مدمج','الصفحات تفتح أسرع وأنظف. تكدر توقف الحماية لأي موقع بنقرة.'],
+ ['i-grid','منشورات بيها صور وفيديو','منشور بي أكثر من ملف؟ اختار الصور والفيديوهات اللي تريدها، أو حمّلها كلها.'],
+];
+const g=document.getElementById('featGrid');
+g.innerHTML=feats.map((f,i)=>`<article class="feat rv" style="transition-delay:${(i%3)*90}ms"><span class="n">${String(i+1).padStart(2,'0')}</span><span class="fi"><svg class="ico" style="width:26px;height:26px"><use href="#${f[0]}"/></svg></span><h3>${f[1]}</h3><p>${f[2]}</p></article>`).join('');
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// nav
+const nav=document.querySelector('.nav');
+const onScroll=()=>nav.classList.toggle('scrolled',scrollY>8);
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+// reveal
+const rvs=document.querySelectorAll('.rv');
+if('IntersectionObserver' in window&&!reduce){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+  rvs.forEach(r=>io.observe(r));
+}else rvs.forEach(r=>r.classList.add('in'));
+
+// sites strip: two copies for a seamless loop
+const mq=document.getElementById('marq');mq.innerHTML+=mq.innerHTML;
+
+// hero download
+const bar=document.getElementById('heroBar'),pctEl=document.getElementById('heroPct'),spd=document.getElementById('heroSpd'),blk=document.getElementById('blocked');
+let p=0,blocked=28;
+const tick=()=>{
+  const v=4+Math.random()*5;
+  p=Math.min(100,p+v*0.55);
+  bar.style.width=p+'%';
+  pctEl.textContent=p>=100?'اكتمل ✓':Math.floor(p)+'%';
+  spd.textContent=p>=100?'412 MB':v.toFixed(1)+' MB/ث';
+  if(Math.random()<.12){blocked++;blk.textContent=blocked}
+  setTimeout(()=>{if(p>=100)p=0;tick()},p>=100?2600:420);
+};
+if(reduce){bar.style.width='68%';pctEl.textContent='68%';spd.textContent='6.2 MB/ث'}else setTimeout(tick,1500);
+
+// speed lab: same file, one line vs eight lines
+const N=16;
+const mk=id=>{const el=document.getElementById(id);el.innerHTML='<span class="cell"><i></i></span>'.repeat(N);return [...el.querySelectorAll('i')]};
+const one=mk('oneFile'),many=mk('manyFile');
+const oneOut=document.getElementById('oneOut'),manyOut=document.getElementById('manyOut');
+let st=null;
+const reset=()=>{st={one:new Array(N).fill(0),many:new Array(N).fill(0),next:8,lanes:[...Array(8).keys()].map(i=>({c:i,r:.034+Math.random()*.03})),hold:0}};
+const paint=(cells,arr,out)=>{let t=0;arr.forEach((v,i)=>{cells[i].style.width=(v*100)+'%';t+=v});out.textContent=Math.round(t/N*100)+'%'};
+const step=()=>{
+  if(st.hold){if(--st.hold===0)reset()}
+  else{
+    const i=st.one.findIndex(v=>v<1);if(i>=0)st.one[i]=Math.min(1,st.one[i]+.045);
+    st.lanes.forEach(l=>{if(l.c<0)return;st.many[l.c]=Math.min(1,st.many[l.c]+l.r);if(st.many[l.c]>=1){l.c=st.next<N?st.next++:-1;l.r=.034+Math.random()*.03}});
+    if(st.many.every(v=>v>=1))st.hold=40;
+  }
+  paint(one,st.one,oneOut);paint(many,st.many,manyOut);
+};
+reset();
+if(reduce){st.many.fill(1);st.one.fill(1,0,4);paint(one,st.one,oneOut);paint(many,st.many,manyOut)}
+else{
+  let timer=null;
+  const lab=document.querySelector('.lab');
+  const run=on=>{if(on&&!timer)timer=setInterval(step,60);if(!on&&timer){clearInterval(timer);timer=null}};
+  if('IntersectionObserver' in window){const lo=new IntersectionObserver(es=>run(es[0].isIntersecting));lo.observe(lab)}else run(true);
+}
+
+// screens carousel
+const car=document.getElementById('car');
+const go=d=>{const w=car.querySelector('.shot').offsetWidth+28;car.scrollBy({left:-d*w,behavior:reduce?'auto':'smooth'})};
+document.getElementById('next').addEventListener('click',()=>go(1));
+document.getElementById('prev').addEventListener('click',()=>go(-1));
+car.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();go(1)}if(e.key==='ArrowRight'){e.preventDefault();go(-1)}});
+}
+</script>
+</body>
+</html>
