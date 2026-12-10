@@ -83,6 +83,10 @@ class DItem(
     var chunkSize = 0L
     var chunks = BitSet()
     var connectionsUsed = 0
+    /** Where the link really leads after its redirects: asked once, not for every piece. */
+    @Volatile var direct = ""
+    /** hls with one track while it downloads: its pieces, so the player can start before the end. */
+    @Volatile var liveJobs: List<Pair<File, Hls.Segment>>? = null
     @Volatile var job: Job? = null
     val counter = AtomicLong(0)
 
@@ -120,6 +124,8 @@ class Fail(msg: String) : IOException(msg)
 
 /** YouTube refused a link (it expired or was limited): fetch fresh links and carry on. */
 private class Refresh : IOException("refresh")
+/** The server refuses more connections at once (429 / 503). */
+private class Busy : IOException("busy")
 
 private fun isYt(u: String) = u.contains(".googlevideo.com/")
 private fun itag(u: String) = Regex("[?&]itag=(\\d+)").find(u)?.groupValues?.get(1)
@@ -130,7 +136,8 @@ private fun ytRange(u: String, a: Long, b: Long) = u + (if ('?' in u) "&" else "
 /** Fast multi-connection download manager with resume and HLS support. */
 object Downloads {
     val items = mutableStateListOf<DItem>()
-    private lateinit var app: Context
+    lateinit var app: Context
+        private set
     /**
      * Download threads run a little below the UI's priority: the app stays smooth while
      * files download, and the network still goes as fast as it can.
@@ -165,6 +172,9 @@ object Downloads {
                 }
             }
         } catch (e: Exception) { /* corrupt state: start fresh */ }
+        // pieces kept for a player that closed with the app
+        val open = items.filter { d -> d.status != DStatus.DONE }.map { d -> d.id.toString() }.toSet()
+        File(app.cacheDir, "hls").listFiles()?.forEach { f -> if (f.name !in open) f.deleteRecursively() }
         val cm = app.getSystemService(ConnectivityManager::class.java)
         try {
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
@@ -378,6 +388,95 @@ object Downloads {
 
     /** Downloads YouTube already cut off once: fetched over 2 connections. */
     private val ytGentle: MutableSet<Long> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    // ---------------- playing while it downloads ----------------
+
+    /** Piece the player is waiting for, per download: fetched before the others. */
+    private val focus = java.util.concurrent.ConcurrentHashMap<Long, Int>()
+    /** The download the player is showing now (its pieces must stay until it closes). */
+    @Volatile var watching = -1L
+        private set
+
+    fun canWatch(it: DItem) = it.status != DStatus.DONE && it.isVideo && !it.audioOnly &&
+        !isYt(it.url) && !isYt(it.variantUrl) && YouTube.id(it.pageUrl) == null && YouTube.id(it.url) == null
+
+    /** How the player reaches an unfinished download. */
+    sealed class Live {
+        /** One file filled in pieces: read what is on the phone, fetch the rest. */
+        class Pieces(val it: DItem) : Live()
+        /** hls: a playlist whose finished pieces are files on the phone and the others links. */
+        class Playlist(val file: File, val headers: Map<String, String>) : Live()
+        /** Nothing usable on the phone yet: play the link itself. */
+        class Online(val url: String, val kind: String, val headers: Map<String, String>) : Live()
+    }
+
+    fun live(id: Long): Live? {
+        val it = items.firstOrNull { d -> d.id == id } ?: return null
+        watching = id
+        if (it.kind == "file") {
+            return if (it.supportsRange && it.total > 0 && it.uri.isNotEmpty()) Live.Pieces(it) else Live.Online(src(it), "video", it.headers)
+        }
+        val jobs = it.liveJobs
+        if (it.kind == "hls" && jobs != null) playlist(it, jobs)?.let { f -> return Live.Playlist(f, it.headers) }
+        return Live.Online(it.url, it.kind.takeIf { k -> k == "hls" || k == "dash" } ?: "video", it.headers)
+    }
+
+    /** The player closed or moved on. */
+    fun unwatch(id: Long) {
+        if (id < 0 || watching != id) return
+        watching = -1L
+        focus.remove(id)
+        val it = items.firstOrNull { d -> d.id == id }
+        if (it == null || it.status == DStatus.DONE) File(app.cacheDir, "hls/$id").deleteRecursively()
+    }
+
+    /** Whether byte [pos] of a file download is already on the phone. */
+    fun hasByte(it: DItem, pos: Long): Boolean {
+        if (it.status == DStatus.DONE) return true
+        val c = it.chunkSize
+        if (c <= 0 || it.connectionsUsed == 0) return pos < it.done - 256 * 1024 // one connection: filled from the start
+        return try { it.chunks.get((pos / c).toInt()) } catch (e: Exception) { false }
+    }
+
+    /** End (exclusive) of the run of missing bytes that starts at [pos]; the player fetches it, the download moves past it. */
+    fun missingUntil(it: DItem, pos: Long): Long {
+        val c = it.chunkSize
+        if (c <= 0 || it.connectionsUsed == 0) return it.total
+        var i = (pos / c).toInt()
+        val n = ((it.total + c - 1) / c).toInt()
+        var k = 0
+        while (i < n && k < 6 && !hasByte(it, i * c)) { i++; k++ }
+        focus[it.id] = i
+        return minOf(i.toLong() * c, it.total)
+    }
+
+    private fun playlist(it: DItem, jobs: List<Pair<File, Hls.Segment>>): File? {
+        val segs = jobs.filter { j -> !j.first.name.endsWith("_init") }
+        if (segs.isEmpty()) return null
+        val init = jobs.firstOrNull { j -> j.first.name.endsWith("_init") }
+        fun hex(b: ByteArray) = "0x" + b.joinToString("") { x -> "%02x".format(x) }
+        val sb = StringBuilder("#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-MEDIA-SEQUENCE:0\n")
+        sb.append("#EXT-X-TARGETDURATION:").append(kotlin.math.ceil(segs.maxOf { j -> j.second.duration }).toInt().coerceAtLeast(1)).append('\n')
+        init?.let { (f, s) ->
+            if (f.exists()) sb.append("#EXT-X-MAP:URI=\"").append(Uri.fromFile(f)).append("\"\n")
+            else sb.append("#EXT-X-MAP:URI=\"").append(s.url).append('"').append(s.range?.let { r -> ",BYTERANGE=\"${r[1]}@${r[0]}\"" } ?: "").append('\n')
+        }
+        for ((f, s) in segs) {
+            val here = f.exists()
+            val key = s.key
+            if (here || key == null || key.uri == null) sb.append("#EXT-X-KEY:METHOD=NONE\n")
+            else {
+                val iv = key.iv ?: ByteArray(16).also { a -> var q = s.seq; for (i in 15 downTo 8) { a[i] = (q and 0xff).toByte(); q = q shr 8 } }
+                sb.append("#EXT-X-KEY:METHOD=").append(key.method).append(",URI=\"").append(key.uri).append("\",IV=").append(hex(iv)).append('\n')
+            }
+            if (!here) s.range?.let { r -> sb.append("#EXT-X-BYTERANGE:${r[1]}@${r[0]}\n") }
+            sb.append("#EXTINF:").append("%.3f".format(java.util.Locale.US, s.duration)).append(",\n")
+            sb.append(if (here) Uri.fromFile(f).toString() else s.url).append('\n')
+        }
+        sb.append("#EXT-X-ENDLIST\n")
+        val out = File(app.cacheDir, "hls/${it.id}/live.m3u8")
+        return try { out.writeText(sb.toString()); out } catch (e: Exception) { null }
+    }
     // YouTube serves each request at about playback speed after a short burst: many small
     // requests at once are what makes it fast (a 10 MB song in seconds, not minutes)
     private fun ytConns(it: DItem) = if (it.id in ytGentle) 4 else if (S.accelerate) 12 else 8
@@ -405,11 +504,29 @@ object Downloads {
             if (it.mime.isBlank() && ct.isNotBlank() && ct != "application/octet-stream") it.mime = ct
             fileNameFromDisposition(r.header("Content-Disposition"))?.let { n -> if (it.uri.isEmpty()) it.name = cleanName(n) }
             if (it.uri.isEmpty()) it.name = withExtension(it.name, it.mime, r.request.url.toString())
+            remember(it, r)
         }
     }
 
+    /** Keeps the address the link redirected to (video sites send every request through a slow page first). */
+    private fun remember(it: DItem, r: okhttp3.Response) {
+        if (isYt(it.url) || !r.isSuccessful) return
+        val u = r.request.url.toString()
+        it.direct = if (u != it.url && r.priorResponse != null) u else ""
+    }
+
+    private fun resolve(it: DItem) {
+        if (isYt(it.url) || it.direct.isNotEmpty()) return
+        try {
+            Net.client.newCall(Net.request(it.url, it.headers).header("Range", "bytes=0-0").get().build()).execute().use { r -> remember(it, r) }
+        } catch (e: Exception) { }
+    }
+
+    /** The address to fetch the pieces from. */
+    fun src(it: DItem) = it.direct.ifEmpty { it.url }
+
     private suspend fun runFile(it: DItem) {
-        if (it.uri.isEmpty() || it.total <= 0) probe(it)
+        if (it.uri.isEmpty() || it.total <= 0) probe(it) else resolve(it)
         val sink = Sink.open(app, it)
         try {
             val conns = if (isYt(it.url)) ytConns(it) else S.connections.coerceIn(1, 32)
@@ -458,6 +575,11 @@ object Downloads {
 
         // next chunk; in the accelerator's end game, a second connection for the slowest running chunk
         fun take(): Pair<Int, Boolean>? {
+            // the player is waiting for this part: fetch it first
+            focus[it.id]?.let { f ->
+                val c = pending.filter { x -> x >= f && !isDone(x) }.minOrNull()
+                if (c != null && pending.remove(c)) return c to false
+            }
             while (true) {
                 val i = pending.pollFirst() ?: break
                 if (!isDone(i)) return i to false
@@ -468,7 +590,20 @@ object Downloads {
             return cand?.let { c -> c.key to true }
         }
 
-        suspend fun worker(slot: Int) {
+        val alive = AtomicInteger(0)
+        val cap = AtomicInteger(32)
+        val lastCut = AtomicLong(0)
+        // one connection less: the server said it has too many from us
+        fun retire(): Boolean {
+            while (true) {
+                val a = alive.get()
+                if (a <= cap.get()) return false
+                if (alive.compareAndSet(a, a - 1)) return true
+            }
+        }
+
+        /** Returns true when it stopped early to leave the server fewer connections. */
+        suspend fun worker(slot: Int): Boolean {
             while (true) {
                 polite(slot)
                 val (i, dup) = take() ?: break
@@ -478,6 +613,7 @@ object Downloads {
                 val list = running.getOrPut(i) { mutableListOf() }
                 synchronized(list) { list.add(att) }
                 var attempt = 0
+                var busy = 0
                 try {
                     while (!isDone(i)) {
                         ensureActive()
@@ -513,6 +649,15 @@ object Downloads {
                         if (att.slow) continue // dropped for being slow: open a fresh connection right away
                         val e = err ?: break
                         if (dup) break // a helper connection that failed: the main one carries on
+                        if (e is Busy) {
+                            // at most one connection less every 2 s, so a short hiccup does not cost the speed
+                            val t = System.currentTimeMillis(); val l = lastCut.get()
+                            if (t - l > 2000 && lastCut.compareAndSet(l, t)) cap.set(minOf(cap.get(), (alive.get() - 1).coerceAtLeast(2)))
+                            if (retire()) { pending.addFirst(i); return true }
+                            if (++busy > 40) throw IOException(tr("انقطع الاتصال"))
+                            delay(1500)
+                            continue
+                        }
                         if (e is Fail || e is Refresh || ++attempt > 6) throw e
                         delay(800L * attempt)
                     }
@@ -520,14 +665,14 @@ object Downloads {
                     synchronized(list) { list.remove(att) }
                 }
             }
+            return false
         }
 
-        val alive = AtomicInteger(0)
         val slots = AtomicInteger(0)
         fun spawn(scope: CoroutineScope) {
             alive.incrementAndGet()
             val slot = slots.getAndIncrement()
-            scope.launch(DL) { try { worker(slot) } finally { alive.decrementAndGet() } }
+            scope.launch(DL) { var retired = false; try { retired = worker(slot) } finally { if (!retired) alive.decrementAndGet() } }
         }
 
         coroutineScope {
@@ -540,13 +685,13 @@ object Downloads {
                 var last = 0L
                 var prev = it.counter.get()
                 delay(2500)
-                while (remaining.get() > 0 && alive.get() > 0 && workers < 32 && pending.isNotEmpty()) {
+                while (remaining.get() > 0 && alive.get() > 0 && workers < cap.get() && pending.isNotEmpty()) {
                     val now = it.counter.get()
                     val speed = now - prev
                     prev = now
                     if (last > 0 && speed < last * 1.08) break // no gain any more: the line (or the server) is full
                     last = speed
-                    val add = minOf(4, 32 - workers)
+                    val add = minOf(4, cap.get() - workers)
                     repeat(add) { spawn(this@coroutineScope) }
                     workers += add
                     delay(2500)
@@ -571,6 +716,7 @@ object Downloads {
             }
         }
         }
+        focus.remove(it.id)
         if (remaining.get() > 0) throw IOException(tr("انقطع الاتصال"))
         it.counter.set(it.total - doneBefore)
         it.done = it.total
@@ -579,9 +725,15 @@ object Downloads {
     private suspend fun fetchRange(it: DItem, ch: FileChannel, start: Long, end: Long, written: AtomicLong) {
         val yt = isYt(it.url)
         val req = if (yt) Net.request(ytRange(it.url, start, end), it.headers).build()
-        else Net.request(it.url, it.headers).header("Range", "bytes=${start}-${end}").build()
+        else Net.request(src(it), it.headers).header("Range", "bytes=${start}-${end}").build()
         Net.client.newCall(req).execute().use { r ->
             if (yt && (r.code == 403 || r.code == 410)) throw Refresh()
+            if (r.code == 429 || r.code == 503) throw Busy()
+            if (!yt && it.direct.isNotEmpty() && r.code in 400..499) {
+                it.direct = "" // the address expired: the next try goes through the link again
+                throw IOException("HTTP ${r.code}")
+            }
+            if (!yt && it.direct.isEmpty() && r.code == 206) remember(it, r)
             if (yt && r.code == 200) { /* range= answers 200 with just the piece */ }
             else if (r.code == 200) throw Fail(tr("الخادم لا يدعم التحميل المتوازي"))
             if (r.code != 206 && !(yt && r.code == 200)) throw IOException("HTTP ${r.code}")
@@ -605,7 +757,7 @@ object Downloads {
         val resumeFrom = if (it.supportsRange && it.done > 0 && it.uri.isNotEmpty()) it.done else 0L
         baseMap[it.id] = resumeFrom
         it.counter.set(0)
-        val b = Net.request(it.url, it.headers)
+        val b = Net.request(src(it), it.headers)
         if (resumeFrom > 0) b.header("Range", "bytes=${resumeFrom}-")
         Net.client.newCall(b.build()).execute().use { r ->
             if (r.code >= 400) throw Fail(tr("الخادم رفض الطلب ({0})", r.code))
@@ -787,6 +939,7 @@ object Downloads {
             p.segs.forEachIndexed { i, sg -> jobs += File(dir, "${prefix}_%06d".format(i)) to sg }
         }
         add(vPlan, "v"); add(aPlan, "a")
+        if (it.kind == "hls" && vPlan != null && aPlan == null && !it.audioOnly) it.liveJobs = jobs
 
         val total = jobs.size
         val doneCount = AtomicInteger(jobs.count { j -> j.first.exists() })
@@ -914,7 +1067,8 @@ object Downloads {
         }
         it.counter.set(final.length() - (baseMap[it.id] ?: 0))
         it.done = final.length()
-        dir.deleteRecursively()
+        it.liveJobs = null
+        if (watching != it.id) dir.deleteRecursively() // else the player still reads its pieces: removed when it closes
     }
 
     private fun fetchSegment(it: DItem, seg: Hls.Segment, keys: MutableMap<String, ByteArray>): ByteArray {

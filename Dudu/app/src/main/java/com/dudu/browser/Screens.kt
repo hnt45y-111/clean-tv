@@ -290,7 +290,13 @@ fun DownloadRow(it: DItem, compact: Boolean = false, onDelete: (() -> Unit)? = n
                             try { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(it.mime.ifEmpty { "*/*" }).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), tr("مشاركة"))) } catch (e: Exception) { }
                         }
                     }, 38.dp)
-                    DStatus.RUNNING, DStatus.QUEUED, DStatus.WAITING -> RoundBtn(R.drawable.ic_pause, { Downloads.pause(it) }, 38.dp)
+                    DStatus.RUNNING, DStatus.QUEUED, DStatus.WAITING -> Row {
+                        if (Downloads.canWatch(it)) {
+                            RoundBtn(R.drawable.ic_play, { MainActivity.playLive(ctx, it) }, 38.dp, tint = d.mint)
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        RoundBtn(R.drawable.ic_pause, { Downloads.pause(it) }, 38.dp)
+                    }
                     else -> RoundBtn(if (it.status == DStatus.FAILED) R.drawable.ic_refresh_cw else R.drawable.ic_play, { Downloads.resume(it) }, 38.dp, tint = d.acc)
                 }
                 if (onDelete != null) {

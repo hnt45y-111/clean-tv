@@ -188,6 +188,13 @@ class MainActivity : ComponentActivity() {
             c.startActivity(i)
         }
 
+        /** Plays a download that has not finished: the part already on the phone first, the rest online. */
+        fun playLive(c: Context, it: DItem) {
+            val m = MediaItem(Hub.LIVE + it.id, "video", it.mime, title = it.name)
+            val arr = JSONArray().apply { put(m.toJson()) }
+            c.startActivity(Intent(c, PlayerActivity::class.java).putExtra("playlist", arr.toString()).putExtra("index", 0).putExtra("local", true))
+        }
+
         fun playFile(c: Context, it: DItem) {
             val uri = Downloads.outputUri(it) ?: return
             val m = MediaItem(uri.toString(), if (it.isAudio) "audio" else "video", it.mime, title = it.name)

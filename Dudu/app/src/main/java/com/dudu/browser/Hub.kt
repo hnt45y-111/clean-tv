@@ -18,7 +18,9 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.common.MediaItem as XItem
 
 /**
@@ -26,6 +28,8 @@ import androidx.media3.common.MediaItem as XItem
  */
 @OptIn(UnstableApi::class)
 object Hub {
+    /** Address of a download that is still running, for the player. */
+    const val LIVE = "dudu-dl://"
     private var exo: ExoPlayer? = null
     private lateinit var app: Context
 
@@ -118,12 +122,33 @@ object Hub {
             .setUserAgent(item.headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value ?: GECKO_UA)
             .setDefaultRequestProperties(item.headers.filterKeys { !it.equals("user-agent", true) && !it.equals("range", true) })
         val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(app, http))
-        val b = XItem.Builder().setUri(item.url)
-        when (item.kind) {
-            "hls" -> b.setMimeType(MimeTypes.APPLICATION_M3U8)
-            "dash" -> b.setMimeType(MimeTypes.APPLICATION_MPD)
+        val liveId = item.url.takeIf { u -> u.startsWith(LIVE) }?.removePrefix(LIVE)?.toLongOrNull()
+        if (liveId != Downloads.watching) Downloads.unwatch(Downloads.watching)
+        val live = liveId?.let { id -> Downloads.live(id) }
+        val src = when (live) {
+            // a download still running: what is on the phone plays from the phone, the rest from the internet
+            is Downloads.Live.Pieces -> ProgressiveMediaSource.Factory(LiveSource.Factory(live.it)).createMediaSource(XItem.fromUri(item.url))
+            is Downloads.Live.Playlist -> HlsMediaSource.Factory(DefaultDataSource.Factory(app, http.setDefaultRequestProperties(live.headers.filterKeys { !it.equals("user-agent", true) && !it.equals("range", true) })))
+                .createMediaSource(XItem.Builder().setUri(android.net.Uri.fromFile(live.file)).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+            is Downloads.Live.Online -> {
+                http.setDefaultRequestProperties(live.headers.filterKeys { !it.equals("user-agent", true) && !it.equals("range", true) })
+                val b = XItem.Builder().setUri(live.url)
+                when (live.kind) {
+                    "hls" -> b.setMimeType(MimeTypes.APPLICATION_M3U8)
+                    "dash" -> b.setMimeType(MimeTypes.APPLICATION_MPD)
+                }
+                factory.createMediaSource(b.build())
+            }
+            null -> {
+                val b = XItem.Builder().setUri(item.url)
+                when (item.kind) {
+                    "hls" -> b.setMimeType(MimeTypes.APPLICATION_M3U8)
+                    "dash" -> b.setMimeType(MimeTypes.APPLICATION_MPD)
+                }
+                factory.createMediaSource(b.build())
+            }
         }
-        pl.setMediaSource(factory.createMediaSource(b.build()))
+        pl.setMediaSource(src)
         val pos = if (startMs > 0) startMs else S.position(item.url)
         if (pos > 0) pl.seekTo(pos)
         pl.playWhenReady = autoStart
@@ -191,6 +216,7 @@ object Hub {
     /** Closes the player everywhere. */
     fun stop() {
         savePosition()
+        Downloads.unwatch(Downloads.watching)
         exo?.let { it.stop(); it.clearMediaItems() }
         items = emptyList()
         playing = false
