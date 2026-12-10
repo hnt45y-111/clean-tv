@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.sufra.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.sufra.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '0.1-demo'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // the web app lives in ../web and is packed as-is into the apk (never duplicated)
+    sourceSets.main.assets.srcDirs += '../../web'
+    buildTypes { release { minifyEnabled false } }
+}

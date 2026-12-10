@@ -1,0 +1,56 @@
+// smoke test: walks the whole customer + owner flow in headless Chromium and saves screenshots
+const { chromium } = require('playwright');
+const path = require('path');
+const OUT = process.argv[2] || '/tmp/shots';
+require('fs').mkdirSync(OUT, { recursive: true });
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  p.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
+  await p.goto('file://' + path.resolve(__dirname, '../web/index.html'));
+  const shot = n => p.screenshot({ path: `${OUT}/${n}.png` });
+  const tap = s => p.locator(s).first().tap();
+  await p.waitForTimeout(600); await shot('01-splash');
+  await p.waitForSelector('.who', { timeout: 4000 }); await p.waitForTimeout(300); await shot('02-who');
+  await tap('[data-a=roleCust]');
+  await p.waitForTimeout(400); await shot('03-locate-search');
+  await p.waitForSelector('.rcard.sel', { timeout: 5000 }); await p.waitForTimeout(300); await shot('04-locate-found');
+  await tap('.btn[data-a=rest]');
+  await p.waitForTimeout(900); await shot('05-scan');
+  await p.waitForSelector('#frame.ok', { timeout: 5000 }); await p.waitForTimeout(200); await shot('06-scan-ok');
+  await p.waitForSelector('#mscroll', { timeout: 5000 }); await p.waitForTimeout(500); await shot('07-menu');
+  await tap('[data-a=chip][data-c=mandi]'); await p.waitForTimeout(700); await shot('08-menu-mandi');
+  await tap('[data-a=chip][data-c=east]'); await p.waitForTimeout(700); await shot('09-menu-east-soldout');
+  await tap('[data-a=open][data-id=m1]'); await p.waitForTimeout(500);
+  await tap('#nts .pill >> nth=0'); await tap('#nts .pill >> nth=2');
+  await p.fill('#itext', 'قلل الملح من فضلك وزيادة طماطم مشوية');
+  await tap('[data-a=siQ][data-d="1"]'); await p.waitForTimeout(300); await shot('10-item-sheet');
+  await tap('#iadd'); await p.waitForTimeout(500);
+  await tap('[data-a=quick][data-id=m29]'); await p.waitForTimeout(200);
+  await shot('11-menu-with-cart');
+  await tap('[data-a=toCart]'); await p.waitForTimeout(500); await shot('12-cart');
+  await tap('[data-a=submit]'); await p.waitForTimeout(700); await shot('13-tracking-new');
+  await tap('[data-a=advance]'); await p.waitForTimeout(300); await shot('14-tracking-prep');
+  await tap('[data-a=captain]'); await p.waitForTimeout(500); await shot('15-captain');
+  await tap('[data-a=callk][data-k=water]'); await p.waitForTimeout(900);
+  // owner
+  await p.evaluate(() => { setMode('owner'); go('oOrders', {}, { root: true }); });
+  await p.waitForTimeout(500); await shot('16-owner-orders');
+  await tap('[data-a=ofil][data-s=prep]'); await p.waitForTimeout(300); await shot('17-owner-prep');
+  await tap('[data-a=otab][data-t=oMenu]'); await p.waitForTimeout(400); await shot('18-owner-menu');
+  await tap('[data-a=oedit][data-id=m1]'); await p.waitForTimeout(500); await shot('19-owner-edit');
+  await p.evaluate(() => closeSheet());
+  await tap('[data-a=otab][data-t=oTables]'); await p.waitForTimeout(400); await shot('20-owner-tables');
+  await tap('[data-a=otable][data-n="7"]'); await p.waitForTimeout(500); await shot('21-owner-qr');
+  await p.evaluate(() => closeSheet());
+  await tap('[data-a=otab][data-t=oStats]'); await p.waitForTimeout(500); await shot('22-owner-stats');
+  // wide dashboard
+  await p.setViewportSize({ width: 1180, height: 760 });
+  await p.evaluate(() => go('oOrders', {}, { root: true })); await p.waitForTimeout(600); await shot('23-wide-orders');
+  await p.evaluate(() => go('oMenu', {}, { root: true })); await p.waitForTimeout(400); await shot('24-wide-menu');
+  console.log(errs.length ? errs.join('\n') : 'NO JS ERRORS');
+  await b.close();
+})().catch(e => { console.error('TEST FAIL', e.message.split('\n')[0]); process.exit(1); });
