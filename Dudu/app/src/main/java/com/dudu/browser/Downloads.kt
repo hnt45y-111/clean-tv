@@ -22,8 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -131,7 +131,24 @@ private fun ytRange(u: String, a: Long, b: Long) = u + (if ('?' in u) "&" else "
 object Downloads {
     val items = mutableStateListOf<DItem>()
     private lateinit var app: Context
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * Download threads run a little below the UI's priority: the app stays smooth while
+     * files download, and the network still goes as fast as it can.
+     */
+    private val DL = java.util.concurrent.Executors.newCachedThreadPool { r ->
+        Thread({
+            try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DEFAULT + 4) } catch (e: Throwable) { /* tests */ }
+            r.run()
+        }, "dudu-dl").apply { isDaemon = true }
+    }.asCoroutineDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + DL)
+
+    // ---- browsing comes first: while a page in the browser loads, each download keeps only
+    // two connections for a moment so the page gets the line; full speed again right after.
+    @Volatile private var politeUntil = 0L
+    fun pageLoading() { politeUntil = System.currentTimeMillis() + 8_000 }
+    fun pageLoaded() { politeUntil = minOf(politeUntil, System.currentTimeMillis() + 1_200) }
+    private suspend fun polite(slot: Int) { while (slot >= 2 && System.currentTimeMillis() < politeUntil) delay(200) }
     private var saveJob: Job? = null
     private val file by lazy { File(app.filesDir, "downloads.json") }
 
@@ -304,7 +321,7 @@ object Downloads {
                         if (++refreshed > 4) throw Fail("يوتيوب يرفض التحميل الآن، حاول بعد قليل")
                         ytGentle.add(it.id) // fewer connections at once from now on: YouTube cuts busy ones
                         delay(1500L * refreshed)
-                        withContext(Dispatchers.IO) { refreshYouTube(it) }
+                        withContext(DL) { refreshYouTube(it) }
                     }
                 }
                 it.status = DStatus.DONE
@@ -433,8 +450,9 @@ object Downloads {
             return cand?.let { c -> c.key to true }
         }
 
-        suspend fun worker() {
+        suspend fun worker(slot: Int) {
             while (true) {
+                polite(slot)
                 val (i, dup) = take() ?: break
                 val start = i * chunk
                 val end = start + lenOf(i) - 1
@@ -450,7 +468,7 @@ object Downloads {
                         att.written.set(0)
                         att.slow = false
                         att.startedAt = System.currentTimeMillis()
-                        val j = launch(Dispatchers.IO) {
+                        val j = launch(DL) {
                             try {
                                 fetchRange(it, sink.channel, start, end, att.written)
                                 ok = true
@@ -487,7 +505,12 @@ object Downloads {
         }
 
         val alive = AtomicInteger(0)
-        fun spawn(scope: CoroutineScope) { alive.incrementAndGet(); scope.launch(Dispatchers.IO) { try { worker() } finally { alive.decrementAndGet() } } }
+        val slots = AtomicInteger(0)
+        fun spawn(scope: CoroutineScope) {
+            alive.incrementAndGet()
+            val slot = slots.getAndIncrement()
+            scope.launch(DL) { try { worker(slot) } finally { alive.decrementAndGet() } }
+        }
 
         coroutineScope {
         repeat(conns) { spawn(this) }
@@ -734,7 +757,7 @@ object Downloads {
         save(true)
     }
 
-    private suspend fun runMedia(it: DItem) = withContext(Dispatchers.IO) {
+    private suspend fun runMedia(it: DItem) = withContext(DL) {
         val (vPlan, aPlan) = plans(it)
         if (vPlan == null && aPlan == null) throw Fail("لا يوجد ما يمكن تحميله")
         val dir = File(app.cacheDir, "hls/${it.id}").apply { mkdirs() }
@@ -765,9 +788,10 @@ object Downloads {
         val yt = isYt(it.variantUrl) || isYt(it.audioUrl)
         val conns = if (yt) ytConns(it) else (if (S.accelerate) S.connections * 2 else S.connections).coerceIn(1, 32)
         coroutineScope {
-            (1..conns).map { _ ->
+            (0 until conns).map { slot ->
                 launch {
                     while (true) {
+                        polite(slot)
                         val idx = next.getAndIncrement()
                         if (idx >= jobs.size) break
                         val (f, seg) = jobs[idx]

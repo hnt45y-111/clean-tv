@@ -113,8 +113,6 @@ class PlayerActivity : ComponentActivity() {
     private var inPip by mutableStateOf(false)
     private var landscape by mutableStateOf(false)
     /** Leaving back to the player inside the page: keep playing. */
-    private var toInline = false
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -138,7 +136,6 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        toInline = false
         Hub.full = true
         load(intent)
     }
@@ -173,7 +170,6 @@ class PlayerActivity : ComponentActivity() {
 
     /** Back: return to the video inside the page when it came from there. */
     private fun leave() {
-        if (Hub.token != null && !Hub.reel && Hub.active) { toInline = true; Hub.full = false }
         finish()
     }
 
@@ -225,12 +221,12 @@ class PlayerActivity : ComponentActivity() {
         super.onStop()
         visible = false
         Hub.savePosition()
-        if (!inPip && !toInline) Hub.pause()
+        if (!inPip) Hub.pause()
     }
 
     override fun onDestroy() {
         if (instance === this) instance = null
-        if (toInline) Hub.full = false else Hub.stop()
+        Hub.stop()
         super.onDestroy()
     }
 
@@ -389,28 +385,6 @@ class PlayerActivity : ComponentActivity() {
 
             hint?.let {
                 Text(it, style = ts(16, FontWeight.Bold, Color.White), modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(16.dp)).background(Color(0x99000000)).padding(horizontal = 18.dp, vertical = 10.dp))
-            }
-
-            // the site's own buttons for this video (like, repost, save) + share, down the right side
-            LaunchedEffect(item?.url) { Hub.acts = null; if (!local && item != null) { delay(400); Hub.act("state") } }
-            if (!inPip && !locked && !local && item != null && (controls || reel)) {
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Column(
-                        Modifier.align(Alignment.CenterEnd).padding(end = 10.dp, top = 60.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        val a = Hub.acts.orEmpty()
-                        if ("like" in a) SideBtn(if (a["like"] == true) R.drawable.ic_heart_fill else R.drawable.ic_heart, "إعجاب", if (a["like"] == true) Color(0xFFFF4D6D) else Color.White) { Hub.act("like") }
-                        if ("repost" in a) SideBtn(R.drawable.ic_repeat_2, "إعادة نشر", if (a["repost"] == true) d.mint else Color.White) { Hub.act("repost") }
-                        if ("save" in a) SideBtn(if (a["save"] == true) R.drawable.ic_bookmark_fill else R.drawable.ic_bookmark, "حفظ", if (a["save"] == true) Color(0xFFFFC145) else Color.White) { Hub.act("save") }
-                        SideBtn(R.drawable.ic_share_2, "مشاركة", Color.White) {
-                            val link = Hub.actsLink.ifBlank { item.pageUrl.ifBlank { item.url } }
-                            startActivity(android.content.Intent.createChooser(
-                                android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, link), "مشاركة",
-                            ))
-                        }
-                    }
-                }
             }
 
             if (!inPip) AnimatedVisibility(controls, enter = fadeIn(), exit = fadeOut()) {
@@ -650,14 +624,5 @@ class PlayerActivity : ComponentActivity() {
         /** True while the player is on screen: page play requests are not re-opened then. */
         @Volatile var visible = false
         @Volatile var instance: PlayerActivity? = null
-    }
-}
-
-/** A round button with a small label under it (the sites' side buttons). */
-@Composable
-private fun SideBtn(icon: Int, label: String, tint: Color, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(4.dp)) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(Color(0x4D000000)), contentAlignment = Alignment.Center) { Ico(icon, 24.dp, tint) }
-        Text(label, style = ts(10, FontWeight.SemiBold, Color.White), modifier = Modifier.padding(top = 3.dp))
     }
 }

@@ -21,12 +21,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.common.MediaItem as XItem
 
-/** Where the page video sits on screen, in GeckoView pixels. */
-data class VRect(val x: Float, val y: Float, val w: Float, val h: Float, val gone: Boolean = false)
-
 /**
- * dudu's one and only player. The same ExoPlayer is shown inside the page (in place of the
- * site's player) and in the full screen player, so switching never reloads or restarts.
+ * dudu's one and only player (shown by the full screen player).
  */
 @OptIn(UnstableApi::class)
 object Hub {
@@ -50,17 +46,8 @@ object Hub {
     /** First picture of the current video is on the surface. */
     var firstFrame by mutableStateOf(false)
 
-    // ---- inline (in the page) state
-    /** Token of the page video the inline player replaces, null when not inline. */
-    var token by mutableStateOf<String?>(null)
-    var rect by mutableStateOf<VRect?>(null)
-    /** The page has handed the video over: the inline player is on screen. */
-    var shown by mutableStateOf(false)
-    /** The full screen player is open on top. */
+    /** The full screen player is open. */
     var full by mutableStateOf(false)
-    /** Called once the inline player can take over the page video (first frame ready). */
-    private var onReady: ((Boolean) -> Unit)? = null
-    private var syncFrom: Pair<Long, Long>? = null // (page time ms, wall clock at that time)
 
     val current: MediaItem? get() = items.getOrNull(index)
     val active: Boolean get() = exo != null && items.isNotEmpty()
@@ -84,9 +71,8 @@ object Hub {
             override fun onPlaybackStateChanged(state: Int) {
                 buffering = state == Player.STATE_BUFFERING
                 ended = state == Player.STATE_ENDED
-                if (state == Player.STATE_READY) ready()
             }
-            override fun onRenderedFirstFrame() { firstFrame = true; ready() }
+            override fun onRenderedFirstFrame() { firstFrame = true }
             override fun onPlayerError(e: PlaybackException) {
                 error = when (e.errorCode) {
                     PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "الخادم رفض تشغيل الفيديو"
@@ -94,8 +80,6 @@ object Hub {
                     PlaybackException.ERROR_CODE_DRM_UNSPECIFIED, PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED -> "هذا الفيديو محمي"
                     else -> "تعذّر تشغيل الفيديو"
                 }
-                // the page still has its own player: give the video back instead of showing an error
-                onReady?.let { cb -> onReady = null; cb(false) }
             }
             override fun onTracksChanged(tracks: Tracks) { tracksVersion++ }
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -109,56 +93,16 @@ object Hub {
 
     val p: ExoPlayer? get() = exo
 
-    /** Inline: ready when the video has a picture (or is audio only). */
-    private val main = android.os.Handler(android.os.Looper.getMainLooper())
-
-    private fun ready(force: Boolean = false) {
-        val cb = onReady ?: return
-        val pl = exo ?: return
-        if (pl.playbackState != Player.STATE_READY) return
-        val hasVideo = pl.currentTracks.groups.any { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }
-        if (hasVideo && !firstFrame && !force) {
-            // some devices only draw the first picture once playing: do not wait for it for long
-            main.postDelayed({ if (onReady === cb) ready(force = true) }, 700)
-            return
-        }
-        // catch up with the page: it kept playing while we were loading
-        syncFrom?.let { (t, at) ->
-            syncFrom = null
-            val want = t + (System.currentTimeMillis() - at)
-            val d = pl.duration
-            if (want - pl.currentPosition > 700 && (d <= 0 || want < d - 1000)) {
-                pl.seekTo(want)
-                return // ready() runs again once the seek has data
-            }
-        }
-        onReady = null
-        pl.playWhenReady = true
-        cb(true)
-    }
-
-    /**
-     * Opens [list] at [i]. With [inlineToken] the video is prepared silently and [ready] is called
-     * when it can replace the page video (true) or failed (false).
-     */
-    fun open(
-        c: Context, list: List<MediaItem>, i: Int, startMs: Long, tab: Long, next: String?, isLocal: Boolean, isReel: Boolean,
-        inlineToken: String? = null, ready: ((Boolean) -> Unit)? = null,
-    ) {
+    /** Opens [list] at [i]. */
+    fun open(c: Context, list: List<MediaItem>, i: Int, startMs: Long, tab: Long, next: String?, isLocal: Boolean, isReel: Boolean) {
         player(c)
         savePosition()
-        releasePage(keepToken = inlineToken)
         items = list
         tabId = tab
         nextPage = next
         local = isLocal
         reel = isReel
-        token = inlineToken
-        shown = false
-        rect = inlineToken?.let { t -> Shield.lastRect?.takeIf { it.first == t }?.second }
-        onReady = if (inlineToken != null) ready else null
-        syncFrom = if (inlineToken != null && startMs > 0) startMs to System.currentTimeMillis() else null
-        play(i.coerceIn(0, (list.size - 1).coerceAtLeast(0)), startMs, autoStart = inlineToken == null)
+        play(i.coerceIn(0, (list.size - 1).coerceAtLeast(0)), startMs)
     }
 
     fun play(i: Int, startMs: Long, autoStart: Boolean = true) {
@@ -212,26 +156,6 @@ object Hub {
         if (pl.currentPosition > 5000 || index == 0) pl.seekTo(0) else play(index - 1, 0)
     }
 
-    // ---- the site's own buttons for the playing video (like, repost, save): state from the page
-    /** null: not known (yet); otherwise the buttons the page has, and whether each is on. */
-    var acts by mutableStateOf<Map<String, Boolean>?>(null)
-    var actsLink by mutableStateOf("")
-
-    private fun target(): Pair<String, String> {
-        val c = current ?: return "" to ""
-        val mid = LinkGrab.xMediaId(c.url) ?: c.variants.firstNotNullOfOrNull { LinkGrab.xMediaId(it.url) } ?: ""
-        val tweet = XFeed.tweetOf(mid) ?: Regex("/status/(\\d+)").find(c.pageUrl)?.groupValues?.get(1) ?: ""
-        return mid to tweet
-    }
-
-    /** Presses the site's button for the playing video ("like", "repost", "save") or just asks ("state"). */
-    fun act(what: String) {
-        val t = Tabs.list.firstOrNull { it.id == tabId } ?: return
-        val (mid, tweet) = target()
-        if (what != "state") acts = acts?.let { m -> m + (what to !(m[what] ?: false)) } // show it at once
-        Shield.requestAction(t, what, mid, tweet)
-    }
-
     /** A short message for the full player (reels that could not move, ...). */
     var notice by mutableStateOf<String?>(null)
     var noticeTick by mutableIntStateOf(0)
@@ -264,24 +188,9 @@ object Hub {
         if (done || dur <= 0 || dur < 60_000 || pos > dur - 15_000) S.savePosition(item.url, 0) else S.savePosition(item.url, pos)
     }
 
-    /** Gives the video back to the page player, at the second we reached. */
-    private fun releasePage(keepToken: String? = null) {
-        val t = token ?: return
-        if (t == keepToken) return
-        val pos = exo?.currentPosition ?: 0
-        Shield.releasePage(t, if (shown) pos else -1)
-        val cb = onReady
-        onReady = null
-        token = null
-        shown = false
-        rect = null
-        cb?.invoke(false)
-    }
-
     /** Closes the player everywhere. */
     fun stop() {
         savePosition()
-        releasePage()
         exo?.let { it.stop(); it.clearMediaItems() }
         items = emptyList()
         playing = false

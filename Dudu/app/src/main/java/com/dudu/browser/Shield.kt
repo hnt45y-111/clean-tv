@@ -81,23 +81,7 @@ object Shield {
                         null
                     }
                     "play" -> onPlay(tab, o)
-                    "acts" -> {
-                        val st = o.optJSONObject("state")
-                        if (tab.id == Hub.tabId && st != null) {
-                            Hub.acts = st.keys().asSequence().associateWith { k -> st.optBoolean(k) }
-                            Hub.actsLink = o.optString("link")
-                        }
-                        null
-                    }
                     "reel-fail" -> { if (PlayerActivity.visible) Hub.reelFailed(); null }
-                    "rect" -> {
-                        val tk = o.optString("token")
-                        val v = if (o.optBoolean("gone")) VRect(0f, 0f, 0f, 0f, true)
-                        else VRect(o.optDouble("x").toFloat(), o.optDouble("y").toFloat(), o.optDouble("w").toFloat(), o.optDouble("h").toFloat())
-                        lastRect = tk to v
-                        if (tk == Hub.token && Hub.tabId == tab.id) Hub.rect = v
-                        null
-                    }
                     else -> null
                 }
             }
@@ -221,18 +205,6 @@ object Shield {
         try { port?.postMessage(JSONObject().put("type", "reel").put("dir", dir).put("url", tab.url).put("quiet", quiet)) } catch (e: Exception) { Log.w(TAG, "reel", e) }
     }
 
-    fun requestAction(tab: Tab, act: String, mid: String, tweet: String) {
-        try { port?.postMessage(JSONObject().put("type", "act").put("act", act).put("url", tab.url).put("mid", mid).put("tweet", tweet)) } catch (e: Exception) { Log.w(TAG, "act", e) }
-    }
-
-    /** Latest position reported by the page, possibly before the player took the video. */
-    var lastRect: Pair<String, VRect>? = null
-
-    /** Gives a page video back to the site player, at [posMs] (or where it was, when -1). */
-    fun releasePage(token: String, posMs: Long) {
-        try { port?.postMessage(JSONObject().put("type", "release").put("token", token).put("time", if (posMs >= 0) posMs / 1000.0 else -1.0)) } catch (e: Exception) { Log.w(TAG, "release", e) }
-    }
-
     private val tweetCache = object : LinkedHashMap<String, MediaItem>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MediaItem>?) = size > 40
     }
@@ -256,10 +228,6 @@ object Shield {
         val r = GeckoResult<Any>()
         val answered = java.util.concurrent.atomic.AtomicBoolean(false)
         fun answer(v: Boolean) { if (answered.compareAndSet(false, true)) r.complete(JSONObject().put("intercept", v)) }
-        // in place of the site's player (like the page's own), unless the page went full screen or is a reels feed
-        val token = o.optString("token")
-        val act = MainActivity.current
-        val inline = token.isNotEmpty() && act != null && !isReelPage && o.optString("why") != "fullscreen" && !Hub.full
 
         fun deliver(item: MediaItem) {
             tab.playing = item
@@ -268,20 +236,6 @@ object Shield {
                     // the feed did not really move (same video again): say so instead of replaying it
                     if (reel && Hub.current?.url == item.url) { Hub.reelFailed(); answer(true) }
                     else { Hub.swap(item, tab.nextPageUrl); answer(true) }
-                }
-                inline -> {
-                    Hub.open(act!!, listOf(item), 0, start, tab.id, tab.nextPageUrl, isLocal = false, isReel = false, inlineToken = token) { ok ->
-                        if (ok) { Hub.shown = true; answer(true) }
-                        else {
-                            answer(false)
-                            if (Hub.token == token) { Hub.token = null; Hub.stop() }
-                        }
-                    }
-                    // a slow server: leave the video to the page rather than wait forever
-                    scope.launch {
-                        kotlinx.coroutines.delay(12_000)
-                        if (!answered.get() && Hub.token == token && !Hub.shown) { answer(false); Hub.token = null; Hub.stop() }
-                    }
                 }
                 else -> { Ui.play = PlayReq(tab, item, start, isReelPage); answer(true) }
             }

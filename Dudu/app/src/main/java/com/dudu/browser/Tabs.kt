@@ -257,7 +257,7 @@ object Tabs {
                 t.loading = true
                 t.pageLoaded = false
                 t.progress = 5
-                if (Hub.token != null && Hub.tabId == t.id && !Hub.full) Hub.stop() // the page (and its video) is gone
+                if (t === Tabs.current) Downloads.pageLoading()
                 if (!Url.sameSite(url, t.url)) { t.media.clear(); t.hidden.clear(); t.playing = null }
             }
 
@@ -265,6 +265,7 @@ object Tabs {
                 t.loading = false
                 t.pageLoaded = true
                 t.progress = 100
+                Downloads.pageLoaded()
                 if (!success && t.url.isNotEmpty()) t.failed = true
             }
 

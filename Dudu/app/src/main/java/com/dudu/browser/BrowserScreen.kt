@@ -161,7 +161,6 @@ fun BrowserScreen() {
         if (B.revealed && !B.editing && !Ui.menu) { delay(5000); B.revealed = false }
     }
     LaunchedEffect(tab.fullscreen) { act?.setImmersiveMode(tab.fullscreen) }
-    LaunchedEffect(tab.id) { if (Hub.token != null && Hub.tabId != tab.id && !Hub.full) Hub.stop() }
 
     val showBars = !tab.fullscreen && when (mode) {
         2 -> B.barShown || B.editing
@@ -188,8 +187,7 @@ fun BrowserScreen() {
                 Column { AddressBar(tab); ProgressLine2(tab) }
             }
             if (Ui.find && !bottom) FindBar(tab)
-            var webSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().onSizeChanged { webSize = it }) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 AndroidView(
                     factory = { c -> GeckoView(c).apply { setBackgroundColor(android.graphics.Color.WHITE) } },
                     update = { v ->
@@ -204,8 +202,7 @@ fun BrowserScreen() {
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (tab.isHome && !tab.fullscreen) HomePage(tab)
-                InlinePlayer(tab, webSize)
-                if (!tab.fullscreen) PlayerFab(tab, Modifier.align(Alignment.BottomStart).padding(16.dp))
+                if (!tab.fullscreen) MediaFab(tab, Modifier.align(Alignment.BottomStart).padding(16.dp))
                 if (mode == 3 && !showBars) SwipeEdge(Modifier.align(Alignment.BottomCenter))
                 if (B.editing) Suggestions(tab)
                 ToastHost(Modifier.align(Alignment.BottomCenter))
@@ -309,7 +306,6 @@ fun AddressBar(tab: Tab) {
             Spacer(Modifier.width(8.dp))
             Text("إلغاء", style = ts(14, FontWeight.SemiBold, d.acc), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { B.editing = false; keyboard?.hide() }.padding(8.dp))
         } else {
-            MediaIcon(tab)
             Spacer(Modifier.width(8.dp))
             TabsCounter()
         }
@@ -476,49 +472,39 @@ private fun FindBar(tab: Tab) {
 
 // ------------------------------------------------------------------ media
 
-private fun playerOn(tab: Tab) = Hub.token != null && Hub.shown && Hub.tabId == tab.id && !Hub.full
-
-/** While dudu plays the page video: the download button at the bottom, as it used to be. */
+/** The download button at the bottom of the page: only there while the page has a video or file. */
 @Composable
-private fun PlayerFab(tab: Tab, modifier: Modifier) {
-    AnimatedVisibility(playerOn(tab) && !B.editing, modifier = modifier, enter = fadeIn() + slideInVertically { it }, exit = fadeOut()) {
-        Row(
-            Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(d.mint)
-                .clickable { (tab.playing ?: Hub.current)?.let { Ui.downloadFor = it } }
-                .padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Ico(R.drawable.ic_download, 18.dp, Color(0xFF04281F))
-            Spacer(Modifier.width(6.dp))
-            Text("تحميل", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
-        }
-    }
-}
-
-/** Small download icon by the address bar: only there while the page has a video or file. */
-@Composable
-private fun MediaIcon(tab: Tab) {
+private fun MediaFab(tab: Tab, modifier: Modifier) {
+    val ctx = LocalContext.current
     val n = tab.media.count { it.playable }
     val yt = YouTube.id(tab.url) != null
-    val has = (n > 0 || tab.playing != null || yt) && !playerOn(tab)
-    AnimatedVisibility(has, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
-        Row {
-            Spacer(Modifier.width(8.dp))
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(d.mint).clickable {
+    val canPlay = !yt && (tab.playing != null || n > 0)
+    AnimatedVisibility((n > 0 || tab.playing != null || yt) && !B.editing, modifier = modifier, enter = fadeIn() + slideInVertically { it }, exit = fadeOut()) {
+        Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(d.mint), verticalAlignment = Alignment.CenterVertically) {
+            if (canPlay) {
+                Row(
+                    Modifier.fillMaxHeight().clickable { (tab.playing ?: Shield.best(tab))?.let { MainActivity.play(ctx, it, tab) } }.padding(start = 16.dp, end = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Ico(R.drawable.ic_play_fill, 18.dp, Color(0xFF04281F))
+                    Spacer(Modifier.width(6.dp))
+                    Text("تشغيل", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
+                }
+                Box(Modifier.width(1.dp).height(26.dp).background(Color(0x3304281F)))
+            }
+            Row(
+                Modifier.fillMaxHeight().clickable {
                     val list = tab.media.filter { it.playable }
                     val cur = tab.playing
                     if (yt) Ui.downloadFor = MediaItem(tab.url, "youtube", pageUrl = tab.url, title = tab.title.removeSuffix(" - YouTube"))
                     else if (cur != null) Ui.downloadFor = cur
                     else if (list.size == 1) Ui.downloadFor = list[0] else Ui.mediaSheet = true
-                },
-                contentAlignment = Alignment.Center,
+                }.padding(start = if (canPlay) 12.dp else 18.dp, end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Ico(R.drawable.ic_download, 19.dp, Color(0xFF04281F))
-                if (n > 1 && tab.playing == null && !yt) Box(
-                    Modifier.align(Alignment.TopEnd).padding(3.dp).size(15.dp).clip(CircleShape).background(d.acc),
-                    contentAlignment = Alignment.Center,
-                ) { Text(if (n > 9) "9+" else "$n", style = ts(9, FontWeight.Bold, Color.White)) }
+                Ico(R.drawable.ic_download, 18.dp, Color(0xFF04281F))
+                Spacer(Modifier.width(6.dp))
+                Text(if (n > 1 && tab.playing == null && !yt) "تحميل ($n)" else "تحميل", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
             }
         }
     }
