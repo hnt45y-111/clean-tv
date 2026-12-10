@@ -104,12 +104,12 @@ object B {
 
 fun share(c: Context, text: String, title: String = "") {
     val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, title)
-    try { c.startActivity(Intent.createChooser(i, "مشاركة").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+    try { c.startActivity(Intent.createChooser(i, tr("مشاركة")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
 }
 
 fun copy(c: Context, text: String) {
     c.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("dudu", text))
-    Ui.toast("تم النسخ", R.drawable.ic_copy)
+    Ui.toast(tr("تم النسخ"), R.drawable.ic_copy)
 }
 
 fun runTool(c: Context, id: String) {
@@ -125,7 +125,7 @@ fun runTool(c: Context, id: String) {
         "share" -> t?.takeIf { Url.isWeb(it.url) }?.let { share(c, it.url, it.title) }
         "bookmark" -> t?.takeIf { Url.isWeb(it.url) }?.let {
             val on = Library.toggleBookmark(it.url, it.title)
-            Ui.toast(if (on) "أُضيفت إلى المفضلة" else "أُزيلت من المفضلة", R.drawable.ic_star)
+            Ui.toast(if (on) tr("أُضيفت إلى المفضلة") else tr("أُزيلت من المفضلة"), R.drawable.ic_star)
         }
         "bookmarks" -> Nav.go("bookmarks")
         "history" -> Nav.go("history")
@@ -271,7 +271,7 @@ fun AddressBar(tab: Tab) {
                 Ico(R.drawable.ic_search, 18.dp, d.mu)
                 Spacer(Modifier.width(9.dp))
                 Box(Modifier.weight(1f)) {
-                    if (field.text.isEmpty()) Text("ابحث في ${ENGINES[S.engine.coerceIn(0, ENGINES.lastIndex)].name} أو اكتب رابطًا", style = ts(14, c = d.mu), maxLines = 1)
+                    if (field.text.isEmpty()) Text(tr("ابحث في {0} أو اكتب رابطًا", ENGINES[S.engine.coerceIn(0, ENGINES.lastIndex)].name), style = ts(14, c = d.mu), maxLines = 1)
                     BasicTextField(
                         field, { field = it },
                         singleLine = true,
@@ -293,7 +293,7 @@ fun AddressBar(tab: Tab) {
                 else Ico(R.drawable.ic_search, 16.dp, d.mu)
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    if (Url.isWeb(tab.url)) Url.display(tab.url) else "ابحث أو اكتب رابطًا",
+                    if (Url.isWeb(tab.url)) Url.display(tab.url) else tr("ابحث أو اكتب رابطًا"),
                     style = ts(14, FontWeight.Medium, if (Url.isWeb(tab.url)) d.tx else d.mu),
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                 )
@@ -304,7 +304,7 @@ fun AddressBar(tab: Tab) {
         }
         if (B.editing) {
             Spacer(Modifier.width(8.dp))
-            Text("إلغاء", style = ts(14, FontWeight.SemiBold, d.acc), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { B.editing = false; keyboard?.hide() }.padding(8.dp))
+            Text(tr("إلغاء"), style = ts(14, FontWeight.SemiBold, d.acc), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { B.editing = false; keyboard?.hide() }.padding(8.dp))
         } else {
             Spacer(Modifier.width(8.dp))
             TabsCounter()
@@ -398,16 +398,16 @@ private fun Suggestions(tab: Tab) {
     Column(Modifier.fillMaxSize().background(d.bg)) {
         LazyColumn(Modifier.fillMaxSize()) {
             if (q.isNotBlank()) item {
-                SuggestRow(R.drawable.ic_search, q, "بحث ${ENGINES[S.engine.coerceIn(0, ENGINES.lastIndex)].name}") { Tabs.load(tab, Url.searchUrl(q)); B.editing = false }
+                SuggestRow(R.drawable.ic_search, q, tr("بحث {0}", ENGINES[S.engine.coerceIn(0, ENGINES.lastIndex)].name)) { Tabs.load(tab, Url.searchUrl(q)); B.editing = false }
             }
             if (q.isBlank()) {
                 item {
                     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (Url.isWeb(tab.url)) {
-                            Chip("نسخ الرابط", false, { copy(ctx, tab.url) }, R.drawable.ic_copy)
-                            Chip("مشاركة", false, { share(ctx, tab.url, tab.title) }, R.drawable.ic_share_2)
+                            Chip(tr("نسخ الرابط"), false, { copy(ctx, tab.url) }, R.drawable.ic_copy)
+                            Chip(tr("مشاركة"), false, { share(ctx, tab.url, tab.title) }, R.drawable.ic_share_2)
                         }
-                        Chip("لصق وانتقال", false, {
+                        Chip(tr("لصق وانتقال"), false, {
                             val c = ctx
                             val t = c.getSystemService(ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.coerceToText(c)?.toString()
                             if (!t.isNullOrBlank()) { Tabs.load(tab, t); B.editing = false }
@@ -456,7 +456,7 @@ private fun FindBar(tab: Tab) {
         Ico(R.drawable.ic_text_search, 18.dp, d.mu)
         Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
-            if (q.isEmpty()) Text("بحث في الصفحة", style = ts(14, c = d.mu))
+            if (q.isEmpty()) Text(tr("بحث في الصفحة"), style = ts(14, c = d.mu))
             BasicTextField(q, { q = it; find(false) }, singleLine = true, textStyle = ts(14, c = d.tx), cursorBrush = SolidColor(d.acc),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { find(false) }),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus))
@@ -488,7 +488,7 @@ private fun MediaFab(tab: Tab, modifier: Modifier) {
                 ) {
                     Ico(R.drawable.ic_play_fill, 18.dp, Color(0xFF04281F))
                     Spacer(Modifier.width(6.dp))
-                    Text("تشغيل", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
+                    Text(tr("تشغيل"), style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
                 }
                 Box(Modifier.width(1.dp).height(26.dp).background(Color(0x3304281F)))
             }
@@ -510,7 +510,7 @@ private fun MediaFab(tab: Tab, modifier: Modifier) {
             ) {
                 Ico(R.drawable.ic_download, 18.dp, Color(0xFF04281F))
                 Spacer(Modifier.width(6.dp))
-                Text(if (n > 1 && tab.playing == null && !yt) "تحميل ($n)" else "تحميل", style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
+                Text(if (n > 1 && tab.playing == null && !yt) tr("تحميل ({0})", n) else tr("تحميل"), style = ts(14, FontWeight.Bold, Color(0xFF04281F)))
             }
         }
     }
@@ -558,19 +558,19 @@ private fun Sheets(tab: Tab) {
     Ui.downloadAsk?.let { DownloadAskSheet(it, ctx) }
     Ui.pickFrom?.let { l ->
         DSheet({ Ui.pickFrom = null }) {
-            MediaPicker(l, { m -> Ui.pickFrom = null; Ui.downloadFor = m }) { msg -> Ui.toast(msg, R.drawable.ic_download, "عرض") { Nav.go("downloads") } }
+            MediaPicker(l, { m -> Ui.pickFrom = null; Ui.downloadFor = m }) { msg -> Ui.toast(msg, R.drawable.ic_download, tr("عرض")) { Nav.go("downloads") } }
         }
     }
     Ui.downloadFor?.let { m ->
         DSheet({ Ui.downloadFor = null }) {
-            DownloadOptions(m, { Ui.downloadFor = null }) { msg -> Ui.toast(msg, R.drawable.ic_download, "عرض") { Nav.go("downloads") } }
+            DownloadOptions(m, { Ui.downloadFor = null }) { msg -> Ui.toast(msg, R.drawable.ic_download, tr("عرض")) { Nav.go("downloads") } }
         }
     }
     Ui.external?.let { uri ->
         AlertDialog(
             onDismissRequest = { Ui.external = null }, containerColor = d.s1,
-            title = { Text("فتح في تطبيق آخر؟", style = ts(17, FontWeight.Bold, d.tx)) },
-            text = { Text("هذه الصفحة تريد فتح تطبيق خارج dudu.", style = ts(14, c = d.mu)) },
+            title = { Text(tr("فتح في تطبيق آخر؟"), style = ts(17, FontWeight.Bold, d.tx)) },
+            text = { Text(tr("هذه الصفحة تريد فتح تطبيق خارج dudu."), style = ts(14, c = d.mu)) },
             confirmButton = {
                 TextButton({
                     Ui.external = null
@@ -580,11 +580,11 @@ private fun Sheets(tab: Tab) {
                         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     } catch (e: Exception) {
                         val fb = try { Intent.parseUri(uri, Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url") } catch (e2: Exception) { null }
-                        if (fb != null) Tabs.load(tab, fb) else Ui.toast("لا يوجد تطبيق لفتح هذا الرابط", R.drawable.ic_triangle_alert)
+                        if (fb != null) Tabs.load(tab, fb) else Ui.toast(tr("لا يوجد تطبيق لفتح هذا الرابط"), R.drawable.ic_triangle_alert)
                     }
-                }) { Text("فتح", style = ts(14, FontWeight.Bold, d.acc)) }
+                }) { Text(tr("فتح"), style = ts(14, FontWeight.Bold, d.acc)) }
             },
-            dismissButton = { TextButton({ Ui.external = null }) { Text("إلغاء", style = ts(14, c = d.mu)) } },
+            dismissButton = { TextButton({ Ui.external = null }) { Text(tr("إلغاء"), style = ts(14, c = d.mu)) } },
         )
     }
     Ui.prompt?.let { PromptDialog(it, ctx) }
@@ -600,7 +600,7 @@ private fun MenuSheet(tab: Tab, ctx: Context) {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Wordmark(20)
-                Text("الحماية: ${levelNames[S.adLevel]} · حُظر ${S.statAds + S.statPopups + S.statRedirects}", style = ts(12, c = d.mu))
+                Text(tr("الحماية: {0} · حُظر {1}", levelNames[S.adLevel], S.statAds + S.statPopups + S.statRedirects), style = ts(12, c = d.mu))
             }
             RoundBtn(R.drawable.ic_settings, { Ui.menu = false; Nav.go("settings") })
         }
@@ -621,7 +621,7 @@ private fun MenuSheet(tab: Tab, ctx: Context) {
             }
         }
         Row(Modifier.padding(horizontal = 18.dp)) {
-            GhostButton("تخصيص الأدوات", Modifier.fillMaxWidth(), R.drawable.ic_pencil) { Ui.menu = false; Nav.go("settings/tools") }
+            GhostButton(tr("تخصيص الأدوات"), Modifier.fillMaxWidth(), R.drawable.ic_pencil) { Ui.menu = false; Nav.go("settings/tools") }
         }
     }
 }
@@ -629,13 +629,13 @@ private fun MenuSheet(tab: Tab, ctx: Context) {
 @Composable
 private fun MediaSheet(tab: Tab, ctx: Context) {
     DSheet({ Ui.mediaSheet = false }) {
-        Text("الفيديوهات المكتشفة", style = ts(19, FontWeight.Bold, d.tx), modifier = Modifier.padding(horizontal = 20.dp))
+        Text(tr("الفيديوهات المكتشفة"), style = ts(19, FontWeight.Bold, d.tx), modifier = Modifier.padding(horizontal = 20.dp))
         Text(Url.display(tab.url), style = ts(12, c = d.mu), modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
         val list = tab.media.toList().sortedByDescending { if (it.kind == "hls" && it.variants.isNotEmpty()) Long.MAX_VALUE else it.size }
         if (list.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Ico(R.drawable.ic_film, 34.dp, d.mu)
-                Text("شغّل الفيديو في الصفحة وسيظهر هنا", style = ts(14, c = d.mu), modifier = Modifier.padding(top = 10.dp))
+                Text(tr("شغّل الفيديو في الصفحة وسيظهر هنا"), style = ts(14, c = d.mu), modifier = Modifier.padding(top = 10.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -647,18 +647,18 @@ private fun MediaSheet(tab: Tab, ctx: Context) {
                     Column(Modifier.weight(1f)) {
                         Text(m.displayName, style = ts(14, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         val info = listOfNotNull(
-                            m.variants.maxByOrNull { it.height }?.label?.let { "حتى $it" },
+                            m.variants.maxByOrNull { it.height }?.label?.let { tr("حتى {0}", it) },
                             m.size.takeIf { it > 0 }?.let { formatBytes(it) },
-                            m.variants.size.takeIf { it > 1 }?.let { "$it جودات" },
+                            m.variants.size.takeIf { it > 1 }?.let { tr("{0} جودات", it) },
                         ).joinToString(" · ")
                         if (info.isNotEmpty()) Text(info, style = ts(12, c = d.mu), modifier = Modifier.padding(top = 2.dp))
                     }
                 }
                 Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (m.playable) PrimaryButton("تشغيل", Modifier.weight(1f).height(44.dp), R.drawable.ic_play) {
+                    if (m.playable) PrimaryButton(tr("تشغيل"), Modifier.weight(1f).height(44.dp), R.drawable.ic_play) {
                         Ui.mediaSheet = false; MainActivity.play(ctx, m, tab)
                     }
-                    PrimaryButton("تحميل", Modifier.weight(1f).height(44.dp), R.drawable.ic_download, mint = true) {
+                    PrimaryButton(tr("تحميل"), Modifier.weight(1f).height(44.dp), R.drawable.ic_download, mint = true) {
                         Ui.mediaSheet = false; Ui.downloadFor = m
                     }
                 }
@@ -677,20 +677,20 @@ private fun SiteSheet(tab: Tab) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(host.ifEmpty { "dudu" }, style = ts(17, FontWeight.Bold, d.tx), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (exempt) "الحماية متوقفة لهذا الموقع" else "الحماية: ${levelNames[S.adLevel]}", style = ts(12, c = d.mu))
+                Text(if (exempt) tr("الحماية متوقفة لهذا الموقع") else tr("الحماية: {0}", levelNames[S.adLevel]), style = ts(12, c = d.mu))
             }
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatBox("في هذه الصفحة", tab.blocked.toString(), Modifier.weight(1f))
-            StatBox("منبثقة", S.statPopups.toString(), Modifier.weight(1f))
-            StatBox("توجيه", S.statRedirects.toString(), Modifier.weight(1f))
+            StatBox(tr("في هذه الصفحة"), tab.blocked.toString(), Modifier.weight(1f))
+            StatBox(tr("منبثقة"), S.statPopups.toString(), Modifier.weight(1f))
+            StatBox(tr("توجيه"), S.statRedirects.toString(), Modifier.weight(1f))
         }
         if (host.isNotEmpty()) Group(Modifier.padding(horizontal = 16.dp)) {
-            SettingRow(R.drawable.ic_shield_off, "إيقاف الحماية لهذا الموقع", "مفيد إذا كان الموقع لا يعمل بشكل صحيح") {
+            SettingRow(R.drawable.ic_shield_off, tr("إيقاف الحماية لهذا الموقع"), tr("مفيد إذا كان الموقع لا يعمل بشكل صحيح")) {
                 DSwitch(exempt) { S.toggleException(Url.site(tab.url).ifEmpty { host }); Shield.pushConfig(); tab.session.reload() }
             }
         }
-        SectionTitle("مستوى الحماية العام")
+        SectionTitle(tr("مستوى الحماية العام"))
         LevelPicker(S.adLevel) { S.adLevel = it; Shield.applyEngineBlocking(); Shield.pushConfig(); tab.session.reload() }
     }
 }
@@ -710,28 +710,28 @@ private fun ContextSheet(r: ContextReq, ctx: Context) {
     val src = el.srcUri
     fun close() { Ui.context = null }
     DSheet(::close) {
-        Text((el.title ?: el.altText ?: link ?: src ?: "").trim().take(120).ifEmpty { "رابط" }, style = ts(15, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 20.dp))
+        Text((el.title ?: el.altText ?: link ?: src ?: "").trim().take(120).ifEmpty { tr("رابط") }, style = ts(15, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 20.dp))
         Text(Url.display(link ?: src ?: ""), style = ts(12, c = d.mu), maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp))
         Spacer(Modifier.height(8.dp))
         Group(Modifier.padding(horizontal = 16.dp)) {
             if (link != null) {
-                SettingRow(R.drawable.ic_plus, "فتح في تبويب جديد", onClick = { close(); Tabs.create(link, r.tab.private, select = false); Ui.toast("فُتح في تبويب جديد", R.drawable.ic_layers, "عرض") { Tabs.list.lastOrNull()?.let { Tabs.select(it) } } })
-                SettingRow(R.drawable.ic_eye_off, "فتح في تبويب خفي", onClick = { close(); Tabs.create(link, private = true) })
-                SettingRow(R.drawable.ic_copy, "نسخ الرابط", onClick = { close(); copy(ctx, link) })
-                SettingRow(R.drawable.ic_share_2, "مشاركة الرابط", onClick = { close(); share(ctx, link) })
-                SettingRow(R.drawable.ic_download, "تحميل الرابط", onClick = { close(); Downloads.enqueueUrl(link, headers = mapOf("Referer" to r.tab.url), page = r.tab.url); Ui.toast("بدأ التحميل", R.drawable.ic_download, "عرض") { Nav.go("downloads") } })
+                SettingRow(R.drawable.ic_plus, tr("فتح في تبويب جديد"), onClick = { close(); Tabs.create(link, r.tab.private, select = false); Ui.toast(tr("فُتح في تبويب جديد"), R.drawable.ic_layers, tr("عرض")) { Tabs.list.lastOrNull()?.let { Tabs.select(it) } } })
+                SettingRow(R.drawable.ic_eye_off, tr("فتح في تبويب خفي"), onClick = { close(); Tabs.create(link, private = true) })
+                SettingRow(R.drawable.ic_copy, tr("نسخ الرابط"), onClick = { close(); copy(ctx, link) })
+                SettingRow(R.drawable.ic_share_2, tr("مشاركة الرابط"), onClick = { close(); share(ctx, link) })
+                SettingRow(R.drawable.ic_download, tr("تحميل الرابط"), onClick = { close(); Downloads.enqueueUrl(link, headers = mapOf("Referer" to r.tab.url), page = r.tab.url); Ui.toast(tr("بدأ التحميل"), R.drawable.ic_download, tr("عرض")) { Nav.go("downloads") } })
             }
             if (src != null) when (el.type) {
                 ContextElement.TYPE_IMAGE -> {
-                    SettingRow(R.drawable.ic_image, "فتح الصورة", onClick = { close(); Tabs.create(src, r.tab.private) })
-                    SettingRow(R.drawable.ic_download, "تحميل الصورة", onClick = { close(); Downloads.enqueueUrl(src, headers = mapOf("Referer" to r.tab.url), page = r.tab.url); Ui.toast("بدأ التحميل", R.drawable.ic_download) })
-                    SettingRow(R.drawable.ic_copy, "نسخ رابط الصورة", onClick = { close(); copy(ctx, src) })
+                    SettingRow(R.drawable.ic_image, tr("فتح الصورة"), onClick = { close(); Tabs.create(src, r.tab.private) })
+                    SettingRow(R.drawable.ic_download, tr("تحميل الصورة"), onClick = { close(); Downloads.enqueueUrl(src, headers = mapOf("Referer" to r.tab.url), page = r.tab.url); Ui.toast(tr("بدأ التحميل"), R.drawable.ic_download) })
+                    SettingRow(R.drawable.ic_copy, tr("نسخ رابط الصورة"), onClick = { close(); copy(ctx, src) })
                 }
                 ContextElement.TYPE_VIDEO, ContextElement.TYPE_AUDIO -> {
                     val m = r.tab.media.firstOrNull { it.url == src } ?: MediaItem(src, if (el.type == ContextElement.TYPE_AUDIO) "audio" else MediaItem.kindFor(src), headers = mapOf("Referer" to r.tab.url), pageUrl = r.tab.url, title = r.tab.title)
-                    SettingRow(R.drawable.ic_play, "تشغيل في مشغل dudu", onClick = { close(); MainActivity.play(ctx, m, r.tab) })
-                    SettingRow(R.drawable.ic_download, "تحميل (اختيار الجودة)", onClick = { close(); Ui.downloadFor = m })
-                    SettingRow(R.drawable.ic_copy, "نسخ الرابط", onClick = { close(); copy(ctx, src) })
+                    SettingRow(R.drawable.ic_play, tr("تشغيل في مشغل dudu"), onClick = { close(); MainActivity.play(ctx, m, r.tab) })
+                    SettingRow(R.drawable.ic_download, tr("تحميل (اختيار الجودة)"), onClick = { close(); Ui.downloadFor = m })
+                    SettingRow(R.drawable.ic_copy, tr("نسخ الرابط"), onClick = { close(); copy(ctx, src) })
                 }
                 else -> {}
             }
@@ -747,26 +747,26 @@ private fun DownloadAskSheet(m: MediaItem, ctx: Context) {
             IconBox(if (m.kind == "hls" || m.mime.startsWith("video")) R.drawable.ic_film else R.drawable.ic_file, d.mint, d.mintSoft, 48.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("تحميل ملف", style = ts(18, FontWeight.Bold, d.tx))
+                Text(tr("تحميل ملف"), style = ts(18, FontWeight.Bold, d.tx))
                 Text(listOfNotNull(m.size.takeIf { it > 0 }?.let { formatBytes(it) }, Url.display(m.url)).joinToString(" · "), style = ts(12, c = d.mu), maxLines = 1)
             }
         }
         OutlinedTextField(
             name, { name = it }, singleLine = true, textStyle = ts(14, c = d.tx),
-            label = { Text("اسم الملف", style = ts(12)) },
+            label = { Text(tr("اسم الملف"), style = ts(12)) },
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = d.acc, unfocusedBorderColor = d.bd, focusedLabelColor = d.acc, unfocusedLabelColor = d.mu, cursorColor = d.acc),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         )
-        Text("السرعة: ${S.connections} اتصالات متوازية", style = ts(12, c = d.mu), modifier = Modifier.padding(horizontal = 20.dp))
+        Text(tr("السرعة: {0} اتصالات متوازية", S.connections), style = ts(12, c = d.mu), modifier = Modifier.padding(horizontal = 20.dp))
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton("تحميل", Modifier.weight(1f), R.drawable.ic_download, mint = true) {
+            PrimaryButton(tr("تحميل"), Modifier.weight(1f), R.drawable.ic_download, mint = true) {
                 Downloads.enqueue(m.copy(fileName = name.ifBlank { m.fileName }))
                 Ui.downloadAsk = null
-                Ui.toast("بدأ التحميل", R.drawable.ic_download, "عرض") { Nav.go("downloads") }
+                Ui.toast(tr("بدأ التحميل"), R.drawable.ic_download, tr("عرض")) { Nav.go("downloads") }
             }
-            if (m.playable) GhostButton("تشغيل", Modifier.weight(0.7f), R.drawable.ic_play) { Ui.downloadAsk = null; MainActivity.play(ctx, m, Tabs.current) }
-            else GhostButton("إلغاء", Modifier.weight(0.6f)) { Ui.downloadAsk = null }
+            if (m.playable) GhostButton(tr("تشغيل"), Modifier.weight(0.7f), R.drawable.ic_play) { Ui.downloadAsk = null; MainActivity.play(ctx, m, Tabs.current) }
+            else GhostButton(tr("إلغاء"), Modifier.weight(0.6f)) { Ui.downloadAsk = null }
         }
     }
 }
@@ -803,7 +803,7 @@ private fun PromptDialog(req: PromptReq, ctx: Context) {
                     Radio(if (multi) c.id in selected else c.selected)
                 }
             }
-            if (multi) PrimaryButton("تم", Modifier.fillMaxWidth().padding(16.dp)) {
+            if (multi) PrimaryButton(tr("تم"), Modifier.fillMaxWidth().padding(16.dp)) {
                 Prompts.answer(req, cp.confirm(flat.filter { it.id in selected }.toTypedArray()))
             }
         }
@@ -814,7 +814,7 @@ private fun PromptDialog(req: PromptReq, ctx: Context) {
         onDismissRequest = { Prompts.dismiss(req) }, containerColor = d.s1,
         title = {
             Text(
-                when (req.kind) { "auth" -> "تسجيل الدخول"; "share" -> "مشاركة"; else -> req.title.ifBlank { Url.display(Tabs.current?.url ?: "") } },
+                when (req.kind) { "auth" -> tr("تسجيل الدخول"); "share" -> tr("مشاركة"); else -> req.title.ifBlank { Url.display(Tabs.current?.url ?: "") } },
                 style = ts(17, FontWeight.Bold, d.tx),
             )
         },
@@ -827,10 +827,10 @@ private fun PromptDialog(req: PromptReq, ctx: Context) {
                     "auth" -> {
                         val ap = p as AuthPrompt
                         if ((ap.authOptions.flags and AuthPrompt.AuthOptions.Flags.ONLY_PASSWORD) == 0) {
-                            OutlinedTextField(text, { text = it }, singleLine = true, label = { Text("اسم المستخدم") }, textStyle = ts(14, c = d.tx), colors = fieldColors, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(text, { text = it }, singleLine = true, label = { Text(tr("اسم المستخدم")) }, textStyle = ts(14, c = d.tx), colors = fieldColors, modifier = Modifier.fillMaxWidth())
                             Spacer(Modifier.height(8.dp))
                         }
-                        OutlinedTextField(pass, { pass = it }, singleLine = true, label = { Text("كلمة المرور") }, textStyle = ts(14, c = d.tx), colors = fieldColors,
+                        OutlinedTextField(pass, { pass = it }, singleLine = true, label = { Text(tr("كلمة المرور")) }, textStyle = ts(14, c = d.tx), colors = fieldColors,
                             visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                     }
                 }
@@ -854,12 +854,12 @@ private fun PromptDialog(req: PromptReq, ctx: Context) {
                     else -> p.dismiss()
                 }
                 Prompts.answer(req, resp)
-            }) { Text(if (req.kind == "share") "مشاركة" else "موافق", style = ts(14, FontWeight.Bold, d.acc)) }
+            }) { Text(if (req.kind == "share") tr("مشاركة") else tr("موافق"), style = ts(14, FontWeight.Bold, d.acc)) }
         },
         dismissButton = {
             if (req.kind != "alert") TextButton({
                 if (req.kind == "confirm") Prompts.answer(req, (p as ButtonPrompt).confirm(ButtonPrompt.Type.NEGATIVE)) else Prompts.dismiss(req)
-            }) { Text("إلغاء", style = ts(14, c = d.mu)) }
+            }) { Text(tr("إلغاء"), style = ts(14, c = d.mu)) }
         },
     )
 }

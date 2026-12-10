@@ -15,12 +15,12 @@ object Sites {
     private const val CHROME_M = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
 
     fun name(url: String): String? = when {
-        tiktok.containsMatchIn(url) -> "فيديو تيك توك"
-        instagram.containsMatchIn(url) -> "منشور إنستغرام"
-        facebook.containsMatchIn(url) -> "فيديو فيسبوك"
-        reddit.containsMatchIn(url) -> "منشور ريديت"
-        vimeo.containsMatchIn(url) -> "فيديو Vimeo"
-        dailymotion.containsMatchIn(url) -> "فيديو Dailymotion"
+        tiktok.containsMatchIn(url) -> tr("فيديو تيك توك")
+        instagram.containsMatchIn(url) -> tr("منشور إنستغرام")
+        facebook.containsMatchIn(url) -> tr("فيديو فيسبوك")
+        reddit.containsMatchIn(url) -> tr("منشور ريديت")
+        vimeo.containsMatchIn(url) -> tr("فيديو Vimeo")
+        dailymotion.containsMatchIn(url) -> tr("فيديو Dailymotion")
         else -> null
     }
 
@@ -72,8 +72,8 @@ object Sites {
     }
 
     private fun og(html: String, prop: String): String? =
-        Regex("<meta[^>]+(?:property|name)=[\"']$prop[\"'][^>]+content=[\"']([^\"']*)", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1)
-            ?: Regex("<meta[^>]+content=[\"']([^\"']*)[\"'][^>]+(?:property|name)=[\"']$prop[\"']", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1)
+        Regex("<meta[^>]+(?:property|name)=[\"']${prop}[\"'][^>]+content=[\"']([^\"']*)", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1)
+            ?: Regex("<meta[^>]+content=[\"']([^\"']*)[\"'][^>]+(?:property|name)=[\"']${prop}[\"']", RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1)
 
     private fun clip(s: String) = s.replace(Regex("\\s+"), " ").trim().take(80)
 
@@ -108,7 +108,7 @@ object Sites {
     private fun tikwm(url: String): MediaItem? {
         val t = Net.text("https://www.tikwm.com/api/?url=" + java.net.URLEncoder.encode(url, "UTF-8") + "&hd=1", mapOf("User-Agent" to CHROME)) ?: return null
         val d = JSONObject(t).optJSONObject("data") ?: return null
-        fun abs(s: String) = if (s.startsWith("/")) "https://www.tikwm.com$s" else s
+        fun abs(s: String) = if (s.startsWith("/")) "https://www.tikwm.com${s}" else s
         val u = abs(d.optString("hdplay").ifBlank { d.optString("play") }).takeIf { it.startsWith("http") } ?: return null
         return item(u, url, d.optString("title").ifBlank { "TikTok" }, mapOf("User-Agent" to CHROME)).copy(mime = "video/mp4", kind = "video")
     }
@@ -122,7 +122,7 @@ object Sites {
 
     private fun instagramPost(url: String): List<MediaItem>? {
         val code = Regex("instagram\\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)").find(url)?.groupValues?.get(1) ?: return null
-        val post = "https://www.instagram.com/p/$code/"
+        val post = "https://www.instagram.com/p/${code}/"
         val headers = mapOf("Referer" to "https://www.instagram.com/", "User-Agent" to CHROME)
         // 1. the post data the web app asks for (works for public posts without signing in)
         val home = fetch(post)
@@ -147,11 +147,11 @@ object Sites {
             val edges = media.optJSONObject("edge_sidecar_to_children")?.optJSONArray("edges")
             if (edges != null && edges.length() > 0) for (i in 0 until edges.length()) edges.optJSONObject(i)?.optJSONObject("node")?.let { nodes += it }
             else nodes += media
-            val out = nodes.mapIndexedNotNull { i, n -> piece(n, url, if (nodes.size > 1) "$title (${i + 1})" else title, headers) }
+            val out = nodes.mapIndexedNotNull { i, n -> piece(n, url, if (nodes.size > 1) "${title} (${i + 1})" else title, headers) }
             if (out.isNotEmpty()) return out
         }
         // 2. the embed page and the post page carry the video link in their data
-        for (pg in listOfNotNull(fetch("https://www.instagram.com/p/$code/embed/captioned/"), home)) {
+        for (pg in listOfNotNull(fetch("https://www.instagram.com/p/${code}/embed/captioned/"), home)) {
             var h = pg.body
             repeat(2) { h = h.replace("\\\\", "\\").replace("\\\"", "\"").replace("\\/", "/") }
             val v = Regex("\"video_url\"\\s*:\\s*\"(https:[^\"]+)\"").find(h)?.groupValues?.get(1)
@@ -159,7 +159,7 @@ object Sites {
             val pic = og(pg.body, "og:image")?.let { unescape(it) }
             val title = clip(og(pg.body, "og:title")?.let { unescape(it) } ?: "Instagram")
             if (v != null) return listOf(MediaItem(unescape(v), "video", "video/mp4", headers = headers, pageUrl = url, title = title, thumb = pic.orEmpty()))
-            if (pic != null && pg === home) return listOf(MediaItem(pic, "file", "image/jpeg", headers = headers, pageUrl = url, title = title, fileName = "instagram-$code.jpg", thumb = pic))
+            if (pic != null && pg === home) return listOf(MediaItem(pic, "file", "image/jpeg", headers = headers, pageUrl = url, title = title, fileName = "instagram-${code}.jpg", thumb = pic))
         }
         return null
     }
@@ -189,11 +189,11 @@ object Sites {
             // the video named in the address (a page can list several)
             val vid = Regex("(?:videos/|v=|reel/|/watch/\\?v=)(\\d{6,})").find(p.url)?.groupValues?.get(1)
             for (k in keys) {
-                val all = Regex("\"$k\"\\s*:\\s*\"([^\"]+)\"").findAll(p.body).map { unescape(it.groupValues[1]) }.filter { it.startsWith("http") }.toList()
+                val all = Regex("\"${k}\"\\s*:\\s*\"([^\"]+)\"").findAll(p.body).map { unescape(it.groupValues[1]) }.filter { it.startsWith("http") }.toList()
                 if (all.isEmpty()) continue
-                val pick = vid?.let { id -> Regex("\"(?:id|video_id)\"\\s*:\\s*\"$id\"").find(p.body)?.range?.first }?.let { at ->
+                val pick = vid?.let { id -> Regex("\"(?:id|video_id)\"\\s*:\\s*\"${id}\"").find(p.body)?.range?.first }?.let { at ->
                     // the link written closest to this video's id
-                    Regex("\"$k\"\\s*:\\s*\"([^\"]+)\"").findAll(p.body).minByOrNull { kotlin.math.abs(it.range.first - at) }?.groupValues?.get(1)?.let { unescape(it) }
+                    Regex("\"${k}\"\\s*:\\s*\"([^\"]+)\"").findAll(p.body).minByOrNull { kotlin.math.abs(it.range.first - at) }?.groupValues?.get(1)?.let { unescape(it) }
                 } ?: all.first()
                 val title = og(p.body, "og:title")?.let { unescape(it) } ?: "Facebook"
                 return item(pick, url, title, mapOf("Referer" to "https://www.facebook.com/", "User-Agent" to ua)).copy(kind = "video", mime = "video/mp4")
@@ -220,7 +220,7 @@ object Sites {
 
     private fun vimeo(url: String): MediaItem? {
         val id = vimeo.find(url)?.groupValues?.get(2) ?: return null
-        val t = Net.text("https://player.vimeo.com/video/$id/config", mapOf("User-Agent" to CHROME, "Referer" to url)) ?: return null
+        val t = Net.text("https://player.vimeo.com/video/${id}/config", mapOf("User-Agent" to CHROME, "Referer" to url)) ?: return null
         val j = JSONObject(t)
         val files = j.optJSONObject("request")?.optJSONObject("files") ?: return null
         val title = j.optJSONObject("video")?.optString("title") ?: "Vimeo"
@@ -241,7 +241,7 @@ object Sites {
 
     private fun dailymotion(url: String): MediaItem? {
         val id = dailymotion.find(url)?.groupValues?.get(3) ?: return null
-        val t = Net.text("https://www.dailymotion.com/player/metadata/video/$id", mapOf("User-Agent" to CHROME)) ?: return null
+        val t = Net.text("https://www.dailymotion.com/player/metadata/video/${id}", mapOf("User-Agent" to CHROME)) ?: return null
         val j = JSONObject(t)
         val u = j.optJSONObject("qualities")?.optJSONArray("auto")?.optJSONObject(0)?.optString("url")?.takeIf { it.startsWith("http") } ?: return null
         return MediaItem(u, "hls", pageUrl = url, title = clip(j.optString("title").ifBlank { "Dailymotion" }), headers = mapOf("Referer" to "https://www.dailymotion.com/"))

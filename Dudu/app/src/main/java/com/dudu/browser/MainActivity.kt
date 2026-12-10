@@ -58,11 +58,11 @@ class MainActivity : ComponentActivity() {
             S.bgImage = ""
             S.bgImage = f.absolutePath
             if (S.background < 2) S.background = 2
-        } catch (e: Exception) { Ui.toast("تعذّر استخدام الصورة", R.drawable.ic_image) }
+        } catch (e: Exception) { Ui.toast(tr("تعذّر استخدام الصورة"), R.drawable.ic_image) }
     }
 
     private val roleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (isDefaultBrowser()) Ui.toast("dudu أصبح المتصفح الافتراضي", R.drawable.ic_circle_check)
+        if (isDefaultBrowser()) Ui.toast(tr("dudu أصبح المتصفح الافتراضي"), R.drawable.ic_circle_check)
     }
 
     private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -220,7 +220,7 @@ fun AppRoot() {
         Tabs.select(t)
         t.autoPlayPending = true
         Tabs.load(t, url)
-        Ui.toast("جارِ فتح الحلقة التالية…", R.drawable.ic_skip_forward)
+        Ui.toast(tr("جارِ فتح الحلقة التالية…"), R.drawable.ic_skip_forward)
     }
     val light = d.light
     LaunchedEffect(light) { act?.setLightBars(light) }

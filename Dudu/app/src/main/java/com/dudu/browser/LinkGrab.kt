@@ -20,7 +20,7 @@ object LinkGrab {
 
     fun clean(raw: String): String {
         val t = raw.trim().split(Regex("\\s+")).firstOrNull { it.startsWith("http", true) } ?: raw.trim()
-        return if (t.startsWith("http", true)) t else if (t.contains('.') && !t.contains(' ')) "https://$t" else t
+        return if (t.startsWith("http", true)) t else if (t.contains('.') && !t.contains(' ')) "https://${t}" else t
     }
 
     private val early = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<Result>>()
@@ -44,16 +44,16 @@ object LinkGrab {
 
     private suspend fun find(raw: String): Result = withContext(Dispatchers.IO) {
         val url = clean(raw)
-        if (!Url.isWeb(url)) return@withContext Result.Error("الصق رابطًا صحيحًا يبدأ بـ http")
+        if (!Url.isWeb(url)) return@withContext Result.Error(tr("الصق رابطًا صحيحًا يبدأ بـ http"))
         val referer = mapOf("Referer" to url)
         try {
             // 1. a direct file or stream
             if (MEDIA_EXT.containsMatchIn(url.substringBefore('#'))) {
-                return@withContext Result.Found(MediaItem(url, MediaItem.kindFor(url), headers = mapOf("Referer" to Url.site(url).let { "https://$it/" }), pageUrl = url, title = Url.fileName(url)))
+                return@withContext Result.Found(MediaItem(url, MediaItem.kindFor(url), headers = mapOf("Referer" to Url.site(url).let { "https://${it}/" }), pageUrl = url, title = Url.fileName(url)))
             }
             // 2. YouTube: the qualities are read in the download sheet
             YouTube.id(url)?.let { id ->
-                return@withContext Result.Found(MediaItem(url, "youtube", pageUrl = url, title = "", fileName = "youtube-$id"))
+                return@withContext Result.Found(MediaItem(url, "youtube", pageUrl = url, title = "", fileName = "youtube-${id}"))
             }
             // 2. X / Twitter posts
             xId(url)?.let { id -> x(id, url)?.let { return@withContext Result.Found(it) } }
@@ -76,11 +76,11 @@ object LinkGrab {
 
     /** A short name for what the link points to, shown as soon as it is pasted. */
     fun siteName(url: String): String = when {
-        YouTube.id(url) != null -> "فيديو يوتيوب"
-        xId(url) != null -> "منشور X (تويتر)"
+        YouTube.id(url) != null -> tr("فيديو يوتيوب")
+        xId(url) != null -> tr("منشور X (تويتر)")
         Sites.name(url) != null -> Sites.name(url)!!
-        MEDIA_EXT.containsMatchIn(url.substringBefore('#')) -> "رابط ملف مباشر"
-        else -> "رابط من ${Url.display(url).substringBefore('/')}"
+        MEDIA_EXT.containsMatchIn(url.substringBefore('#')) -> tr("رابط ملف مباشر")
+        else -> tr("رابط من {0}", Url.display(url).substringBefore('/'))
     }
 
     private fun xId(url: String): String? =
@@ -111,9 +111,9 @@ object LinkGrab {
         class Vid(val mid: String, val files: List<Variant>, val hls: String?)
         val vids = mutableListOf<Vid>()
         var title = ""
-        fun matches(v: Vid) = mediaId == null || v.mid == mediaId || v.files.any { it.url.contains("/$mediaId/") } || v.hls?.contains("/$mediaId/") == true
+        fun matches(v: Vid) = mediaId == null || v.mid == mediaId || v.files.any { it.url.contains("/${mediaId}/") } || v.hls?.contains("/${mediaId}/") == true
 
-        Net.text("https://cdn.syndication.twimg.com/tweet-result?id=$id&lang=en&token=$token", emptyMap())?.let { text ->
+        Net.text("https://cdn.syndication.twimg.com/tweet-result?id=${id}&lang=en&token=${token}", emptyMap())?.let { text ->
             try {
                 val j = JSONObject(text)
                 title = j.optString("text").replace(Regex("https?://t\\.co/\\S+"), "").trim().take(80)
@@ -138,7 +138,7 @@ object LinkGrab {
             } catch (e: Exception) { }
         }
         if (vids.none { matches(it) }) { // fallback: fxtwitter api
-            Net.text("https://api.fxtwitter.com/status/$id", emptyMap())?.let { t ->
+            Net.text("https://api.fxtwitter.com/status/${id}", emptyMap())?.let { t ->
                 try {
                     val tw = JSONObject(t).optJSONObject("tweet")
                     if (title.isBlank()) title = tw?.optString("text")?.take(80) ?: ""
@@ -156,7 +156,7 @@ object LinkGrab {
             }
         }
         val v = vids.firstOrNull { matches(it) && (it.files.isNotEmpty() || it.hls != null) } ?: return null
-        return xItem(v.files.map { it.url to it.bandwidth }, v.hls, page, title.ifBlank { "X $id" })
+        return xItem(v.files.map { it.url to it.bandwidth }, v.hls, page, title.ifBlank { "X ${id}" })
     }
 
     /** An X video from its mp4 files (url, bitrate) or its playlist. */

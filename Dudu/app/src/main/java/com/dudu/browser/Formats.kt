@@ -75,25 +75,25 @@ object Formats {
                 else -> file(m)
             }
         } catch (e: Exception) {
-            FmtResult(emptyList(), 0.0, "تعذّر قراءة معلومات الفيديو")
+            FmtResult(emptyList(), 0.0, tr("تعذّر قراءة معلومات الفيديو"))
         }
     }
 
     private fun youtube(m: MediaItem): FmtResult = try {
-        val id = YouTube.id(m.url) ?: YouTube.id(m.pageUrl) ?: throw Fail("رابط يوتيوب غير صحيح")
+        val id = YouTube.id(m.url) ?: YouTube.id(m.pageUrl) ?: throw Fail(tr("رابط يوتيوب غير صحيح"))
         val info = YouTube.info(id)
         val l = YouTube.formats(info)
-        FmtResult(l, info.duration, if (l.isEmpty()) "لا توجد جودات قابلة للتحميل" else null, info.title, info.headers)
+        FmtResult(l, info.duration, if (l.isEmpty()) tr("لا توجد جودات قابلة للتحميل") else null, info.title, info.headers)
     } catch (e: Fail) {
         FmtResult(emptyList(), 0.0, e.message)
     } catch (e: Exception) {
-        FmtResult(emptyList(), 0.0, "تعذّر الاتصال بيوتيوب، تحقق من الإنترنت")
+        FmtResult(emptyList(), 0.0, tr("تعذّر الاتصال بيوتيوب، تحقق من الإنترنت"))
     }
 
     private fun mb(bps: Long, dur: Double) = if (bps > 0 && dur > 0) (bps / 8.0 * dur).toLong() else -1L
 
     private fun detail(w: Int, h: Int, fps: Double, codecs: String, bw: Long): String = listOfNotNull(
-        if (w > 0 && h > 0) "$w×$h" else null,
+        if (w > 0 && h > 0) "${w}×${h}" else null,
         if (fps > 1) "${if (fps % 1.0 == 0.0) fps.toInt().toString() else "%.2f".format(fps).trimEnd('0').trimEnd('.')}fps" else null,
         codecName(codecs).ifEmpty { null },
         if (bw > 0) if (bw >= 1_000_000) "%.1f Mbps".format(bw / 1e6) else "${bw / 1000} kbps" else null,
@@ -102,24 +102,24 @@ object Formats {
     // ------------------------------------------------------------------ HLS
 
     private suspend fun hls(m: MediaItem): FmtResult {
-        val text = Net.text(m.url, m.headers) ?: return FmtResult(emptyList(), 0.0, "تعذّر قراءة قائمة التشغيل")
+        val text = Net.text(m.url, m.headers) ?: return FmtResult(emptyList(), 0.0, tr("تعذّر قراءة قائمة التشغيل"))
         val pl = Hls.parse(m.url, text)
         val out = mutableListOf<Fmt>()
         if (!pl.isMaster) {
-            if (!pl.ended) return FmtResult(emptyList(), 0.0, "هذا بث مباشر ولا يمكن تحميله")
-            if (pl.segments.any { it.key != null && it.key.method != "AES-128" }) return FmtResult(emptyList(), pl.duration, "هذا الفيديو محمي ولا يمكن تحميله")
+            if (!pl.ended) return FmtResult(emptyList(), 0.0, tr("هذا بث مباشر ولا يمكن تحميله"))
+            if (pl.segments.any { it.key != null && it.key.method != "AES-128" }) return FmtResult(emptyList(), pl.duration, tr("هذا الفيديو محمي ولا يمكن تحميله"))
             val exact = pl.segments.takeIf { s -> s.all { it.range != null } }?.sumOf { it.range!![1] } ?: -1L
-            out += Fmt(false, "الأصلية", "جودة واحدة متاحة", 0, 0, exact, false, "hls", m.url, "", true, "mp4")
-            out += Fmt(true, "صوت", "يُستخرج من الفيديو · M4A", 0, AUDIO_BPS, mb(AUDIO_BPS, pl.duration), true, "hls", m.url, "", true, "m4a")
+            out += Fmt(false, tr("الأصلية"), tr("جودة واحدة متاحة"), 0, 0, exact, false, "hls", m.url, "", true, "mp4")
+            out += Fmt(true, tr("صوت"), tr("يُستخرج من الفيديو · M4A"), 0, AUDIO_BPS, mb(AUDIO_BPS, pl.duration), true, "hls", m.url, "", true, "m4a")
             return FmtResult(out, pl.duration)
         }
         val variants = pl.variants.filter { it.url.isNotEmpty() }
-        if (variants.isEmpty()) return FmtResult(emptyList(), 0.0, "لا توجد جودات")
+        if (variants.isEmpty()) return FmtResult(emptyList(), 0.0, tr("لا توجد جودات"))
         // all qualities share one timeline: read the duration from the smallest one
         val probe = variants.minByOrNull { it.bandwidth }!!
         val media = Net.text(probe.url, m.headers)?.let { Hls.parse(probe.url, it) }
-        if (media != null && !media.ended) return FmtResult(emptyList(), 0.0, "هذا بث مباشر ولا يمكن تحميله")
-        if (media != null && media.segments.any { it.key != null && it.key.method != "AES-128" }) return FmtResult(emptyList(), media.duration, "هذا الفيديو محمي ولا يمكن تحميله")
+        if (media != null && !media.ended) return FmtResult(emptyList(), 0.0, tr("هذا بث مباشر ولا يمكن تحميله"))
+        if (media != null && media.segments.any { it.key != null && it.key.method != "AES-128" }) return FmtResult(emptyList(), media.duration, tr("هذا الفيديو محمي ولا يمكن تحميله"))
         val dur = media?.duration ?: 0.0
         for (v in variants.distinctBy { "${it.res}-${it.bandwidth}-${it.codecs}" }) {
             val sound = v.audioUrl != null || v.codecs.isEmpty() || v.codecs.split(',').any { isAudioCodec(it.trim().lowercase()) }
@@ -130,12 +130,12 @@ object Formats {
         }
         if (pl.audioTracks.isNotEmpty()) {
             pl.audioTracks.forEach { t ->
-                val name = listOf(t.name, t.lang).filter { it.isNotBlank() }.distinct().joinToString(" · ").ifEmpty { "صوت" }
-                out += Fmt(true, name, "مسار صوت منفصل · M4A", 0, AUDIO_BPS, mb(AUDIO_BPS, dur), true, "hls", "", t.url, true, "m4a")
+                val name = listOf(t.name, t.lang).filter { it.isNotBlank() }.distinct().joinToString(" · ").ifEmpty { tr("صوت") }
+                out += Fmt(true, name, tr("مسار صوت منفصل · M4A"), 0, AUDIO_BPS, mb(AUDIO_BPS, dur), true, "hls", "", t.url, true, "m4a")
             }
         } else {
             val src = variants.filter { v -> v.codecs.isEmpty() || v.codecs.split(',').any { isAudioCodec(it.trim().lowercase()) } }.minByOrNull { it.bandwidth } ?: probe
-            out += Fmt(true, "صوت", "يُستخرج من أصغر جودة · M4A", 0, AUDIO_BPS, mb(AUDIO_BPS, dur), true, "hls", src.url, "", true, "m4a")
+            out += Fmt(true, tr("صوت"), tr("يُستخرج من أصغر جودة · M4A"), 0, AUDIO_BPS, mb(AUDIO_BPS, dur), true, "hls", src.url, "", true, "m4a")
         }
         return FmtResult(sortFmts(out), dur)
     }
@@ -143,12 +143,12 @@ object Formats {
     // ------------------------------------------------------------------ DASH
 
     private fun dash(m: MediaItem): FmtResult {
-        val text = Net.text(m.url, m.headers) ?: return FmtResult(emptyList(), 0.0, "تعذّر قراءة ملف الفيديو")
+        val text = Net.text(m.url, m.headers) ?: return FmtResult(emptyList(), 0.0, tr("تعذّر قراءة ملف الفيديو"))
         val mpd = Dash.parse(m.url, text)
-        if (mpd.live) return FmtResult(emptyList(), 0.0, "هذا بث مباشر ولا يمكن تحميله")
+        if (mpd.live) return FmtResult(emptyList(), 0.0, tr("هذا بث مباشر ولا يمكن تحميله"))
         val videos = mpd.reps.filter { it.type == "video" && !it.drm }
         val audios = mpd.reps.filter { it.type == "audio" && !it.drm }
-        if (videos.isEmpty() && audios.isEmpty()) return FmtResult(emptyList(), mpd.duration, if (mpd.reps.any { it.drm }) "هذا الفيديو محمي ولا يمكن تحميله" else "لا توجد جودات")
+        if (videos.isEmpty() && audios.isEmpty()) return FmtResult(emptyList(), mpd.duration, if (mpd.reps.any { it.drm }) tr("هذا الفيديو محمي ولا يمكن تحميله") else tr("لا توجد جودات"))
         val bestAudio = audios.maxByOrNull { it.bandwidth }
         val out = mutableListOf<Fmt>()
         videos.forEach { v ->
@@ -162,8 +162,8 @@ object Formats {
         }
         audios.distinctBy { "${it.bandwidth}-${it.lang}-${it.codecs}" }.forEach { a ->
             out += Fmt(
-                true, if (a.bandwidth > 0) "${a.bandwidth / 1000} kbps" else "صوت",
-                listOf(codecName(a.codecs), a.lang).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { "صوت" },
+                true, if (a.bandwidth > 0) "${a.bandwidth / 1000} kbps" else tr("صوت"),
+                listOf(codecName(a.codecs), a.lang).filter { it.isNotBlank() }.joinToString(" · ").ifEmpty { tr("صوت") },
                 0, a.bandwidth, mb(a.bandwidth, mpd.duration), true, "dash", "", a.id, true, if (a.mime.contains("webm")) "webm" else "m4a",
             )
         }
@@ -185,14 +185,14 @@ object Formats {
         val isAudio = m.kind == "audio"
         srcs.forEachIndexed { i, v ->
             out += Fmt(
-                isAudio, if (isAudio) "الأصلي" else if (v.res > 0) v.label else if (srcs.size > 1) "جودة ${i + 1}" else "الأصلية",
+                isAudio, if (isAudio) tr("الأصلي") else if (v.res > 0) v.label else if (srcs.size > 1) tr("جودة {0}", i + 1) else tr("الأصلية"),
                 listOfNotNull(ext.uppercase(), if (v.width > 0) "${v.width}×${v.height}" else null).joinToString(" · "),
                 v.res, v.bandwidth, sizes[i], false, "file", v.url, "", true, ext,
             )
         }
         if (!isAudio) {
             val smallest = srcs.indices.minByOrNull { if (sizes[it] > 0) sizes[it] else Long.MAX_VALUE } ?: 0
-            out += Fmt(true, "صوت", "يُستخرج من الفيديو · M4A", 0, AUDIO_BPS, -1, true, "mix", srcs[smallest].url, "", true, "m4a")
+            out += Fmt(true, tr("صوت"), tr("يُستخرج من الفيديو · M4A"), 0, AUDIO_BPS, -1, true, "mix", srcs[smallest].url, "", true, "m4a")
         }
         FmtResult(sortFmts(out), 0.0)
     }

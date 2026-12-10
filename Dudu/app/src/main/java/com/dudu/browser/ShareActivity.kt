@@ -72,7 +72,7 @@ class ShareActivity : ComponentActivity() {
     }
 
     private fun started(msg: String) {
-        Toast.makeText(this, "dudu: $msg", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "dudu: ${msg}", Toast.LENGTH_SHORT).show()
         finish()
     }
 
@@ -81,7 +81,7 @@ class ShareActivity : ComponentActivity() {
     private fun Popup() {
         var result by remember(link) { mutableStateOf<LinkGrab.Result?>(null) }
         var chosen by remember(link) { mutableStateOf<MediaItem?>(null) }
-        LaunchedEffect(link) { result = if (link.isBlank()) LinkGrab.Result.Error("لم يصل رابط") else LinkGrab.resolve(link) }
+        LaunchedEffect(link) { result = if (link.isBlank()) LinkGrab.Result.Error(tr("لم يصل رابط")) else LinkGrab.resolve(link) }
         ModalBottomSheet(
             onDismissRequest = { finish() }, containerColor = d.bg,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -92,14 +92,14 @@ class ShareActivity : ComponentActivity() {
                     Logo(28.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(LinkGrab.siteName(link), style = ts(13, FontWeight.SemiBold, d.mu), modifier = Modifier.weight(1f), maxLines = 1)
-                    Text("فتح في dudu", style = ts(12, FontWeight.Bold, d.acc), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { openInDudu() }.padding(6.dp))
+                    Text(tr("فتح في dudu"), style = ts(12, FontWeight.Bold, d.acc), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { openInDudu() }.padding(6.dp))
                 }
                 val pick = chosen
                 when (val r = result) {
                     null -> Row(Modifier.fillMaxWidth().padding(28.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.size(22.dp), color = d.acc, strokeWidth = 2.5.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text("جارِ التعرّف على الفيديو…", style = ts(14, c = d.tx))
+                        Text(tr("جارِ التعرّف على الفيديو…"), style = ts(14, c = d.tx))
                     }
                     else -> when {
                         pick != null -> DownloadOptions(pick, { finish() }) { started(it) }
@@ -108,10 +108,10 @@ class ShareActivity : ComponentActivity() {
                         else -> Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Ico(R.drawable.ic_triangle_alert, 28.dp, d.red)
                             Text(
-                                (r as? LinkGrab.Result.Error)?.msg ?: "لم أجد الفيديو في هذا الرابط مباشرة. افتحه في dudu وشغّله ليظهر زر التحميل",
+                                (r as? LinkGrab.Result.Error)?.msg ?: tr("لم أجد الفيديو في هذا الرابط مباشرة. افتحه في dudu وشغّله ليظهر زر التحميل"),
                                 style = ts(14, FontWeight.Medium, d.tx), textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp),
                             )
-                            PrimaryButton("فتح في dudu", Modifier.fillMaxWidth(), R.drawable.ic_download) { openInDudu() }
+                            PrimaryButton(tr("فتح في dudu"), Modifier.fillMaxWidth(), R.drawable.ic_download) { openInDudu() }
                         }
                     }
                 }

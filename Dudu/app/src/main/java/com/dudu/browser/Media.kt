@@ -60,7 +60,7 @@ data class Variant(
         get() = when {
             res > 0 -> "${res}p"
             bandwidth > 0 -> "${bandwidth / 1000} kbps"
-            else -> "تلقائي"
+            else -> tr("تلقائي")
         }
 }
 

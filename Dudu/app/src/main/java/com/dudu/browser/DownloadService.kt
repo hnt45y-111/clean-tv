@@ -70,21 +70,21 @@ class DownloadService : Service() {
         val title = when (running.size) {
             0 -> "dudu"
             1 -> running[0].name
-            else -> "${running.size} تحميلات جارية"
+            else -> tr("{0} تحميلات جارية", running.size)
         }
         val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java).putExtra("open", "downloads").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val pause = PendingIntent.getService(this, 2, Intent(this, DownloadService::class.java).setAction(ACTION_PAUSE_ALL), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CH_PROGRESS)
             .setSmallIcon(R.drawable.ic_download)
             .setContentTitle(title)
-            .setContentText("$pct% · ${formatBytes(Downloads.totalSpeed)}/s")
+            .setContentText("${pct}% · ${formatBytes(Downloads.totalSpeed)}/s")
             .setProgress(100, pct, total <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .setGroup(GROUP)
             .setGroupSummary(true)
-            .addAction(Notification.Action.Builder(null, "إيقاف الكل", pause).build())
+            .addAction(Notification.Action.Builder(null, tr("إيقاف الكل"), pause).build())
             .build()
     }
 
@@ -98,11 +98,11 @@ class DownloadService : Service() {
             val pct = if (it.total > 0) (it.done * 100 / it.total).toInt().coerceIn(0, 100) else 0
             val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java).putExtra("open", "downloads").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val pause = PendingIntent.getService(this, it.id.toInt(), Intent(this, DownloadService::class.java).setAction(ACTION_PAUSE).putExtra("id", it.id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val text = if (it.status == DStatus.QUEUED) "في الانتظار" else if (it.note.isNotEmpty()) it.note
+            val text = if (it.status == DStatus.QUEUED) tr("في الانتظار") else if (it.note.isNotEmpty()) it.note
             else listOfNotNull(
-                "$pct%",
+                "${pct}%",
                 if (it.total > 0) "${formatBytes(it.done)} / ${formatBytes(it.total)}" else formatBytes(it.done),
-                if (it.speed > 0) "${formatBytes(it.speed)}/ث" else null,
+                if (it.speed > 0) tr("{0}/ث", formatBytes(it.speed)) else null,
             ).joinToString(" · ")
             val n = Notification.Builder(this, CH_PROGRESS)
                 .setSmallIcon(R.drawable.ic_download)
@@ -114,7 +114,7 @@ class DownloadService : Service() {
                 .setOnlyAlertOnce(true)
                 .setGroup(GROUP)
                 .setContentIntent(open)
-                .addAction(Notification.Action.Builder(null, "إيقاف مؤقت", pause).build())
+                .addAction(Notification.Action.Builder(null, tr("إيقاف مؤقت"), pause).build())
                 .build()
             try { nm.notify(it.id.toInt(), n); showing += it.id } catch (e: SecurityException) { }
         }
@@ -150,8 +150,8 @@ class DownloadService : Service() {
                 val open = PendingIntent.getActivity(c, 1, Intent(c, MainActivity::class.java).putExtra("open", "downloads").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 val n = Notification.Builder(c, CH_DONE)
                     .setSmallIcon(R.drawable.ic_download)
-                    .setContentTitle("تعذّر التحميل: ${it.name}")
-                    .setContentText(it.error.ifBlank { "اضغط لإعادة المحاولة" })
+                    .setContentTitle(tr("تعذّر التحميل: {0}", it.name))
+                    .setContentText(it.error.ifBlank { tr("اضغط لإعادة المحاولة") })
                     .setAutoCancel(true)
                     .setContentIntent(open)
                     .build()
@@ -161,8 +161,8 @@ class DownloadService : Service() {
 
         fun channels(c: Context) {
             val nm = c.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CH_PROGRESS, "التحميلات الجارية", NotificationManager.IMPORTANCE_LOW))
-            nm.createNotificationChannel(NotificationChannel(CH_DONE, "اكتمال التحميل", NotificationManager.IMPORTANCE_DEFAULT))
+            nm.createNotificationChannel(NotificationChannel(CH_PROGRESS, tr("التحميلات الجارية"), NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CH_DONE, tr("اكتمال التحميل"), NotificationManager.IMPORTANCE_DEFAULT))
         }
 
         fun notifyDone(c: Context, it: DItem) {
@@ -171,7 +171,7 @@ class DownloadService : Service() {
                 val open = PendingIntent.getActivity(c, it.id.toInt(), Intent(c, MainActivity::class.java).putExtra("open", "downloads").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 val n = Notification.Builder(c, CH_DONE)
                     .setSmallIcon(R.drawable.ic_circle_check)
-                    .setContentTitle("اكتمل التحميل")
+                    .setContentTitle(tr("اكتمل التحميل"))
                     .setContentText(it.name)
                     .setOnlyAlertOnce(true)
                     .setAutoCancel(true)

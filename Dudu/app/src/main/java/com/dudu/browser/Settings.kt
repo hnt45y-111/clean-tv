@@ -48,34 +48,39 @@ import org.mozilla.geckoview.StorageController
 @Composable
 fun SettingsRoute(r: String) {
     when (r) {
-        "settings/level" -> Page("حظر الإعلانات") {
-            Text("اختر مستوى الحماية. يمكنك إيقافها لأي موقع من زر الدرع في شريط العنوان.", style = ts(13, c = d.mu), modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp))
+        "settings/level" -> Page(tr("حظر الإعلانات")) {
+            Text(tr("اختر مستوى الحماية. يمكنك إيقافها لأي موقع من زر الدرع في شريط العنوان."), style = ts(13, c = d.mu), modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp))
             LevelPicker(S.adLevel) { S.adLevel = it; Shield.applyEngineBlocking(); Shield.pushConfig() }
-            SectionTitle("الإحصائيات")
+            SectionTitle(tr("الإحصائيات"))
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatBox("إعلان ومتتبع", S.statAds.toString(), Modifier.weight(1f))
-                StatBox("نافذة منبثقة", S.statPopups.toString(), Modifier.weight(1f))
-                StatBox("توجيه مزعج", S.statRedirects.toString(), Modifier.weight(1f))
+                StatBox(tr("إعلان ومتتبع"), S.statAds.toString(), Modifier.weight(1f))
+                StatBox(tr("نافذة منبثقة"), S.statPopups.toString(), Modifier.weight(1f))
+                StatBox(tr("توجيه مزعج"), S.statRedirects.toString(), Modifier.weight(1f))
             }
             Group(Modifier.padding(16.dp)) {
-                SettingRow(R.drawable.ic_hand, "المواقع المستثناة", "${S.exceptions.size} موقع", onClick = { Nav.go("settings/exceptions") }) { Chev() }
+                SettingRow(R.drawable.ic_hand, tr("المواقع المستثناة"), tr("{0} موقع", S.exceptions.size), onClick = { Nav.go("settings/exceptions") }) { Chev() }
             }
         }
-        "settings/exceptions" -> Page("المواقع المستثناة") {
-            if (S.exceptions.isEmpty()) Text("لا توجد مواقع مستثناة. أوقف الحماية لموقع من زر الدرع.", style = ts(14, c = d.mu), modifier = Modifier.padding(22.dp))
+        "settings/exceptions" -> Page(tr("المواقع المستثناة")) {
+            if (S.exceptions.isEmpty()) Text(tr("لا توجد مواقع مستثناة. أوقف الحماية لموقع من زر الدرع."), style = ts(14, c = d.mu), modifier = Modifier.padding(22.dp))
             else Group(Modifier.padding(16.dp)) {
                 S.exceptions.forEach { h ->
                     SettingRow(R.drawable.ic_globe, h) { RoundBtn(R.drawable.ic_trash_2, { S.toggleException(h); Shield.pushConfig() }, 36.dp, tint = d.red) }
                 }
             }
         }
-        "settings/appearance" -> Page("المظهر") { AppearancePicker() }
-        "settings/engine" -> Page("محرك البحث") { EnginePicker() }
-        "settings/bar" -> Page("شريط البحث") { BarPicker() }
-        "settings/tools" -> Page("تخصيص الأدوات") { ToolsPicker() }
-        "settings/player" -> Page("المشغل") { PlayerOptions() }
-        "settings/downloads" -> Page("التحميل") { DownloadOptions() }
-        "settings/about" -> Page("حول dudu") { About() }
+        "settings/appearance" -> Page(tr("المظهر")) { AppearancePicker() }
+        "settings/engine" -> Page(tr("محرك البحث")) { EnginePicker() }
+        "settings/bar" -> Page(tr("شريط البحث")) { BarPicker() }
+        "settings/tools" -> Page(tr("تخصيص الأدوات")) { ToolsPicker() }
+        "settings/player" -> Page(tr("المشغل")) { PlayerOptions() }
+        "settings/downloads" -> Page(tr("التحميل")) { DownloadOptions() }
+        "settings/about" -> Page(tr("حول dudu")) { About() }
+        "settings/lang" -> Page(tr("اللغة")) {
+            val c = androidx.compose.ui.platform.LocalContext.current
+            LanguagePicker(L.lang) { if (it != L.lang) L.change(c, it) }
+            Text(tr("يُعاد تشغيل التطبيق عند تغيير اللغة"), style = ts(12, c = d.mu), modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        }
         else -> SettingsHome()
     }
 }
@@ -93,7 +98,7 @@ private fun SettingsHome() {
     val act = MainActivity.current
     val ctx = LocalContext.current
     var clear by remember { mutableStateOf(false) }
-    Page("الإعدادات") {
+    Page(tr("الإعدادات")) {
         // default browser banner
         if (act != null && !act.isDefaultBrowser()) Row(
             Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(d.acc, d.acc2)))
@@ -103,50 +108,52 @@ private fun SettingsHome() {
             Logo(42.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("اجعل dudu متصفحك الأساسي", style = ts(15, FontWeight.Bold, Color.White))
-                Text("لتفتح الروابط مباشرة مع الحماية", style = ts(12, c = Color(0xDDFFFFFF)))
+                Text(tr("اجعل dudu متصفحك الأساسي"), style = ts(15, FontWeight.Bold, Color.White))
+                Text(tr("لتفتح الروابط مباشرة مع الحماية"), style = ts(12, c = Color(0xDDFFFFFF)))
             }
             Ico(R.drawable.ic_chevron_left, 20.dp, Color.White)
         }
-        SectionTitle("الحماية")
+        SectionTitle(tr("الحماية"))
         Group(Modifier.padding(horizontal = 16.dp)) {
-            SettingRow(levelIcons[S.adLevel], "حظر الإعلانات والمنبثقات", levelDesc[S.adLevel], onClick = { Nav.go("settings/level") }) { ValuePill(levelNames[S.adLevel], d.acc) }
+            SettingRow(levelIcons[S.adLevel], tr("حظر الإعلانات والمنبثقات"), levelDesc[S.adLevel], onClick = { Nav.go("settings/level") }) { ValuePill(levelNames[S.adLevel], d.acc) }
             Divider()
-            SettingRow(R.drawable.ic_hand, "المواقع المستثناة", "${S.exceptions.size} موقع", onClick = { Nav.go("settings/exceptions") }) { Chev() }
+            SettingRow(R.drawable.ic_hand, tr("المواقع المستثناة"), tr("{0} موقع", S.exceptions.size), onClick = { Nav.go("settings/exceptions") }) { Chev() }
         }
-        SectionTitle("الشكل والتصفح")
+        SectionTitle(tr("الشكل والتصفح"))
         Group(Modifier.padding(horizontal = 16.dp)) {
-            SettingRow(R.drawable.ic_palette, "المظهر", "${themeNames[S.themeMode]} · ${ACCENTS[S.accent.coerceIn(0, ACCENTS.lastIndex)].name}", onClick = { Nav.go("settings/appearance") }) { Chev() }
+            SettingRow(R.drawable.ic_palette, tr("المظهر"), "${themeNames[S.themeMode]} · ${ACCENTS[S.accent.coerceIn(0, ACCENTS.lastIndex)].name}", onClick = { Nav.go("settings/appearance") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_search, "محرك البحث", ENGINES[S.engine.coerceIn(0, ENGINES.lastIndex)].name, onClick = { Nav.go("settings/engine") }) { Chev() }
+            SettingRow(R.drawable.ic_search, tr("محرك البحث"), ENGINES[S.engine.coerceIn(0, ENGINES.lastIndex)].name, onClick = { Nav.go("settings/engine") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_panel_bottom, "شريط البحث", barNames[S.barMode], onClick = { Nav.go("settings/bar") }) { Chev() }
+            SettingRow(R.drawable.ic_panel_bottom, tr("شريط البحث"), barNames[S.barMode], onClick = { Nav.go("settings/bar") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_blocks, "تخصيص الأدوات", "${S.tools.size} في الشريط", onClick = { Nav.go("settings/tools") }) { Chev() }
+            SettingRow(R.drawable.ic_blocks, tr("تخصيص الأدوات"), tr("{0} في الشريط", S.tools.size), onClick = { Nav.go("settings/tools") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_layers, "استعادة التبويبات", "فتح التبويبات السابقة عند التشغيل") { DSwitch(S.restoreTabs) { S.restoreTabs = it; if (it) Tabs.saveState() else S.savedTabs = emptyList() } }
+            SettingRow(R.drawable.ic_layers, tr("استعادة التبويبات"), tr("فتح التبويبات السابقة عند التشغيل")) { DSwitch(S.restoreTabs) { S.restoreTabs = it; if (it) Tabs.saveState() else S.savedTabs = emptyList() } }
         }
-        SectionTitle("الفيديو والتحميل")
+        SectionTitle(tr("الفيديو والتحميل"))
         Group(Modifier.padding(horizontal = 16.dp)) {
-            SettingRow(R.drawable.ic_clapperboard, "المشغل", if (S.autoOpenPlayer) "يفتح تلقائيًا عند التشغيل" else "يدوي", onClick = { Nav.go("settings/player") }) { Chev() }
+            SettingRow(R.drawable.ic_clapperboard, tr("المشغل"), if (S.autoOpenPlayer) tr("يفتح من زر ملء الشاشة") else tr("يدوي"), onClick = { Nav.go("settings/player") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_zap, "التحميل", "${S.connections} اتصالات · ${S.parallelDownloads} ملفات معًا" + if (S.accelerate) " · المسرّع" else "", onClick = { Nav.go("settings/downloads") }) { Chev() }
+            SettingRow(R.drawable.ic_zap, tr("التحميل"), tr("{0} اتصالات · {1} ملفات معًا", S.connections, S.parallelDownloads) + if (S.accelerate) tr(" · المسرّع") else "", onClick = { Nav.go("settings/downloads") }) { Chev() }
         }
-        SectionTitle("البيانات")
+        SectionTitle(tr("البيانات"))
         Group(Modifier.padding(horizontal = 16.dp)) {
-            SettingRow(R.drawable.ic_history, "السجل", "${Library.history.size} صفحة", onClick = { Nav.go("history") }) { Chev() }
+            SettingRow(R.drawable.ic_history, tr("السجل"), tr("{0} صفحة", Library.history.size), onClick = { Nav.go("history") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_bookmark, "المفضلة", "${Library.bookmarks.size} موقع", onClick = { Nav.go("bookmarks") }) { Chev() }
+            SettingRow(R.drawable.ic_bookmark, tr("المفضلة"), tr("{0} موقع", Library.bookmarks.size), onClick = { Nav.go("bookmarks") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_eraser, "مسح بيانات التصفح", "الكوكيز، الذاكرة المؤقتة، السجل", onClick = { clear = true }) { Chev() }
+            SettingRow(R.drawable.ic_eraser, tr("مسح بيانات التصفح"), tr("الكوكيز، الذاكرة المؤقتة، السجل"), onClick = { clear = true }) { Chev() }
         }
-        SectionTitle("عام")
+        SectionTitle(tr("عام"))
         Group(Modifier.padding(horizontal = 16.dp)) {
-            SettingRow(R.drawable.ic_app_window, "المتصفح الافتراضي", if (act?.isDefaultBrowser() == true) "dudu هو المتصفح الأساسي" else "غير مفعّل", onClick = { act?.requestDefaultBrowser() }) { Chev() }
+            SettingRow(R.drawable.ic_globe, tr("اللغة"), L.LANGS.firstOrNull { it.code == L.lang }?.name ?: "", onClick = { Nav.go("settings/lang") }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_sparkles, "إعادة التهيئة", "تشغيل خطوات الإعداد الأولى من جديد", onClick = { Nav.reset(); S.onboarded = false }) { Chev() }
+            SettingRow(R.drawable.ic_app_window, tr("المتصفح الافتراضي"), if (act?.isDefaultBrowser() == true) tr("dudu هو المتصفح الأساسي") else tr("غير مفعّل"), onClick = { act?.requestDefaultBrowser() }) { Chev() }
             Divider()
-            SettingRow(R.drawable.ic_info, "حول dudu", "الإصدار ${appVersion(ctx)}", onClick = { Nav.go("settings/about") }) { Chev() }
+            SettingRow(R.drawable.ic_sparkles, tr("إعادة التهيئة"), tr("تشغيل خطوات الإعداد الأولى من جديد"), onClick = { Nav.reset(); S.onboarded = false }) { Chev() }
+            Divider()
+            SettingRow(R.drawable.ic_info, tr("حول dudu"), tr("الإصدار {0}", appVersion(ctx)), onClick = { Nav.go("settings/about") }) { Chev() }
         }
     }
     if (clear) ClearDialog { clear = false }
@@ -161,12 +168,12 @@ private fun ClearDialog(close: () -> Unit) {
     var cache by remember { mutableStateOf(true) }
     AlertDialog(
         onDismissRequest = close, containerColor = d.s1,
-        title = { Text("مسح بيانات التصفح", style = ts(17, FontWeight.Bold, d.tx)) },
+        title = { Text(tr("مسح بيانات التصفح"), style = ts(17, FontWeight.Bold, d.tx)) },
         text = {
             Column {
-                CheckRow("السجل", history) { history = it }
-                CheckRow("الكوكيز وبيانات المواقع", cookies) { cookies = it }
-                CheckRow("الصور والملفات المؤقتة", cache) { cache = it }
+                CheckRow(tr("السجل"), history) { history = it }
+                CheckRow(tr("الكوكيز وبيانات المواقع"), cookies) { cookies = it }
+                CheckRow(tr("الصور والملفات المؤقتة"), cache) { cache = it }
             }
         },
         confirmButton = {
@@ -176,11 +183,11 @@ private fun ClearDialog(close: () -> Unit) {
                 if (cookies) flags = flags or StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.DOM_STORAGES or StorageController.ClearFlags.SITE_DATA or StorageController.ClearFlags.AUTH_SESSIONS
                 if (cache) flags = flags or StorageController.ClearFlags.ALL_CACHES
                 if (flags != 0L) Tabs.runtime.storageController.clearData(flags)
-                Ui.toast("تم المسح", R.drawable.ic_circle_check)
+                Ui.toast(tr("تم المسح"), R.drawable.ic_circle_check)
                 close()
-            }) { Text("مسح", style = ts(14, FontWeight.Bold, d.red)) }
+            }) { Text(tr("مسح"), style = ts(14, FontWeight.Bold, d.red)) }
         },
-        dismissButton = { TextButton(close) { Text("إلغاء", style = ts(14, c = d.mu)) } },
+        dismissButton = { TextButton(close) { Text(tr("إلغاء"), style = ts(14, c = d.mu)) } },
     )
 }
 
@@ -195,15 +202,15 @@ private fun CheckRow(text: String, on: Boolean, set: (Boolean) -> Unit) {
 
 // ------------------------------------------------------------------ shared pickers (used by onboarding too)
 
-val themeNames = listOf("داكن", "فاتح", "أسود AMOLED", "حسب النظام")
+val themeNames = listOf(tr("داكن"), tr("فاتح"), tr("أسود AMOLED"), tr("حسب النظام"))
 val themeIcons = listOf(R.drawable.ic_moon, R.drawable.ic_sun, R.drawable.ic_smartphone, R.drawable.ic_sparkles)
-val bgNames = listOf("لون ثابت", "تدرّج", "صورة", "ضبابي")
-val barNames = listOf("في الأعلى", "في الأسفل", "يختفي عند التمرير", "مخفي · يظهر بالسحب")
+val bgNames = listOf(tr("لون ثابت"), tr("تدرّج"), tr("صورة"), tr("ضبابي"))
+val barNames = listOf(tr("في الأعلى"), tr("في الأسفل"), tr("يختفي عند التمرير"), tr("مخفي · يظهر بالسحب"))
 private val barDesc = listOf(
-    "شريط العنوان أعلى الشاشة والأدوات في الأسفل",
-    "كل شيء في الأسفل قريب من إبهامك",
-    "يختفي عند النزول في الصفحة ويعود عند الصعود",
-    "شاشة كاملة للصفحة، اسحب من الأسفل لإظهاره",
+    tr("شريط العنوان أعلى الشاشة والأدوات في الأسفل"),
+    tr("كل شيء في الأسفل قريب من إبهامك"),
+    tr("يختفي عند النزول في الصفحة ويعود عند الصعود"),
+    tr("شاشة كاملة للصفحة، اسحب من الأسفل لإظهاره"),
 )
 private val barIcons = listOf(R.drawable.ic_panel_top, R.drawable.ic_panel_bottom, R.drawable.ic_arrow_down, R.drawable.ic_eye_off)
 
@@ -211,7 +218,7 @@ private val barIcons = listOf(R.drawable.ic_panel_top, R.drawable.ic_panel_botto
 @Composable
 fun AppearancePicker() {
     val act = MainActivity.current
-    SectionTitle("الوضع")
+    SectionTitle(tr("الوضع"))
     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         themeNames.forEachIndexed { i, n ->
             val p = palette(i, S.accent, true)
@@ -232,7 +239,7 @@ fun AppearancePicker() {
             }
         }
     }
-    SectionTitle("لون التطبيق")
+    SectionTitle(tr("لون التطبيق"))
     FlowRow(Modifier.padding(horizontal = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), maxItemsInEachRow = 4) {
         ACCENTS.forEachIndexed { i, a ->
             val sel = S.accent == i
@@ -249,7 +256,7 @@ fun AppearancePicker() {
             }
         }
     }
-    SectionTitle("الخلفية")
+    SectionTitle(tr("الخلفية"))
     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         bgNames.forEachIndexed { i, n ->
             val sel = S.background == i
@@ -274,7 +281,7 @@ fun AppearancePicker() {
         }
     }
     if (S.background >= 2) Row(Modifier.padding(16.dp)) {
-        GhostButton(if (S.bgImage.isEmpty()) "اختيار صورة" else "تغيير الصورة", Modifier.fillMaxWidth(), R.drawable.ic_image) { act?.pickBackground() }
+        GhostButton(if (S.bgImage.isEmpty()) tr("اختيار صورة") else tr("تغيير الصورة"), Modifier.fillMaxWidth(), R.drawable.ic_image) { act?.pickBackground() }
     }
 }
 
@@ -295,7 +302,7 @@ fun EnginePicker() {
     }
 }
 
-private val engineDesc = listOf("الأشهر والأدق نتائج", "بحث خاص بدون تتبع", "من مايكروسوفت", "مستقل ويحترم الخصوصية")
+private val engineDesc = listOf(tr("الأشهر والأدق نتائج"), tr("بحث خاص بدون تتبع"), tr("من مايكروسوفت"), tr("مستقل ويحترم الخصوصية"))
 
 @Composable
 fun BarPicker() {
@@ -335,7 +342,7 @@ private fun BarPreview(mode: Int) {
 @Composable
 fun ToolsPicker() {
     val inBar = S.tools
-    Text("اختر حتى ${Tools.MAX_IN_BAR} أدوات للشريط السفلي، والباقي يظهر في القائمة.", style = ts(13, c = d.mu), modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp))
+    Text(tr("اختر حتى {0} أدوات للشريط السفلي، والباقي يظهر في القائمة.", Tools.MAX_IN_BAR), style = ts(13, c = d.mu), modifier = Modifier.padding(horizontal = 22.dp, vertical = 6.dp))
     // live preview
     Row(
         Modifier.padding(16.dp).fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp)).background(d.s1).border(1.dp, d.bd, RoundedCornerShape(18.dp)).padding(horizontal = 6.dp),
@@ -344,7 +351,7 @@ fun ToolsPicker() {
         inBar.mapNotNull { Tools.byId(it) }.forEach { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Ico(it.icon, 22.dp, d.tx) } }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Ico(R.drawable.ic_ellipsis_vertical, 22.dp, d.mu) }
     }
-    SectionTitle("في الشريط (${inBar.size}/${Tools.MAX_IN_BAR})", "الافتراضي") { S.tools = Tools.DEFAULT }
+    SectionTitle(tr("في الشريط ({0}/{1})", inBar.size, Tools.MAX_IN_BAR), tr("الافتراضي")) { S.tools = Tools.DEFAULT }
     Group(Modifier.padding(horizontal = 16.dp)) {
         inBar.forEachIndexed { i, id ->
             val t = Tools.byId(id) ?: return@forEachIndexed
@@ -360,7 +367,7 @@ fun ToolsPicker() {
             }
         }
     }
-    SectionTitle("أدوات متاحة")
+    SectionTitle(tr("أدوات متاحة"))
     Group(Modifier.padding(horizontal = 16.dp)) {
         Tools.ALL.filter { it.id !in inBar }.forEach { t ->
             val full = inBar.size >= Tools.MAX_IN_BAR
@@ -377,59 +384,59 @@ fun ToolsPicker() {
 @Composable
 fun PlayerOptions() {
     Group(Modifier.padding(16.dp)) {
-        SettingRow(R.drawable.ic_clapperboard, "مشغل dudu هو الأساسي", "يشتغل الفيديو بمكانه في الصفحة بمشغل dudu فورًا") { DSwitch(S.autoOpenPlayer) { S.autoOpenPlayer = it; Shield.pushConfig() } }
+        SettingRow(R.drawable.ic_clapperboard, tr("مشغل dudu هو الأساسي"), tr("يفتح مشغل dudu عند الضغط على زر ملء الشاشة في الموقع")) { DSwitch(S.autoOpenPlayer) { S.autoOpenPlayer = it; Shield.pushConfig() } }
         Divider()
-        SettingRow(R.drawable.ic_list_end, "تشغيل التالي تلقائيًا", "ينتقل للفيديو أو الحلقة التالية بعد 5 ثوانٍ") { DSwitch(S.autoplayNext) { S.autoplayNext = it } }
+        SettingRow(R.drawable.ic_list_end, tr("تشغيل التالي تلقائيًا"), tr("ينتقل للفيديو أو الحلقة التالية بعد 5 ثوانٍ")) { DSwitch(S.autoplayNext) { S.autoplayNext = it } }
     }
-    SectionTitle("سرعة التشغيل الافتراضية")
+    SectionTitle(tr("سرعة التشغيل الافتراضية"))
     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("0.75", "1.0", "1.25", "1.5", "2.0").forEach { sp -> Chip("${sp.removeSuffix(".0")}x", S.playerSpeed == sp, { S.playerSpeed = sp }) }
     }
-    SectionTitle("داخل المشغل")
+    SectionTitle(tr("داخل المشغل"))
     Group(Modifier.padding(horizontal = 16.dp)) {
-        SettingRow(R.drawable.ic_download, "زر التحميل", "مع اختيار الجودة")
+        SettingRow(R.drawable.ic_download, tr("زر التحميل"), tr("مع اختيار الجودة"))
         Divider()
-        SettingRow(R.drawable.ic_skip_forward, "التالي والسابق", "مع العدّ التنازلي للتالي")
+        SettingRow(R.drawable.ic_skip_forward, tr("التالي والسابق"), tr("مع العدّ التنازلي للتالي"))
         Divider()
-        SettingRow(R.drawable.ic_maximize, "شاشة كاملة بالعرض", "زر واحد للتدوير")
+        SettingRow(R.drawable.ic_maximize, tr("شاشة كاملة بالعرض"), tr("زر واحد للتدوير"))
         Divider()
-        SettingRow(R.drawable.ic_hand, "الإيماءات", "نقرتان للتقديم ±10ث، السحب يسارًا للسطوع ويمينًا للصوت")
+        SettingRow(R.drawable.ic_hand, tr("الإيماءات"), tr("نقرتان للتقديم ±10ث، السحب يسارًا للسطوع ويمينًا للصوت"))
     }
 }
 
 @Composable
 fun DownloadOptions() {
     Group(Modifier.padding(16.dp)) {
-        SettingRow(R.drawable.ic_zap, "مسرّع التحميل", if (S.accelerate) "مفعّل: يستغل كامل سرعة الإنترنت" else "متوقف") { DSwitch(S.accelerate) { S.accelerate = it } }
+        SettingRow(R.drawable.ic_zap, tr("مسرّع التحميل"), if (S.accelerate) tr("مفعّل: يستغل كامل سرعة الإنترنت") else tr("متوقف")) { DSwitch(S.accelerate) { S.accelerate = it } }
     }
     Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 6.dp)) {
-        Text("كيف يعمل؟", style = ts(13, FontWeight.SemiBold, d.tx))
+        Text(tr("كيف يعمل؟"), style = ts(13, FontWeight.SemiBold, d.tx))
         listOf(
-            "يقسّم الملف إلى قطع أصغر ويحمّلها معًا من عدة اتصالات.",
-            "يزيد عدد الاتصالات تدريجيًا (حتى 32) ما دامت السرعة ترتفع، ويتوقف عن الزيادة عندما يمتلئ خط الإنترنت أو يحدّ الخادم.",
-            "يراقب كل اتصال؛ الاتصال الأبطأ بكثير من البقية يُقطع ويُفتح بدله اتصال جديد (غالبًا عبر مسار أسرع).",
-            "في النهاية يحمّل آخر القطع من اتصالين معًا ويأخذ الأسرع، فلا ينتظر الملف قطعة واحدة بطيئة.",
-            "في فيديوهات البث (m3u8 وغيرها) يضاعف عدد الأجزاء التي تُحمّل معًا.",
-        ).forEach { t -> Text("•  $t", style = ts(12, c = d.mu), modifier = Modifier.padding(top = 4.dp)) }
-        Text("لا يتجاوز سرعة باقتك؛ هو يقرّب التحميل منها قدر الإمكان. قد يستهلك البطارية والبيانات أكثر قليلًا.", style = ts(12, FontWeight.Medium, d.acc), modifier = Modifier.padding(top = 6.dp))
+            tr("يقسّم الملف إلى قطع أصغر ويحمّلها معًا من عدة اتصالات."),
+            tr("يزيد عدد الاتصالات تدريجيًا (حتى 32) ما دامت السرعة ترتفع، ويتوقف عن الزيادة عندما يمتلئ خط الإنترنت أو يحدّ الخادم."),
+            tr("يراقب كل اتصال؛ الاتصال الأبطأ بكثير من البقية يُقطع ويُفتح بدله اتصال جديد (غالبًا عبر مسار أسرع)."),
+            tr("في النهاية يحمّل آخر القطع من اتصالين معًا ويأخذ الأسرع، فلا ينتظر الملف قطعة واحدة بطيئة."),
+            tr("في فيديوهات البث (m3u8 وغيرها) يضاعف عدد الأجزاء التي تُحمّل معًا."),
+        ).forEach { t -> Text("•  ${t}", style = ts(12, c = d.mu), modifier = Modifier.padding(top = 4.dp)) }
+        Text(tr("لا يتجاوز سرعة باقتك؛ هو يقرّب التحميل منها قدر الإمكان. قد يستهلك البطارية والبيانات أكثر قليلًا."), style = ts(12, FontWeight.Medium, d.acc), modifier = Modifier.padding(top = 6.dp))
     }
-    SectionTitle("اتصالات لكل ملف: ${S.connections}")
-    Text("كلما زاد العدد زادت السرعة. بعض الخوادم تحدّ من الاتصالات.", style = ts(12, c = d.mu), modifier = Modifier.padding(horizontal = 22.dp))
+    SectionTitle(tr("اتصالات لكل ملف: {0}", S.connections))
+    Text(tr("كلما زاد العدد زادت السرعة. بعض الخوادم تحدّ من الاتصالات."), style = ts(12, c = d.mu), modifier = Modifier.padding(horizontal = 22.dp))
     Slider(
         S.connections.toFloat(), { S.connections = it.toInt() }, valueRange = 1f..32f, steps = 30,
         colors = SliderDefaults.colors(thumbColor = d.acc, activeTrackColor = d.acc, inactiveTrackColor = d.s2),
         modifier = Modifier.padding(horizontal = 18.dp),
     )
-    SectionTitle("تحميلات في نفس الوقت: ${S.parallelDownloads}")
+    SectionTitle(tr("تحميلات في نفس الوقت: {0}", S.parallelDownloads))
     Slider(
         S.parallelDownloads.toFloat(), { S.parallelDownloads = it.toInt() }, valueRange = 1f..6f, steps = 4,
         colors = SliderDefaults.colors(thumbColor = d.acc, activeTrackColor = d.acc, inactiveTrackColor = d.s2),
         modifier = Modifier.padding(horizontal = 18.dp),
     )
     Group(Modifier.padding(16.dp)) {
-        SettingRow(R.drawable.ic_wifi, "التحميل عبر Wi-Fi فقط", "يتوقف مؤقتًا على بيانات الهاتف") { DSwitch(S.wifiOnly) { S.wifiOnly = it; Downloads.schedule() } }
+        SettingRow(R.drawable.ic_wifi, tr("التحميل عبر Wi-Fi فقط"), tr("يتوقف مؤقتًا على بيانات الهاتف")) { DSwitch(S.wifiOnly) { S.wifiOnly = it; Downloads.schedule() } }
         Divider()
-        SettingRow(R.drawable.ic_folder_down, "مكان الحفظ", "Download/dudu")
+        SettingRow(R.drawable.ic_folder_down, tr("مكان الحفظ"), "Download/dudu")
     }
 }
 
@@ -440,14 +447,14 @@ private fun About() {
         Logo(84.dp)
         Spacer(Modifier.height(10.dp))
         Wordmark(34)
-        Text("الإصدار ${appVersion(ctx)}", style = ts(13, c = d.mu), modifier = Modifier.padding(top = 4.dp))
-        Text("متصفح ومدير تحميل سريع مع مشغل فيديو كامل وحماية من الإعلانات والتوجيه المزعج.", style = ts(14, c = d.tx), modifier = Modifier.padding(top = 16.dp))
+        Text(tr("الإصدار {0}", appVersion(ctx)), style = ts(13, c = d.mu), modifier = Modifier.padding(top = 4.dp))
+        Text(tr("متصفح ومدير تحميل سريع مع مشغل فيديو كامل وحماية من الإعلانات والتوجيه المزعج."), style = ts(14, c = d.tx), modifier = Modifier.padding(top = 16.dp))
     }
-    SectionTitle("مبني على")
+    SectionTitle(tr("مبني على"))
     Group(Modifier.padding(horizontal = 16.dp)) {
-        SettingRow(R.drawable.ic_globe, "GeckoView", "محرك Mozilla · MPL 2.0", onClick = { open(ctx, "https://mozilla.github.io/geckoview/") })
+        SettingRow(R.drawable.ic_globe, "GeckoView", tr("محرك Mozilla · MPL 2.0"), onClick = { open(ctx, "https://mozilla.github.io/geckoview/") })
         Divider()
-        SettingRow(R.drawable.ic_shield, "Ghostery Adblocker + قوائم uBlock Origin", "MPL 2.0 · GPLv3 · CC BY-SA", onClick = { open(ctx, "https://github.com/ghostery/adblocker") })
+        SettingRow(R.drawable.ic_shield, tr("Ghostery Adblocker + قوائم uBlock Origin"), "MPL 2.0 · GPLv3 · CC BY-SA", onClick = { open(ctx, "https://github.com/ghostery/adblocker") })
         Divider()
         SettingRow(R.drawable.ic_film, "AndroidX Media3", "Apache 2.0")
         Divider()

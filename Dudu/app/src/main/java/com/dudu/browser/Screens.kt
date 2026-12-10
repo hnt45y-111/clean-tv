@@ -70,7 +70,7 @@ fun HomePage(tab: Tab) {
                 Wordmark(34)
                 if (tab.private) Row(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(12.dp)).background(d.accSoft).padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ico(R.drawable.ic_eye_off, 15.dp, d.acc); Spacer(Modifier.width(6.dp))
-                    Text("تبويب خفي · لا يُحفظ السجل", style = ts(12, FontWeight.Medium, d.acc))
+                    Text(tr("تبويب خفي · لا يُحفظ السجل"), style = ts(12, FontWeight.Medium, d.acc))
                 }
             }
             // search box
@@ -81,7 +81,7 @@ fun HomePage(tab: Tab) {
             ) {
                 Ico(R.drawable.ic_search, 20.dp, d.mu)
                 Spacer(Modifier.width(10.dp))
-                Text("ابحث أو اكتب رابطًا", style = ts(15, c = d.mu), modifier = Modifier.weight(1f))
+                Text(tr("ابحث أو اكتب رابطًا"), style = ts(15, c = d.mu), modifier = Modifier.weight(1f))
                 Text(ENGINES[S.engine.coerceIn(0, ENGINES.lastIndex)].name, style = ts(12, FontWeight.Medium, d.acc),
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(d.accSoft).clickable { Nav.go("settings/engine") }.padding(horizontal = 9.dp, vertical = 4.dp))
             }
@@ -97,14 +97,14 @@ fun HomePage(tab: Tab) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("الحماية: ${levelNames[S.adLevel]}", style = ts(15, FontWeight.Bold, Color.White))
-                    Text("${S.statAds} إعلان · ${S.statPopups} منبثقة · ${S.statRedirects} توجيه", style = ts(12, c = Color(0xDDFFFFFF)))
+                    Text(tr("الحماية: {0}", levelNames[S.adLevel]), style = ts(15, FontWeight.Bold, Color.White))
+                    Text(tr("{0} إعلان · {1} منبثقة · {2} توجيه", S.statAds, S.statPopups, S.statRedirects), style = ts(12, c = Color(0xDDFFFFFF)))
                 }
                 Ico(R.drawable.ic_chevron_left, 20.dp, Color.White)
             }
 
             // quick access
-            SectionTitle("الوصول السريع", "الكل") { Nav.go("bookmarks") }
+            SectionTitle(tr("الوصول السريع"), tr("الكل")) { Nav.go("bookmarks") }
             FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp), maxItemsInEachRow = 4) {
                 Library.bookmarks.take(8).forEach { e ->
                     Column(
@@ -120,7 +120,7 @@ fun HomePage(tab: Tab) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(Modifier.size(50.dp).clip(CircleShape).border(1.5.dp, d.bd, CircleShape), contentAlignment = Alignment.Center) { Ico(R.drawable.ic_plus, 20.dp, d.mu) }
-                    Text("إضافة", style = ts(11, c = d.mu), modifier = Modifier.padding(top = 6.dp))
+                    Text(tr("إضافة"), style = ts(11, c = d.mu), modifier = Modifier.padding(top = 6.dp))
                 }
                 repeat((4 - (Library.bookmarks.take(8).size + 1) % 4) % 4) { Spacer(Modifier.weight(1f)) }
             }
@@ -128,7 +128,7 @@ fun HomePage(tab: Tab) {
             // downloads
             val recent = Downloads.items.take(3)
             if (recent.isNotEmpty()) {
-                SectionTitle("آخر التحميلات", "الكل") { Nav.go("downloads") }
+                SectionTitle(tr("آخر التحميلات"), tr("الكل")) { Nav.go("downloads") }
                 Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     recent.forEach { DownloadRow(it, compact = true) }
                 }
@@ -144,12 +144,12 @@ fun TabsScreen() {
     var privateMode by remember { mutableStateOf(Tabs.current?.private == true) }
     val list = Tabs.list.filter { it.private == privateMode }
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        TopBar("التبويبات", { Nav.back() }) {
-            if (list.isNotEmpty()) Text("إغلاق الكل", style = ts(13, FontWeight.SemiBold, d.red), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { Tabs.closeAll(privateMode); Nav.back() }.padding(8.dp))
+        TopBar(tr("التبويبات"), { Nav.back() }) {
+            if (list.isNotEmpty()) Text(tr("إغلاق الكل"), style = ts(13, FontWeight.SemiBold, d.red), modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { Tabs.closeAll(privateMode); Nav.back() }.padding(8.dp))
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("عادية ${Tabs.list.count { !it.private }}", !privateMode, { privateMode = false }, R.drawable.ic_layers)
-            Chip("خفية ${Tabs.list.count { it.private }}", privateMode, { privateMode = true }, R.drawable.ic_eye_off)
+            Chip(tr("عادية {0}", Tabs.list.count { !it.private }), !privateMode, { privateMode = false }, R.drawable.ic_layers)
+            Chip(tr("خفية {0}", Tabs.list.count { it.private }), privateMode, { privateMode = true }, R.drawable.ic_eye_off)
         }
         LazyVerticalGrid(GridCells.Adaptive(160.dp), Modifier.weight(1f), contentPadding = PaddingValues(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(list, key = { it.id }) { t ->
@@ -161,18 +161,18 @@ fun TabsScreen() {
                     Row(Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Letter(Url.display(t.url).ifEmpty { "d" }, 22.dp)
                         Spacer(Modifier.width(7.dp))
-                        Text(t.title.ifBlank { if (t.isHome) "الصفحة الرئيسية" else Url.display(t.url) }, style = ts(12, FontWeight.SemiBold, d.tx), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(t.title.ifBlank { if (t.isHome) tr("الصفحة الرئيسية") else Url.display(t.url) }, style = ts(12, FontWeight.SemiBold, d.tx), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Box(Modifier.size(32.dp).clip(CircleShape).clickable { Tabs.close(t) }, contentAlignment = Alignment.Center) { Ico(R.drawable.ic_x, 16.dp, d.mu) }
                     }
                     Box(Modifier.fillMaxWidth().aspectRatio(1.05f).padding(8.dp).clip(RoundedCornerShape(14.dp))) {
                         Thumb(t.url.ifEmpty { "home" }, if (t.isHome) R.drawable.ic_house else if (t.media.isNotEmpty()) R.drawable.ic_play else R.drawable.ic_globe, Modifier.fillMaxSize(),
-                            t.media.count { it.playable }.takeIf { it > 0 }?.let { "$it فيديو" })
+                            t.media.count { it.playable }.takeIf { it > 0 }?.let { tr("{0} فيديو", it) })
                     }
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton(if (privateMode) "تبويب خفي جديد" else "تبويب جديد", Modifier.weight(1f), R.drawable.ic_plus) {
+            PrimaryButton(if (privateMode) tr("تبويب خفي جديد") else tr("تبويب جديد"), Modifier.weight(1f), R.drawable.ic_plus) {
                 Tabs.create(private = privateMode); Nav.back(); B.editing = true
             }
         }
@@ -195,7 +195,7 @@ fun DownloadsScreen() {
         }
     }
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        TopBar("التحميلات", { Nav.back() }) {
+        TopBar(tr("التحميلات"), { Nav.back() }) {
             RoundBtn(R.drawable.ic_settings, { Nav.go("settings/downloads") })
         }
         LinkBox()
@@ -209,24 +209,24 @@ fun DownloadsScreen() {
             Ico(R.drawable.ic_zap, 26.dp, Color.White)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("${formatBytes(Downloads.totalSpeed)}/ث", style = ts(22, FontWeight.Bold, Color.White))
-                Text("${running.size} قيد التحميل · " + (if (S.accelerate) "المسرّع يعمل ⚡" else "${S.connections} اتصالات لكل ملف"), style = ts(12, c = Color(0xDDFFFFFF)))
+                Text(tr("{0}/ث", formatBytes(Downloads.totalSpeed)), style = ts(22, FontWeight.Bold, Color.White))
+                Text(tr("{0} قيد التحميل · ", running.size) + (if (S.accelerate) tr("المسرّع يعمل ⚡") else tr("{0} اتصالات لكل ملف", S.connections)), style = ts(12, c = Color(0xDDFFFFFF)))
             }
-            Text("إيقاف الكل", style = ts(13, FontWeight.Bold, Color.White), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)).clickable { Downloads.pauseAll() }.padding(horizontal = 12.dp, vertical = 8.dp))
+            Text(tr("إيقاف الكل"), style = ts(13, FontWeight.Bold, Color.White), modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)).clickable { Downloads.pauseAll() }.padding(horizontal = 12.dp, vertical = 8.dp))
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("الكل", "جارية", "فيديو", "ملفات").forEachIndexed { i, t -> Chip(t, filter == i, { filter = i }) }
+            listOf(tr("الكل"), tr("جارية"), tr("فيديو"), tr("ملفات")).forEachIndexed { i, t -> Chip(t, filter == i, { filter = i }) }
         }
         if (items.isEmpty()) {
             Column(Modifier.fillMaxWidth().weight(1f).padding(30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 IconBox(R.drawable.ic_folder_down, size = 70.dp)
-                Text("لا توجد تحميلات", style = ts(17, FontWeight.Bold, d.tx), modifier = Modifier.padding(top = 14.dp))
-                Text("شغّل أي فيديو في المتصفح واضغط أيقونة التحميل في الأعلى", style = ts(13, c = d.mu), modifier = Modifier.padding(top = 4.dp), textAlign = TextAlign.Center)
+                Text(tr("لا توجد تحميلات"), style = ts(17, FontWeight.Bold, d.tx), modifier = Modifier.padding(top = 14.dp))
+                Text(tr("شغّل أي فيديو في المتصفح واضغط زر التحميل في الأسفل"), style = ts(13, c = d.mu), modifier = Modifier.padding(top = 4.dp), textAlign = TextAlign.Center)
             }
         } else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             items(items, key = { it.id }) { DownloadRow(it, onDelete = { confirmDelete = it }) }
             if (Downloads.items.any { it.status == DStatus.DONE }) item {
-                Text("مسح المكتملة من القائمة", style = ts(13, FontWeight.Medium, d.mu), textAlign = TextAlign.Center,
+                Text(tr("مسح المكتملة من القائمة"), style = ts(13, FontWeight.Medium, d.mu), textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { Downloads.clearFinished() }.padding(12.dp))
             }
         }
@@ -234,10 +234,10 @@ fun DownloadsScreen() {
     confirmDelete?.let { it ->
         AlertDialog(
             onDismissRequest = { confirmDelete = null }, containerColor = d.s1,
-            title = { Text("حذف التحميل؟", style = ts(17, FontWeight.Bold, d.tx)) },
+            title = { Text(tr("حذف التحميل؟"), style = ts(17, FontWeight.Bold, d.tx)) },
             text = { Text(it.name, style = ts(14, c = d.mu), maxLines = 2) },
-            confirmButton = { TextButton({ Downloads.remove(it, true); confirmDelete = null }) { Text("حذف الملف", style = ts(14, FontWeight.Bold, d.red)) } },
-            dismissButton = { TextButton({ Downloads.remove(it, false); confirmDelete = null }) { Text("من القائمة فقط", style = ts(14, c = d.mu)) } },
+            confirmButton = { TextButton({ Downloads.remove(it, true); confirmDelete = null }) { Text(tr("حذف الملف"), style = ts(14, FontWeight.Bold, d.red)) } },
+            dismissButton = { TextButton({ Downloads.remove(it, false); confirmDelete = null }) { Text(tr("من القائمة فقط"), style = ts(14, c = d.mu)) } },
         )
     }
 }
@@ -253,7 +253,7 @@ fun DownloadRow(it: DItem, compact: Boolean = false, onDelete: (() -> Unit)? = n
                     if (it.isVideo || it.isAudio) MainActivity.playFile(ctx, it)
                     else Downloads.outputUri(it)?.let { u ->
                         try { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, it.mime.ifEmpty { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-                        catch (e: Exception) { Ui.toast("لا يوجد تطبيق لفتح هذا الملف", R.drawable.ic_file) }
+                        catch (e: Exception) { Ui.toast(tr("لا يوجد تطبيق لفتح هذا الملف"), R.drawable.ic_file) }
                     }
                 } else if (!compact) when (it.status) {
                     DStatus.RUNNING, DStatus.QUEUED, DStatus.WAITING -> Downloads.pause(it)
@@ -269,16 +269,16 @@ fun DownloadRow(it: DItem, compact: Boolean = false, onDelete: (() -> Unit)? = n
             Column(Modifier.weight(1f)) {
                 Text(it.name, style = ts(13, FontWeight.SemiBold, d.tx), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val sub = when (it.status) {
-                    DStatus.DONE -> listOf(formatBytes(it.total.coerceAtLeast(it.done)), "مكتمل").joinToString(" · ")
+                    DStatus.DONE -> listOf(formatBytes(it.total.coerceAtLeast(it.done)), tr("مكتمل")).joinToString(" · ")
                     DStatus.RUNNING -> if (it.note.isNotEmpty()) it.note else buildString {
                         append(formatBytes(it.done)); if (it.total > 0) append(" / ${formatBytes(it.total)}")
-                        append(" · ${formatBytes(it.speed)}/ث")
+                        append(tr(" · {0}/ث", formatBytes(it.speed)))
                         if (it.total > 0 && it.speed > 0) append(" · ${formatEta((it.total - it.done) / it.speed)}")
                     }
-                    DStatus.PAUSED -> "متوقف · ${formatBytes(it.done)}" + (if (it.total > 0) " / ${formatBytes(it.total)}" else "")
-                    DStatus.QUEUED -> "في الانتظار"
-                    DStatus.WAITING -> "بانتظار شبكة Wi-Fi"
-                    DStatus.FAILED -> it.error.ifEmpty { "فشل التحميل" }
+                    DStatus.PAUSED -> tr("متوقف · {0}", formatBytes(it.done)) + (if (it.total > 0) " / ${formatBytes(it.total)}" else "")
+                    DStatus.QUEUED -> tr("في الانتظار")
+                    DStatus.WAITING -> tr("بانتظار شبكة Wi-Fi")
+                    DStatus.FAILED -> it.error.ifEmpty { tr("فشل التحميل") }
                 }
                 Text(sub, style = ts(11, c = if (it.status == DStatus.FAILED) d.red else d.mu), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
             }
@@ -287,7 +287,7 @@ fun DownloadRow(it: DItem, compact: Boolean = false, onDelete: (() -> Unit)? = n
                 when (it.status) {
                     DStatus.DONE -> RoundBtn(R.drawable.ic_share_2, {
                         Downloads.outputUri(it)?.let { u ->
-                            try { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(it.mime.ifEmpty { "*/*" }).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "مشاركة")) } catch (e: Exception) { }
+                            try { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(it.mime.ifEmpty { "*/*" }).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), tr("مشاركة"))) } catch (e: Exception) { }
                         }
                     }, 38.dp)
                     DStatus.RUNNING, DStatus.QUEUED, DStatus.WAITING -> RoundBtn(R.drawable.ic_pause, { Downloads.pause(it) }, 38.dp)
@@ -303,7 +303,7 @@ fun DownloadRow(it: DItem, compact: Boolean = false, onDelete: (() -> Unit)? = n
             Spacer(Modifier.height(10.dp))
             if (it.status == DStatus.RUNNING && it.total <= 0) ProgressLine(((System.currentTimeMillis() / 30) % 100) / 100f, height = 5.dp)
             else ProgressLine(it.progress, height = 5.dp)
-            if (it.status == DStatus.RUNNING && it.connectionsUsed > 1 && !compact) Text("${(it.progress * 100).toInt()}% · ${it.connectionsUsed} اتصالات", style = ts(10, c = d.mu), modifier = Modifier.padding(top = 5.dp))
+            if (it.status == DStatus.RUNNING && it.connectionsUsed > 1 && !compact) Text(tr("{0}% · {1} اتصالات", (it.progress * 100).toInt(), it.connectionsUsed), style = ts(10, c = d.mu), modifier = Modifier.padding(top = 5.dp))
         }
     }
 }
@@ -314,9 +314,9 @@ private fun dayLabel(t: Long): String {
     val c = Calendar.getInstance()
     val today = c.apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }.timeInMillis
     return when {
-        t >= today -> "اليوم"
-        t >= today - 86_400_000 -> "أمس"
-        else -> SimpleDateFormat("d MMMM", Locale("ar")).format(Date(t))
+        t >= today -> tr("اليوم")
+        t >= today - 86_400_000 -> tr("أمس")
+        else -> SimpleDateFormat("d MMMM", Locale(L.lang)).format(Date(t))
     }
 }
 
@@ -324,30 +324,30 @@ private fun dayLabel(t: Long): String {
 fun HistoryScreen() {
     var confirm by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        TopBar("السجل", { Nav.back() }) {
+        TopBar(tr("السجل"), { Nav.back() }) {
             if (Library.history.isNotEmpty()) RoundBtn(R.drawable.ic_trash_2, { confirm = true }, tint = d.red)
         }
-        if (Library.history.isEmpty()) EmptyState(R.drawable.ic_history, "السجل فارغ")
+        if (Library.history.isEmpty()) EmptyState(R.drawable.ic_history, tr("السجل فارغ"))
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 20.dp)) {
             Library.history.groupBy { dayLabel(it.time) }.forEach { (day, list) ->
-                item(key = "h-$day") { SectionTitle(day) }
+                item(key = "h-${day}") { SectionTitle(day) }
                 items(list, key = { "${it.url}-${it.time}" }) { e -> EntryRow(e, R.drawable.ic_x) { Library.removeHistory(e) } }
             }
         }
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false }, containerColor = d.s1,
-        title = { Text("مسح السجل بالكامل؟", style = ts(17, FontWeight.Bold, d.tx)) },
-        confirmButton = { TextButton({ Library.clearHistory(); confirm = false }) { Text("مسح", style = ts(14, FontWeight.Bold, d.red)) } },
-        dismissButton = { TextButton({ confirm = false }) { Text("إلغاء", style = ts(14, c = d.mu)) } },
+        title = { Text(tr("مسح السجل بالكامل؟"), style = ts(17, FontWeight.Bold, d.tx)) },
+        confirmButton = { TextButton({ Library.clearHistory(); confirm = false }) { Text(tr("مسح"), style = ts(14, FontWeight.Bold, d.red)) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(tr("إلغاء"), style = ts(14, c = d.mu)) } },
     )
 }
 
 @Composable
 fun BookmarksScreen() {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        TopBar("المفضلة", { Nav.back() })
-        if (Library.bookmarks.isEmpty()) EmptyState(R.drawable.ic_star, "لا توجد مواقع مفضلة")
+        TopBar(tr("المفضلة"), { Nav.back() })
+        if (Library.bookmarks.isEmpty()) EmptyState(R.drawable.ic_star, tr("لا توجد مواقع مفضلة"))
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 8.dp)) {
             items(Library.bookmarks.toList(), key = { it.url }) { e -> EntryRow(e, R.drawable.ic_trash_2) { Library.removeBookmark(e) } }
         }
@@ -404,7 +404,7 @@ private fun LinkBox() {
                 is LinkGrab.Result.OpenedPage -> {
                     val t = Tabs.create(link, select = true)
                     Ui.grabTab = t.id
-                    Ui.toast("شغّل الفيديو وسيظهر اختيار الجودة", R.drawable.ic_download)
+                    Ui.toast(tr("شغّل الفيديو وسيظهر اختيار الجودة"), R.drawable.ic_download)
                     Nav.back(); text = ""
                 }
                 is LinkGrab.Result.Error -> msg = r.msg
@@ -420,7 +420,7 @@ private fun LinkBox() {
             IconBox(R.drawable.ic_link, size = 36.dp)
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f)) {
-                if (text.isEmpty()) Text("رابط فيديو من يوتيوب، X أو أي موقع", style = ts(13, c = d.mu), maxLines = 1)
+                if (text.isEmpty()) Text(tr("رابط فيديو من يوتيوب، X أو أي موقع"), style = ts(13, c = d.mu), maxLines = 1)
                 androidx.compose.foundation.text.BasicTextField(
                     text, { text = it; msg = null }, singleLine = true, textStyle = ts(14, c = d.tx),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(d.acc),
@@ -439,13 +439,13 @@ private fun LinkBox() {
             Row(
                 Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(15.dp)).background(d.accSoft).clickable {
                     val c = ctx.getSystemService(android.content.ClipboardManager::class.java)?.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString()
-                    if (c.isNullOrBlank()) msg = "الحافظة فارغة، انسخ رابط الفيديو أولًا" else { text = LinkGrab.clean(c); msg = null }
+                    if (c.isNullOrBlank()) msg = tr("الحافظة فارغة، انسخ رابط الفيديو أولًا") else { text = LinkGrab.clean(c); msg = null }
                 },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
             ) {
                 Ico(R.drawable.ic_clipboard_paste, 18.dp, d.acc)
                 Spacer(Modifier.width(8.dp))
-                Text("لصق الرابط", style = ts(14, FontWeight.Bold, d.acc))
+                Text(tr("لصق الرابط"), style = ts(14, FontWeight.Bold, d.acc))
             }
         } else {
             // 2. what the link is, then download
@@ -463,11 +463,11 @@ private fun LinkBox() {
                 if (busy) {
                     androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text("جارِ التعرّف على الفيديو…", style = ts(14, FontWeight.Bold, fg))
+                    Text(tr("جارِ التعرّف على الفيديو…"), style = ts(14, FontWeight.Bold, fg))
                 } else {
                     Ico(R.drawable.ic_download, 18.dp, fg)
                     Spacer(Modifier.width(8.dp))
-                    Text(if (valid) "تحميل" else "الرابط غير صحيح", style = ts(15, FontWeight.Bold, fg))
+                    Text(if (valid) tr("تحميل") else tr("الرابط غير صحيح"), style = ts(15, FontWeight.Bold, fg))
                 }
             }
         }

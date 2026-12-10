@@ -50,6 +50,7 @@ object S {
 
     // first run
     var onboarded by bool("onboarded", false)
+    var langChosen by bool("langChosen", false)
 
     // protection: 0 off, 1 weak, 2 medium, 3 strong
     var adLevel by int("adLevel", 2)
@@ -92,7 +93,7 @@ object S {
 
     fun isExempt(url: String?): Boolean {
         val h = Url.host(url) ?: return false
-        return exceptions.any { h == it || h.endsWith(".$it") }
+        return exceptions.any { h == it || h.endsWith(".${it}") }
     }
 
     fun toggleException(host: String) {
@@ -112,23 +113,23 @@ object Tools {
     data class Tool(val id: String, val label: String, val icon: Int)
 
     val ALL = listOf(
-        Tool("back", "رجوع", R.drawable.ic_arrow_right),
-        Tool("forward", "تقدّم", R.drawable.ic_arrow_left),
-        Tool("reload", "تحديث", R.drawable.ic_rotate_cw),
-        Tool("home", "الرئيسية", R.drawable.ic_house),
-        Tool("tabs", "التبويبات", R.drawable.ic_layers),
-        Tool("downloads", "التحميلات", R.drawable.ic_download),
-        Tool("media", "الفيديوهات المكتشفة", R.drawable.ic_list_video),
-        Tool("share", "مشاركة", R.drawable.ic_share_2),
-        Tool("bookmark", "إضافة للمفضلة", R.drawable.ic_star),
-        Tool("bookmarks", "المفضلة", R.drawable.ic_bookmark),
-        Tool("history", "السجل", R.drawable.ic_history),
-        Tool("find", "بحث في الصفحة", R.drawable.ic_text_search),
-        Tool("desktop", "وضع سطح المكتب", R.drawable.ic_monitor),
-        Tool("shield", "حماية الموقع", R.drawable.ic_shield_check),
-        Tool("newtab", "تبويب جديد", R.drawable.ic_plus),
-        Tool("private", "تبويب خفي", R.drawable.ic_eye_off),
-        Tool("settings", "الإعدادات", R.drawable.ic_settings),
+        Tool("back", tr("رجوع"), R.drawable.ic_arrow_right),
+        Tool("forward", tr("تقدّم"), R.drawable.ic_arrow_left),
+        Tool("reload", tr("تحديث"), R.drawable.ic_rotate_cw),
+        Tool("home", tr("الرئيسية"), R.drawable.ic_house),
+        Tool("tabs", tr("التبويبات"), R.drawable.ic_layers),
+        Tool("downloads", tr("التحميلات"), R.drawable.ic_download),
+        Tool("media", tr("الفيديوهات المكتشفة"), R.drawable.ic_list_video),
+        Tool("share", tr("مشاركة"), R.drawable.ic_share_2),
+        Tool("bookmark", tr("إضافة للمفضلة"), R.drawable.ic_star),
+        Tool("bookmarks", tr("المفضلة"), R.drawable.ic_bookmark),
+        Tool("history", tr("السجل"), R.drawable.ic_history),
+        Tool("find", tr("بحث في الصفحة"), R.drawable.ic_text_search),
+        Tool("desktop", tr("وضع سطح المكتب"), R.drawable.ic_monitor),
+        Tool("shield", tr("حماية الموقع"), R.drawable.ic_shield_check),
+        Tool("newtab", tr("تبويب جديد"), R.drawable.ic_plus),
+        Tool("private", tr("تبويب خفي"), R.drawable.ic_eye_off),
+        Tool("settings", tr("الإعدادات"), R.drawable.ic_settings),
     )
     val DEFAULT = listOf("back", "forward", "home", "tabs", "downloads")
     const val MAX_IN_BAR = 6

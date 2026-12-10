@@ -229,7 +229,7 @@ object Shield {
                 val mid = LinkGrab.xMediaId(poster) ?: LinkGrab.xMediaId(src)
                 if (mid == null) { cb(null); return@launch }
                 XFeed.item(mid, tweet.ifBlank { tab.url })?.let { cb(it); return@launch }
-                tab.media.lastOrNull { it.playable && it.kind != "audio" && it.url.contains("/$mid/") }?.let { cb(it); return@launch }
+                tab.media.lastOrNull { it.playable && it.kind != "audio" && it.url.contains("/${mid}/") }?.let { cb(it); return@launch }
                 val xid = Regex("/status/(\\d+)").find(tweet)?.groupValues?.get(1)
                 val item = if (xid == null) null else withContext(Dispatchers.IO) {
                     try { LinkGrab.x(xid, tweet, mid) } catch (e: Exception) { null }
@@ -296,7 +296,7 @@ object Shield {
                 Regex("^https?://(www\\.|mobile\\.)?(x|twitter)\\.com/").containsMatchIn(tab.url)
             if (isX) {
                 val mid = LinkGrab.xMediaId(o.optString("poster")) ?: LinkGrab.xMediaId(src)
-                fun fromPage() = mid?.let { id -> tab.media.lastOrNull { it.playable && it.kind != "audio" && it.url.contains("/$id/") && !tab.hidden.contains(it.url) } }
+                fun fromPage() = mid?.let { id -> tab.media.lastOrNull { it.playable && it.kind != "audio" && it.url.contains("/${id}/") && !tab.hidden.contains(it.url) } }
                 // 0. the feed data the page already loaded: instant
                 mid?.let { XFeed.item(it, tweet.ifBlank { tab.url }) }?.let { deliver(it); return@launch }
                 // 1. the stream the page itself is loading for this exact video
@@ -309,7 +309,7 @@ object Shield {
                 mid?.let { XFeed.item(it, tweet.ifBlank { tab.url }) }?.let { deliver(it); return@launch }
                 // 3. the post's data: only the video with this media id
                 if (xid != null) {
-                    val key = "$xid/${mid ?: ""}"
+                    val key = "${xid}/${mid ?: ""}"
                     val item = tweetCache[key] ?: withContext(Dispatchers.IO) {
                         try { LinkGrab.x(xid, tweet, mid) } catch (e: Exception) { null }
                     }?.also { tweetCache[key] = it }

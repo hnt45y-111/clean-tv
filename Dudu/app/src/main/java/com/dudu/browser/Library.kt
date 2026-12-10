@@ -30,7 +30,7 @@ object Library {
             bookmarks.addAll(
                 listOf(
                     Entry("https://www.google.com/", "Google", 0),
-                    Entry("https://ar.wikipedia.org/", "ويكيبيديا", 0),
+                    Entry("https://ar.wikipedia.org/", tr("ويكيبيديا"), 0),
                 )
             )
         } else bookmarks.addAll(b)
@@ -52,7 +52,7 @@ object Library {
     private fun write(name: String, list: List<Entry>) {
         val a = JSONArray()
         list.forEach { a.put(JSONObject().put("u", it.url).put("t", it.title).put("d", it.time)) }
-        File(dir, "$name.tmp").apply { writeText(a.toString()) }.renameTo(File(dir, name))
+        File(dir, "${name}.tmp").apply { writeText(a.toString()) }.renameTo(File(dir, name))
     }
 
     private fun save() {

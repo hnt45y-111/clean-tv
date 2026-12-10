@@ -75,16 +75,16 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
     if (r == null) {
         Column(Modifier.fillMaxWidth().padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(Modifier.size(34.dp), color = d.acc, strokeWidth = 3.dp)
-            Text("جارِ قراءة الجودات المتاحة…", style = ts(13, c = d.mu), modifier = Modifier.padding(top = 12.dp))
+            Text(tr("جارِ قراءة الجودات المتاحة…"), style = ts(13, c = d.mu), modifier = Modifier.padding(top = 12.dp))
         }
         return
     }
     if (r.formats.isEmpty()) {
         Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Ico(R.drawable.ic_triangle_alert, 30.dp, d.red)
-            Text(r.error ?: "لا توجد جودات قابلة للتحميل", style = ts(14, FontWeight.SemiBold, d.tx), modifier = Modifier.padding(top = 10.dp))
-            if (m.kind != "youtube" && (r.error == null || m.kind == "video" || m.kind == "audio")) GhostButton("تحميل مباشر", Modifier.padding(top = 14.dp), R.drawable.ic_download) {
-                Downloads.enqueue(m); onStarted("بدأ التحميل"); onClose()
+            Text(r.error ?: tr("لا توجد جودات قابلة للتحميل"), style = ts(14, FontWeight.SemiBold, d.tx), modifier = Modifier.padding(top = 10.dp))
+            if (m.kind != "youtube" && (r.error == null || m.kind == "video" || m.kind == "audio")) GhostButton(tr("تحميل مباشر"), Modifier.padding(top = 14.dp), R.drawable.ic_download) {
+                Downloads.enqueue(m); onStarted(tr("بدأ التحميل")); onClose()
             }
         }
         return
@@ -95,7 +95,7 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
         Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(16.dp)).background(d.s1)
             .border(1.dp, d.bd, RoundedCornerShape(16.dp)).padding(4.dp),
     ) {
-        listOf(Triple("فيديو", R.drawable.ic_film, videos.size), Triple("صوت فقط", R.drawable.ic_music, audios.size)).forEachIndexed { i, (t, icon, n) ->
+        listOf(Triple(tr("فيديو"), R.drawable.ic_film, videos.size), Triple(tr("صوت فقط"), R.drawable.ic_music, audios.size)).forEachIndexed { i, (t, icon, n) ->
             val on = tab == i
             Row(
                 Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) d.acc else Color.Transparent)
@@ -108,7 +108,7 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
                 Ico(icon, 17.dp, if (on) Color.White else if (n > 0) d.tx else d.mu.copy(alpha = .4f))
                 Spacer(Modifier.width(7.dp))
                 Text(t, style = ts(14, FontWeight.SemiBold, if (on) Color.White else if (n > 0) d.tx else d.mu.copy(alpha = .4f)))
-                if (n > 1) Text(" ($n)", style = ts(12, c = if (on) Color(0xCCFFFFFF) else d.mu))
+                if (n > 1) Text(" (${n})", style = ts(12, c = if (on) Color(0xCCFFFFFF) else d.mu))
             }
         }
     }
@@ -117,21 +117,21 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
     // sound: the format to save it in
     val convertible = tab == 1 && sel?.let { it.audioOnly && it.kind != "file" } == true
     if (convertible) {
-        Text("صيغة الصوت", style = ts(13, FontWeight.SemiBold, d.tx), modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 6.dp))
+        Text(tr("صيغة الصوت"), style = ts(13, FontWeight.SemiBold, d.tx), modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 6.dp))
         Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("mp3" to "MP3", "m4a" to "M4A", "" to "الأصلية").forEach { (k, t) -> Chip(t, S.audioFormat == k, { S.audioFormat = k }) }
+            listOf("mp3" to "MP3", "m4a" to "M4A", "" to tr("الأصلية")).forEach { (k, t) -> Chip(t, S.audioFormat == k, { S.audioFormat = k }) }
         }
         if (S.audioFormat.isNotEmpty()) {
             Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("الجودة", style = ts(12, c = d.mu))
-                listOf(128, 192, 320).forEach { k -> Chip("$k kbps", S.audioKbps == k, { S.audioKbps = k }) }
+                Text(tr("الجودة"), style = ts(12, c = d.mu))
+                listOf(128, 192, 320).forEach { k -> Chip("${k} kbps", S.audioKbps == k, { S.audioKbps = k }) }
             }
         }
         Text(
             when (S.audioFormat) {
-                "mp3" -> "MP3 يشتغل على كل الأجهزة والسيارات. التحويل يتم على هاتفك بعد التحميل."
-                "m4a" -> "M4A (AAC) أصغر حجمًا بنفس الجودة."
-                else -> "يُحفظ الصوت كما يرسله الموقع بدون تحويل (أسرع)."
+                "mp3" -> tr("MP3 يعمل على كل الأجهزة والسيارات. التحويل يتم على هاتفك بعد التحميل.")
+                "m4a" -> tr("M4A (AAC) أصغر حجمًا بنفس الجودة.")
+                else -> tr("يُحفظ الصوت كما يرسله الموقع بدون تحويل (أسرع).")
             },
             style = ts(11, c = d.mu), modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 10.dp),
         )
@@ -145,8 +145,8 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(f.label, style = ts(16, FontWeight.Bold, d.tx))
                         if (f.badge.isNotEmpty()) Tag(f.badge, d.acc, d.accSoft)
-                        if (i == 0 && list.size > 1) Tag(if (tab == 0) "أفضل جودة" else "الأفضل", Color(0xFF04281F), d.mint)
-                        if (!f.audioOnly && !f.hasSound) Tag("بدون صوت", d.red, d.red.copy(alpha = .14f))
+                        if (i == 0 && list.size > 1) Tag(if (tab == 0) tr("أفضل جودة") else tr("الأفضل"), Color(0xFF04281F), d.mint)
+                        if (!f.audioOnly && !f.hasSound) Tag(tr("بدون صوت"), d.red, d.red.copy(alpha = .14f))
                     }
                     if (f.detail.isNotEmpty()) Text(f.detail, style = ts(12, c = d.mu), maxLines = 2, modifier = Modifier.padding(top = 2.dp))
                 }
@@ -161,7 +161,7 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
 
     OutlinedTextField(
         name, { name = it }, singleLine = true, textStyle = ts(14, c = d.tx),
-        label = { Text("اسم الملف", style = ts(12)) },
+        label = { Text(tr("اسم الملف"), style = ts(12)) },
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = d.acc, unfocusedBorderColor = d.bd, focusedLabelColor = d.acc, unfocusedLabelColor = d.mu, cursorColor = d.acc),
         shape = RoundedCornerShape(16.dp),
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp),
@@ -169,13 +169,13 @@ fun DownloadOptions(m: MediaItem, onClose: () -> Unit, onStarted: (String) -> Un
     val s = sel
     Box(Modifier.padding(16.dp)) {
         PrimaryButton(
-            if (s == null) "اختر جودة" else if (convertible && S.audioFormat.isNotEmpty()) "تحميل ${S.audioFormat.uppercase()} · ${S.audioKbps} kbps"
-            else "تحميل ${s.label}" + if (s.size > 0) " · ${formatBytes(s.size)}" else "",
+            if (s == null) tr("اختر جودة") else if (convertible && S.audioFormat.isNotEmpty()) tr("تحميل {0} · {1} kbps", S.audioFormat.uppercase(), S.audioKbps)
+            else tr("تحميل {0}", s.label) + if (s.size > 0) " · ${formatBytes(s.size)}" else "",
             Modifier.fillMaxWidth(), R.drawable.ic_download, mint = true, enabled = s != null,
         ) {
             val f = s ?: return@PrimaryButton
             Downloads.enqueue(r.headers?.let { h -> m.copy(headers = h, title = m.title.ifBlank { r.title }) } ?: m, f, name, S.audioFormat, S.audioKbps)
-            onStarted(if (f.audioOnly) "بدأ تحميل الصوت" else "بدأ تحميل ${f.label}")
+            onStarted(if (f.audioOnly) tr("بدأ تحميل الصوت") else tr("بدأ تحميل {0}", f.label))
             onClose()
         }
     }
@@ -229,15 +229,15 @@ fun MediaPicker(items: List<MediaItem>, onVideo: (MediaItem) -> Unit, onStarted:
     val photos = items.count { it.kind != "video" }
     val videos = items.size - photos
     Column(Modifier.padding(horizontal = 20.dp)) {
-        Text(items.firstOrNull()?.title?.substringBeforeLast(" (")?.ifBlank { null } ?: "منشور", style = ts(15, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(listOfNotNull(if (videos > 0) "$videos فيديو" else null, if (photos > 0) "$photos صورة" else null).joinToString(" · ") + " · اختر ما تريد تحميله",
+        Text(items.firstOrNull()?.title?.substringBeforeLast(" (")?.ifBlank { null } ?: tr("منشور"), style = ts(15, FontWeight.SemiBold, d.tx), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(if (videos > 0) tr("{0} فيديو", videos) else null, if (photos > 0) tr("{0} صورة", photos) else null).joinToString(" · ") + tr(" · اختر ما تريد تحميله"),
             style = ts(12, c = d.mu), modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))
         items.chunked(3).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { m ->
                     Box(Modifier.weight(1f).aspectRatio(0.8f).clickable {
                         if (m.kind == "video") onVideo(m)
-                        else { Downloads.enqueueUrl(m.url, m.fileName, "image/jpeg", m.headers, m.pageUrl); onStarted("بدأ تحميل الصورة") }
+                        else { Downloads.enqueueUrl(m.url, m.fileName, "image/jpeg", m.headers, m.pageUrl); onStarted(tr("بدأ تحميل الصورة")) }
                     }) {
                         NetImage(m.thumb.ifBlank { m.url }, m.headers, Modifier.fillMaxSize())
                         Row(
@@ -246,18 +246,18 @@ fun MediaPicker(items: List<MediaItem>, onVideo: (MediaItem) -> Unit, onStarted:
                         ) {
                             Ico(if (m.kind == "video") R.drawable.ic_film else R.drawable.ic_download, 12.dp, Color.White)
                             Spacer(Modifier.width(3.dp))
-                            Text(if (m.kind == "video") "فيديو" else "صورة", style = ts(10, FontWeight.SemiBold, Color.White))
+                            Text(if (m.kind == "video") tr("فيديو") else tr("صورة"), style = ts(10, FontWeight.SemiBold, Color.White))
                         }
                     }
                 }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (items.size > 1) PrimaryButton("تحميل الكل (${items.size})", Modifier.fillMaxWidth().padding(top = 4.dp), R.drawable.ic_download, mint = true) {
+        if (items.size > 1) PrimaryButton(tr("تحميل الكل ({0})", items.size), Modifier.fillMaxWidth().padding(top = 4.dp), R.drawable.ic_download, mint = true) {
             items.forEach { m ->
                 if (m.kind == "video") Downloads.enqueue(m) else Downloads.enqueueUrl(m.url, m.fileName, "image/jpeg", m.headers, m.pageUrl)
             }
-            onStarted("بدأ تحميل ${items.size} ملفات")
+            onStarted(tr("بدأ تحميل {0} ملفات", items.size))
         }
     }
 }

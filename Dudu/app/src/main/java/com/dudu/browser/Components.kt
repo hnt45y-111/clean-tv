@@ -53,7 +53,13 @@ val d: Dudu @Composable get() = LocalDudu.current
 
 @Composable
 fun Ico(res: Int, size: Dp = 22.dp, tint: Color = d.tx, modifier: Modifier = Modifier) =
-    Icon(painterResource(res), null, modifier.size(size), tint = tint)
+    Icon(painterResource(if (L.rtl) res else MIRROR[res] ?: res), null, modifier.size(size), tint = tint)
+
+/** Arrows are drawn for right-to-left; left-to-right languages get the opposite one. */
+private val MIRROR = mapOf(
+    R.drawable.ic_arrow_left to R.drawable.ic_arrow_right, R.drawable.ic_arrow_right to R.drawable.ic_arrow_left,
+    R.drawable.ic_chevron_left to R.drawable.ic_chevron_right, R.drawable.ic_chevron_right to R.drawable.ic_chevron_left,
+)
 
 @Composable
 fun Logo(size: Dp = 40.dp) = Image(painterResource(R.drawable.ic_logo), "dudu", Modifier.size(size))
@@ -288,19 +294,19 @@ fun ProgressLine(progress: Float, modifier: Modifier = Modifier, height: Dp = 6.
     }
 }
 
-val levelNames = listOf("إيقاف", "ضعيف", "متوسط", "قوي")
+val levelNames = listOf(tr("إيقاف"), tr("ضعيف"), tr("متوسط"), tr("قوي"))
 val levelIcons = listOf(R.drawable.ic_shield_off, R.drawable.ic_shield, R.drawable.ic_shield_check, R.drawable.ic_shield_alert)
 val levelDesc = listOf(
-    "بدون أي حظر. المواقع تعمل كما هي.",
-    "يمنع النوافذ المنبثقة والتوجيه التلقائي فقط. الأكثر توافقًا مع المواقع.",
-    "ضعيف + حظر الإعلانات والمتتبعات المعروفة.",
-    "متوسط + إخفاء عناصر الإعلانات وحظر أوسع. قد يكسر بعض المواقع.",
+    tr("بدون أي حظر. المواقع تعمل كما هي."),
+    tr("يمنع النوافذ المنبثقة والتوجيه التلقائي فقط. الأكثر توافقًا مع المواقع."),
+    tr("ضعيف + حظر الإعلانات والمتتبعات المعروفة."),
+    tr("متوسط + إخفاء عناصر الإعلانات وحظر أوسع. قد يكسر بعض المواقع."),
 )
 val levelTags = listOf(
-    listOf("بدون حماية"),
-    listOf("منبثقة", "توجيه", "تطبيقات"),
-    listOf("منبثقة", "توجيه", "إعلانات", "متتبعات"),
-    listOf("كل ما سبق", "عناصر الإعلان", "مزعجات"),
+    listOf(tr("بدون حماية")),
+    listOf(tr("منبثقة"), tr("توجيه"), tr("تطبيقات")),
+    listOf(tr("منبثقة"), tr("توجيه"), tr("إعلانات"), tr("متتبعات")),
+    listOf(tr("كل ما سبق"), tr("عناصر الإعلان"), tr("مزعجات")),
 )
 
 @Composable
@@ -319,7 +325,7 @@ fun LevelPicker(level: Int, onPick: (Int) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(levelNames[i], style = ts(15, FontWeight.SemiBold, d.tx))
                     if (i == 2) Text(
-                        "موصى به", style = ts(10, FontWeight.Bold, Color(0xFF04281F)),
+                        tr("موصى به"), style = ts(10, FontWeight.Bold, Color(0xFF04281F)),
                         modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(8.dp)).background(d.mint).padding(horizontal = 8.dp, vertical = 1.dp),
                     )
                 }

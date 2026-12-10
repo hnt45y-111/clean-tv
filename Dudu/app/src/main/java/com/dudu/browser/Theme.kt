@@ -41,14 +41,14 @@ data class Dudu(
 data class Accent(val name: String, val a: Color, val b: Color)
 
 val ACCENTS = listOf(
-    Accent("بنفسجي", Color(0xFF7B61FF), Color(0xFF4C7DFF)),
-    Accent("أزرق", Color(0xFF4C7DFF), Color(0xFF2E9BFF)),
-    Accent("نعناعي", Color(0xFF1FCB9E), Color(0xFF18A9B9)),
-    Accent("برتقالي", Color(0xFFFF7A3D), Color(0xFFFF9F5A)),
-    Accent("وردي", Color(0xFFFF5C8A), Color(0xFFFF8A5C)),
-    Accent("ذهبي", Color(0xFFF5A623), Color(0xFFFFC145)),
-    Accent("أرجواني", Color(0xFFB05CFF), Color(0xFF7B61FF)),
-    Accent("سماوي", Color(0xFF22C7E8), Color(0xFF4C7DFF)),
+    Accent(tr("بنفسجي"), Color(0xFF7B61FF), Color(0xFF4C7DFF)),
+    Accent(tr("أزرق"), Color(0xFF4C7DFF), Color(0xFF2E9BFF)),
+    Accent(tr("نعناعي"), Color(0xFF1FCB9E), Color(0xFF18A9B9)),
+    Accent(tr("برتقالي"), Color(0xFFFF7A3D), Color(0xFFFF9F5A)),
+    Accent(tr("وردي"), Color(0xFFFF5C8A), Color(0xFFFF8A5C)),
+    Accent(tr("ذهبي"), Color(0xFFF5A623), Color(0xFFFFC145)),
+    Accent(tr("أرجواني"), Color(0xFFB05CFF), Color(0xFF7B61FF)),
+    Accent(tr("سماوي"), Color(0xFF22C7E8), Color(0xFF4C7DFF)),
 )
 
 val Plex = FontFamily(
@@ -112,7 +112,7 @@ fun DuduTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = scheme, typography = TYPO) {
         CompositionLocalProvider(
             LocalDudu provides d,
-            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalLayoutDirection provides if (L.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             content = content,
         )
     }

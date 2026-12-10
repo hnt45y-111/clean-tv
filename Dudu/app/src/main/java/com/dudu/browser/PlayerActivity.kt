@@ -162,7 +162,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun displayName(uri: Uri): String = try {
         contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
-    } catch (e: Exception) { null } ?: uri.lastPathSegment ?: "فيديو"
+    } catch (e: Exception) { null } ?: uri.lastPathSegment ?: tr("فيديو")
 
     private fun play(i: Int, startMs: Long) = Hub.play(i, startMs)
     private fun next() { if (!Hub.next()) finish() }
@@ -320,7 +320,7 @@ class PlayerActivity : ComponentActivity() {
                                     if (locked) return@detectTapGestures
                                     val forward = o.x > size.width / 2
                                     player.seekTo((player.currentPosition + if (forward) 10_000 else -10_000).coerceAtLeast(0))
-                                    showHint(if (forward) "+10 ث" else "-10 ث")
+                                    showHint(if (forward) tr("+10 ث") else tr("-10 ث"))
                                 },
                             )
                         }
@@ -359,7 +359,7 @@ class PlayerActivity : ComponentActivity() {
                                             val cur = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
                                             val v = (cur - drag.y / size.height).coerceIn(0.02f, 1f)
                                             window.attributes = lp.apply { screenBrightness = v }
-                                            showHint("السطوع ${(v * 100).toInt()}%")
+                                            showHint(tr("السطوع {0}%", (v * 100).toInt()))
                                         }
                                         2 -> { // volume (right)
                                             acc -= drag.y
@@ -370,7 +370,7 @@ class PlayerActivity : ComponentActivity() {
                                                 audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
                                                 acc = 0f
                                             }
-                                            showHint("الصوت ${audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max}%")
+                                            showHint(tr("الصوت {0}%", audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max))
                                         }
                                         3 -> {
                                             val d0 = player.duration
@@ -422,7 +422,7 @@ class PlayerActivity : ComponentActivity() {
                         ) {
                             Ico(R.drawable.ic_list_end, 16.dp, Color.White)
                             Spacer(Modifier.width(5.dp))
-                            Text(if (S.autoplayNext) "التالي تلقائي" else "التالي يدوي", style = ts(11, FontWeight.Medium, Color.White))
+                            Text(if (S.autoplayNext) tr("التالي تلقائي") else tr("التالي يدوي"), style = ts(11, FontWeight.Medium, Color.White))
                         }
                         if (!local) {
                             Spacer(Modifier.width(8.dp))
@@ -434,7 +434,7 @@ class PlayerActivity : ComponentActivity() {
                             ) {
                                 Ico(R.drawable.ic_download, 16.dp, Color(0xFF04281F))
                                 Spacer(Modifier.width(5.dp))
-                                Text("تحميل", style = ts(13, FontWeight.Bold, Color(0xFF04281F)))
+                                Text(tr("تحميل"), style = ts(13, FontWeight.Bold, Color(0xFF04281F)))
                             }
                         }
                     }
@@ -443,13 +443,13 @@ class PlayerActivity : ComponentActivity() {
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                             PBtn(R.drawable.ic_skip_back, 44, enabled = index > 0 || pos > 5000) { prev() }
-                            PBtn(R.drawable.ic_rewind, 48) { player.seekBack(); showHint("-10 ث") }
+                            PBtn(R.drawable.ic_rewind, 48) { player.seekBack(); showHint(tr("-10 ث")) }
                             Box(
                                 Modifier.size(72.dp).clip(CircleShape).background(Color(0x33FFFFFF)).border(1.5.dp, Color(0x66FFFFFF), CircleShape)
                                     .clickable { if (ended) { player.seekTo(0); player.play() } else if (player.isPlaying) player.pause() else player.play(); lastTouch = System.currentTimeMillis() },
                                 contentAlignment = Alignment.Center,
                             ) { Ico(if (playing) R.drawable.ic_pause_fill else R.drawable.ic_play_fill, 32.dp, Color.White) }
-                            PBtn(R.drawable.ic_fast_forward, 48) { player.seekForward(); showHint("+10 ث") }
+                            PBtn(R.drawable.ic_fast_forward, 48) { player.seekForward(); showHint(tr("+10 ث")) }
                             PBtn(R.drawable.ic_skip_forward, 44, enabled = hasNext) { next() }
                         }
                     }
@@ -470,7 +470,7 @@ class PlayerActivity : ComponentActivity() {
                                 Row(Modifier.fillMaxWidth()) {
                                     Text(formatTime(shown.toLong()), style = ts(12, c = Color(0xFFE6E8F4)))
                                     Spacer(Modifier.weight(1f))
-                                    Text(if (dur > 0) formatTime(dur) else "مباشر", style = ts(12, c = Color(0xFFE6E8F4)))
+                                    Text(if (dur > 0) formatTime(dur) else tr("مباشر"), style = ts(12, c = Color(0xFFE6E8F4)))
                                 }
                             }
                         }
@@ -483,7 +483,7 @@ class PlayerActivity : ComponentActivity() {
                                     AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_FILL
                                     else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
                                 }
-                                showHint(when (resize) { AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> "تكبير"; AspectRatioFrameLayout.RESIZE_MODE_FILL -> "ملء الشاشة"; else -> "ملاءمة" })
+                                showHint(when (resize) { AspectRatioFrameLayout.RESIZE_MODE_ZOOM -> tr("تكبير"); AspectRatioFrameLayout.RESIZE_MODE_FILL -> tr("ملء الشاشة"); else -> tr("ملاءمة") })
                             }
                             Spacer(Modifier.width(8.dp))
                             PBtn(R.drawable.ic_sliders_horizontal, 40) { sheet = "options" }
@@ -499,7 +499,7 @@ class PlayerActivity : ComponentActivity() {
                             ) {
                                 Ico(if (landscape) R.drawable.ic_minimize else R.drawable.ic_maximize, 17.dp, Color.White)
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (landscape) "عمودي" else "شاشة كاملة", style = ts(12, FontWeight.Bold, Color.White))
+                                Text(if (landscape) tr("عمودي") else tr("شاشة كاملة"), style = ts(12, FontWeight.Bold, Color.White))
                             }
                         }
                     }
@@ -512,24 +512,24 @@ class PlayerActivity : ComponentActivity() {
                     Ico(R.drawable.ic_triangle_alert, 30.dp, d.red)
                     Text(msg, style = ts(15, FontWeight.SemiBold, Color.White), modifier = Modifier.padding(top = 10.dp))
                     Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PrimaryButton("إعادة المحاولة", icon = R.drawable.ic_refresh_cw) { play(index, player.currentPosition) }
-                        if (hasNext) GhostButton("التالي") { next() }
+                        PrimaryButton(tr("إعادة المحاولة"), icon = R.drawable.ic_refresh_cw) { play(index, player.currentPosition) }
+                        if (hasNext) GhostButton(tr("التالي")) { next() }
                     }
                 }
             }
 
             // auto play next countdown
             if (countdown > 0 && !inPip) {
-                val nextTitle = items.getOrNull(index + 1)?.displayName ?: "الحلقة التالية من الموقع"
+                val nextTitle = items.getOrNull(index + 1)?.displayName ?: tr("الحلقة التالية من الموقع")
                 Column(
                     Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(20.dp).widthIn(max = 320.dp)
                         .clip(RoundedCornerShape(20.dp)).background(Color(0xEE12151F)).border(1.dp, d.bd, RoundedCornerShape(20.dp)).padding(16.dp)
                 ) {
-                    Text("التالي خلال $countdown", style = ts(13, FontWeight.SemiBold, d.mint))
+                    Text(tr("التالي خلال {0}", countdown), style = ts(13, FontWeight.SemiBold, d.mint))
                     Text(nextTitle, style = ts(14, FontWeight.SemiBold, Color.White), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PrimaryButton("تشغيل الآن", Modifier.weight(1f), R.drawable.ic_skip_forward) { countdown = -1; next() }
-                        GhostButton("إلغاء", Modifier.weight(0.7f)) { countdown = -2 }
+                        PrimaryButton(tr("تشغيل الآن"), Modifier.weight(1f), R.drawable.ic_skip_forward) { countdown = -1; next() }
+                        GhostButton(tr("إلغاء"), Modifier.weight(0.7f)) { countdown = -2 }
                     }
                 }
             }
@@ -559,10 +559,10 @@ class PlayerActivity : ComponentActivity() {
         val audioT = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
         val params = player.trackSelectionParameters
 
-        SectionTitle("الجودة")
+        SectionTitle(tr("الجودة"))
         Row(Modifier.padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val auto = !params.overrides.keys.any { it.type == C.TRACK_TYPE_VIDEO }
-            Chip("تلقائي", auto, {
+            Chip(tr("تلقائي"), auto, {
                 player.trackSelectionParameters = params.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).build(); close()
             })
         }
@@ -575,7 +575,7 @@ class PlayerActivity : ComponentActivity() {
             }
         })
 
-        SectionTitle("السرعة")
+        SectionTitle(tr("السرعة"))
         FlowChips(listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f).map { sp ->
             Triple("${if (sp % 1f == 0f) sp.toInt().toString() else sp.toString()}x", player.playbackParameters.speed == sp) {
                 player.setPlaybackSpeed(sp); S.playerSpeed = sp.toString(); close()
@@ -583,30 +583,30 @@ class PlayerActivity : ComponentActivity() {
         })
 
         if (text.isNotEmpty()) {
-            SectionTitle("الترجمة")
+            SectionTitle(tr("الترجمة"))
             val off = params.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
-            FlowChips(listOf(Triple("إيقاف", off) {
+            FlowChips(listOf(Triple(tr("إيقاف"), off) {
                 player.trackSelectionParameters = params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build(); close()
             }) + text.flatMap { g -> (0 until g.length).map { i -> g to i } }.map { (g, i) ->
                 val f = g.getTrackFormat(i)
-                Triple(f.label ?: f.language ?: "ترجمة ${i + 1}", !off && g.isTrackSelected(i)) {
+                Triple(f.label ?: f.language ?: tr("ترجمة {0}", i + 1), !off && g.isTrackSelected(i)) {
                     player.trackSelectionParameters = params.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
                         .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i)).build(); close()
                 }
             })
         }
         if (audioT.size + audioT.sumOf { it.length } > 2) {
-            SectionTitle("الصوت")
+            SectionTitle(tr("الصوت"))
             FlowChips(audioT.flatMap { g -> (0 until g.length).map { i -> g to i } }.map { (g, i) ->
                 val f = g.getTrackFormat(i)
-                Triple(f.label ?: f.language ?: "صوت ${i + 1}", g.isTrackSelected(i)) {
+                Triple(f.label ?: f.language ?: tr("صوت {0}", i + 1), g.isTrackSelected(i)) {
                     player.trackSelectionParameters = params.buildUpon().setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i)).build(); close()
                 }
             })
         }
-        SectionTitle("تشغيل")
+        SectionTitle(tr("تشغيل"))
         Group {
-            SettingRow(R.drawable.ic_list_end, "تشغيل التالي تلقائيًا", "بعد انتهاء الفيديو يبدأ التالي") { DSwitch(S.autoplayNext) { S.autoplayNext = it } }
+            SettingRow(R.drawable.ic_list_end, tr("تشغيل التالي تلقائيًا"), tr("بعد انتهاء الفيديو يبدأ التالي")) { DSwitch(S.autoplayNext) { S.autoplayNext = it } }
         }
     }
 

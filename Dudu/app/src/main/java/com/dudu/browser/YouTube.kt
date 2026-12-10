@@ -19,7 +19,7 @@ object YouTube {
 
     private class Client(val name: String, val num: Int, val version: String, val ua: String, val extra: JSONObject.() -> Unit)
 
-    private fun vr(v: String) = Client("ANDROID_VR", 28, v, "com.google.android.apps.youtube.vr.oculus/$v (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip") {
+    private fun vr(v: String) = Client("ANDROID_VR", 28, v, "com.google.android.apps.youtube.vr.oculus/${v} (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip") {
         put("deviceMake", "Oculus"); put("deviceModel", "Quest 3"); put("androidSdkVersion", 32); put("osName", "Android"); put("osVersion", "12L")
     }
 
@@ -43,7 +43,7 @@ object YouTube {
         val size = s.size.takeIf { it > 4096 } ?: return true
         val checks = longArrayOf(0, size / 2, size - 2048).map { at ->
             pool.submit<Boolean> {
-                val u = s.url + (if ('?' in s.url) "&" else "?") + "range=$at-${at + 1023}"
+                val u = s.url + (if ('?' in s.url) "&" else "?") + "range=${at}-${at + 1023}"
                 try {
                     quick.newCall(Request.Builder().url(u).header("User-Agent", ua).build()).execute().use { r -> r.isSuccessful && r.body.bytes().isNotEmpty() }
                 } catch (e: Exception) { false }
@@ -115,8 +115,8 @@ object YouTube {
         // YouTube does not trust this connection right now: ask through public YouTube front-ends
         mirrors(id)?.let { cache[id] = it to System.currentTimeMillis(); return it }
         throw Fail(
-            if (isBotCheck(reason)) "يوتيوب يطلب التحقق من هذا الاتصال الآن. جرّب شبكة أخرى (واي فاي / بيانات) أو أعد المحاولة بعد قليل"
-            else reason ?: "تعذّر قراءة فيديو يوتيوب، حاول مرة أخرى"
+            if (isBotCheck(reason)) tr("يوتيوب يطلب التحقق من هذا الاتصال الآن. جرّب شبكة أخرى (واي فاي / بيانات) أو أعد المحاولة بعد قليل")
+            else reason ?: tr("تعذّر قراءة فيديو يوتيوب، حاول مرة أخرى")
         )
     }
 
@@ -143,7 +143,7 @@ object YouTube {
         val ps = j.optJSONObject("playabilityStatus")
         if (ps?.optString("status") != "OK") {
             val why = ps?.optString("reason")?.takeIf { it.isNotBlank() }
-                ?: if (ps?.optString("status") == "LOGIN_REQUIRED") "هذا الفيديو يحتاج تسجيل دخول" else null
+                ?: if (ps?.optString("status") == "LOGIN_REQUIRED") tr("هذا الفيديو يحتاج تسجيل دخول") else null
             if (why != null) throw Fail(why)
             return null
         }
@@ -164,7 +164,7 @@ object YouTube {
         if (list.isEmpty()) return null
         // links that are refused (or would be cut off mid-way) are no use: try the next app
         val probe = list.filter { it.video && !it.audio && it.size > 0 }.maxByOrNull { it.size } ?: list.filter { it.size > 0 }.maxByOrNull { it.size }
-        if (probe != null && !works(probe, c.ua)) throw Fail("يوتيوب يرفض تحميل هذا الفيديو الآن، حاول بعد قليل")
+        if (probe != null && !works(probe, c.ua)) throw Fail(tr("يوتيوب يرفض تحميل هذا الفيديو الآن، حاول بعد قليل"))
         val vd = j.optJSONObject("videoDetails")
         return Info(
             vd?.optString("title").orEmpty(), (vd?.optString("lengthSeconds")?.toDoubleOrNull() ?: 0.0),
@@ -212,7 +212,7 @@ object YouTube {
     }
 
     private fun invidious(host: String, id: String): Info? {
-        val j = get("$host/api/v1/videos/$id?local=true")?.let { try { JSONObject(it) } catch (e: Exception) { null } } ?: return null
+        val j = get("${host}/api/v1/videos/${id}?local=true")?.let { try { JSONObject(it) } catch (e: Exception) { null } } ?: return null
         val list = mutableListOf<Stream>()
         fun abs(u: String) = if (u.startsWith("/")) host + u else u
         fun dims(o: JSONObject): Pair<Int, Int> = o.optString("size").split('x').let { p -> (p.getOrNull(0)?.toIntOrNull() ?: 0) to (p.getOrNull(1)?.toIntOrNull() ?: 0) }
@@ -233,7 +233,7 @@ object YouTube {
     }
 
     private fun piped(api: String, id: String): Info? {
-        val j = get("$api/streams/$id")?.let { try { JSONObject(it) } catch (e: Exception) { null } } ?: return null
+        val j = get("${api}/streams/${id}")?.let { try { JSONObject(it) } catch (e: Exception) { null } } ?: return null
         val list = mutableListOf<Stream>()
         j.optJSONArray("videoStreams")?.let { a ->
             for (i in 0 until a.length()) {
@@ -269,7 +269,7 @@ object YouTube {
         val ua = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
         var author = ""
         var pic: String? = null
-        get("https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$id&format=json")?.let { t ->
+        get("https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json")?.let { t ->
             try {
                 val j = JSONObject(t)
                 author = j.optString("author_name")
@@ -284,7 +284,7 @@ object YouTube {
             Net.client.newCall(Request.Builder().url(u).header("User-Agent", ua).build()).execute().use { r -> if (r.isSuccessful) r.body.bytes() else null }
         } catch (e: Exception) { null }
         val img = pic?.replace("&amp;", "&")?.let { bytes(it) }
-            ?: bytes("https://i.ytimg.com/vi/$id/maxresdefault.jpg") ?: bytes("https://i.ytimg.com/vi/$id/hqdefault.jpg")
+            ?: bytes("https://i.ytimg.com/vi/${id}/maxresdefault.jpg") ?: bytes("https://i.ytimg.com/vi/${id}/hqdefault.jpg")
         return author to img?.let { Tagger.jpeg(it) }
     }
 
@@ -318,7 +318,7 @@ object YouTube {
         audios.filter { it.mime == "audio/mp4" || it.mime == "audio/webm" }.sortedByDescending { it.bitrate }
             .distinctBy { it.mime + (it.bitrate / 32_000) }.take(3).forEach { a ->
                 out += Fmt(
-                    true, "${a.bitrate / 1000} kbps", codecName(a.codecs).ifEmpty { "صوت" } + if (a.mime == "audio/mp4") " · M4A" else " · WebM",
+                    true, "${a.bitrate / 1000} kbps", codecName(a.codecs).ifEmpty { tr("صوت") } + if (a.mime == "audio/mp4") " · M4A" else " · WebM",
                     0, a.bitrate, a.size, false, "mix", "", a.url, true, if (a.mime == "audio/mp4") "m4a" else "webm",
                 )
             }

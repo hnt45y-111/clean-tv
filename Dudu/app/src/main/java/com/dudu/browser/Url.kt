@@ -45,8 +45,8 @@ object Url {
         if (t.isEmpty()) return ""
         if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(t) || t.startsWith("about:") || t.startsWith("data:")) return t
         if (!t.contains(' ')) {
-            if (t.startsWith("localhost") || Patterns.IP_ADDRESS.matcher(t.substringBefore('/').substringBefore(':')).matches()) return "http://$t"
-            if (Patterns.WEB_URL.matcher(t).matches() && t.contains('.')) return "https://$t"
+            if (t.startsWith("localhost") || Patterns.IP_ADDRESS.matcher(t.substringBefore('/').substringBefore(':')).matches()) return "http://${t}"
+            if (Patterns.WEB_URL.matcher(t).matches() && t.contains('.')) return "https://${t}"
         }
         return searchUrl(t)
     }
@@ -70,7 +70,7 @@ object Url {
 }
 
 fun formatBytes(b: Long): String {
-    if (b < 0) return "؟"
+    if (b < 0) return tr("؟")
     val units = arrayOf("B", "KB", "MB", "GB", "TB")
     var v = b.toDouble()
     var i = 0
@@ -92,7 +92,7 @@ fun formatTime(ms: Long): String {
 
 fun formatEta(sec: Long): String = when {
     sec < 0 -> ""
-    sec < 60 -> "$sec ث"
-    sec < 3600 -> "${sec / 60} د ${sec % 60} ث"
-    else -> "${sec / 3600} س ${(sec % 3600) / 60} د"
+    sec < 60 -> tr("{0} ث", sec)
+    sec < 3600 -> tr("{0} د {1} ث", sec / 60, sec % 60)
+    else -> tr("{0} س {1} د", sec / 3600, (sec % 3600) / 60)
 }

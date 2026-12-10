@@ -125,7 +125,7 @@ private fun isYt(u: String) = u.contains(".googlevideo.com/")
 private fun itag(u: String) = Regex("[?&]itag=(\\d+)").find(u)?.groupValues?.get(1)
 private fun clen(u: String) = Regex("[?&]clen=(\\d+)").find(u)?.groupValues?.get(1)?.toLongOrNull()
 /** YouTube serves pieces reliably with "&range=" in the link rather than a Range header. */
-private fun ytRange(u: String, a: Long, b: Long) = u + (if ('?' in u) "&" else "?") + "range=$a-$b"
+private fun ytRange(u: String, a: Long, b: Long) = u + (if ('?' in u) "&" else "?") + "range=${a}-${b}"
 
 /** Fast multi-connection download manager with resume and HLS support. */
 object Downloads {
@@ -213,7 +213,7 @@ object Downloads {
         it.audioUrl = f.audio
         it.audioOnly = f.audioOnly
         if (f.audioOnly && f.kind != "file") { it.audioFormat = audioFormat; it.audioKbps = audioKbps }
-        it.quality = if (f.audioOnly) (if (it.audioFormat == "mp3") "MP3" else if (it.audioFormat == "m4a") "M4A" else "صوت") else f.badge.ifEmpty { if (f.res > 0) f.label else "" }
+        it.quality = if (f.audioOnly) (if (it.audioFormat == "mp3") "MP3" else if (it.audioFormat == "m4a") "M4A" else tr("صوت")) else f.badge.ifEmpty { if (f.res > 0) f.label else "" }
         if (f.size > 0) it.total = f.size
         twin(it)?.let { return it }
         items.add(0, it)
@@ -246,9 +246,9 @@ object Downloads {
         val k = key(n)
         val old = items.firstOrNull { it.status != DStatus.FAILED && key(it) == k } ?: return null
         Ui.post {
-            if (old.status == DStatus.DONE) Ui.toast("هذا الفيديو محمّل من قبل", R.drawable.ic_download, "حمّله مرة ثانية") {
+            if (old.status == DStatus.DONE) Ui.toast(tr("هذا الفيديو محمّل من قبل"), R.drawable.ic_download, tr("حمّله مرة أخرى")) {
                 items.add(0, n); save(true); schedule()
-            } else Ui.toast("هذا الفيديو موجود بالتحميلات", R.drawable.ic_download)
+            } else Ui.toast(tr("هذا الفيديو موجود في التحميلات"), R.drawable.ic_download)
         }
         return old
     }
@@ -336,7 +336,7 @@ object Downloads {
                         if (it.kind == "file") runFile(it) else runMedia(it)
                         break
                     } catch (e: Refresh) {
-                        if (++refreshed > 4) throw Fail("يوتيوب يرفض التحميل الآن، حاول بعد قليل")
+                        if (++refreshed > 4) throw Fail(tr("يوتيوب يرفض التحميل الآن، حاول بعد قليل"))
                         ytGentle.add(it.id) // fewer connections at once from now on: YouTube cuts busy ones
                         delay(1500L * refreshed)
                         withContext(DL) { refreshYouTube(it) }
@@ -350,7 +350,7 @@ object Downloads {
                 if (it.status == DStatus.RUNNING) it.status = DStatus.PAUSED
             } catch (e: Exception) {
                 it.status = DStatus.FAILED
-                it.error = (e as? Fail)?.message ?: "تعذّر التحميل: ${e.message ?: e.javaClass.simpleName}"
+                it.error = (e as? Fail)?.message ?: tr("تعذّر التحميل: {0}", e.message ?: e.javaClass.simpleName)
                 it.speed = 0
             } finally {
                 meter.cancel()
@@ -392,7 +392,7 @@ object Downloads {
         if (isYt(it.url)) clen(it.url)?.let { n -> it.supportsRange = true; it.total = n; if (it.mime.isBlank()) it.mime = "video/mp4"; return }
         val req = Net.request(it.url, it.headers).header("Range", "bytes=0-0").get().build()
         Net.client.newCall(req).execute().use { r ->
-            if (r.code >= 400) throw Fail("الخادم رفض الطلب (${r.code})")
+            if (r.code >= 400) throw Fail(tr("الخادم رفض الطلب ({0})", r.code))
             val cr = r.header("Content-Range")
             if (r.code == 206 && cr != null && cr.contains('/')) {
                 it.supportsRange = true
@@ -571,7 +571,7 @@ object Downloads {
             }
         }
         }
-        if (remaining.get() > 0) throw IOException("انقطع الاتصال")
+        if (remaining.get() > 0) throw IOException(tr("انقطع الاتصال"))
         it.counter.set(it.total - doneBefore)
         it.done = it.total
     }
@@ -579,11 +579,11 @@ object Downloads {
     private suspend fun fetchRange(it: DItem, ch: FileChannel, start: Long, end: Long, written: AtomicLong) {
         val yt = isYt(it.url)
         val req = if (yt) Net.request(ytRange(it.url, start, end), it.headers).build()
-        else Net.request(it.url, it.headers).header("Range", "bytes=$start-$end").build()
+        else Net.request(it.url, it.headers).header("Range", "bytes=${start}-${end}").build()
         Net.client.newCall(req).execute().use { r ->
             if (yt && (r.code == 403 || r.code == 410)) throw Refresh()
             if (yt && r.code == 200) { /* range= answers 200 with just the piece */ }
-            else if (r.code == 200) throw Fail("الخادم لا يدعم التحميل المتوازي")
+            else if (r.code == 200) throw Fail(tr("الخادم لا يدعم التحميل المتوازي"))
             if (r.code != 206 && !(yt && r.code == 200)) throw IOException("HTTP ${r.code}")
             val input = r.body.byteStream()
             val buf = ByteArray(128 * 1024)
@@ -597,7 +597,7 @@ object Downloads {
                 written.addAndGet(k.toLong())
                 it.counter.addAndGet(k.toLong())
             }
-            if (pos != end + 1) throw IOException("انقطع الاتصال")
+            if (pos != end + 1) throw IOException(tr("انقطع الاتصال"))
         }
     }
 
@@ -606,9 +606,9 @@ object Downloads {
         baseMap[it.id] = resumeFrom
         it.counter.set(0)
         val b = Net.request(it.url, it.headers)
-        if (resumeFrom > 0) b.header("Range", "bytes=$resumeFrom-")
+        if (resumeFrom > 0) b.header("Range", "bytes=${resumeFrom}-")
         Net.client.newCall(b.build()).execute().use { r ->
-            if (r.code >= 400) throw Fail("الخادم رفض الطلب (${r.code})")
+            if (r.code >= 400) throw Fail(tr("الخادم رفض الطلب ({0})", r.code))
             var pos = if (r.code == 206) resumeFrom else 0L
             if (pos == 0L) {
                 baseMap[it.id] = 0L
@@ -625,7 +625,7 @@ object Downloads {
                 while (bb.hasRemaining()) pos += sink.channel.write(bb, pos)
                 it.counter.addAndGet(k.toLong())
             }
-            if (it.total > 0 && pos < it.total) throw IOException("انقطع الاتصال")
+            if (it.total > 0 && pos < it.total) throw IOException(tr("انقطع الاتصال"))
             it.total = pos
             it.done = pos
         }
@@ -637,10 +637,10 @@ object Downloads {
     private class Plan(val init: Hls.Segment?, val segs: List<Hls.Segment>)
 
     private fun hlsPlan(it: DItem, url: String): Plan {
-        val pl = Hls.parse(url, Net.text(url, it.headers) ?: throw Fail("تعذّر قراءة قائمة التشغيل"))
-        if (pl.isMaster) throw Fail("قائمة تشغيل غير متوقعة")
-        if (!pl.ended) throw Fail("هذا بث مباشر ولا يمكن تحميله")
-        if (pl.segments.isEmpty()) throw Fail("قائمة التشغيل فارغة")
+        val pl = Hls.parse(url, Net.text(url, it.headers) ?: throw Fail(tr("تعذّر قراءة قائمة التشغيل")))
+        if (pl.isMaster) throw Fail(tr("قائمة تشغيل غير متوقعة"))
+        if (!pl.ended) throw Fail(tr("هذا بث مباشر ولا يمكن تحميله"))
+        if (pl.segments.isEmpty()) throw Fail(tr("قائمة التشغيل فارغة"))
         return Plan(pl.initUrl?.let { i -> Hls.Segment(i, 0.0, null, 0, pl.initRange) }, pl.segments)
     }
 
@@ -652,7 +652,7 @@ object Downloads {
         }
         val req = Net.request(url, it.headers).header("Range", "bytes=0-0").build()
         val size = Net.client.newCall(req).execute().use { r ->
-            if (r.code >= 400) throw Fail("الخادم رفض الطلب (${r.code})")
+            if (r.code >= 400) throw Fail(tr("الخادم رفض الطلب ({0})", r.code))
             val cr = r.header("Content-Range")
             if (r.code == 206 && cr != null && cr.contains('/')) cr.substringAfter('/').trim().toLongOrNull() ?: -1 else -1
         }
@@ -672,9 +672,9 @@ object Downloads {
                 var v = it.variantUrl
                 var a = it.audioUrl
                 if (v.isEmpty() && !(it.audioOnly && a.isNotEmpty())) {
-                    val pl = Hls.parse(it.url, Net.text(it.url, it.headers) ?: throw Fail("تعذّر قراءة قائمة التشغيل"))
+                    val pl = Hls.parse(it.url, Net.text(it.url, it.headers) ?: throw Fail(tr("تعذّر قراءة قائمة التشغيل")))
                     if (pl.isMaster) {
-                        val best = pl.variants.firstOrNull() ?: throw Fail("لا توجد جودات")
+                        val best = pl.variants.firstOrNull() ?: throw Fail(tr("لا توجد جودات"))
                         v = best.url
                         if (a.isEmpty()) a = best.audioUrl ?: ""
                         if (it.quality.isEmpty()) it.quality = best.label
@@ -685,11 +685,11 @@ object Downloads {
                 return vp to ap
             }
             "dash" -> {
-                val mpd = Dash.parse(it.url, Net.text(it.url, it.headers) ?: throw Fail("تعذّر قراءة ملف الفيديو"))
-                if (mpd.live) throw Fail("هذا بث مباشر ولا يمكن تحميله")
+                val mpd = Dash.parse(it.url, Net.text(it.url, it.headers) ?: throw Fail(tr("تعذّر قراءة ملف الفيديو")))
+                if (mpd.live) throw Fail(tr("هذا بث مباشر ولا يمكن تحميله"))
                 val vids = mpd.reps.filter { r -> r.type == "video" && !r.drm }
                 val auds = mpd.reps.filter { r -> r.type == "audio" && !r.drm }
-                if (vids.isEmpty() && auds.isEmpty()) throw Fail(if (mpd.reps.any { r -> r.drm }) "هذا الفيديو محمي ولا يمكن تحميله" else "لا توجد جودات")
+                if (vids.isEmpty() && auds.isEmpty()) throw Fail(if (mpd.reps.any { r -> r.drm }) tr("هذا الفيديو محمي ولا يمكن تحميله") else tr("لا توجد جودات"))
                 val v = if (it.audioOnly && it.audioUrl.isNotEmpty()) null
                     else vids.firstOrNull { r -> r.id == it.variantUrl } ?: vids.maxByOrNull { r -> r.height * 100_000L + r.bandwidth }
                 val a = auds.firstOrNull { r -> r.id == it.audioUrl } ?: if (it.audioUrl.isEmpty() && it.variantUrl.isEmpty()) auds.maxByOrNull { r -> r.bandwidth } else null
@@ -730,24 +730,24 @@ object Downloads {
         if (target != "mp3" && target != "m4a") return src
         if (target == "m4a" && src.name.endsWith(".m4a") && AudioConv.codec(src) == "audio/mp4a-latm") return src
         val label = target.uppercase()
-        val out = File(dir, "final.$target")
+        val out = File(dir, "final.${target}")
         try {
             repeat(2) { attempt ->
-                it.note = "جارِ التحويل إلى $label…"
-                val p: (Float) -> Unit = { f -> it.note = "جارِ التحويل إلى $label · ${(f * 100).toInt()}%" }
+                it.note = tr("جارِ التحويل إلى {0}…", label)
+                val p: (Float) -> Unit = { f -> it.note = tr("جارِ التحويل إلى {0} · {1}%", label, (f * 100).toInt()) }
                 val ok = if (target == "mp3") AudioConv.toMp3(src, out, it.audioKbps, p) else AudioConv.toM4a(src, out, it.audioKbps, p)
                 if (ok) return out
                 if (attempt == 0) System.gc()
             }
         } finally { it.note = "" }
         it.error = "" // kept in its own format instead
-        Ui.post { Ui.toast("تعذّر التحويل إلى $label، حُفظ الصوت بصيغته الأصلية", R.drawable.ic_music) }
+        Ui.post { Ui.toast(tr("تعذّر التحويل إلى {0}، حُفظ الصوت بصيغته الأصلية", label), R.drawable.ic_music) }
         return src
     }
 
     /** New links from YouTube for the same qualities (they expire, or get limited mid-way). */
     private fun refreshYouTube(it: DItem) {
-        val id = YouTube.id(it.url) ?: YouTube.id(it.pageUrl) ?: throw Fail("انتهت صلاحية الرابط، حمّل الفيديو من جديد")
+        val id = YouTube.id(it.url) ?: YouTube.id(it.pageUrl) ?: throw Fail(tr("انتهت صلاحية الرابط، حمّل الفيديو من جديد"))
         val info = YouTube.fresh(id)
         var changed = false
         fun swap(u: String): String {
@@ -760,7 +760,7 @@ object Downloads {
                 ?: info.streams.filter { s -> s.mime == mime && !s.audio && s.video && res != null && minOf(s.width, s.height) == res }.maxByOrNull { s -> s.bitrate }?.url
                 ?: info.streams.filter { s -> s.mime == mime && s.video && !s.audio }.minByOrNull { s -> kotlin.math.abs(s.size - (clen(u) ?: 0)) }?.takeIf { mime?.startsWith("video") == true }?.url
                 ?: info.streams.filter { s -> s.mime == mime && !s.video }.maxByOrNull { s -> s.bitrate }?.takeIf { mime?.startsWith("audio") == true }?.url
-                ?: throw Fail("هذه الجودة لم تعد متوفرة، اختر جودة أخرى")
+                ?: throw Fail(tr("هذه الجودة لم تعد متوفرة، اختر جودة أخرى"))
             if (clen(n) != clen(u)) changed = true
             return n
         }
@@ -777,7 +777,7 @@ object Downloads {
 
     private suspend fun runMedia(it: DItem) = withContext(DL) {
         val (vPlan, aPlan) = plans(it)
-        if (vPlan == null && aPlan == null) throw Fail("لا يوجد ما يمكن تحميله")
+        if (vPlan == null && aPlan == null) throw Fail(tr("لا يوجد ما يمكن تحميله"))
         val dir = File(app.cacheDir, "hls/${it.id}").apply { mkdirs() }
 
         val jobs = mutableListOf<Pair<File, Hls.Segment>>()
@@ -832,7 +832,7 @@ object Downloads {
                             } catch (e: Refresh) {
                                 throw e
                             } catch (e: Exception) {
-                                if (++attempt > 8) throw Fail("تعذّر تحميل جزء من الفيديو، تحقق من الإنترنت وأكمل التحميل")
+                                if (++attempt > 8) throw Fail(tr("تعذّر تحميل جزء من الفيديو، تحقق من الإنترنت وأكمل التحميل"))
                                 delay(700L * attempt)
                             }
                         }
@@ -862,7 +862,7 @@ object Downloads {
             final = when {
                 Remuxer.mux(listOf(src to "audio"), out) -> out
                 else -> File(dir, "out.webm").takeIf { o -> Remuxer.mux(listOf(src to "audio"), o, webm = true) }
-                    ?: if (audio != null) audio else throw Fail("تعذّر استخراج الصوت من هذا الفيديو")
+                    ?: if (audio != null) audio else throw Fail(tr("تعذّر استخراج الصوت من هذا الفيديو"))
             }
         } else {
             val v = video ?: audio!!
@@ -945,9 +945,9 @@ object Downloads {
             it.counter.addAndGet(-got) // the piece is fetched again: do not count it twice
             throw e
         }
-        if (r0 != null && data.size.toLong() < r0[1]) { it.counter.addAndGet(-got); throw IOException("انقطع الاتصال") }
+        if (r0 != null && data.size.toLong() < r0[1]) { it.counter.addAndGet(-got); throw IOException(tr("انقطع الاتصال")) }
         val key = seg.key ?: return data
-        if (key.method != "AES-128" || key.uri == null) throw Fail("هذا الفيديو محمي ولا يمكن تحميله")
+        if (key.method != "AES-128" || key.uri == null) throw Fail(tr("هذا الفيديو محمي ولا يمكن تحميله"))
         val k = keys.getOrPut(key.uri) {
             Net.client.newCall(Net.request(key.uri, it.headers).build()).execute().use { r ->
                 if (!r.isSuccessful) throw IOException("key ${r.code}")
@@ -1013,7 +1013,7 @@ object Downloads {
                         put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/dudu")
                         put(MediaStore.MediaColumns.IS_PENDING, 1)
                     }
-                    val created = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw Fail("تعذّر إنشاء الملف")
+                    val created = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw Fail(tr("تعذّر إنشاء الملف"))
                     it.uri = created.toString()
                     it.chunks = BitSet(); it.connectionsUsed = 0; it.done = 0
                     val p = r.openFileDescriptor(created, "rw")!!
@@ -1023,7 +1023,7 @@ object Downloads {
                     val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "dudu").apply { mkdirs() }
                     var f = File(dir, it.name)
                     var n = 1
-                    while (f.exists()) f = File(dir, it.name.substringBeforeLast('.') + " ($n)." + it.name.substringAfterLast('.', "bin")).also { n++ }
+                    while (f.exists()) f = File(dir, it.name.substringBeforeLast('.') + " (${n})." + it.name.substringAfterLast('.', "bin")).also { n++ }
                     it.uri = f.path
                     it.chunks = BitSet(); it.connectionsUsed = 0; it.done = 0
                     f
@@ -1049,7 +1049,7 @@ object Downloads {
         val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
             ?: Url.fileName(url).substringAfterLast('.', "").takeIf { it.length in 2..5 }
             ?: return name
-        return "$name.$ext"
+        return "${name}.${ext}"
     }
 
     private fun fileNameFromDisposition(cd: String?): String? {

@@ -7,6 +7,7 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 class DuduApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        L.init(this)
         S.init(this)
         Library.init(this)
         Downloads.init(this)

@@ -163,7 +163,7 @@ object AudioConv {
                 val need = (1.25 * frames + 7200).toInt()
                 if (mp3.size < need) mp3 = ByteArray(need)
                 val k = e.lame.lame_encode_buffer_int(e.gfp, l, r, frames, mp3, 0, mp3.size)
-                if (k < 0) throw IllegalStateException("lame $k")
+                if (k < 0) throw IllegalStateException("lame ${k}")
                 os.write(mp3, 0, k)
                 wrote = true
             }

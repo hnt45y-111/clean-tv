@@ -161,7 +161,7 @@ object Tabs {
         if (scheme !in webSchemes) {
             if (level > 0 && !exempt && !req.hasUserGesture) {
                 count(1)
-                Ui.toast("تم منع فتح تطبيق خارجي")
+                Ui.toast(tr("تم منع فتح تطبيق خارجي"))
                 return AllowOrDeny.DENY
             }
             Ui.external = uri
@@ -174,7 +174,7 @@ object Tabs {
             val cross = !Url.sameSite(uri, t.url)
             if (!req.hasUserGesture || cross) {
                 count(0)
-                Ui.toast("تم حظر نافذة منبثقة", R.drawable.ic_shield_ban, "فتح") { create(uri, t.private) }
+                Ui.toast(tr("تم حظر نافذة منبثقة"), R.drawable.ic_shield_ban, tr("فتح")) { create(uri, t.private) }
                 return AllowOrDeny.DENY
             }
             return AllowOrDeny.ALLOW
@@ -188,7 +188,7 @@ object Tabs {
         val inGrace = now - t.lastAllowedNav < 6000
         if (level >= 1 && !exempt && t.pageLoaded && !inGrace && Url.isWeb(t.url) && !Url.sameSite(uri, t.url)) {
             count(1)
-            Ui.toast("تم حظر توجيه إلى ${Url.display(uri)}", R.drawable.ic_shield_ban, "السماح") {
+            Ui.toast(tr("تم حظر توجيه إلى {0}", Url.display(uri)), R.drawable.ic_shield_ban, tr("السماح")) {
                 t.allowOnce = uri
                 t.session.loadUri(uri)
             }
@@ -229,7 +229,7 @@ object Tabs {
                     error.category == org.mozilla.geckoview.WebRequestError.ERROR_CATEGORY_NETWORK -> "conn"
                     else -> "other"
                 }
-                return GeckoResult.fromValue("$ERROR_PAGE?k=$kind&u=" + Uri.encode(uri ?: t.url))
+                return GeckoResult.fromValue("${ERROR_PAGE}?k=${kind}&u=" + Uri.encode(uri ?: t.url))
             }
 
             override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) { t.canBack = canGoBack }
@@ -338,6 +338,6 @@ object Tabs {
         if (i >= 0) list[i] = nt else list.add(nt)
         if (current === t) current = nt
         if (url.isNotEmpty()) load(nt, url)
-        Ui.toast("أُعيد تحميل الصفحة بعد توقفها", R.drawable.ic_refresh_cw)
+        Ui.toast(tr("أُعيد تحميل الصفحة بعد توقفها"), R.drawable.ic_refresh_cw)
     }
 }

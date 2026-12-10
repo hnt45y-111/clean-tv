@@ -60,7 +60,7 @@
         <activity
             android:name=".ShareActivity"
             android:exported="true"
-            android:label="تحميل بـ dudu"
+            android:label="@string/share_label"
             android:theme="@style/Theme.Dudu.Share"
             android:taskAffinity="com.dudu.browser.share"
             android:excludeFromRecents="true"

@@ -75,10 +75,10 @@ object Hub {
             override fun onRenderedFirstFrame() { firstFrame = true }
             override fun onPlayerError(e: PlaybackException) {
                 error = when (e.errorCode) {
-                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> "الخادم رفض تشغيل الفيديو"
-                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> "تحقق من اتصال الإنترنت"
-                    PlaybackException.ERROR_CODE_DRM_UNSPECIFIED, PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED -> "هذا الفيديو محمي"
-                    else -> "تعذّر تشغيل الفيديو"
+                    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> tr("الخادم رفض تشغيل الفيديو")
+                    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> tr("تحقق من اتصال الإنترنت")
+                    PlaybackException.ERROR_CODE_DRM_UNSPECIFIED, PlaybackException.ERROR_CODE_DRM_SCHEME_UNSUPPORTED -> tr("هذا الفيديو محمي")
+                    else -> tr("تعذّر تشغيل الفيديو")
                 }
             }
             override fun onTracksChanged(tracks: Tracks) { tracksVersion++ }
@@ -159,7 +159,7 @@ object Hub {
     /** A short message for the full player (reels that could not move, ...). */
     var notice by mutableStateOf<String?>(null)
     var noticeTick by mutableIntStateOf(0)
-    fun reelFailed() { notice = "تعذّر الانتقال، اسحب مرة أخرى"; noticeTick++ }
+    fun reelFailed() { notice = tr("تعذّر الانتقال، اسحب مرة أخرى"); noticeTick++ }
 
     private fun reelStep(dir: Int) {
         val t = Tabs.list.firstOrNull { it.id == tabId } ?: Tabs.current ?: return
