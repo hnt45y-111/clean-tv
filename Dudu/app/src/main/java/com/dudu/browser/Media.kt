@@ -78,6 +78,8 @@ data class MediaItem(
     val time: Long = System.currentTimeMillis(),
     /** A small picture of it (posts with several pieces), when known. */
     val thumb: String = "",
+    /** Its sound, when the site sends it as a separate file (Instagram, Facebook, Reddit). */
+    val audio: String = "",
 ) {
     val playable get() = kind == "hls" || kind == "dash" || kind == "video" || kind == "audio"
     val badge: String
@@ -91,7 +93,7 @@ data class MediaItem(
 
     fun toJson(): JSONObject = JSONObject()
         .put("url", url).put("kind", kind).put("mime", mime).put("size", size).put("fileName", fileName)
-        .put("pageUrl", pageUrl).put("title", title)
+        .put("pageUrl", pageUrl).put("title", title).put("audio", audio)
         .put("headers", JSONObject(headers as Map<*, *>))
         .put("variants", JSONArray().also { a ->
             variants.forEach { a.put(JSONObject().put("url", it.url).put("bw", it.bandwidth).put("w", it.width).put("h", it.height).put("audio", it.audioUrl ?: "").put("codecs", it.codecs).put("fps", it.fps)) }
@@ -111,7 +113,7 @@ data class MediaItem(
             return MediaItem(
                 url = o.getString("url"), kind = o.optString("kind", "video"), mime = o.optString("mime"),
                 size = o.optLong("size", -1), fileName = o.optString("fileName"), headers = h,
-                pageUrl = o.optString("pageUrl"), title = o.optString("title"), variants = v,
+                pageUrl = o.optString("pageUrl"), title = o.optString("title"), variants = v, audio = o.optString("audio"),
             )
         }
 
@@ -124,6 +126,46 @@ data class MediaItem(
                 else -> "video"
             }
         }
+    }
+}
+
+/**
+ * Sites that send the picture and the sound of one video as two files: tells which one a link is
+ * and what joins the two (the same [group]).
+ */
+object Split {
+    class Part(val audio: Boolean, val group: String, val family: String)
+
+    private val meta = Regex("^https?://([^/]*\\.)?(fbcdn\\.net|cdninstagram\\.com)/", RegexOption.IGNORE_CASE)
+    private val reddit = Regex("^https?://v\\.redd\\.it/([^/?#]+)/([^/?#]+)", RegexOption.IGNORE_CASE)
+
+    fun of(url: String, kind: String, mime: String = ""): Part? {
+        reddit.find(url)?.let { m ->
+            val name = m.groupValues[2]
+            if (!name.startsWith("DASH_", true) || !name.endsWith(".mp4", true)) return null
+            return Part(name.contains("audio", true), "reddit:" + m.groupValues[1], "reddit")
+        }
+        if (!meta.containsMatchIn(url)) return null
+        val tag = efg(url)
+        val v = tag?.optString("vencode_tag").orEmpty()
+        val audio = v.contains("audio", true) || kind == "audio" || mime.startsWith("audio/")
+        // only DASH pieces come apart; a progressive file already has its sound
+        if (!audio && v.isNotEmpty() && !v.contains("dash", true)) return null
+        if (!audio && v.isEmpty() && kind != "video") return null
+        val id = tag?.let { t -> listOf("xpv_asset_id", "video_id", "asset_id").map { k -> t.opt(k)?.toString().orEmpty() }.firstOrNull { s -> s.isNotEmpty() && s != "null" && s != "0" } }.orEmpty()
+        return Part(audio, if (id.isEmpty()) "" else "meta:$id", "meta")
+    }
+
+    /** Instagram / Facebook links carry a base64 JSON about the file in "efg". */
+    private fun efg(url: String): JSONObject? = try {
+        val raw = android.net.Uri.parse(url).getQueryParameter("efg")
+        if (raw.isNullOrEmpty()) null
+        else JSONObject(String(android.util.Base64.decode(raw, android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING)))
+    } catch (e: Exception) {
+        try {
+            val raw = android.net.Uri.parse(url).getQueryParameter("efg")!!
+            JSONObject(String(android.util.Base64.decode(raw, android.util.Base64.DEFAULT)))
+        } catch (e2: Exception) { null }
     }
 }
 

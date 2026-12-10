@@ -234,11 +234,13 @@ object Downloads {
 
     /** Quick download without choosing: the best quality. */
     fun enqueue(media: MediaItem, variant: Variant? = null): DItem {
-        val kind = when (media.kind) { "hls" -> "hls"; "dash" -> "dash"; else -> "file" }
+        val split = media.audio.isNotEmpty() && media.kind != "hls" && media.kind != "dash" && media.kind != "audio"
+        val kind = when { split -> "mix"; media.kind == "hls" -> "hls"; media.kind == "dash" -> "dash"; else -> "file" }
         val name = if (kind == "file") cleanName(media.fileName.ifBlank { Url.fileName(media.url) }) else baseName(media)
-        val it = DItem(System.currentTimeMillis(), media.url, kind, name, media.mime, media.headers, media.pageUrl,
-            System.currentTimeMillis(), variant?.url ?: "")
-        if (variant != null) { it.quality = variant.label; it.audioUrl = variant.audioUrl ?: "" }
+        val it = DItem(System.currentTimeMillis(), media.url, kind, name, if (split) "video/mp4" else media.mime, media.headers, media.pageUrl,
+            System.currentTimeMillis(), if (split) (variant?.url ?: media.url) else variant?.url ?: "")
+        if (split) it.audioUrl = media.audio
+        else if (variant != null) { it.quality = variant.label; it.audioUrl = variant.audioUrl ?: "" }
         if (media.size > 0 && kind == "file") it.total = media.size
         twin(it)?.let { return it }
         items.add(0, it)
@@ -407,7 +409,7 @@ object Downloads {
         /** hls: a playlist whose finished pieces are files on the phone and the others links. */
         class Playlist(val file: File, val headers: Map<String, String>) : Live()
         /** Nothing usable on the phone yet: play the link itself. */
-        class Online(val url: String, val kind: String, val headers: Map<String, String>) : Live()
+        class Online(val url: String, val kind: String, val headers: Map<String, String>, val audio: String = "") : Live()
     }
 
     fun live(id: Long): Live? {
@@ -418,6 +420,7 @@ object Downloads {
         }
         val jobs = it.liveJobs
         if (it.kind == "hls" && jobs != null) playlist(it, jobs)?.let { f -> return Live.Playlist(f, it.headers) }
+        if (it.kind == "mix" && it.variantUrl.isNotEmpty()) return Live.Online(it.variantUrl, "video", it.headers, it.audioUrl)
         return Live.Online(it.url, it.kind.takeIf { k -> k == "hls" || k == "dash" } ?: "video", it.headers)
     }
 

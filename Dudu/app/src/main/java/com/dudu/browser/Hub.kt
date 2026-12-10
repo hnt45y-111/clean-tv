@@ -20,6 +20,8 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.common.MediaItem as XItem
 
@@ -137,7 +139,7 @@ object Hub {
                     "hls" -> b.setMimeType(MimeTypes.APPLICATION_M3U8)
                     "dash" -> b.setMimeType(MimeTypes.APPLICATION_MPD)
                 }
-                factory.createMediaSource(b.build())
+                withSound(factory, factory.createMediaSource(b.build()), live.audio)
             }
             null -> {
                 val b = XItem.Builder().setUri(item.url)
@@ -145,7 +147,7 @@ object Hub {
                     "hls" -> b.setMimeType(MimeTypes.APPLICATION_M3U8)
                     "dash" -> b.setMimeType(MimeTypes.APPLICATION_MPD)
                 }
-                factory.createMediaSource(b.build())
+                withSound(factory, factory.createMediaSource(b.build()), if (item.kind == "video") item.audio else "")
             }
         }
         pl.setMediaSource(src)
@@ -154,6 +156,10 @@ object Hub {
         pl.playWhenReady = autoStart
         pl.prepare()
     }
+
+    /** Sites that send the sound as its own file: played together with the picture. */
+    private fun withSound(f: DefaultMediaSourceFactory, video: MediaSource, audio: String): MediaSource =
+        if (audio.isEmpty()) video else MergingMediaSource(video, f.createMediaSource(XItem.fromUri(audio)))
 
     val hasNext get() = reel || index < items.lastIndex || (!nextPage.isNullOrEmpty() && !local)
 

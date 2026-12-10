@@ -145,6 +145,36 @@ object Shield {
         if (url.isNotEmpty()) recentHeaders[url] = headersOf(item)
     }
 
+    /** The sound file that belongs with a picture file of the same video. */
+    private fun soundFor(tab: Tab, p: Split.Part): String? = synchronized(tab.splitAudio) {
+        val now = System.currentTimeMillis()
+        val same = tab.splitAudio.filter { a -> a[2] == p.family }
+        val byGroup = if (p.group.isNotEmpty()) same.lastOrNull { a -> a[1] == p.group } else null
+        // no id to match on: the sound that came last, if it is recent
+        val recent = same.lastOrNull { a -> (a[1] as String).isEmpty() || p.group.isEmpty() }?.takeIf { a -> now - (a[3] as Long) < 90_000 }
+        (byGroup ?: recent)?.get(0) as? String
+    }
+
+    /** A sound file arrived: keep it, and give it to the picture files waiting for it. */
+    private fun pairAudio(tab: Tab, url: String, p: Split.Part) {
+        tab.hidden.add(url)
+        synchronized(tab.splitAudio) {
+            tab.splitAudio.removeAll { a -> a[0] == url }
+            tab.splitAudio.add(arrayOf(url, p.group, p.family, System.currentTimeMillis()))
+            while (tab.splitAudio.size > 40) tab.splitAudio.removeAt(0)
+        }
+        for (i in tab.media.indices) {
+            val v = tab.media[i]
+            if (v.audio.isNotEmpty() && p.group.isEmpty()) continue
+            val vp = Split.of(v.url, v.kind) ?: continue
+            if (vp.audio || vp.family != p.family) continue
+            val match = if (p.group.isNotEmpty() && vp.group.isNotEmpty()) vp.group == p.group
+                else v.audio.isEmpty() && System.currentTimeMillis() - v.time < 90_000
+            if (match && v.audio != url) tab.media[i] = v.copy(audio = url)
+        }
+        tab.playing?.let { pl -> tab.media.firstOrNull { x -> x.url == pl.url }?.let { x -> tab.playing = x } }
+    }
+
     private fun addMedia(tab: Tab, item: JSONObject, title: String) {
         val url = item.optString("url")
         if (url.isEmpty()) return
@@ -155,11 +185,14 @@ object Shield {
         // audio-only renditions (X: /mp4a/..., generic: audio / aac playlists) are never a video on their own
         if (kind == "hls" && Regex("/(mp4a|audio|aac)[/_.-]", RegexOption.IGNORE_CASE).containsMatchIn(url.substringBefore('?'))) { tab.hidden.add(url); return }
         if (tab.media.any { it.url == url } || tab.hidden.contains(url)) return
-        val m = MediaItem(
-            url = url, kind = kind, mime = item.optString("mime"), size = item.optLong("size", -1),
+        val split = Split.of(url, kind, item.optString("mime"))
+        if (split != null && split.audio) { pairAudio(tab, url, split); return }
+        var m = MediaItem(
+            url = url, kind = if (split != null) "video" else kind, mime = item.optString("mime"), size = item.optLong("size", -1),
             fileName = item.optString("fileName"), headers = headers, pageUrl = tab.url,
             title = title.ifBlank { tab.title },
         )
+        if (split != null) soundFor(tab, split)?.let { a -> m = m.copy(audio = a) }
         tab.media.add(m)
         if (Ui.grabTab == tab.id && m.playable) scope.launch {
             kotlinx.coroutines.delay(1200)

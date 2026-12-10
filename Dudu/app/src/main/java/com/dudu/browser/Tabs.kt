@@ -28,6 +28,8 @@ class Tab(val id: Long, val private: Boolean, val session: GeckoSession) {
     var scrollY by mutableIntStateOf(0)
     val media = mutableStateListOf<MediaItem>()
     val hidden = HashSet<String>()
+    /** Sound files of sites that send it apart from the picture: (url, group, family, time). */
+    val splitAudio = mutableListOf<Array<Any>>()
 
     var lastAllowedNav = 0L
     var pageLoaded = false
@@ -258,7 +260,7 @@ object Tabs {
                 t.pageLoaded = false
                 t.progress = 5
                 if (t === Tabs.current) Downloads.pageLoading()
-                if (!Url.sameSite(url, t.url)) { t.media.clear(); t.hidden.clear(); t.playing = null }
+                if (!Url.sameSite(url, t.url)) { t.media.clear(); t.hidden.clear(); t.playing = null; synchronized(t.splitAudio) { t.splitAudio.clear() } }
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {

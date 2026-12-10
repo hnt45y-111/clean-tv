@@ -190,7 +190,10 @@ function wholeFile(url) {
   } catch (e) { return url; }
 }
 
-function report(d, hdr, kind, headers) {
+// sites that send the picture and the sound of a video as two files
+const SPLIT = /^https?:\/\/([^/]*\.)?(fbcdn\.net|cdninstagram\.com|v\.redd\.it)\//i;
+
+function report(d, hdr, kind, headers, piece) {
   const url = wholeFile(d.url);
   let m = tabMedia.get(d.tabId);
   if (!m) { m = new Map(); tabMedia.set(d.tabId, m); }
@@ -199,7 +202,7 @@ function report(d, hdr, kind, headers) {
     url,
     kind,
     mime: (hdr['content-type'] || '').split(';')[0].trim(),
-    size: sizeOf(hdr),
+    size: piece ? -1 : sizeOf(hdr),
     fileName: fileNameOf(hdr),
     headers,
     topUrl: topUrlOf(d),
@@ -297,10 +300,12 @@ browser.webRequest.onHeadersReceived.addListener((d) => {
     const headers = reqHeaders.get(d.requestId) || {};
     const kind = classify(d, hdr);
     if (!kind) { sniff(d, hdr, headers); return {}; }
-    const size = sizeOf(hdr);
+    // a piece cut by query parameters (Instagram, Facebook: bytestart/byteend) says nothing about the whole file
+    const piece = wholeFile(d.url) !== d.url;
+    const size = piece ? -1 : sizeOf(hdr);
     if (kind === 'video' && size > 0 && size < 150 * 1024) return {};
-    if (kind === 'audio' && size > 0 && size < 600 * 1024) return {};
-    report(d, hdr, kind, headers);
+    if (kind === 'audio' && size > 0 && size < 600 * 1024 && !SPLIT.test(d.url)) return {};
+    report(d, hdr, kind, headers, piece);
   } catch (e) { /* ignore */ } finally {
     reqHeaders.delete(d.requestId);
   }

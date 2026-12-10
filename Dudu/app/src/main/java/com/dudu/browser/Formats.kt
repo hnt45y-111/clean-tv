@@ -183,6 +183,19 @@ object Formats {
         val ext = Url.fileName(m.url).substringAfterLast('.', "").lowercase().takeIf { it.length in 2..4 } ?: if (m.mime.contains("webm")) "webm" else "mp4"
         val out = mutableListOf<Fmt>()
         val isAudio = m.kind == "audio"
+        if (!isAudio && m.audio.isNotEmpty()) {
+            // picture and sound come as two files (Instagram, Facebook, Reddit): joined after the download
+            val aSize = withTimeoutOrNull(6000) { headSize(m.audio, m.headers) } ?: -1L
+            srcs.forEachIndexed { i, v ->
+                out += Fmt(
+                    false, if (v.res > 0) v.label else if (srcs.size > 1) tr("جودة {0}", i + 1) else tr("الأصلية"),
+                    listOfNotNull("MP4", if (v.width > 0) "${v.width}×${v.height}" else null).joinToString(" · "),
+                    v.res, v.bandwidth, if (sizes[i] > 0 && aSize > 0) sizes[i] + aSize else sizes[i], false, "mix", v.url, m.audio, true, "mp4",
+                )
+            }
+            out += Fmt(true, tr("صوت"), "M4A", 0, AUDIO_BPS, aSize, false, "mix", "", m.audio, true, "m4a")
+            return@coroutineScope FmtResult(sortFmts(out), 0.0)
+        }
         srcs.forEachIndexed { i, v ->
             out += Fmt(
                 isAudio, if (isAudio) tr("الأصلي") else if (v.res > 0) v.label else if (srcs.size > 1) tr("جودة {0}", i + 1) else tr("الأصلية"),
