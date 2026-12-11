@@ -370,7 +370,7 @@
   body.editing-mode [data-hidden] { visibility: visible; opacity: .35; }
 
   /* List modal (settings, element style) */
-  #listModal .lm-box, #searchModal .lm-box, #quranModal .lm-box { position: absolute; top: 150px; right: 96px; left: 96px; bottom: 60px; overflow: hidden; }
+  #listModal .lm-box, #searchModal .lm-box { position: absolute; top: 150px; right: 96px; left: 96px; bottom: 60px; overflow: hidden; }
   #lmInner { display: flex; flex-direction: column; gap: 12px; transition: transform .25s; max-width: 1100px; }
   .lrow { display: flex; justify-content: space-between; align-items: center; padding: 18px 28px; border-radius: var(--rs, 18px); background: var(--card-2); border: 1px solid var(--line); font-size: 27px; }
   .lrow .v { color: var(--gold-2); font-weight: 700; font-size: 25px; }
@@ -381,12 +381,61 @@
   #searchInput.focus { border-color: #fff; background: rgba(255,255,255,.16); }
   #searchModal .lm-box { top: 260px; }
   #srInner { display: flex; flex-direction: column; gap: 10px; max-width: 1100px; transition: transform .25s; }
-  #qmInner { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; transition: transform .25s; }
-  .qitem { padding: 16px 10px; border-radius: var(--rs, 16px); background: var(--card-2); border: 1px solid var(--line); text-align: center; font-size: 24px; }
-  .qitem small { display: block; color: var(--ink-3); font-size: 16px; }
-  .qitem.ctrl { background: rgba(95,211,154,.15); border-color: rgba(95,211,154,.5); }
-  .qitem.focus { background: var(--ink); color: #111; transform: scale(1.05); }
-  .qitem.focus small { color: #555; }
+  /* ---- Quran screen ---- */
+  #quranModal { background: radial-gradient(1200px 700px at 78% 8%, rgba(216,180,90,.16), transparent 60%), radial-gradient(900px 600px at 10% 100%, rgba(30,140,110,.22), transparent 60%), linear-gradient(160deg, #06231e 0%, #031311 55%, #020807 100%); color: #f3ead2; font-family: 'Plex', var(--font); overflow: hidden; }
+  #quranModal:before { content: ''; position: absolute; top:0;right:0;bottom:0;left:0; opacity: .07; pointer-events: none; background: repeating-conic-gradient(from 22.5deg, #d8b45a 0 6deg, transparent 6deg 45deg) 0 0/120px 120px; -webkit-mask-image: linear-gradient(180deg, #000, transparent 70%); }
+  .qx-head { position: absolute; top: 44px; right: 96px; left: 96px; height: 96px; display: flex; align-items: center; gap: 22px; }
+  .qx-orn { width: 84px; height: 84px; position: relative; flex: none; }
+  .qx-orn i, .qx-orn i:after { position: absolute; top: 12px; right: 12px; width: 60px; height: 60px; border: 2px solid #d8b45a; border-radius: 10px; }
+  .qx-orn i:after { content: ''; top: -2px; right: -2px; transform: rotate(45deg); }
+  .qx-orn b { position: absolute; top:0;right:0;bottom:0;left:0; display: flex; align-items: center; justify-content: center; font-family: 'Amiri'; font-size: 34px; color: #f1d58a; }
+  .qx-title { font-family: 'Amiri'; font-weight: 700; font-size: 62px; line-height: 1; color: #f6e3ad; text-shadow: 0 2px 30px rgba(216,180,90,.35); }
+  .qx-meta { font-size: 22px; color: rgba(243,234,210,.6); margin-top: 8px; }
+  .qx-help { margin-right: auto; font-size: 20px; color: rgba(243,234,210,.45); text-align: left; line-height: 1.6; }
+  .qx-recs { position: absolute; top: 172px; right: 96px; width: 430px; bottom: 210px; display: flex; flex-direction: column; gap: 12px; }
+  .qx-lbl { font-size: 21px; letter-spacing: 1px; color: #d8b45a; font-weight: 700; margin: 0 6px 2px; }
+  .qx-rec { position: relative; display: flex; align-items: center; gap: 18px; padding: 12px 18px; height: 88px; box-sizing: border-box; border-radius: 22px; background: rgba(255,255,255,.04); border: 1.5px solid rgba(216,180,90,.14); transition: transform .18s, background .18s, border-color .18s; }
+  .qx-av { width: 60px; height: 60px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-family: 'Amiri'; font-weight: 700; font-size: 30px; color: #1b1405; background: linear-gradient(145deg, #f6dc94, #b58a2c); box-shadow: 0 0 0 3px rgba(216,180,90,.18); }
+  .qx-rec > div:last-child { min-width: 0; flex: 1; padding-left: 44px; }
+  .qx-rec .n { font-size: 25px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qx-rec .d { font-size: 18px; color: rgba(243,234,210,.55); margin-top: 3px; white-space: nowrap; }
+  .qx-rec.cur { border-color: #d8b45a; background: linear-gradient(90deg, rgba(216,180,90,.06), rgba(216,180,90,.18)); }
+  .qx-rec.cur:before { content: ''; position: absolute; left: 18px; top: 50%; margin-top: -16px; width: 32px; height: 32px; border-radius: 50%; background: #d8b45a; }
+  .qx-rec.cur:after { content: ''; position: absolute; left: 28px; top: 50%; margin-top: -9px; width: 8px; height: 14px; border: solid #1b1405; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+  .qx-grid-wrap { position: absolute; top: 172px; right: 560px; left: 96px; bottom: 210px; overflow: hidden; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 30px), transparent); }
+  #qmInner { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; padding: 18px 10px 30px; transition: transform .28s cubic-bezier(.2,.9,.3,1); }
+  .qx-s { position: relative; height: 104px; box-sizing: border-box; padding: 14px 16px 0 14px; display: flex; align-items: center; gap: 14px; border-radius: 20px; background: rgba(255,255,255,.035); border: 1.5px solid rgba(255,255,255,.06); transition: transform .18s, background .18s, border-color .18s; }
+  .qx-no { width: 58px; height: 58px; flex: none; position: relative; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 700; color: #f1d58a; }
+  .qx-no:before, .qx-no:after { content: ''; position: absolute; top: 9px; right: 9px; width: 40px; height: 40px; border: 1.5px solid rgba(216,180,90,.6); border-radius: 6px; }
+  .qx-no:after { transform: rotate(45deg); }
+  .qx-s > div:nth-child(2) { min-width: 0; flex: 1; }
+  .qx-s .n { font-family: 'Amiri'; font-weight: 700; font-size: 31px; line-height: 1.15; white-space: nowrap; }
+  .qx-s .d { font-size: 17px; color: rgba(243,234,210,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qx-s.off { opacity: .28; }
+  .qx-s.play { border-color: rgba(95,211,154,.75); background: linear-gradient(90deg, rgba(95,211,154,.05), rgba(95,211,154,.18)); }
+  .qx-eq { position: absolute; left: 16px; top: 16px; display: none; gap: 3px; align-items: flex-end; height: 22px; }
+  .qx-eq i { width: 4px; background: #5fd39a; border-radius: 2px; animation: qxEq .9s ease-in-out infinite; }
+  .qx-eq i:nth-child(2) { animation-delay: -.3s; } .qx-eq i:nth-child(3) { animation-delay: -.6s; }
+  .qx-s.play .qx-eq { display: flex; }
+  .qx-s.play.paused .qx-eq i { animation: none; height: 6px; }
+  @keyframes qxEq { 0%,100% { height: 5px; } 50% { height: 22px; } }
+  .qx-bar { position: absolute; right: 96px; left: 96px; bottom: 44px; height: 136px; box-sizing: border-box; border-radius: 30px; padding: 0 30px; display: flex; align-items: center; gap: 30px; background: linear-gradient(90deg, rgba(216,180,90,.10), rgba(255,255,255,.05)); border: 1.5px solid rgba(216,180,90,.25); }
+  .qx-np { flex: 1; min-width: 0; }
+  .qx-np .t { font-family: 'Amiri'; font-weight: 700; font-size: 38px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qx-np .r { font-size: 20px; color: rgba(243,234,210,.6); margin-top: 2px; }
+  .qx-prog { display: flex; align-items: center; gap: 14px; margin-top: 10px; font-size: 18px; color: rgba(243,234,210,.6); direction: ltr; }
+  .qx-prog .tr { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; direction: rtl; }
+  .qx-prog .tr i { display: block; height: 100%; width: 0; background: linear-gradient(270deg, #f1d58a, #b58a2c); border-radius: 3px; transition: width .9s linear; }
+  .qx-btns { display: flex; gap: 14px; flex: none; }
+  .qx-b { height: 76px; min-width: 76px; padding: 0 20px; box-sizing: border-box; border-radius: 38px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 22px; font-weight: 700; background: rgba(255,255,255,.07); border: 1.5px solid rgba(255,255,255,.1); transition: transform .18s, background .18s; }
+  .qx-b svg { width: 30px; height: 30px; fill: currentColor; }
+  .qx-b.big { min-width: 96px; height: 96px; border-radius: 50%; background: linear-gradient(145deg, #f6dc94, #b58a2c); color: #1b1405; border: none; }
+  .qx-b.big svg { width: 40px; height: 40px; }
+  .qx-b.onx { color: #5fd39a; border-color: rgba(95,211,154,.5); }
+  #quranModal .focus { transform: scale(1.06); background: #f6e3ad !important; color: #1b1405 !important; border-color: #fff !important; box-shadow: 0 10px 40px rgba(246,227,173,.28); opacity: 1; }
+  #quranModal .focus .d, #quranModal .focus .qx-no { color: #5a4413; }
+  #quranModal .focus .qx-no:before, #quranModal .focus .qx-no:after { border-color: #8a6a22; }
+  #quranModal .qx-s.focus.off { opacity: .8; }
   #pinModal .pin-box { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
   #pinInput { width: 420px; height: 96px; border-radius: 22px; border: 2px solid #fff; background: rgba(255,255,255,.1); color: #fff; font-size: 52px; text-align: center; letter-spacing: 18px; font-family: var(--font); outline: none; }
   #pinTitle { font-size: 34px; font-weight: 700; margin-bottom: 24px; }
@@ -1256,9 +1305,18 @@
   </div>
 
   <div class="modal" id="quranModal">
-    <div class="m-title">القرآن الكريم</div>
-    <div class="m-sub" id="qmSub"></div>
-    <div class="lm-box"><div id="qmInner"></div></div>
+    <div class="qx-head">
+      <div class="qx-orn"><i></i><b>۞</b></div>
+      <div><div class="qx-title">القرآن الكريم</div><div class="qx-meta" id="qmSub"></div></div>
+      <div class="qx-help">OK للاستماع · ← → بين القرّاء والسور<br>↓ لأزرار التشغيل · رجوع للخروج</div>
+    </div>
+    <div class="qx-recs" id="qmRecs"></div>
+    <div class="qx-grid-wrap"><div id="qmInner"></div></div>
+    <div class="qx-bar">
+      <div class="qx-np"><div class="t" id="qmNow">اختار سورة واستمع</div><div class="r" id="qmNowR"></div>
+        <div class="qx-prog"><span id="qmT1">0:00</span><div class="tr"><i id="qmTr"></i></div><span id="qmT2">0:00</span></div></div>
+      <div class="qx-btns" id="qmBtns"></div>
+    </div>
   </div>
 
   <div class="modal" id="pinModal">

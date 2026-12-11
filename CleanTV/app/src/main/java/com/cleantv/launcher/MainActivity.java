@@ -1020,6 +1020,8 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject();
                 o.put("state", Media.quranState);
                 o.put("title", Media.quranTitle);
+                int[] pd = Media.quranPos();
+                o.put("pos", pd[0]); o.put("dur", pd[1]);
                 return o.toString();
             } catch (Throwable t) { return "{}"; }
         }

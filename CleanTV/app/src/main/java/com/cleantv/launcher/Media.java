@@ -123,6 +123,12 @@ public class Media {
         try { quran.setVolume(v, v); } catch (Throwable ignored) { }
     }
 
+    /** {position, duration} in ms while a surah is loaded, so the Quran screen can draw a real progress bar */
+    static int[] quranPos() {
+        if (quran == null || !("playing".equals(quranState) || "paused".equals(quranState))) return new int[]{0, 0};
+        try { return new int[]{quran.getCurrentPosition(), quran.getDuration()}; } catch (Throwable t) { return new int[]{0, 0}; }
+    }
+
     static void quranToggle() {
         if (quran == null) return;
         try {
