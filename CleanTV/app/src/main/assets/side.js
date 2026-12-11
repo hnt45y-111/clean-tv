@@ -11,11 +11,12 @@
     ser: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M8 2l4 4 4-4M10 10v5l4-2.5z"/>',
     live: '<circle cx="12" cy="12" r="2"/><path d="M8 8a6 6 0 000 8m8-8a6 6 0 010 8M5 5a10 10 0 000 14m14-14a10 10 0 010 14"/>',
     apps: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5A2.5 2.5 0 006.5 23H20v-5"/><path d="M12 7v6M9 10h6"/>',
     game: '<path d="M6 8h12a4 4 0 014 4v2a3 3 0 01-5.2 2L15 14H9l-1.8 2A3 3 0 012 14v-2a4 4 0 014-4z"/><path d="M7 11v3M5.5 12.5h3"/>',
     fav: '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/>',
     set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
   };
-  var ITEMS = [['home', 'home', 'الرئيسية'], ['m', 'film', 'الأفلام'], ['s', 'ser', 'المسلسلات'], ['live', 'live', 'القنوات المباشرة'], ['apps', 'apps', 'التطبيقات'], ['games', 'game', 'الألعاب'], ['my', 'fav', 'المفضلة'], ['set', 'set', 'الإعدادات']];
+  var ITEMS = [['home', 'home', 'الرئيسية'], ['m', 'film', 'الأفلام'], ['s', 'ser', 'المسلسلات'], ['live', 'live', 'القنوات المباشرة'], ['apps', 'apps', 'التطبيقات'], ['quran', 'book', 'القرآن الكريم'], ['my', 'fav', 'المفضلة'], ['set', 'set', 'الإعدادات']];
   var METRO = ['#e4002b', '#1e6fd9', '#00a651', '#f7a600', '#8e44ad', '#e4002b', '#1e6fd9', '#00a651'];
   var GAMES = /game|xbox|geforce|boosteroid|steam|moonlight|luna|play\.games|pubg|fifa|emulat/i;
   /* which touch each interface gets; the professional ones say it themselves in their VARS (sf) */
@@ -109,7 +110,7 @@
     body().remove('side-dock'); setLayer('main'); act = 0; paint();
     if (id === 'home') { if (window.NX && NX.on()) NX.home(); return; }
     if (id === 'apps') { if (window.__appsList) window.__appsList('كل التطبيقات', null); return; }
-    if (id === 'games') { if (window.__appsList) window.__appsList('الألعاب', GAMES); return; }
+    if (id === 'quran') { if (window.openQuran) window.openQuran(); return; }
     if (id === 'set') { if (window.NXS && NXS.open) NXS.open(); else if (window.openSettings) window.openSettings(); }
   }
   function key(k) {

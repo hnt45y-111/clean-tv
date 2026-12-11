@@ -391,10 +391,10 @@
   .qx-title { font-family: 'Amiri'; font-weight: 700; font-size: 62px; line-height: 1; color: #f6e3ad; }
   .qx-meta { font-size: 22px; color: rgba(243,234,210,.6); margin-top: 8px; }
   .qx-help { margin-right: auto; font-size: 20px; color: rgba(243,234,210,.45); text-align: left; line-height: 1.6; }
-  .qx-recs { position: absolute; top: 168px; right: 96px; width: 430px; bottom: 200px; display: flex; flex-direction: column; gap: 9px; }
-  .qx-lbl { font-size: 21px; letter-spacing: 1px; color: #d8b45a; font-weight: 700; margin: 0 6px 2px; }
-  .qx-rec { position: relative; display: flex; align-items: center; gap: 16px; padding: 8px 16px; height: 78px; box-sizing: border-box; border-radius: 20px; background: #0f2f29; border: 2px solid #1f4038; }
-  .qx-av { width: 60px; height: 60px; border-radius: 50%; flex: none; object-fit: cover; background: #d8b45a; border: 3px solid #d8b45a; box-sizing: border-box; }
+  .qx-recs { position: absolute; top: 160px; right: 96px; width: 430px; bottom: 196px; display: flex; flex-direction: column; gap: 8px; }
+  .qx-lbl { font-size: 20px; letter-spacing: 1px; color: #d8b45a; font-weight: 700; margin: 0 6px 0; }
+  .qx-rec { position: relative; display: flex; align-items: center; gap: 16px; padding: 6px 16px; height: 72px; box-sizing: border-box; border-radius: 20px; background: #0f2f29; border: 2px solid #1f4038; }
+  .qx-av { width: 56px; height: 56px; border-radius: 50%; flex: none; object-fit: cover; background: #d8b45a; border: 3px solid #d8b45a; box-sizing: border-box; }
   .qx-rec > div:last-child { min-width: 0; flex: 1; padding-left: 44px; }
   .qx-rec .n { font-size: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .qx-rec .d { font-size: 18px; color: rgba(243,234,210,.55); margin-top: 3px; white-space: nowrap; }
@@ -434,6 +434,33 @@
   #quranModal .focus .d, #quranModal .focus .qx-no { color: #5a4413; }
   #quranModal .focus .qx-no:before { border-color: #8a6a22; }
   #quranModal .qx-s.focus.off { color: #6b6150 !important; }
+  /* ---- «المصحف مع التلاوة» (optional download) ---- */
+  #qmReader { display: none; position: absolute; top:0;right:0;bottom:0;left:0; z-index: 5; background: #efe4c8; color: #2a1f10; }
+  #qmReader.on { display: block; }
+  .mr-view { position: absolute; top: 40px; right: 150px; left: 150px; bottom: 96px; overflow: hidden; border: 3px double #b08a3c; border-radius: 18px; background: #f8f0d8; box-shadow: inset 0 0 0 10px #f3e6c2, inset 0 0 0 12px #c9a75a; }
+  .mr-in { padding: 34px 70px 60px; transition: transform .6s ease-out; will-change: transform; }
+  .mr-head { text-align: center; margin: 0 0 14px; }
+  .mr-head span { display: inline-block; min-width: 520px; padding: 10px 40px; font-family: 'Amiri'; font-weight: 700; font-size: 40px; color: #f6e3ad; background: #1f5e4b; border: 3px solid #c9a75a; border-radius: 40px; }
+  .mr-bas { text-align: center; font-family: 'Amiri'; font-size: 44px; color: #1f5e4b; margin: 4px 0 18px; }
+  .mr-txt { font-family: 'Amiri'; font-size: 46px; line-height: 2.05; text-align: justify; text-align-last: center; }
+  .mr-a { border-radius: 12px; padding: 2px 4px; }
+  .mr-a.on { background: #f2cf6b; box-shadow: 0 0 0 3px #e0b543; }
+  .mr-n { display: inline-block; min-width: 46px; height: 46px; line-height: 50px; text-align: center; font-size: 24px; font-weight: 700; color: #1f5e4b; border: 2px solid #b08a3c; border-radius: 50%; font-family: 'Plex', sans-serif; vertical-align: middle; margin: 0 2px; }
+  .mr-foot { position: absolute; right: 150px; left: 150px; bottom: 26px; height: 50px; display: flex; align-items: center; gap: 24px; font-size: 22px; color: #5a4413; }
+  .mr-foot #mrRec { font-weight: 700; white-space: nowrap; }
+  .mr-tr { flex: 1; height: 6px; border-radius: 3px; background: rgba(90,68,19,.2); overflow: hidden; }
+  .mr-tr i { display: block; height: 100%; background: #1f5e4b; transform-origin: 100% 50%; transform: scaleX(0); transition: transform .5s linear; }
+  .mr-k { white-space: nowrap; opacity: .75; }
+  .mr-get { position: absolute; top: 50%; left: 50%; width: 1000px; margin-left: -500px; transform: translateY(-50%); text-align: center; }
+  .mr-get .mr-ic { font-family: 'Amiri'; font-size: 90px; color: #b08a3c; }
+  .mr-get h2 { font-family: 'Amiri'; font-size: 60px; color: #1f5e4b; margin: 6px 0 18px; }
+  .mr-get p { font-size: 28px; line-height: 1.7; color: #4a3a1c; margin: 0 0 34px; }
+  .mr-btn { display: inline-block; padding: 20px 60px; border-radius: 50px; font-size: 32px; font-weight: 800; background: #1f5e4b; color: #f6e3ad; }
+  .mr-btn.focus { transform: scale(1.05); box-shadow: 0 0 0 5px #f2cf6b; }
+  .mr-note { margin-top: 18px; font-size: 22px; opacity: .6; }
+  .mr-pg { width: 640px; height: 14px; margin: 0 auto; border-radius: 7px; background: rgba(31,94,75,.18); overflow: hidden; }
+  .mr-pg i { display: block; height: 100%; background: #1f5e4b; }
+  .mr-pt { margin-top: 14px; font-size: 26px; color: #1f5e4b; }
   #pinModal .pin-box { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
   #pinInput { width: 420px; height: 96px; border-radius: 22px; border: 2px solid #fff; background: rgba(255,255,255,.1); color: #fff; font-size: 52px; text-align: center; letter-spacing: 18px; font-family: var(--font); outline: none; }
   #pinTitle { font-size: 34px; font-weight: 700; margin-bottom: 24px; }
@@ -1315,6 +1342,7 @@
         <div class="qx-prog"><span id="qmT1">0:00</span><div class="tr"><i id="qmTr"></i></div><span id="qmT2">0:00</span></div></div>
       <div class="qx-btns" id="qmBtns"></div>
     </div>
+    <div id="qmReader"></div>
   </div>
 
   <div class="modal" id="pinModal">
@@ -1375,6 +1403,7 @@
 <script src="nx3.js"></script>
 <script src="nxs.js"></script>
 <script src="files.js"></script>
+<script src="mushaf.js"></script>
 <script src="app.js"></script>
 <script src="side.js"></script>
 <script src="touch.js"></script>
