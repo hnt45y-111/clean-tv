@@ -96,7 +96,7 @@
   </section>
 
   <section data-tab="quran" class="hidden">
-    <div class="card"><h2>القرآن الكريم · المنشاوي</h2><select id="surahSel"></select>
+    <div class="card"><h2 id="qTitle">القرآن الكريم</h2><select id="surahSel"></select>
       <div class="row" style="margin-top:12px"><button class="gold" id="playSurah" style="flex:1">▶ تشغيل</button><button id="toggleQ" style="flex:1">⏯</button><button id="stopQ" style="flex:1">⏹</button></div>
     </div>
     <div class="card"><h2>الأذان</h2><div class="muted" id="adhanTxt"></div>
@@ -179,6 +179,7 @@
       });
       var is = $('intSel'); is.innerHTML = '';
       (st.intervals || []).forEach(function (sec) { var o = new Option(sec < 60 ? sec + ' ثانية' : (sec / 60) + ' دقيقة', sec); if (sec === st.bgInterval) o.selected = true; is.add(o); });
+      if (st.reciters && st.reciters[st.reciter || 0]) $('qTitle').textContent = 'القرآن الكريم · ' + st.reciters[st.reciter || 0];
       var ss = $('surahSel'); if (!ss.options.length) (st.surahs || []).forEach(function (n, i) { ss.add(new Option((i + 1) + ' - سورة ' + n, i)); });
       $('adhanTxt').textContent = st.adhan || '';
       setConn(true);

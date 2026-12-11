@@ -698,6 +698,7 @@
   function visibleApps() {
     if (mode === 'hide' || mode === 'kidsel') return apps;
     if (kids.on) return apps.filter(function (a) { return kids.apps.indexOf(a.pkg) >= 0; });
+    if (window.NX && NX.editing && NX.editing()) return apps;   /* while editing the screen the hidden apps are drawn too (faded) so they can be shown again */
     return apps.filter(function (a) { return hidden.indexOf(a.pkg) < 0; });
   }
   function pinHash(p) { var h = 2166136261; String(p || '').split('').forEach(function (c) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }); return 'h' + h.toString(36); }
@@ -2270,43 +2271,133 @@
   }
 
   // ---------- Quran ----------
-  var qm = { idx: 0, items: [], playing: -1 };
+  // ثلاث مناطق: القرّاء (يمين) · شبكة السور · شريط التشغيل (جوّه)
+  var qm = { z: 'grid', idx: 0, rec: 0, btn: 2, playing: -1, playRec: -1, timer: null };
+  var Q_COLS = 5;
   function pad3(n) { return ('00' + n).slice(-3); }
-  function playSurah(i) {
-    if (!HAS_ANDROID) { toast('تشغيل سورة ' + window.SURAHS[i]); return; }
-    var r = window.RECITERS[settings.reciter || 0];
-    qm.playing = i; save('lastSurah', i);
-    A.quranPlay(r[1] + pad3(i + 1) + '.mp3', 'سورة ' + window.SURAHS[i] + ' · ' + r[0].split(' - ')[0]);
-    toast('جاري تشغيل سورة ' + window.SURAHS[i]); setTimeout(renderNowPlaying, 1500);
+  function qRecIdx() { var n = (window.RECITERS || []).length, r = settings.reciter || 0; return r >= 0 && r < n ? r : 0; }
+  function qRec(i) { return window.RECITERS[i == null ? qRecIdx() : i]; }
+  function qHas(ri, i) { return window.reciterHas ? window.reciterHas(qRec(ri), i + 1) : true; }
+  function qStep(i, d, ri) { for (var j = i + d; j >= 0 && j < 114; j += d) if (qHas(ri, j)) return j; return -1; }
+  function playSurah(i, ri) {
+    if (ri == null) ri = qRecIdx();
+    if (!qHas(ri, i)) { if (ri !== 0 && layer !== 'quran') ri = 0; else { toast('سورة ' + window.SURAHS[i] + ' غير متوفرة بصوت ' + qRec(ri)[0]); return; } }
+    var r = qRec(ri);
+    qm.playing = i; qm.playRec = ri; save('lastSurah', i);
+    if (!HAS_ANDROID) { toast('تشغيل سورة ' + window.SURAHS[i]); quranPaint(); return; }
+    A.quranPlay(r[1] + pad3(i + 1) + '.mp3', 'سورة ' + window.SURAHS[i] + ' · ' + r[0]);
+    toast('جاري تشغيل سورة ' + window.SURAHS[i]); setTimeout(renderNowPlaying, 1500); quranPaint();
   }
-  window.onQuranEnded = function () { if (settings.autoNext && qm.playing >= 0 && qm.playing < 113) playSurah(qm.playing + 1); else renderNowPlaying(); };
+  window.onQuranEnded = function () {
+    var nx = qm.playing >= 0 ? qStep(qm.playing, 1, qm.playRec >= 0 ? qm.playRec : qRecIdx()) : -1;
+    if (settings.autoNext && nx >= 0) playSurah(nx, qm.playRec >= 0 ? qm.playRec : qRecIdx()); else { renderNowPlaying(); quranPaint(); }
+  };
+  function qStatus() { var st = {}; if (HAS_ANDROID) { try { st = JSON.parse(A.quranStatus()); } catch (e) {} } return st; }
+  var Q_IC = {
+    prev: '<svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>',
+    next: '<svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
+    stop: '<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>',
+    loop: '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>'
+  };
+  // في واجهة عربية: الزر الأول يمين. التالي/السابق حسب اتجاه القراءة
+  function qBtns() {
+    var st = qStatus(), on = st.state === 'playing' || st.state === 'loading';
+    return [
+      { c: 'prev', html: Q_IC.next, t: 'السابقة' },
+      { c: 'toggle', html: on ? Q_IC.pause : Q_IC.play, big: 1 },
+      { c: 'next', html: Q_IC.prev, t: 'التالية' },
+      { c: 'stop', html: Q_IC.stop },
+      { c: 'auto', html: Q_IC.loop + '<span>' + (settings.autoNext ? 'متتالي' : 'سورة وحدة') + '</span>', on: settings.autoNext }
+    ];
+  }
   function openQuran() {
-    var ctrls = [{ c: 'toggle', html: '⏯ إيقاف / تشغيل' }, { c: 'stop', html: '⏹ إيقاف' }, { c: 'next', html: '⏭ السورة التالية' }, { c: 'reciter', html: '🎙 القارئ<small>' + esc(window.RECITERS[settings.reciter || 0][0]) + '</small>' }];
-    qm.items = ctrls.concat((window.SURAHS || []).map(function (s, i) { return { s: i, html: esc(s) + '<small>' + nf.format(i + 1) + '</small>' }; }));
-    $('qmInner').innerHTML = qm.items.map(function (it) { return '<div class="qitem' + (it.c ? ' ctrl' : '') + '">' + it.html + '</div>'; }).join('');
-    $('qmSub').textContent = 'اختار سورة · القارئ: ' + window.RECITERS[settings.reciter || 0][0];
-    qm.idx = qm.playing >= 0 ? qm.playing + 4 : 4; layer = 'quran'; $('quranModal').classList.add('on'); quranFocus();
+    var R = window.RECITERS || [], ri = qRecIdx();
+    $('qmRecs').innerHTML = '<div class="qx-lbl">القرّاء</div>' + R.map(function (r, i) {
+      var cnt = !r[2] ? 114 : r[2].miss ? 114 - r[2].miss.length : r[2].length;
+      return '<div class="qx-rec" data-z="rec" data-i="' + i + '"><div class="qx-av">' + esc(r[0].charAt(0)) + '</div><div><div class="n">' + esc(r[0]) + '</div><div class="d">' + esc(r[3] || '') + ' · ' + nf.format(cnt) + ' سورة</div></div></div>';
+    }).join('');
+    $('qmInner').innerHTML = (window.SURAHS || []).map(function (s, i) {
+      var ay = window.SURAH_AYAT ? window.SURAH_AYAT[i] : 0, mk = window.SURAH_MAKKI ? (window.SURAH_MAKKI[i] ? 'مكية' : 'مدنية') : '';
+      return '<div class="qx-s" data-z="grid" data-i="' + i + '"><div class="qx-no">' + nf.format(i + 1) + '</div><div><div class="n">' + esc(s) + '</div><div class="d">' + mk + (ay ? ' · ' + nf.format(ay) + ' آية' : '') + '</div></div><div class="qx-eq"><i></i><i></i><i></i></div></div>';
+    }).join('');
+    $('qmSub').textContent = nf.format(114) + ' سورة · ' + nf.format(6236) + ' آية · ' + nf.format(R.length) + ' قرّاء';
+    var start = qm.playing >= 0 ? qm.playing : load('lastSurah', 0);
+    qm.z = 'grid'; qm.idx = qHas(ri, start) ? start : Math.max(0, qStep(-1, 1, ri)); qm.rec = ri;
+    layer = 'quran'; $('quranModal').classList.add('on');
+    quranPaint(); quranFocus();
+    clearInterval(qm.timer); qm.timer = setInterval(function () { if (!$('quranModal').classList.contains('on')) { clearInterval(qm.timer); return; } quranProgress(); }, 1000);
+  }
+  function fmtT(ms) { var s = Math.floor((ms || 0) / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; s = s % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + s).slice(-2); }
+  function quranProgress() {
+    var st = qStatus(), on = st.state === 'playing' || st.state === 'paused' || st.state === 'loading';
+    var pos = st.pos || 0, dur = st.dur || 0;
+    $('qmTr').style.width = dur ? Math.min(100, pos / dur * 100) + '%' : '0%';
+    $('qmT1').textContent = fmtT(pos); $('qmT2').textContent = fmtT(dur);
+    var tg = qa('#qmBtns .qx-b')[1]; if (tg) tg.innerHTML = (st.state === 'playing' || st.state === 'loading') ? Q_IC.pause : Q_IC.play;
+    var pl = qa('#qmInner .qx-s.play')[0]; if (pl) pl.classList.toggle('paused', st.state !== 'playing');
+    if (!on && HAS_ANDROID && qm.playing >= 0 && (st.state === 'stopped')) { qm.playing = -1; quranPaint(); }
+    if (st.state === 'error') $('qmNowR').textContent = 'ما اشتغلت · تأكد من الإنترنت وجرّب مرة ثانية';
+  }
+  function quranPaint() {
+    if (!$('qmInner')) return;
+    var ri = qRecIdx(), st = qStatus();
+    qa('#qmRecs .qx-rec').forEach(function (e, i) { e.classList.toggle('cur', i === ri); });
+    qa('#qmInner .qx-s').forEach(function (e, i) { e.classList.toggle('off', !qHas(ri, i)); e.classList.toggle('play', i === qm.playing); });
+    var b = qBtns();
+    $('qmBtns').innerHTML = b.map(function (x, i) { return '<div class="qx-b' + (x.big ? ' big' : '') + (x.on ? ' onx' : '') + '" data-z="bar" data-i="' + i + '">' + x.html + '</div>'; }).join('');
+    if (qm.playing >= 0) {
+      $('qmNow').textContent = 'سورة ' + window.SURAHS[qm.playing];
+      $('qmNowR').textContent = (st.state === 'loading' ? 'جاري التحميل… · ' : st.state === 'paused' ? 'متوقف مؤقتاً · ' : '') + qRec(qm.playRec >= 0 ? qm.playRec : ri)[0];
+    } else { $('qmNow').textContent = 'اختار سورة واستمع'; $('qmNowR').textContent = 'القارئ: ' + qRec(ri)[0]; }
+    quranProgress(); quranFocus();
   }
   function quranFocus() {
-    var els = qa('#qmInner .qitem'); els.forEach(function (e, i) { e.classList.toggle('focus', i === qm.idx); });
-    var el = els[qm.idx], shift = el ? Math.max(0, el.offsetTop - 420) : 0;
-    $('qmInner').style.transform = 'translateY(' + (-shift) + 'px)';
+    qa('#quranModal .focus').forEach(function (e) { e.classList.remove('focus'); });
+    var el = qm.z === 'rec' ? qa('#qmRecs .qx-rec')[qm.rec] : qm.z === 'bar' ? qa('#qmBtns .qx-b')[qm.btn] : qa('#qmInner .qx-s')[qm.idx];
+    if (el) el.classList.add('focus');
+    if (qm.z === 'grid' && el) {
+      var row = Math.floor(qm.idx / Q_COLS), rowH = 118, view = $('qmInner').parentNode.clientHeight || 680;
+      var maxShift = Math.max(0, $('qmInner').scrollHeight - view), shift = Math.min(maxShift, Math.max(0, row * rowH - (view / 2 - rowH / 2)));
+      $('qmInner').style.transform = 'translateY(' + (-shift) + 'px)';
+    }
   }
   function quranKey(k) {
-    var n = qm.items.length;
-    if (k === 'ArrowRight') qm.idx = Math.max(0, qm.idx - 1);
-    else if (k === 'ArrowLeft') qm.idx = Math.min(n - 1, qm.idx + 1);
-    else if (k === 'ArrowUp') qm.idx = Math.max(0, qm.idx - 6);
-    else if (k === 'ArrowDown') qm.idx = Math.min(n - 1, qm.idx + 6);
-    else if (k === 'back') { closeModal(); return; }
-    else if (k === 'ok') {
-      var it = qm.items[qm.idx];
-      if (it.c === 'toggle') { if (HAS_ANDROID) { var st = JSON.parse(A.quranStatus()); if (st.state === 'stopped' || st.state === 'ended' || st.state === 'error') playSurah(qm.playing >= 0 ? qm.playing : load('lastSurah', 0)); else A.quranToggle(); } }
-      else if (it.c === 'stop') { if (HAS_ANDROID) A.quranStop(); qm.playing = -1; }
-      else if (it.c === 'next') playSurah(Math.min(113, (qm.playing >= 0 ? qm.playing : -1) + 1));
-      else if (it.c === 'reciter') { settings.reciter = (settings.reciter + 1) % window.RECITERS.length; saveSettings(); openQuran(); return; }
-      else playSurah(it.s);
-      setTimeout(renderNowPlaying, 800);
+    var nR = (window.RECITERS || []).length, nS = (window.SURAHS || []).length, nB = 5;
+    if (k === 'back') { closeModal(); return; }
+    if (qm.z === 'grid') {
+      var col = qm.idx % Q_COLS;
+      if (k === 'ArrowRight') { if (col === 0) { qm.z = 'rec'; qm.rec = qRecIdx(); } else qm.idx--; }
+      else if (k === 'ArrowLeft') { if (col < Q_COLS - 1 && qm.idx < nS - 1) qm.idx++; }
+      else if (k === 'ArrowUp') { if (qm.idx >= Q_COLS) qm.idx -= Q_COLS; }
+      else if (k === 'ArrowDown') { if (qm.idx + Q_COLS < nS) qm.idx += Q_COLS; else if (Math.floor(qm.idx / Q_COLS) < Math.floor((nS - 1) / Q_COLS)) qm.idx = nS - 1; else qm.z = 'bar'; }
+      else if (k === 'ok') playSurah(qm.idx);
+    } else if (qm.z === 'rec') {
+      if (k === 'ArrowUp') qm.rec = Math.max(0, qm.rec - 1);
+      else if (k === 'ArrowDown') { if (qm.rec < nR - 1) qm.rec++; else qm.z = 'bar'; }
+      else if (k === 'ArrowLeft') qm.z = 'grid';
+      else if (k === 'ok') {
+        settings.reciter = qm.rec; saveSettings(); publishState();
+        toast('🎙 القارئ: ' + qRec(qm.rec)[0]);
+        if (!qHas(qm.rec, qm.idx)) qm.idx = Math.max(0, qStep(qm.idx, 1, qm.rec) >= 0 ? qStep(qm.idx, 1, qm.rec) : qStep(qm.idx, -1, qm.rec));
+        quranPaint(); return;
+      }
+    } else {
+      if (k === 'ArrowLeft') qm.btn = Math.min(nB - 1, qm.btn + 1);
+      else if (k === 'ArrowRight') { if (qm.btn > 0) qm.btn--; }
+      else if (k === 'ArrowUp') qm.z = 'grid';
+      else if (k === 'ok') {
+        var c = qBtns()[qm.btn].c, ri = qRecIdx(), cur = qm.playing >= 0 ? qm.playing : load('lastSurah', 0);
+        if (c === 'toggle') { var st = qStatus(); if (!HAS_ANDROID || st.state === 'stopped' || st.state === 'ended' || st.state === 'error' || !st.state) playSurah(cur); else A.quranToggle(); }
+        else if (c === 'stop') { if (HAS_ANDROID) A.quranStop(); qm.playing = -1; }
+        else if (c === 'next') { var n = qStep(qm.playing >= 0 ? qm.playing : -1, 1, ri); if (n >= 0) playSurah(n); }
+        else if (c === 'prev') { var p = qStep(qm.playing >= 0 ? qm.playing : 114, -1, ri); if (p >= 0) playSurah(p); }
+        else if (c === 'auto') { settings.autoNext = !settings.autoNext; saveSettings(); toast(settings.autoNext ? 'بعد ما تخلص السورة تشتغل اللي بعدها' : 'تشتغل سورة وحدة وتوقف'); }
+        if (qm.playing >= 0 && c !== 'auto') qm.idx = qm.playing;
+        setTimeout(function () { renderNowPlaying(); quranPaint(); }, 500);
+        quranPaint(); return;
+      }
     }
     quranFocus();
   }
@@ -2870,7 +2961,7 @@
       return false;
     }
     if (layer === 'list') { el = up('#lmInner .lrow'); if (el && !el.classList.contains('head')) { lm.idx = qa('#lmInner .lrow').indexOf(el); renderList(); listKey('ok'); } return !!el; }
-    if (layer === 'quran') { el = up('#qmInner .qitem'); if (el) { qm.idx = qa('#qmInner .qitem').indexOf(el); quranFocus(); quranKey('ok'); } return !!el; }
+    if (layer === 'quran') { el = up('#quranModal [data-z]'); if (el) { var zi = +el.getAttribute('data-i') || 0; qm.z = el.getAttribute('data-z'); if (qm.z === 'rec') qm.rec = zi; else if (qm.z === 'bar') qm.btn = zi; else qm.idx = zi; quranFocus(); quranKey('ok'); } return !!el; }
     if (layer === 'bg') { el = up('#bgGridInner .mitem'); if (el) { picker.idx = +el.getAttribute('data-i') || 0; pickerFocus(); pickerKey('ok'); } return !!el; }
     if (layer === 'power') { el = up('#powerBox .pbtn'); if (el) { power.idx = qa('#powerBox .pbtn').indexOf(el); powerFocus(); powerKey('ok'); } return !!el; }
     if (layer === 'search') { el = up('#searchInput'); if (el) { el.focus(); return true; } }
@@ -3095,6 +3186,10 @@
     pos: function () { return settings.nxPos || {}; }, setPos: function (p) { settings.nxPos = p; saveSettings(); },
     extra: function () { return settings.nxExtra || {}; }, setX: function (x) { settings.nxExtra = x; saveSettings(); },
     toast: function (t) { toast(t); },
+    /* edit mode: hide / show again. Apps share the one hidden list (same as «إخفاء التطبيقات»); every other part is per interface */
+    hidApps: function () { return hidden; },
+    toggleApp: function (pkg) { var x = hidden.indexOf(pkg); if (x >= 0) hidden.splice(x, 1); else hidden.push(pkg); save('appHidden', hidden); renderApps(); return x < 0; },
+    hid: function () { return settings.nxHid || {}; }, setHid: function (h) { settings.nxHid = h; saveSettings(); },
     /* edit mode on the home: move an app one place (dir -1 = towards the start) */
     moveApp: function (pkg, dir) {
       var shown = visibleApps().filter(function (a) { return a.pkg !== UI_PKG; }).map(function (a) { return a.pkg; }), j = shown.indexOf(pkg), t = j + dir;
