@@ -2316,16 +2316,19 @@
     var R = window.RECITERS || [], ri = qRecIdx();
     $('qmRecs').innerHTML = '<div class="qx-lbl">القرّاء</div>' + R.map(function (r, i) {
       var cnt = !r[2] ? 114 : r[2].miss ? 114 - r[2].miss.length : r[2].length;
-      return '<div class="qx-rec" data-z="rec" data-i="' + i + '"><div class="qx-av">' + esc(r[0].charAt(0)) + '</div><div><div class="n">' + esc(r[0]) + '</div><div class="d">' + esc(r[3] || '') + ' · ' + nf.format(cnt) + ' سورة</div></div></div>';
+      return '<div class="qx-rec" data-z="rec" data-i="' + i + '"><img class="qx-av" src="' + esc(r[4] || 'quran/mushaf.jpg') + '" alt=""><div><div class="n">' + esc(r[0]) + '</div><div class="d">' + esc(r[3] || '') + ' · ' + nf.format(cnt) + ' سورة</div></div></div>';
     }).join('');
-    $('qmInner').innerHTML = (window.SURAHS || []).map(function (s, i) {
+    /* the 114 cards are drawn once; opening again only updates what changed (much lighter on TV boxes) */
+    if (!qm.built) qm.built = !!($('qmInner').innerHTML = (window.SURAHS || []).map(function (s, i) {
       var ay = window.SURAH_AYAT ? window.SURAH_AYAT[i] : 0, mk = window.SURAH_MAKKI ? (window.SURAH_MAKKI[i] ? 'مكية' : 'مدنية') : '';
       return '<div class="qx-s" data-z="grid" data-i="' + i + '"><div class="qx-no">' + nf.format(i + 1) + '</div><div><div class="n">' + esc(s) + '</div><div class="d">' + mk + (ay ? ' · ' + nf.format(ay) + ' آية' : '') + '</div></div><div class="qx-eq"><i></i><i></i><i></i></div></div>';
-    }).join('');
+    }).join(''));
+    qm.cards = qa('#qmInner .qx-s'); qm.lastFocus = null;
     $('qmSub').textContent = nf.format(114) + ' سورة · ' + nf.format(6236) + ' آية · ' + nf.format(R.length) + ' قرّاء';
     var start = qm.playing >= 0 ? qm.playing : load('lastSurah', 0);
     qm.z = 'grid'; qm.idx = qHas(ri, start) ? start : Math.max(0, qStep(-1, 1, ri)); qm.rec = ri;
     layer = 'quran'; $('quranModal').classList.add('on');
+    qm.view = $('qmInner').parentNode.clientHeight || 698; qm.maxShift = Math.max(0, $('qmInner').scrollHeight - qm.view);
     quranPaint(); quranFocus();
     clearInterval(qm.timer); qm.timer = setInterval(function () { if (!$('quranModal').classList.contains('on')) { clearInterval(qm.timer); return; } quranProgress(); }, 1000);
   }
@@ -2333,7 +2336,7 @@
   function quranProgress() {
     var st = qStatus(), on = st.state === 'playing' || st.state === 'paused' || st.state === 'loading';
     var pos = st.pos || 0, dur = st.dur || 0;
-    $('qmTr').style.width = dur ? Math.min(100, pos / dur * 100) + '%' : '0%';
+    $('qmTr').style.transform = 'scaleX(' + (dur ? Math.min(1, pos / dur) : 0) + ')';
     $('qmT1').textContent = fmtT(pos); $('qmT2').textContent = fmtT(dur);
     var tg = qa('#qmBtns .qx-b')[1]; if (tg) tg.innerHTML = (st.state === 'playing' || st.state === 'loading') ? Q_IC.pause : Q_IC.play;
     var pl = qa('#qmInner .qx-s.play')[0]; if (pl) pl.classList.toggle('paused', st.state !== 'playing');
@@ -2344,7 +2347,7 @@
     if (!$('qmInner')) return;
     var ri = qRecIdx(), st = qStatus();
     qa('#qmRecs .qx-rec').forEach(function (e, i) { e.classList.toggle('cur', i === ri); });
-    qa('#qmInner .qx-s').forEach(function (e, i) { e.classList.toggle('off', !qHas(ri, i)); e.classList.toggle('play', i === qm.playing); });
+    (qm.cards || []).forEach(function (e, i) { var off = !qHas(ri, i), pl = i === qm.playing; if (e.__off !== off) { e.__off = off; e.classList.toggle('off', off); } if (e.__pl !== pl) { e.__pl = pl; e.classList.toggle('play', pl); } });
     var b = qBtns();
     $('qmBtns').innerHTML = b.map(function (x, i) { return '<div class="qx-b' + (x.big ? ' big' : '') + (x.on ? ' onx' : '') + '" data-z="bar" data-i="' + i + '">' + x.html + '</div>'; }).join('');
     if (qm.playing >= 0) {
@@ -2354,13 +2357,14 @@
     quranProgress(); quranFocus();
   }
   function quranFocus() {
-    qa('#quranModal .focus').forEach(function (e) { e.classList.remove('focus'); });
-    var el = qm.z === 'rec' ? qa('#qmRecs .qx-rec')[qm.rec] : qm.z === 'bar' ? qa('#qmBtns .qx-b')[qm.btn] : qa('#qmInner .qx-s')[qm.idx];
-    if (el) el.classList.add('focus');
+    var el = qm.z === 'rec' ? $('qmRecs').children[qm.rec + 1] : qm.z === 'bar' ? $('qmBtns').children[qm.btn] : (qm.cards || [])[qm.idx];
+    if (qm.lastFocus && qm.lastFocus !== el) qm.lastFocus.classList.remove('focus');
+    if (el) el.classList.add('focus'); qm.lastFocus = el;
     if (qm.z === 'grid' && el) {
-      var row = Math.floor(qm.idx / Q_COLS), rowH = 118, view = $('qmInner').parentNode.clientHeight || 680;
-      var maxShift = Math.max(0, $('qmInner').scrollHeight - view), shift = Math.min(maxShift, Math.max(0, row * rowH - (view / 2 - rowH / 2)));
-      $('qmInner').style.transform = 'translateY(' + (-shift) + 'px)';
+      /* only the row changes the scroll: moving inside a row costs nothing */
+      var row = Math.floor(qm.idx / Q_COLS), rowH = 118, view = qm.view || 698;
+      var shift = Math.min(qm.maxShift || 0, Math.max(0, Math.round(row * rowH - (view / 2 - rowH / 2))));
+      if (shift !== qm.shift) { qm.shift = shift; $('qmInner').style.transform = 'translateY(' + (-shift) + 'px)'; }
     }
   }
   function quranKey(k) {
