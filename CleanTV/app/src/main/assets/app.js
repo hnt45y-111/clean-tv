@@ -1249,7 +1249,7 @@
     }
     powerFocus();
   }
-  function closeModal() { qa('.modal').forEach(function (m) { m.classList.remove('on'); }); layer = (window.NXS && NXS.isOpen && NXS.isOpen()) ? 'nxs' : 'main'; }
+  function closeModal() { if (window.Mushaf && Mushaf.isOpen()) Mushaf.close(); qa('.modal').forEach(function (m) { m.classList.remove('on'); }); layer = (window.NXS && NXS.isOpen && NXS.isOpen()) ? 'nxs' : 'main'; }
 
   // ---------- Layout editor ----------
   var EDITABLES = [
@@ -1934,6 +1934,8 @@
       { label: 'تنبيهات المباريات والنتيجة المباشرة', value: settings.matchAlerts ? 'شغّالة' : 'متوقفة', act: function () { settings.matchAlerts = !settings.matchAlerts; saveSettings(); scheduleAll(); } },
       { label: 'قارئ القرآن', value: window.RECITERS[settings.reciter || 0][0], act: function (k) { settings.reciter = (settings.reciter + (k === 'ArrowRight' ? -1 : 1) + window.RECITERS.length) % window.RECITERS.length; saveSettings(); } },
       { label: 'تشغيل السورة التالية تلقائياً', value: settings.autoNext ? 'نعم' : 'لا', act: function () { settings.autoNext = !settings.autoNext; saveSettings(); } },
+      { label: 'المصحف مع التلاوة (القرآن)', value: !(window.Mushaf && Mushaf.ready()) ? 'غير محمّل' : settings.mushafAuto !== false ? 'يفتح ويّا السورة' : 'من زر «المصحف» بس', act: function () { if (!(window.Mushaf && Mushaf.ready())) { closeModal(); openQuran(); Mushaf.open(); return false; } settings.mushafAuto = settings.mushafAuto === false; saveSettings(); } },
+      { label: 'حذف المصحف من الجهاز (القرآن)', value: window.Mushaf && Mushaf.ready() ? '✕' : '—', act: function () { if (window.Mushaf && Mushaf.ready()) Mushaf.remove(); } },
       { head: true, label: 'وضع الأطفال' },
       { label: 'رمز القفل', value: kids.pin ? '••••' : 'غير محدد', act: function () { askPin('اكتب رمز جديد (٤ أرقام)', function (p) { if (p && p.length >= 4) { kids.pin = p; saveKids(); toast('تم حفظ الرمز'); } else toast('الرمز لازم يكون ٤ أرقام'); openSettings(); }); return false; } },
       { label: 'وقت المشاهدة اليومي', value: kids.limit ? nf.format(kids.limit) + ' دقيقة' : 'بدون حد', act: function (k) { kids.limit = cycle(LIMITS, kids.limit, k === 'ArrowRight' ? -1 : 1); saveKids(); } },
@@ -2287,6 +2289,7 @@
     if (!HAS_ANDROID) { toast('تشغيل سورة ' + window.SURAHS[i]); quranPaint(); return; }
     A.quranPlay(r[1] + pad3(i + 1) + '.mp3', 'سورة ' + window.SURAHS[i] + ' · ' + r[0]);
     toast('جاري تشغيل سورة ' + window.SURAHS[i]); setTimeout(renderNowPlaying, 1500); quranPaint();
+    if (layer === 'quran' && window.Mushaf && Mushaf.ready() && settings.mushafAuto !== false && !Mushaf.isOpen()) Mushaf.open(i);
   }
   window.onQuranEnded = function () {
     var nx = qm.playing >= 0 ? qStep(qm.playing, 1, qm.playRec >= 0 ? qm.playRec : qRecIdx()) : -1;
@@ -2299,7 +2302,8 @@
     play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
     pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
     stop: '<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>',
-    loop: '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>'
+    loop: '<svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>',
+    book: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM11 17c-1.8-.8-4-1.1-6-1V7c2.2-.1 4.3.3 6 1.3z"/></svg>'
   };
   // في واجهة عربية: الزر الأول يمين. التالي/السابق حسب اتجاه القراءة
   function qBtns() {
@@ -2309,7 +2313,8 @@
       { c: 'toggle', html: on ? Q_IC.pause : Q_IC.play, big: 1 },
       { c: 'next', html: Q_IC.prev, t: 'التالية' },
       { c: 'stop', html: Q_IC.stop },
-      { c: 'auto', html: Q_IC.loop + '<span>' + (settings.autoNext ? 'متتالي' : 'سورة وحدة') + '</span>', on: settings.autoNext }
+      { c: 'auto', html: Q_IC.loop + '<span>' + (settings.autoNext ? 'متتالي' : 'سورة وحدة') + '</span>', on: settings.autoNext },
+      { c: 'mushaf', html: Q_IC.book + '<span>المصحف</span>', on: window.Mushaf && Mushaf.ready() }
     ];
   }
   function openQuran() {
@@ -2368,7 +2373,8 @@
     }
   }
   function quranKey(k) {
-    var nR = (window.RECITERS || []).length, nS = (window.SURAHS || []).length, nB = 5;
+    var nR = (window.RECITERS || []).length, nS = (window.SURAHS || []).length, nB = qBtns().length;
+    if (window.Mushaf && Mushaf.isOpen()) { Mushaf.key(k); return; }
     if (k === 'back') { closeModal(); return; }
     if (qm.z === 'grid') {
       var col = qm.idx % Q_COLS;
@@ -2398,6 +2404,7 @@
         else if (c === 'next') { var n = qStep(qm.playing >= 0 ? qm.playing : -1, 1, ri); if (n >= 0) playSurah(n); }
         else if (c === 'prev') { var p = qStep(qm.playing >= 0 ? qm.playing : 114, -1, ri); if (p >= 0) playSurah(p); }
         else if (c === 'auto') { settings.autoNext = !settings.autoNext; saveSettings(); toast(settings.autoNext ? 'بعد ما تخلص السورة تشتغل اللي بعدها' : 'تشتغل سورة وحدة وتوقف'); }
+        else if (c === 'mushaf') { if (window.Mushaf) Mushaf.open(qm.playing >= 0 ? qm.playing : qm.idx); return; }
         if (qm.playing >= 0 && c !== 'auto') qm.idx = qm.playing;
         setTimeout(function () { renderNowPlaying(); quranPaint(); }, 500);
         quranPaint(); return;
@@ -2890,6 +2897,8 @@
     if (layer === 'quran') return quranKey(k);
     if (layer === 'pin') return pinKey(k);
     if (layer === 'nxs') return window.NXS.key(k);
+    /* editing the screen but the keys went to a layer that is not showing (nothing open over the home): give them back to the editor */
+    if (window.NX && NX.editing && NX.editing() && layer !== 'main' && !document.querySelector('.modal.on') && !(window.NXS && NXS.isOpen && NXS.isOpen()) && !document.body.classList.contains('side-open') && !document.body.classList.contains('hub-on')) { layer = 'main'; }
     if (window.NX && NX.on() && layer === 'main' && mode === 'normal') {
       /* Right that finds nothing further right (the edge of the screen) opens the side bar */
       var nf0 = k === 'ArrowRight' && window.Side && !NX.editing() ? document.querySelector('#nx .nxi.nxf') : null;
@@ -2965,12 +2974,23 @@
       return false;
     }
     if (layer === 'list') { el = up('#lmInner .lrow'); if (el && !el.classList.contains('head')) { lm.idx = qa('#lmInner .lrow').indexOf(el); renderList(); listKey('ok'); } return !!el; }
+    if (layer === 'quran' && window.Mushaf && Mushaf.isOpen()) return Mushaf.tap(t);
     if (layer === 'quran') { el = up('#quranModal [data-z]'); if (el) { var zi = +el.getAttribute('data-i') || 0; qm.z = el.getAttribute('data-z'); if (qm.z === 'rec') qm.rec = zi; else if (qm.z === 'bar') qm.btn = zi; else qm.idx = zi; quranFocus(); quranKey('ok'); } return !!el; }
     if (layer === 'bg') { el = up('#bgGridInner .mitem'); if (el) { picker.idx = +el.getAttribute('data-i') || 0; pickerFocus(); pickerKey('ok'); } return !!el; }
     if (layer === 'power') { el = up('#powerBox .pbtn'); if (el) { power.idx = qa('#powerBox .pbtn').indexOf(el); powerFocus(); powerKey('ok'); } return !!el; }
     if (layer === 'search') { el = up('#searchInput'); if (el) { el.focus(); return true; } }
     return false;
   }
+  window.openQuran = function () { openQuran(); };
+  if (window.Mushaf) Mushaf.init({
+    toast: function (t) { toast(t); },
+    surahName: function (i) { return 'سورة ' + window.SURAHS[i]; },
+    now: function () { var st = qStatus(), r = qRec(qm.playRec >= 0 ? qm.playRec : qRecIdx()) || []; return { s: (st.state === 'playing' || st.state === 'paused' || st.state === 'loading') ? qm.playing : -1, state: st.state || '', pos: st.pos || 0, dur: st.dur || 0, reciter: r[0] || '' }; },
+    toggle: function () { var st = qStatus(); if (!HAS_ANDROID || !st.state || st.state === 'stopped' || st.state === 'ended' || st.state === 'error') { if (qm.playing >= 0 || qm.idx >= 0) playSurah(qm.playing >= 0 ? qm.playing : qm.idx); } else A.quranToggle(); },
+    next: function () { var n = qStep(qm.playing >= 0 ? qm.playing : -1, 1, qRecIdx()); if (n >= 0) playSurah(n); },
+    prev: function () { var p = qStep(qm.playing >= 0 ? qm.playing : 114, -1, qRecIdx()); if (p >= 0) playSurah(p); },
+    closed: function () { quranPaint(); }
+  });
   window.__touchApi = { tap: tapAt, key: function (k) { handleKey(k); }, home: function () { window.onHomePressed(); }, layer: function () { return layer; } };
   window.onBackKey = function () { handleKey('back'); };
   window.__okBlock = function (ms) { okBlock = Date.now() + ms; };
@@ -2981,7 +3001,9 @@
     /* Home: no channel keeps playing over the home screen */
     try { if (HAS_ANDROID && A.previewStop) A.previewStop(); } catch (e) {}
     if (layer === 'nxs' && window.NXS) NXS.close();
-    if (layer === 'edit') closeEdit(); else if (layer !== 'main') closeModal();
+    /* Home while editing the screen = save and leave the edit mode (whatever step of the edit it was in) */
+    if (window.NX && NX.editing && NX.editing()) { NX.edit(false); toast('تم حفظ التعديلات'); }
+    if (layer === 'edit' || document.body.classList.contains('editing-mode')) { if (layer !== 'edit') closeModal(); closeEdit(); } else if (layer !== 'main') closeModal();
     nav.home();
     if (window.NX && NX.on()) NX.home();
   };
@@ -3191,6 +3213,11 @@
     extra: function () { return settings.nxExtra || {}; }, setX: function (x) { settings.nxExtra = x; saveSettings(); },
     toast: function (t) { toast(t); },
     /* edit mode: hide / show again. Apps share the one hidden list (same as «إخفاء التطبيقات»); every other part is per interface */
+    qnow: function () {
+      var st = {}; try { st = HAS_ANDROID ? JSON.parse(A.quranStatus()) : {}; } catch (e) {}
+      var on = st.state === 'playing' || st.state === 'paused' || st.state === 'loading', ri = qm.playRec >= 0 ? qm.playRec : qRecIdx(), r = qRec(ri) || [];
+      return { on: on, state: st.state || '', pos: st.pos || 0, dur: st.dur || 0, name: on && qm.playing >= 0 ? 'سورة ' + window.SURAHS[qm.playing] : on ? (st.title || '').split(' · ')[0] : '', reciter: r[0] || '', img: r[4] || '' };
+    },
     hidApps: function () { return hidden; },
     toggleApp: function (pkg) { var x = hidden.indexOf(pkg); if (x >= 0) hidden.splice(x, 1); else hidden.push(pkg); save('appHidden', hidden); renderApps(); return x < 0; },
     hid: function () { return settings.nxHid || {}; }, setHid: function (h) { settings.nxHid = h; saveSettings(); },

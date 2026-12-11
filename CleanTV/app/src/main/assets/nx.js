@@ -492,7 +492,8 @@
   /* ---------------------------------------------------------------- edit mode: move any widget, add new ones, re-order the apps */
   var editing = false, grab = '', ed = null, XT = {
     clock: ['الساعة والتاريخ', 'clock'], pray: ['الصلاة القادمة', 'mosque'], wx: ['الطقس', 'sun'], match: ['المباراة', 'ball'],
-    news: ['آخر الأخبار', 'news'], verse: ['آية أو حكمة', 'book'], occ: ['المناسبات', 'star'], tasbih: ['المسبحة', 'bead']
+    news: ['آخر الأخبار', 'news'], verse: ['آية أو حكمة', 'book'], occ: ['المناسبات', 'star'], tasbih: ['المسبحة', 'bead'],
+    quran: ['القرآن الكريم (يشتغل الآن)', 'book']
   };
   XT.clock[1] = 'timer';
   function posAll() { try { return C.pos() || {}; } catch (e) { return {}; } }
@@ -541,8 +542,24 @@
     if (t === 'news') return '<h5>' + ic('news', 22, 1.8) + ' الأخبار</h5>' + (news(d, 2).map(function (n) { return '<div class="xs">' + esc(n.t) + '</div>'; }).join('') || '<div class="xs">الأخبار تطلع هنا أول ما يتصل الإنترنت</div>');
     if (t === 'verse') return '<h5>' + ic('book', 22, 1.8) + ' ' + esc(d.wisdomTitle) + '</h5><div class="xs">' + vq(v) + '</div>';
     if (t === 'occ') return '<h5>' + ic('star', 22, 1.8) + ' المناسبات</h5>' + occ(d, 2).map(function (o) { return '<div class="xs">' + esc(o.name) + ' · ' + esc(o.left) + '</div>'; }).join('');
+    if (t === 'quran') {
+      var q = qNow();
+      return '<h5>' + ic('book', 22, 1.8) + ' القرآن الكريم</h5><div class="xq"><img src="' + esc(q.img || 'quran/mushaf.jpg') + '" alt="" data-qi><div><div class="xqn" data-qn>' + esc(q.name || 'اختار سورة واستمع') + '</div><div class="xs" data-qr>' + esc(q.reciter || '') + '</div></div></div>' +
+        '<div class="xqb"><i data-qp style="transform:scaleX(' + (q.dur ? Math.min(1, q.pos / q.dur) : 0) + ')"></i></div><div class="xqt"><span data-q1>' + fmtT(q.pos) + '</span><span data-q2>' + fmtT(q.dur) + '</span></div>';
+    }
     return '<h5>' + ic('bead', 22, 1.8) + ' المسبحة</h5><div class="xt">' + N(d.tasbih.n) + '</div><div class="xs">' + esc(d.tasbih.list[d.tasbih.i][0]) + '</div>';
   }
+  /* the Quran widget: what is playing now, by whom, and how far it got (moves every second without redrawing the screen) */
+  function qNow() { try { return (C.qnow && C.qnow()) || {}; } catch (e) { return {}; } }
+  function fmtT(ms) { var t = Math.floor((ms || 0) / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = t % 60; return N((h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + x).slice(-2)); }
+  setInterval(function () {
+    if (!on || !root) return;
+    var bars = root.querySelectorAll('[data-qp]'); if (!bars.length) return;
+    var q = qNow(), i, set = function (sel, v) { var e = root.querySelectorAll(sel); for (var j = 0; j < e.length; j++) if (e[j].textContent !== v) e[j].textContent = v; };
+    for (i = 0; i < bars.length; i++) bars[i].style.transform = 'scaleX(' + (q.dur ? Math.min(1, q.pos / q.dur) : 0) + ')';
+    set('[data-q1]', fmtT(q.pos)); set('[data-q2]', fmtT(q.dur)); set('[data-qn]', q.name || 'اختار سورة واستمع'); set('[data-qr]', q.reciter || '');
+    var im = root.querySelectorAll('[data-qi]'); for (i = 0; i < im.length; i++) if (q.img && im[i].getAttribute('src') !== q.img) im[i].setAttribute('src', q.img);
+  }, 1000);
   function xHtml(d) {
     return extras().map(function (x) {
       return '<div class="nxi nx-x pn" data-a="x:' + x.id + '" data-x="' + x.id + '" data-t="' + x.t + '" style="left:' + x.x + 'px;top:' + x.y + 'px">' + xBody(x, d) + '</div>';
@@ -754,6 +771,7 @@
     },
     focusKey: function () { return fk; },
     edit: function (v) {
+      if (!v && editing) { menuHide(); if (grab) drop(); }   /* leaving keeps what was being moved where it is now */
       editing = !!v && on; grab = '';
       document.body.classList.toggle('nx-edit', editing);
       if (editing) { edBar(); edHint(); focusEl(firstApp(), true); render(true); }

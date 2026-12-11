@@ -716,6 +716,13 @@ body[data-nx] .mitem.focus .thumb { border-color: var(--s-acc); }
 #nx .nx-x h5 { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; margin-bottom: 8px; color: var(--s-acc); }
 #nx .nx-x .xt { font-size: 64px; font-weight: 800; line-height: 1.05; font-family: var(--s-head); }
 #nx .nx-x .xs { font-size: 22px; line-height: 1.5; color: var(--s-ink2); }
+#nx .nx-x[data-t="quran"] { width: 420px; }
+#nx .nx-x .xq { display: flex; align-items: center; gap: 14px; }
+#nx .nx-x .xq img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--s-acc); flex: none; }
+#nx .nx-x .xqn { font-size: 30px; font-weight: 800; font-family: var(--s-head); line-height: 1.2; }
+#nx .nx-x .xqb { height: 8px; border-radius: 4px; background: rgba(127,127,127,.3); overflow: hidden; margin-top: 14px; }
+#nx .nx-x .xqb i { display: block; height: 100%; background: var(--s-acc); transform-origin: 100% 50%; transition: transform .9s linear; }
+#nx .nx-x .xqt { display: flex; justify-content: space-between; direction: ltr; font-size: 18px; color: var(--s-ink2); margin-top: 6px; }
 #nx .nx-x.nxf { outline: 5px solid var(--s-acc); outline-offset: 5px; }
 body.nx-edit #nx .nxi[data-a^="w:"], body.nx-edit #nx .nxi.nx-x, body.nx-edit #nx .nxi.app { outline: 3px dashed rgba(255,255,255,.8); outline-offset: 4px; }
 body.nx-edit #nx .nxi { outline: 2px dashed rgba(255,255,255,.45); outline-offset: 3px; }

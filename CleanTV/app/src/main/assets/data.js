@@ -111,6 +111,7 @@ window.RECITERS = [
   ['عبدالرحمن مسعد', 'https://archive.org/download/010_20221110/', [10, 19, 23, 29, 32, 49, 73, 78, 87, 88, 100, 107], 'مصر · تلاوات مختارة', 'quran/mushaf.jpg'],
   ['إسلام صبحي', 'https://cdn.mp3quran.net/audio/islam-sobhi/r1/', { miss: [37, 39, 40, 45, 65] }, 'مصر · مرتّل', 'quran/mushaf.jpg'],
   ['الحاج عامر الكاظمي', 'https://archive.org/download/AmerAl-Kazemi/', null, 'العراق · مرتّل', 'quran/kazemi.jpg'],
+  ['حيدر محسن البزوني', 'https://archive.org/download/haider-al-bazouni/', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 37, 39, 41, 42, 44, 45, 47, 48, 49, 50, 51, 52, 53, 54, 56, 57, 59, 61, 62, 66, 67, 68, 70, 71, 73, 75, 76, 77, 78, 82, 84, 85, 87, 88, 91, 93, 94, 95, 96, 99, 103, 108, 110, 114], 'العراق · مرتّل', 'quran/bazouni.jpg'],
   ['كريم منصوري', 'https://archive.org/download/karim-al-mansouri/', null, 'إيران · مرتّل', 'quran/mansouri.jpg'],
   ['الحاج مصطفى الصراف', 'https://archive.org/download/mustafa-al-sarraf/', null, 'العراق · مرتّل', 'quran/sarraf.jpg'],
   ['شهريار پرهيزگار', 'https://archive.org/download/ShahriarParhizgar/', null, 'إيران · مرتّل', 'quran/mushaf.jpg']
