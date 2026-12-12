@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>اتصل بي</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#120B24;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus{outline:4px solid #FDE047;outline-offset:3px}
+#app{height:100%;display:flex;flex-direction:column;padding:2vmin 3vmin}
+header{display:flex;align-items:center;justify-content:space-between;gap:2vmin}
+h1{font-size:max(4.5vmin,22px);margin:0}
+.lang{background:#2A1B4D;border-radius:99px;padding:1.2vmin 3vmin;font-size:max(3vmin,16px)}
+.grid{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(30vmin,40vw),1fr));gap:2.5vmin;align-content:center;padding:3vmin 2vmin;overflow:auto}
+.card{border-radius:3vmin;padding:3vmin 1vmin;display:flex;flex-direction:column;align-items:center;gap:1.2vmin;font-size:max(3.2vmin,16px);font-weight:700;background:var(--c)}
+.card .e{font-size:max(11vmin,48px);line-height:1}
+.card:focus{transform:scale(1.07)}
+#call{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:5vmin 4vmin;background:linear-gradient(#1b1038,#0a0616);text-align:center}
+#call .av{width:30vmin;height:30vmin;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16vmin;background:var(--c);margin:1vmin auto}
+#call h2{margin:0;font-size:max(6vmin,26px)}
+#st{font-size:max(3.5vmin,16px);opacity:.8;min-height:1.4em}
+#say{font-size:max(4vmin,18px);min-height:3.6em;max-width:90vw;line-height:1.5}
+.row{display:flex;gap:3vmin;flex-wrap:wrap;justify-content:center}
+.btn{border-radius:99px;padding:2.2vmin 5vmin;font-size:max(3.6vmin,18px);font-weight:700}
+.green{background:#16A34A}.red{background:#DC2626}.opt{background:#4C1D95}
+.wave{display:flex;gap:6px;height:5vmin;align-items:center;justify-content:center}
+.wave i{width:6px;background:#A78BFA;border-radius:3px;height:20%;animation:w 0.8s infinite ease-in-out}
+.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}
+@keyframes w{50%{height:100%}}
+.quiet .wave{visibility:hidden}
+.ring .av{animation:p 1s infinite}@keyframes p{50%{transform:scale(1.1)}}
+</style></head><body>
+<div id="app">
+  <header><h1>📞 مين تبي تتصل؟ · Who to call?</h1><button class="lang" id="lang"></button></header>
+  <div class="grid" id="grid"></div>
+</div>
+<div id="call">
+  <div><div class="av" id="av"></div><h2 id="nm"></h2><div id="st"></div></div>
+  <div><div class="wave"><i></i><i></i><i></i><i></i><i></i></div><div id="say"></div></div>
+  <div class="row" id="ctl"></div>
+</div>
+<script src="chars.js"></script>
+<script>
+var A=window.Android||{clipFile:function(){return''},speak:function(i){setTimeout(function(){window.onSpoken(i)},1500)},stop:function(){},hasVoice:function(){return true}};
+var lang=localStorage.lang||'ar', cur=null, step=0, sid=0, timer=null, ringCtx=null, ringTimer=null, alive=false;
+var T={ar:{calling:'يتصل بك...',accept:'رد',decline:'رفض',end:'إنهاء',talk:'يتكلم...',pick:'اختر ردك',ended:'انتهت المكالمة',again:'اتصل مرة ثانية',home:'رجوع',nov:'⚠ ما في صوت عربي بالجهاز، راح تشوف النص فقط',title:'مين تبي تتصل؟'},
+       en:{calling:'is calling you...',accept:'Answer',decline:'Decline',end:'End call',talk:'talking...',pick:'Pick your reply',ended:'Call ended',again:'Call again',home:'Back',nov:'⚠ No English voice on this device — text only',title:'Who to call?'}};
+function t(k){return T[lang][k]}
+function $(i){return document.getElementById(i)}
+function renderHome(){
+  document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  $('lang').textContent=lang==='ar'?'English':'عربي';
+  document.querySelector('h1').textContent='📞 '+t('title');
+  var g=$('grid');g.innerHTML='';
+  CHARS.forEach(function(c){var b=document.createElement('button');b.className='card';b.style.setProperty('--c',c.color);
+    b.innerHTML='<span class="e">'+c.emoji+'</span><span>'+c.name[lang]+'</span>';b.onclick=function(){startCall(c)};g.appendChild(b)});
+  var f=g.firstChild;if(f&&!cur)f.focus();
+}
+$('lang').onclick=function(){lang=lang==='ar'?'en':'ar';localStorage.lang=lang;renderHome();$('lang').focus()};
+function btn(txt,cls,fn){var b=document.createElement('button');b.className='btn '+cls;b.textContent=txt;b.onclick=fn;return b}
+function setCtl(list){var c=$('ctl');c.innerHTML='';list.forEach(function(b){c.appendChild(b)});if(c.firstChild)c.firstChild.focus()}
+function ring(on){
+  try{
+    if(ringTimer){clearInterval(ringTimer);ringTimer=null}
+    if(!on){if(ringCtx){ringCtx.close();ringCtx=null}return}
+    ringCtx=new(window.AudioContext||window.webkitAudioContext)();
+    var beep=function(){var o=ringCtx.createOscillator(),g=ringCtx.createGain();o.frequency.value=660;o.connect(g);g.connect(ringCtx.destination);g.gain.setValueAtTime(.2,ringCtx.currentTime);o.start();o.stop(ringCtx.currentTime+.35);
+      var o2=ringCtx.createOscillator();o2.frequency.value=880;o2.connect(g);o2.start(ringCtx.currentTime+.4);o2.stop(ringCtx.currentTime+.75)};
+    beep();ringTimer=setInterval(beep,1800);
+  }catch(e){}
+}
+function startCall(c){
+  cur=c;step=0;alive=true;$('call').style.display='flex';$('call').className='ring';
+  $('av').textContent=c.emoji;$('call').style.setProperty('--c',c.color);$('nm').textContent=c.name[lang];
+  $('st').textContent=t('calling');$('say').textContent='';
+  ring(true);
+  setCtl([btn(t('accept'),'green',answer),btn(t('decline'),'red',hangup)]);
+}
+function say(key,text,done){
+  var id='u'+(++sid);window._cb=done;window._id=id;
+  $('say').textContent=text;$('call').classList.remove('quiet');$('st').textContent=cur.name[lang]+' '+t('talk');
+  var clip=A.clipFile(cur.id+'_'+lang+'_'+key);
+  A.speak(id,text,lang,cur.p,cur.r,clip);
+}
+window.onSpoken=function(id){if(id!==window._id||!alive)return;$('call').classList.add('quiet');var f=window._cb;window._cb=null;f&&f()};
+function answer(){
+  ring(false);$('call').className='';setCtl([btn(t('end'),'red',hangup)]);
+  if(!A.hasVoice(lang))$('st').textContent=t('nov');
+  setTimeout(function(){turn()},600);
+}
+function turn(){
+  if(!alive)return;var n=cur[lang][step];
+  say(step+'a',n.s,function(){
+    $('st').textContent=t('pick');
+    var bs=n.o.map(function(o,i){return btn(o[0],'opt',function(){reply(n,o,i)})});
+    bs.push(btn(t('end'),'red',hangup));setCtl(bs);
+  });
+}
+function reply(n,o,i){
+  setCtl([btn(t('end'),'red',hangup)]);$('say').textContent=o[0];
+  setTimeout(function(){if(!alive)return;
+    say(step+'r'+i,o[1],function(){
+      step++;
+      if(step>=cur[lang].length)setTimeout(finish,600);else setTimeout(turn,400);
+    });
+  },700);
+}
+function finish(){
+  if(!alive)return;alive=false;A.stop();$('st').textContent=t('ended');$('say').textContent='';$('call').classList.add('quiet');
+  var c=cur;setCtl([btn(t('again'),'green',function(){startCall(c)}),btn(t('home'),'opt',closeCall)]);
+}
+function hangup(){alive=false;A.stop();ring(false);closeCall()}
+function closeCall(){
+  $('call').style.display='none';var c=cur;cur=null;renderHome();
+  var i=CHARS.indexOf(c);var cards=$('grid').children;if(cards[i])cards[i].focus();
+}
+window.onBack=function(){if(cur){hangup();return true}return false};
+renderHome();
+</script></body></html>
