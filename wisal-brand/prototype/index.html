@@ -17,11 +17,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .modes button.on{color:#fff}
 .modes i{position:absolute;top:5px;bottom:5px;border-radius:99px;background:var(--teal);transition:all .45s var(--ease);z-index:0}
 .stage{position:relative}
-.phone{width:390px;height:812px;background:var(--cream);border-radius:46px;border:9px solid #1b2b2c;box-shadow:0 30px 70px #1e5b5c40;position:relative;overflow:hidden}
+.phone{width:390px;height:812px;background:var(--cream);border-radius:46px;border:9px solid #1b2b2c;box-shadow:0 30px 70px #1e5b5c40;position:relative;overflow:clip}
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateX(-40px) scale(.98);transition:transform .55s var(--ease),opacity .4s;background:var(--cream)}
 .scr.on{opacity:1;pointer-events:auto;transform:none;z-index:2}
 .scr.out{transform:translateX(60px) scale(.96)}
-.rev .scr{transform:translateX(40px) scale(.98)}.rev .scr.out{transform:translateX(-60px) scale(.96)}
+.rev .scr{transform:translateX(40px) scale(.98)}.rev .scr.on{transform:none}.rev .scr.out{transform:translateX(-60px) scale(.96)}
 .pad{padding:22px 22px 12px;flex:1;overflow-y:auto;scrollbar-width:none}
 .pad::-webkit-scrollbar{display:none}
 /* motion */
@@ -35,6 +35,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @keyframes ring{from{stroke-dashoffset:var(--c)}}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes bloom{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes beat{50%{opacity:.55}}
+svg [style*=pop]{transform-box:fill-box;transform-origin:center!important}
 @keyframes glow{50%{box-shadow:0 0 0 10px #e4778f22}}
 .scr.on .st>*{animation:up .6s var(--ease) both;animation-delay:calc(var(--i,0)*70ms + 120ms)}
 .btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border-radius:18px;background:linear-gradient(135deg,var(--rose),#d85d79);color:#fff;font-size:20px;font-weight:700;box-shadow:0 8px 20px #e4778f55;transition:transform .2s var(--ease),box-shadow .2s}
@@ -88,7 +90,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
 .tabs i{position:absolute;top:0;height:3px;width:33.33%;background:var(--rose);border-radius:0 0 4px 4px;transition:transform .5s var(--ease)}
 .badge{position:absolute;top:10px;right:calc(50% - 22px);background:var(--rose);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;animation:pulse 1.8s infinite}
 .pane{flex:1;position:relative;overflow:hidden}
-.tp{position:absolute;inset:0;overflow-y:auto;padding:18px 18px 10px;opacity:0;transform:translateY(16px);pointer-events:none;transition:all .45s var(--ease);scrollbar-width:none}
+.tp{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:18px 18px 10px;opacity:0;transform:translateY(16px);pointer-events:none;transition:all .45s var(--ease);scrollbar-width:none}
 .tp.on{opacity:1;transform:none;pointer-events:auto}
 /* discover */
 .deck{position:relative;height:540px;margin-top:6px}
@@ -199,11 +201,11 @@ const ARCH='M10 98L10 77.3A80 80 0 0 1 50 8A80 80 0 0 1 90 77.3L90 98Q90 112 76 
 const HEART='M50 58.5C40.5 51.5 41 42.5 46 42.2C48.4 42 50 43.8 50 46C50 43.8 51.6 42 54 42.2C59 42.5 59.5 51.5 50 58.5Z';
 function logo(w,anim,light){
   const a=light?'#FFF9F5':'#1E5B5C',pa=light?'#E4778F':'#E4778F',pb='#F3B3C0',disc=light?'#E4778F':'#FFF9F5',ht=light?'#FFF9F5':'#E4778F';
-  const pet=(L,rot,c,i)=>`<path d="${petal(L)}" transform="rotate(${rot})" fill="${c}" stroke="${a}" stroke-width=".9" style="${anim?`transform-origin:0 0;animation:bloom .7s var(--ease) ${.9+i*.1}s both`:''}"/>`;
+  const pet=(L,rot,c,i)=>`<g transform="rotate(${rot})"><path d="${petal(L)}" fill="${c}" stroke="${a}" stroke-width=".9" style="${anim?`transform-origin:0 0;animation:bloom .7s var(--ease) ${.9+i*.1}s both`:''}"/></g>`;
   return `<svg width="${w}" height="${w*1.3}" viewBox="10 8 80 104" aria-hidden="true">
   ${anim?`<path d="${ARCH}" fill="none" stroke="${a}" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="animation:draw 1.1s var(--ease) forwards"/><path d="${ARCH}" fill="${a}" style="animation:pop .6s 1s both;transform-origin:50% 60%"/>`:`<path d="${ARCH}" fill="${a}"/>`}
   <path d="M15 96L15 79A70 70 0 0 1 50 14A70 70 0 0 1 85 79L85 96Q85 107 74 107L26 107Q15 107 15 96Z" fill="none" stroke="#C9A25A" stroke-width="1.1" ${anim?'style="opacity:0;animation:pop .6s 1.5s both"':''}/>
-  <g transform="translate(50 70)">${[0,1,2,3].map(i=>pet(25,45+90*i,pb,i)).join('')}${[0,1,2,3].map(i=>pet(30,90*i,pa,i+4)).join('')}<circle r="8.5" fill="${disc}" ${anim?'style="animation:pop .6s 1.7s both"':''}/><path d="${HEART}" transform="scale(.55) translate(-50 -50.2)" fill="${ht}" ${anim?'style="transform-origin:0 0;animation:pulse 1.4s 2s infinite"':''}/></g>
+  <g transform="translate(50 70)">${[0,1,2,3].map(i=>pet(25,45+90*i,pb,i)).join('')}${[0,1,2,3].map(i=>pet(30,90*i,pa,i+4)).join('')}<circle r="8.5" fill="${disc}" ${anim?'style="animation:pop .6s 1.7s both"':''}/><path d="${HEART}" transform="scale(.55) translate(-50 -50.2)" fill="${ht}" ${anim?'style="animation:beat 1.4s 2s infinite"':''}/></g>
   <circle cx="50" cy="26" r="2.4" fill="#C9A25A" ${anim?'style="animation:pop .5s 1.6s both"':''}/></svg>`;
 }
 const ICO={
