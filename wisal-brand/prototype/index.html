@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>وِصال — نموذج تفاعلي</title>
+<meta name="claude:search" content="نموذج تفاعلي متحرك لتطبيق وِصال للزواج والتعارف في العالم العربي: التسجيل بخطوات، الاستكشاف، المحادثة مع إرسال الصور، التوثيق الاختياري، ولوحة الإدارة.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--teal:#1E5B5C;--rose:#E4778F;--pink:#F3B3C0;--lpink:#FDE9ED;--cream:#FFF9F5;--gold:#C9A25A;--ink:#23393A;--bd:#F8D5DC;--ok:#2E8B6B;--warn:#C9892A;--bad:#C0443D;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Amiri',serif;background:#e9dfe0;color:var(--ink);min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px;overflow-x:hidden}
+h1,h2,h3,.t{font-family:'Aref Ruqaa','Amiri',serif;font-weight:700}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.modes{display:flex;gap:8px;background:#fff;padding:5px;border-radius:99px;box-shadow:0 4px 18px #1e5b5c22;position:relative}
+.modes button{padding:8px 22px;border-radius:99px;position:relative;z-index:1;font-size:17px;transition:color .3s}
+.modes button.on{color:#fff}
+.modes i{position:absolute;top:5px;bottom:5px;border-radius:99px;background:var(--teal);transition:all .45s var(--ease);z-index:0}
+.stage{position:relative}
+.phone{width:390px;height:812px;background:var(--cream);border-radius:46px;border:9px solid #1b2b2c;box-shadow:0 30px 70px #1e5b5c40;position:relative;overflow:hidden}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateX(-40px) scale(.98);transition:transform .55s var(--ease),opacity .4s;background:var(--cream)}
+.scr.on{opacity:1;pointer-events:auto;transform:none;z-index:2}
+.scr.out{transform:translateX(60px) scale(.96)}
+.rev .scr{transform:translateX(40px) scale(.98)}.rev .scr.out{transform:translateX(-60px) scale(.96)}
+.pad{padding:22px 22px 12px;flex:1;overflow-y:auto;scrollbar-width:none}
+.pad::-webkit-scrollbar{display:none}
+/* motion */
+@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@keyframes shim{to{background-position:-200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes dot{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
+@keyframes ring{from{stroke-dashoffset:var(--c)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes bloom{from{transform:scale(0) rotate(-40deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+@keyframes glow{50%{box-shadow:0 0 0 10px #e4778f22}}
+.scr.on .st>*{animation:up .6s var(--ease) both;animation-delay:calc(var(--i,0)*70ms + 120ms)}
+.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;border-radius:18px;background:linear-gradient(135deg,var(--rose),#d85d79);color:#fff;font-size:20px;font-weight:700;box-shadow:0 8px 20px #e4778f55;transition:transform .2s var(--ease),box-shadow .2s}
+.btn:active{transform:scale(.95);box-shadow:0 3px 8px #e4778f55}
+.btn.teal{background:linear-gradient(135deg,#2a7274,var(--teal));box-shadow:0 8px 20px #1e5b5c44}
+.btn.ghost{background:#fff;color:var(--teal);box-shadow:none;border:1.5px solid var(--bd)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.rp{position:absolute;border-radius:50%;background:#fff6;transform:scale(0);animation:rpl .65s ease-out forwards;pointer-events:none}
+@keyframes rpl{to{transform:scale(4);opacity:0}}
+.press{transition:transform .2s var(--ease)}.press:active{transform:scale(.93)}
+.lbl{font-size:15px;color:#5b7172;margin:14px 2px 6px;display:block}
+.inp{width:100%;height:50px;border:1.5px solid var(--bd);border-radius:15px;background:#fff;padding:0 14px;font:inherit;font-size:18px;color:var(--ink);outline:none;transition:border-color .25s,box-shadow .25s,transform .25s}
+.inp:focus{border-color:var(--rose);box-shadow:0 0 0 4px #e4778f22;transform:translateY(-1px)}
+textarea.inp{height:116px;padding:12px 14px;resize:none;line-height:1.7}
+.cnt{font-size:13px;color:#8aa;text-align:left;margin-top:2px}
+.seg{display:flex;background:var(--lpink);border-radius:18px;padding:5px;position:relative;height:56px}
+.seg button{flex:1;z-index:1;font-size:19px;transition:color .3s;font-weight:700}
+.seg button.on{color:#fff}
+.seg i{position:absolute;top:5px;bottom:5px;width:calc(50% - 5px);border-radius:14px;background:linear-gradient(135deg,var(--rose),#d85d79);transition:transform .5s var(--ease);box-shadow:0 5px 12px #e4778f55}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{padding:10px 17px;border-radius:99px;border:1.5px solid var(--bd);background:#fff;font-size:17px;transition:all .3s var(--ease)}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal);transform:scale(1.05);box-shadow:0 6px 14px #1e5b5c40}
+.chips.sw .chip{animation:pop .5s var(--ease) both;animation-delay:calc(var(--i)*60ms)}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:14px;border-radius:18px;border:1.5px solid var(--bd);background:#fff;margin-bottom:10px;font-size:18px;transition:all .3s var(--ease)}
+.opt b{width:24px;height:24px;border-radius:50%;border:2px solid var(--pink);flex:none;display:grid;place-items:center;transition:all .3s}
+.opt b::after{content:"";width:12px;height:12px;border-radius:50%;background:#fff;transform:scale(0);transition:transform .35s var(--ease)}
+.opt.on{border-color:var(--teal);background:#eef6f5;transform:translateX(-4px)}
+.opt.on b{background:var(--teal);border-color:var(--teal)}.opt.on b::after{transform:scale(1)}
+.opt small{display:block;font-size:14px;color:#6f8a8b}
+.rng{display:flex;align-items:center;gap:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:8px;border-radius:9px;background:linear-gradient(to right,var(--rose) var(--p,50%),var(--bd) var(--p,50%));outline:none;direction:ltr;transform:scaleX(-1)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid var(--rose);box-shadow:0 3px 10px #e4778f66;transition:transform .2s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+.val{min-width:78px;text-align:center;background:var(--lpink);border-radius:12px;padding:6px 8px;font-weight:700;color:var(--teal);font-size:17px;transition:transform .2s}
+.val.bump{transform:scale(1.18)}
+.wh{display:flex;align-items:center;gap:10px;padding:14px 18px 4px}
+.wh .bk{width:40px;height:40px;border-radius:13px;background:#fff;border:1.5px solid var(--bd);display:grid;place-items:center}
+.prog{flex:1;display:flex;gap:5px;direction:rtl}
+.prog i{flex:1;height:6px;border-radius:9px;background:var(--bd);overflow:hidden;position:relative}
+.prog i::after{content:"";position:absolute;inset:0;background:var(--rose);transform:scaleX(0);transform-origin:right;transition:transform .6s var(--ease)}
+.prog i.f::after{transform:scaleX(1)}
+.h2{font-size:30px;color:var(--teal);line-height:1.3}
+.sub{color:#5b7172;font-size:17px;margin-top:4px}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--lpink);color:#a84660}
+.opt-tag{background:#eef6f5;color:var(--teal)}
+/* tabs */
+.tabs{height:78px;background:#fff;border-top:1px solid var(--bd);display:flex;position:relative;flex:none;padding-bottom:6px}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;color:#8aa0a0;transition:color .3s;position:relative;z-index:1}
+.tabs button svg{width:25px;height:25px;transition:transform .4s var(--ease)}
+.tabs button.on{color:var(--teal)}.tabs button.on svg{transform:translateY(-3px) scale(1.15)}
+.tabs i{position:absolute;top:0;height:3px;width:33.33%;background:var(--rose);border-radius:0 0 4px 4px;transition:transform .5s var(--ease)}
+.badge{position:absolute;top:10px;right:calc(50% - 22px);background:var(--rose);color:#fff;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;animation:pulse 1.8s infinite}
+.pane{flex:1;position:relative;overflow:hidden}
+.tp{position:absolute;inset:0;overflow-y:auto;padding:18px 18px 10px;opacity:0;transform:translateY(16px);pointer-events:none;transition:all .45s var(--ease);scrollbar-width:none}
+.tp.on{opacity:1;transform:none;pointer-events:auto}
+/* discover */
+.deck{position:relative;height:540px;margin-top:6px}
+.pc{position:absolute;inset:0;background:#fff;border-radius:28px;border:1.5px solid var(--bd);box-shadow:0 14px 34px #1e5b5c1c;overflow:hidden;transition:transform .55s var(--ease),opacity .45s;will-change:transform}
+.pc.b1{transform:scale(.95) translateY(16px);opacity:.9}.pc.b2{transform:scale(.9) translateY(32px);opacity:.6}
+.pc.go-l{transform:translateX(-120%) rotate(-14deg);opacity:0}.pc.go-r{transform:translateX(120%) rotate(14deg);opacity:0}
+.ph{height:250px;position:relative;display:grid;place-items:end center;overflow:hidden}
+.ph svg.av{width:230px;filter:blur(7px);transform:scale(1.15)}
+.ph .lock{position:absolute;top:12px;left:12px;background:#0006;color:#fff;border-radius:99px;font-size:13px;padding:4px 11px;display:flex;gap:5px;align-items:center;backdrop-filter:blur(6px)}
+.ver{display:inline-flex;align-items:center;gap:4px;color:var(--teal);font-size:15px}
+.ver svg{animation:pop .6s var(--ease) both}
+.cm{position:absolute;top:14px;right:14px;width:62px;height:62px}
+.cm text{font-family:'Aref Ruqaa';font-weight:700}
+.acts{display:flex;justify-content:center;gap:22px;margin-top:20px}
+.rb{width:64px;height:64px;border-radius:50%;background:#fff;border:1.5px solid var(--bd);display:grid;place-items:center;box-shadow:0 8px 20px #1e5b5c1c;transition:transform .25s var(--ease)}
+.rb:active{transform:scale(.82)}.rb.lk{background:linear-gradient(135deg,var(--rose),#d85d79);border:0;width:72px;height:72px;margin-top:-4px;animation:glow 2.4s infinite}
+.row{display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1.5px solid var(--bd);border-radius:20px;margin-bottom:10px;width:100%;text-align:right;transition:transform .25s var(--ease)}
+.row:active{transform:scale(.97)}
+.ava{width:52px;height:52px;border-radius:50%;flex:none;overflow:hidden;display:grid;place-items:end center;background:var(--pink)}
+.skel{background:linear-gradient(90deg,#f6e7ea 25%,#fff4f6 50%,#f6e7ea 75%);background-size:200% 100%;animation:shim 1.2s infinite;border-radius:12px}
+/* chat */
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;background:linear-gradient(#fff9f5,#fdeaee55);scrollbar-width:none}
+.m{max-width:78%;padding:10px 14px;border-radius:20px;font-size:18px;line-height:1.55;animation:pop .45s var(--ease) both;position:relative}
+.m.me{align-self:flex-start;background:var(--teal);color:#fff;border-bottom-left-radius:6px}
+.m.th{align-self:flex-end;background:#fff;border:1.5px solid var(--bd);border-bottom-right-radius:6px}
+.m.img{padding:5px}.m.img .im{width:210px;height:150px;border-radius:15px;overflow:hidden;position:relative;background:var(--lpink)}
+.m.img img,.m.img svg{width:100%;height:100%;object-fit:cover;display:block}
+.up{position:absolute;inset:0;background:#0007;display:grid;place-items:center;transition:opacity .4s}
+.m small{display:block;font-size:12px;opacity:.7;margin-top:2px}
+.typing{align-self:flex-end;background:#fff;border:1.5px solid var(--bd);border-radius:20px;padding:12px 16px;display:flex;gap:5px}
+.typing i{width:8px;height:8px;border-radius:50%;background:var(--rose);animation:dot 1.1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+.cin{display:flex;gap:8px;padding:10px 12px 16px;background:#fff;border-top:1px solid var(--bd);align-items:center}
+.cin .inp{height:46px;border-radius:99px}
+.ib{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--lpink);transition:transform .25s var(--ease)}
+.ib:active{transform:scale(.8)}.ib.s{background:var(--rose)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:14px 22px 26px;transform:translateY(105%);transition:transform .55s var(--ease);z-index:20;box-shadow:0 -20px 50px #0003}
+.sheet.on{transform:none}
+.shade{position:absolute;inset:0;background:#0006;opacity:0;pointer-events:none;transition:opacity .4s;z-index:19}.shade.on{opacity:1;pointer-events:auto}
+.sheet .g{display:flex;gap:14px;margin-top:12px}
+.sheet .g label,.sheet .g button{flex:1;text-align:center;padding:16px 6px;border-radius:20px;background:var(--lpink);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:17px;cursor:pointer}
+.viewer{position:absolute;inset:0;background:#000d;z-index:30;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
+.viewer.on{opacity:1;pointer-events:auto}.viewer>div{width:340px;height:340px;border-radius:20px;overflow:hidden;transform:scale(.6);transition:transform .55s var(--ease)}.viewer.on>div{transform:scale(1)}
+.viewer img,.viewer svg{width:100%;height:100%;object-fit:cover}
+/* misc */
+.card{background:#fff;border:1.5px solid var(--bd);border-radius:22px;padding:16px}
+.vc{background:linear-gradient(135deg,#1E5B5C,#2a7274);color:#fff;border-radius:24px;padding:18px;position:relative;overflow:hidden}
+.vc::after{content:"";position:absolute;left:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:#ffffff14}
+.up-t{border:2px dashed var(--pink);border-radius:20px;height:112px;display:grid;place-items:center;text-align:center;background:#fff;cursor:pointer;position:relative;overflow:hidden;transition:all .3s var(--ease);font-size:16px;color:#6f8a8b}
+.up-t.has{border-style:solid;border-color:var(--ok);background:#eef8f3;color:var(--ok)}
+.up-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tl{position:relative;padding-right:30px}
+.tl::before{content:"";position:absolute;right:11px;top:8px;bottom:8px;width:3px;background:var(--bd);border-radius:3px}
+.tl .it{position:relative;margin-bottom:22px;opacity:.45;transition:opacity .5s}
+.tl .it.on{opacity:1}
+.tl .it::before{content:"";position:absolute;right:-30px;top:3px;width:25px;height:25px;border-radius:50%;background:#fff;border:3px solid var(--bd);transition:all .5s var(--ease)}
+.tl .it.on::before{background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 6px #2e8b6b22}
+.tl .it.cur::before{background:var(--warn);border-color:var(--warn);animation:glow 1.6s infinite}
+.toast{position:absolute;top:18px;left:50%;transform:translate(-50%,-90px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:99px;z-index:60;transition:transform .55s var(--ease);font-size:16px;white-space:nowrap;box-shadow:0 12px 30px #0004}
+.toast.on{transform:translate(-50%,0)}
+canvas#cf{position:absolute;inset:0;z-index:50;pointer-events:none;width:100%;height:100%}
+.chk{stroke-dasharray:60;stroke-dashoffset:60;animation:draw .7s .3s var(--ease) forwards}
+.sw-row{display:flex;align-items:center;justify-content:space-between;padding:12px 4px;border-bottom:1px solid var(--bd);font-size:18px}
+.tg{display:inline-block;width:50px;height:30px;border-radius:99px;background:var(--bd);position:relative;transition:background .3s}
+.tg::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px #0003;transition:transform .4s var(--ease)}
+.tg.on{background:var(--ok)}.tg.on::after{transform:translateX(-20px)}
+/* admin */
+.adm{width:1060px;height:690px;background:#fff;border-radius:22px;border:1.5px solid var(--bd);box-shadow:0 30px 70px #1e5b5c33;display:none;overflow:hidden;position:relative}
+.adm.on{display:flex;animation:up .6s var(--ease)}
+.sb{width:220px;background:var(--teal);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:relative}
+.sb button{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;font-size:18px;text-align:right;position:relative;z-index:1;color:#cfe3e2;transition:color .3s,transform .2s}
+.sb button.on{color:#fff}.sb button:active{transform:scale(.96)}
+.sb i.hl{position:absolute;right:12px;left:12px;height:46px;background:#ffffff1f;border-radius:14px;transition:transform .5s var(--ease);top:97px}
+.sb .n{margin-right:auto;background:var(--rose);border-radius:99px;font-size:12px;padding:0 8px}
+.ct{flex:1;padding:26px 30px;overflow-y:auto;background:var(--cream)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+.kp>div{background:#fff;border:1.5px solid var(--bd);border-radius:20px;padding:16px;animation:up .6s var(--ease) both;animation-delay:calc(var(--i)*90ms)}
+.kp b{display:block;font-size:34px;font-family:'Aref Ruqaa';color:var(--teal)}
+.bars{display:flex;align-items:flex-end;gap:12px;height:170px;background:#fff;border:1.5px solid var(--bd);border-radius:20px;padding:18px}
+.bars i{flex:1;background:linear-gradient(var(--rose),var(--pink));border-radius:10px 10px 4px 4px;height:0;transition:height 1s var(--ease);transition-delay:calc(var(--i)*70ms)}
+.tbl{width:100%;border-collapse:separate;border-spacing:0 8px}
+.tbl td,.tbl th{padding:12px 14px;background:#fff;text-align:right;font-size:17px}.tbl th{background:none;color:#6f8a8b;font-weight:400;font-size:15px}
+.tbl tr td:first-child{border-radius:0 14px 14px 0}.tbl tr td:last-child{border-radius:14px 0 0 14px}
+.tbl tbody tr{animation:up .5s var(--ease) both;animation-delay:calc(var(--i)*60ms)}
+.st1{padding:3px 12px;border-radius:99px;font-size:14px}
+.s-ok{background:#e3f4ed;color:var(--ok)}.s-w{background:#fbefd9;color:var(--warn)}.s-n{background:#eef1f1;color:#6f8a8b}.s-b{background:#f9e1df;color:var(--bad)}
+.rv{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+.idc{height:150px;border-radius:16px;background:linear-gradient(135deg,#dfe9e8,#f2e4e7);display:grid;place-items:center;color:#6f8a8b;position:relative;overflow:hidden}
+.idc::after{content:"";position:absolute;top:0;bottom:0;width:60px;background:linear-gradient(90deg,transparent,#fff9,transparent);animation:scan 2.4s infinite}
+@keyframes scan{from{right:-60px}to{right:100%}}
+.btn.sm{height:44px;width:auto;padding:0 22px;font-size:17px;border-radius:14px}
+.code{font-family:monospace;font-size:26px;letter-spacing:3px;direction:ltr;color:var(--teal);background:#fff;border:2px dashed var(--gold);border-radius:16px;padding:14px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+@media (max-width:1100px){.adm{transform:scale(.8);transform-origin:top center;margin-bottom:-130px}}
+@media (max-width:480px){.phone{transform:scale(.9);transform-origin:top center;margin-bottom:-80px}.adm{transform:scale(.34);margin-bottom:-440px}}
+</style>
+</head>
+<body>
+<div class="modes" id="modes"><i></i><button class="on" data-m="app">تطبيق المستخدم</button><button data-m="adm">لوحة الإدارة</button></div>
+<div class="stage" id="stage"><div class="phone" id="ph"><canvas id="cf"></canvas><div class="toast" id="toast"></div></div>
+<div class="adm" id="adm"></div></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const P=$('#ph');
+/* ---------- logo ---------- */
+const petal=L=>`M0 0C${.36*L} ${-.3*L} ${.36*L} ${-.75*L} 0 ${-L}C${-.36*L} ${-.75*L} ${-.36*L} ${-.3*L} 0 0Z`;
+const ARCH='M10 98L10 77.3A80 80 0 0 1 50 8A80 80 0 0 1 90 77.3L90 98Q90 112 76 112L24 112Q10 112 10 98Z';
+const HEART='M50 58.5C40.5 51.5 41 42.5 46 42.2C48.4 42 50 43.8 50 46C50 43.8 51.6 42 54 42.2C59 42.5 59.5 51.5 50 58.5Z';
+function logo(w,anim,light){
+  const a=light?'#FFF9F5':'#1E5B5C',pa=light?'#E4778F':'#E4778F',pb='#F3B3C0',disc=light?'#E4778F':'#FFF9F5',ht=light?'#FFF9F5':'#E4778F';
+  const pet=(L,rot,c,i)=>`<path d="${petal(L)}" transform="rotate(${rot})" fill="${c}" stroke="${a}" stroke-width=".9" style="${anim?`transform-origin:0 0;animation:bloom .7s var(--ease) ${.9+i*.1}s both`:''}"/>`;
+  return `<svg width="${w}" height="${w*1.3}" viewBox="10 8 80 104" aria-hidden="true">
+  ${anim?`<path d="${ARCH}" fill="none" stroke="${a}" stroke-width="3" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" style="animation:draw 1.1s var(--ease) forwards"/><path d="${ARCH}" fill="${a}" style="animation:pop .6s 1s both;transform-origin:50% 60%"/>`:`<path d="${ARCH}" fill="${a}"/>`}
+  <path d="M15 96L15 79A70 70 0 0 1 50 14A70 70 0 0 1 85 79L85 96Q85 107 74 107L26 107Q15 107 15 96Z" fill="none" stroke="#C9A25A" stroke-width="1.1" ${anim?'style="opacity:0;animation:pop .6s 1.5s both"':''}/>
+  <g transform="translate(50 70)">${[0,1,2,3].map(i=>pet(25,45+90*i,pb,i)).join('')}${[0,1,2,3].map(i=>pet(30,90*i,pa,i+4)).join('')}<circle r="8.5" fill="${disc}" ${anim?'style="animation:pop .6s 1.7s both"':''}/><path d="${HEART}" transform="scale(.55) translate(-50 -50.2)" fill="${ht}" ${anim?'style="transform-origin:0 0;animation:pulse 1.4s 2s infinite"':''}/></g>
+  <circle cx="50" cy="26" r="2.4" fill="#C9A25A" ${anim?'style="animation:pop .5s 1.6s both"':''}/></svg>`;
+}
+const ICO={
+ home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/>',
+ back:'<path d="M9 5l7 7-7 7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ heart:'<path d="M12 21C4 15 3 9.5 6.5 7 9 5.3 11.3 6.5 12 8.5c.7-2 3-3.2 5.500-1.500C21 9.500 20 15 12 21z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',send:'<path d="M4 12l16-8-6 17-3-7z"/>',
+ cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
+ doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/>',
+ grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+ flag:'<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',log:'<path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/>'
+};
+const ic=(n,s=24,c='currentColor',w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+function av(g,bg){const f=g==='f';return `<svg class="av" viewBox="0 0 100 100"><defs><linearGradient id="g${bg}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${f?'#F3B3C0':'#9CC7C4'}"/><stop offset="1" stop-color="${f?'#E4778F':'#1E5B5C'}"/></linearGradient></defs><rect width="100" height="100" fill="url(#g${bg})"/>${f?'<path d="M30 100C28 60 34 30 50 30S72 60 70 100z" fill="#23393A55"/><circle cx="50" cy="42" r="15" fill="#fff9"/>':'<circle cx="50" cy="40" r="15" fill="#fff9"/>'}<path d="M20 100c2-24 14-34 30-34s28 10 30 34z" fill="#fff8"/></svg>`}
+function scene(k){const c=[['#F3B3C0','#E4778F','#FFF9F5'],['#9CC7C4','#1E5B5C','#C9A25A']][k%2];return `<svg viewBox="0 0 210 150" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sc${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs><rect width="210" height="150" fill="url(#sc${k})"/><circle cx="150" cy="48" r="20" fill="${c[1]}" opacity=".85"/><path d="M0 110C40 80 80 100 120 85S190 80 210 95V150H0z" fill="${c[1]}" opacity=".75"/><path d="M0 130C50 110 100 125 150 112S200 115 210 120V150H0z" fill="#1E5B5C" opacity=".85"/></svg>`}
+/* ---------- helpers ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn,.ib,.rb');if(!b)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height),s=document.createElement('span');s.className='rp';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.style.position=b.style.position||'relative';b.style.overflow='hidden';b.appendChild(s);setTimeout(()=>s.remove(),700)});
+function countUp(el,to,ms=1300,suf=''){const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e).toLocaleString('ar-EG')+suf;if(k<1)requestAnimationFrame(f)})(t0)}
+function confetti(n=140){const c=$('#cf'),x=c.getContext('2d');c.width=c.clientWidth;c.height=c.clientHeight;const cols=['#E4778F','#F3B3C0','#1E5B5C','#C9A25A','#fff'];const ps=Array.from({length:n},()=>({x:c.width/2,y:c.height*.45,vx:(Math.random()-.5)*14,vy:-Math.random()*14-3,r:Math.random()*6+3,c:cols[Math.random()*5|0],a:Math.random()*6,h:Math.random()<.35}));let f=0;(function d(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.globalAlpha=Math.max(0,1-f/110);x.fillStyle=p.c;if(p.h){x.scale(p.r/10,p.r/10);x.fill(new Path2D('M0 8C-12-2-6-12 0-6 6-12 12-2 0 8z'))}else x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});if(++f<120)requestAnimationFrame(d);else x.clearRect(0,0,c.width,c.height)})()}
+const st=(arr)=>arr.map((h,i)=>`<div style="--i:${i}">${h}</div>`).join('');
+/* ---------- state ---------- */
+const S={g:'f',name:'',age:26,marital:'',country:'العراق',city:'بغداد',job:'',h:165,w:60,inc:0,hS:0,wS:0,iS:0,about:'',partner:'',prefs:[],photo:null,verify:'none'};
+const MAR={f:['عزباء','مطلقة','منفصلة','أرملة'],m:['أعزب','مطلق','منفصل','أرمل']};
+const PREF={m:[['زوجة أولى','أبحث عن زوجتي الأولى'],['زوجة ثانية','أريد الزواج بزوجة ثانية'],['زوجة ثالثة','أريد الزواج بزوجة ثالثة'],['زوجة رابعة','أريد الزواج بزوجة رابعة']],
+ f:[['الزوجة الوحيدة','أريد أن أكون الزوجة الوحيدة'],['أقبل أن أكون زوجة ثانية','أقبل الزواج من رجل متزوج'],['أقبل زوجة ثانية لزوجي','لا مانع عندي أن يتزوج زوجي بأخرى'],['لا فرق عندي','أدرس كل حالة بحسبها']]};
+const PEOPLE=[
+ {n:'سارة محمد العلي',a:27,g:'f',m:'عزباء',c:'بغداد، العراق',j:'مهندسة معمارية',v:1,cp:92,t:'الزوجة الوحيدة',ab:'هادئة وطموحة، أحب القراءة والسفر وأقدّر الصدق والاحترام قبل أي شيء.'},
+ {n:'نور علي الحسيني',a:31,g:'f',m:'مطلقة',c:'أربيل، العراق',j:'معلّمة لغة عربية',v:0,cp:87,t:'أقبل أن أكون زوجة ثانية',ab:'أم لطفل واحد، أبحث عن شريك ناضج يبني بيتاً مستقراً.'},
+ {n:'مريم خالد الجبوري',a:24,g:'f',m:'عزباء',c:'عمّان، الأردن',j:'صيدلانية',v:1,cp:81,t:'الزوجة الوحيدة',ab:'بسيطة ومرحة، قريبة من أهلي وأحب الطبخ والحدائق.'}];
+const CH=[{n:'سارة محمد العلي',l:'متى يناسبك أن نتكلم؟',t:'٩:١٢',u:2},{n:'نور علي الحسيني',l:'شكراً على اللطف',t:'أمس',u:0}];
+/* ---------- screen engine ---------- */
+const scrs={};let cur=null,hist=[];
+function reg(id,html,after){const d=document.createElement('section');d.className='scr';d.id='s-'+id;d.innerHTML=html;P.insertBefore(d,$('#cf'));scrs[id]={el:d,after}}
+function go(id,back){const n=scrs[id];if(!n)return;P.classList.toggle('rev',!!back);if(cur&&cur!==id){const o=scrs[cur].el;o.classList.remove('on');o.classList.add('out');setTimeout(()=>o.classList.remove('out'),600)}
+ n.el.classList.remove('out');void n.el.offsetWidth;n.el.classList.add('on');if(!back&&cur)hist.push(cur);cur=id;n.after&&n.after()}
+const back=()=>{const p=hist.pop();p&&go(p,true)};
+/* splash */
+reg('splash',`<div style="flex:1;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fff,#FDE9ED)"><div style="text-align:center"><div style="animation:float 4s 2.4s infinite" id="spl"></div><h1 style="font-size:62px;color:var(--teal);margin-top:6px;opacity:0;animation:up .8s 2.1s var(--ease) forwards">وِصال</h1><p style="color:#6f8a8b;font-size:19px;opacity:0;animation:up .8s 2.4s var(--ease) forwards">بيتٌ يبدأ بالثقة</p></div></div>`,()=>{$('#spl').innerHTML=logo(128,true);clearTimeout(go._t);go._t=setTimeout(()=>cur==='splash'&&go('welcome'),4200)});
+reg('welcome',`<div class="pad st" style="display:flex;flex-direction:column;justify-content:center;text-align:center;background:linear-gradient(#FDE9ED,#FFF9F5 60%)">${st([`<div style="display:grid;place-items:center">${logo(84)}</div>`,`<h2 class="h2" style="font-size:40px;margin-top:10px">أهلاً بك في وِصال</h2>`,`<p class="sub" style="margin:8px 12px 40px">مكان آمن وموثوق للتعارف الجاد بهدف الزواج، تُحفظ فيه بياناتك بموافقتك وبحسب القانون.</p>`,`<button class="btn" id="goSign">أنشئ حسابك</button>`,`<button class="btn ghost" style="margin-top:12px" id="goLog">لدي حساب</button>`,`<p style="font-size:14px;color:#8aa0a0;margin-top:18px">مجاني بالكامل • بلا إعلانات</p>`])}</div>`);
+/* wizard */
+const STEPS=['account','about','optional','bio','marriage','photo'];
+function wiz(i){const ns=STEPS.length;return `<div class="wh"><button class="bk press" data-back aria-label="رجوع">${ic('back',20)}</button><div class="prog">${STEPS.map((_,k)=>`<i class="${k<=i?'f':''}"></i>`).join('')}</div></div>`}
+const next=i=>$('#wnext'+i);
+reg('w0',wiz(0)+`<div class="pad st">${st([`<h2 class="h2">أنشئ حسابك</h2><p class="sub">خطوة ١ من ٦ — لا نطلب أي مستمسكات الآن</p>`,`<label class="lbl">الاسم الكامل</label><input class="inp" id="fname" placeholder="مثال: أحمد خالد الحسن" autocomplete="off"><p style="font-size:14px;color:#8aa0a0;margin-top:4px">يظهر اسمك كاملاً كما تكتبه في ملفك الشخصي.</p>`,`<label class="lbl">البريد الإلكتروني</label><input class="inp" type="email" style="direction:ltr;text-align:right" placeholder="name@email.com">`,`<label class="lbl">رقم الهاتف</label><input class="inp" type="tel" style="direction:ltr;text-align:right" placeholder="07XX XXX XXXX">`,`<label class="lbl">كلمة المرور</label><input class="inp" type="password" placeholder="••••••••">`,`<button class="opt on" id="cons" style="margin-top:16px;font-size:15px"><b></b><span>أوافق على حفظ بياناتي مشفّرة وفق القانون وسياسة الخصوصية، ولا تُسلَّم لأي جهة إلا بأمر قضائي.</span></button>`,`<button class="btn" id="wnext0" disabled>متابعة</button>`])}</div>`);
+reg('w1',wiz(1)+`<div class="pad st" id="w1b"></div>`,()=>drawAbout());
+function drawAbout(){const f=S.g==='f';$('#w1b').innerHTML=st([`<h2 class="h2">عن نفسك</h2><p class="sub">خطوة ٢ من ٦</p>`,
+`<label class="lbl">أنا</label><div class="seg" id="gseg"><i style="transform:translateX(${f?'-100%':'0'})"></i><button class="${f?'':'on'}" data-g="m">رجل</button><button class="${f?'on':''}" data-g="f">امرأة</button></div>`,
+`<label class="lbl">العمر <span class="tag">إلزامي</span></label><div class="rng"><input type="range" min="18" max="70" value="${S.age}" id="age"><span class="val" id="ageV">${S.age} سنة</span></div>`,
+`<label class="lbl">الحالة الاجتماعية</label><div class="chips sw" id="mar">${MAR[S.g].map((m,i)=>`<button class="chip ${S.marital===m?'on':''}" style="--i:${i}" data-m="${m}">${m}</button>`).join('')}</div>`,
+`<label class="lbl">البلد والمدينة</label><div style="display:flex;gap:10px"><input class="inp" id="cty" value="${S.country}"><input class="inp" id="cit" value="${S.city}"></div>`,
+`<label class="lbl">الوظيفة <span class="tag opt-tag">اكتبها بنفسك</span></label><input class="inp" id="job" placeholder="مثال: مهندس مدني، معلمة، طبيب..." value="${S.job}">`,
+`<button class="btn" id="wnext1" style="margin-top:22px" ${S.marital?'':'disabled'}>متابعة</button>`]);const ar=$('#age');ar.style.setProperty('--p',((S.age-18)/52*100)+'%')}
+function slider(id,lab,min,max,val,unit,key,step=1,fmt){return `<label class="lbl">${lab} <span class="tag opt-tag">اختياري</span></label><div class="rng"><input type="range" data-k="${key}" data-u="${unit}" min="${min}" max="${max}" step="${step}" value="${val}"><span class="val" id="v${key}">${S[key+'S']?val.toLocaleString('ar-EG')+' '+unit:'— لم يُحدَّد'}</span></div>`}
+reg('w2',wiz(2)+`<div class="pad st">${st([`<h2 class="h2">تفاصيل إضافية</h2><p class="sub">خطوة ٣ من ٦ — كلها اختيارية، حرّك المؤشر لتحدّد أو تجاوزها</p>`,slider('h','الطول',140,210,S.h,'سم','h'),slider('w','الوزن',40,150,S.w,'كغ','w'),slider('i','الدخل الشهري',0,5000000,S.inc,'د.ع','inc',50000),`<button class="btn" id="wnext2" style="margin-top:28px">متابعة</button>`,`<button class="btn ghost" style="margin-top:10px;height:46px" id="skip2">تخطَّ هذه الخطوة</button>`])}</div>`);
+reg('w3',wiz(3)+`<div class="pad st">${st([`<h2 class="h2">عرّف بنفسك</h2><p class="sub">خطوة ٤ من ٦</p>`,`<label class="lbl">صف نفسك</label><textarea class="inp" id="about" maxlength="400" placeholder="تحدّث عن شخصيتك وهواياتك وما يميّزك..."></textarea><div class="cnt" id="c1">٠ / ٤٠٠</div>`,`<label class="lbl">صف شريك حياتك</label><textarea class="inp" id="partner" maxlength="400" placeholder="ما الصفات والقيم التي تبحث عنها في شريك الحياة؟"></textarea><div class="cnt" id="c2">٠ / ٤٠٠</div>`,`<button class="btn" id="wnext3" style="margin-top:18px">متابعة</button>`])}</div>`);
+reg('w4',wiz(4)+`<div class="pad st" id="w4b"></div>`,()=>{const m=S.g==='m';$('#w4b').innerHTML=st([`<h2 class="h2">تفاصيل الزواج</h2><p class="sub">خطوة ٥ من ٦ — ${m?'اختر ما ترغب به':'يمكنك اختيار أكثر من خيار'}</p>`,...PREF[S.g].map(([t,s],i)=>`<button class="opt ${S.prefs.includes(t)?'on':''}" data-p="${t}"><b></b><span>${t}<small>${s}</small></span></button>`),`<button class="btn" id="wnext4" style="margin-top:14px">متابعة</button>`])});
+reg('w5',wiz(5)+`<div class="pad st" style="text-align:center">${st([`<h2 class="h2">صورتك الشخصية</h2><p class="sub">اختيارية — تبقى مخفية ولا تظهر لأحد إلا بعد مراجعة الإدارة وموافقتك</p>`,`<label class="up-t" id="phU" style="height:230px;width:230px;border-radius:50%;margin:26px auto 8px;border-radius:50%"><span>${ic('cam',34,'#E4778F')}<br>اضغط لاختيار صورة</span><input type="file" accept="image/*" hidden id="phF"></label>`,`<button class="btn" id="wnext5" style="margin-top:30px">إنهاء وإنشاء الحساب</button>`,`<button class="btn ghost" style="margin-top:10px;height:46px" id="wnext5b">لاحقاً</button>`])}</div>`);
+reg('done',`<div style="flex:1;display:grid;place-items:center;text-align:center;padding:30px;background:radial-gradient(circle at 50% 35%,#fff,#FDE9ED)"><div class="st"><div style="--i:0"><svg width="130" height="130" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#2E8B6B" style="animation:pop .6s var(--ease) both"/><path class="chk" d="M30 52l14 14 27-30" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2 class="h2" style="--i:1;margin-top:12px" id="dn">أهلاً بك</h2><p class="sub" style="--i:2;margin:6px 10px 28px">تم إنشاء حسابك. يمكنك البدء بالتعارف الآن، وتوثيق حسابك اختياري متى شئت.</p><button class="btn" id="goHome" style="--i:3">ابدأ الاستكشاف</button></div></div>`,()=>{$('#dn').textContent='أهلاً بك يا '+(S.name||'ضيفنا الكريم').split(' ')[0];confetti()});
+/* home */
+reg('home',`<div class="pane" id="pane">
+<div class="tp on" id="t-0"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2 class="h2" style="font-size:28px">اكتشف</h2><p class="sub" style="margin:0">ترشيحات مناسبة لك</p></div>${logo(36)}</div><div class="deck" id="deck"></div><div class="acts"><button class="rb" id="pass" aria-label="تخطّي">${ic('x',28,'#8aa0a0',2.4)}</button><button class="rb lk" id="like" aria-label="إعجاب">${ic('heart',32,'#fff',2)}</button></div></div>
+<div class="tp" id="t-1"><h2 class="h2" style="font-size:28px;margin-bottom:12px">المحادثات</h2><div id="chl"></div></div>
+<div class="tp" id="t-2"></div></div>
+<nav class="tabs" id="tabs"><i></i><button class="on" data-t="0">${ic('home')}الاستكشاف</button><button data-t="1">${ic('chat')}المحادثات<span class="badge">٢</span></button><button data-t="2">${ic('user')}حسابي</button></nav>`,()=>{drawDeck();drawCh();drawMe();tab(0)});
+function tab(i){$$('.tp').forEach((e,k)=>e.classList.toggle('on',k===i));$$('#tabs button').forEach((b,k)=>b.classList.toggle('on',k===i));$('#tabs i').style.transform=`translateX(${-i*100}%)`;if(i===2)drawMe()}
+let di=0;
+function drawDeck(){di=0;const d=$('#deck');d.innerHTML=[0,1,2].map(i=>`<div class="pc skel" style="z-index:${3-i}"></div>`).join('');setTimeout(()=>{d.innerHTML=PEOPLE.map((p,i)=>`<div class="pc ${i?'b'+Math.min(i,2):''}" style="z-index:${9-i}" data-i="${i}"><div class="ph" style="background:linear-gradient(${p.g==='f'?'#F3B3C0,#FDE9ED':'#9CC7C4,#eef6f5'})">${av(p.g,i)}<span class="lock">${ic('lock',13,'#fff')} الصورة تظهر بعد الموافقة</span><svg class="cm" viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="#fffd" stroke="#F8D5DC" stroke-width="5"/><circle cx="31" cy="31" r="26" fill="none" stroke="#E4778F" stroke-width="5" stroke-linecap="round" transform="rotate(-90 31 31)" stroke-dasharray="${2*Math.PI*26}" style="--c:${2*Math.PI*26};animation:ring 1.2s .3s var(--ease) both" stroke-dashoffset="${2*Math.PI*26*(1-p.cp/100)}"/><text x="31" y="37" text-anchor="middle" font-size="17" fill="#1E5B5C">${p.cp}٪</text></svg></div><div style="padding:16px 18px"><div style="display:flex;align-items:center;justify-content:space-between"><h3 style="font-size:27px">${p.n}، ${p.a}</h3>${p.v?`<span class="ver">${ic('shield',20,'#2E8B6B')} موثّقة</span>`:''}</div><p style="color:#5b7172;font-size:17px">${p.m} • ${p.c}</p><p style="font-size:17px;margin-top:2px">${ic('doc',15)} ${p.j}</p><p style="margin:10px 0 8px;font-size:16px;line-height:1.6;color:#41595a">${p.ab}</p><span class="tag" style="font-size:15px">${p.t}</span></div></div>`).join('')},900)}
+function swipe(dir){const c=$('#deck .pc[data-i="'+di+'"]');if(!c)return;c.classList.add(dir?'go-r':'go-l');if(dir){burst();if(di===0)setTimeout(()=>match(),700)}di++;$$('#deck .pc').forEach(e=>{const k=e.dataset.i-di;if(k<0)return;e.classList.remove('b1','b2');if(k>0)e.classList.add('b'+Math.min(k,2))});if(di>=PEOPLE.length)setTimeout(()=>{$('#deck').innerHTML='<div style="display:grid;place-items:center;height:100%;text-align:center;animation:pop .6s both"><div>'+logo(70)+'<h3 style="font-size:24px;margin-top:10px">انتهت ترشيحات اليوم</h3><p class="sub">عُد غداً لمزيد من الاقتراحات</p><button class="btn teal" style="margin-top:14px" id="again">أعد الاستكشاف</button></div></div>'},600)}
+function burst(){const b=$('#like');const r=b.getBoundingClientRect(),pr=P.getBoundingClientRect();for(let i=0;i<9;i++){const h=document.createElement('div');h.innerHTML=ic('heart',18,'#E4778F',2).replace('fill="none"','fill="#E4778F"');h.style.cssText=`position:absolute;z-index:55;left:${r.left-pr.left+30}px;top:${r.top-pr.top+20}px;pointer-events:none;transition:all 1s var(--ease);opacity:1`;P.appendChild(h);requestAnimationFrame(()=>{h.style.transform=`translate(${(Math.random()-.5)*120}px,${-80-Math.random()*120}px) scale(${.8+Math.random()})`;h.style.opacity=0});setTimeout(()=>h.remove(),1000)}}
+function match(){toast('تطابق! سارة أعجبها ملفك أيضاً');confetti(80)}
+function drawCh(){$('#chl').innerHTML=CH.map((c,i)=>`<button class="row" data-ch="${i}" style="animation:up .5s ${i*80}ms var(--ease) both"><div class="ava">${av('f',10+i)}</div><div style="flex:1"><b style="font-size:19px">${c.n}</b><div style="color:#6f8a8b;font-size:16px">${c.l}</div></div><div style="text-align:left;font-size:13px;color:#8aa0a0">${c.t}${c.u?`<br><span class="badge" style="position:static;display:inline-grid;margin-top:4px">${c.u}</span>`:''}</div></button>`).join('')}
+function drawMe(){const vs=S.verify,nm=S.name||'أحمد خالد الحسن';$('#t-2').innerHTML=`<div class="st" style="text-align:center"><div style="--i:0"><div class="ava" style="width:96px;height:96px;margin:0 auto;border:4px solid var(--rose);animation:pop .7s var(--ease) both">${S.photo?`<img src="${S.photo}" style="width:100%;height:100%;object-fit:cover">`:av(S.g,20)}</div></div><h2 class="h2" style="--i:1;margin-top:8px;font-size:28px">${nm} ${vs==='ok'?ic('shield',22,'#2E8B6B'):''}</h2><p class="sub" style="--i:2">${S.marital||(S.g==='f'?'عزباء':'أعزب')} • ${S.age} سنة • ${S.city}${S.job?' • '+S.job:''}</p></div>
+<div style="margin-top:16px;animation:up .6s .3s var(--ease) both">${vs==='none'?`<div class="vc"><h3 style="font-size:22px">وثّق حسابك <span class="tag" style="background:#ffffff26;color:#fff">اختياري</span></h3><p style="font-size:16px;margin:6px 0 12px;opacity:.9">احصل على شارة التوثيق لتزداد ثقة الآخرين بك. ترفع هويتك ومستمسكاتك، وتراجعها الإدارة.</p><button class="btn" id="goVer" style="height:46px;font-size:18px">ابدأ التوثيق</button></div>`:vs==='pend'?`<div class="vc" style="background:linear-gradient(135deg,#C9892A,#b07720)"><h3 style="font-size:22px">طلب التوثيق قيد المراجعة</h3><button class="btn ghost" id="goVer" style="height:44px;margin-top:10px">متابعة الحالة</button></div>`:`<div class="vc" style="background:linear-gradient(135deg,#2E8B6B,#1f6b52)"><h3 style="font-size:22px">${ic('shield',24,'#fff')} حسابك موثّق</h3><p style="font-size:16px;opacity:.9">تظهر شارة التوثيق في ملفك للجميع.</p></div>`}</div>
+<div class="card" style="margin-top:14px;animation:up .6s .4s var(--ease) both"><div class="sw-row"><span>إخفاء صورتي حتى أوافق</span><span class="tg on" data-tg></span></div><div class="sw-row"><span>إشعارات الرسائل</span><span class="tg on" data-tg></span></div><div class="sw-row" style="border:0"><span>الخصوصية وبياناتي</span>${ic('back',18)}</div></div>
+${S.about?`<div class="card" style="margin-top:14px"><b>نبذة عني</b><p style="font-size:16px;margin-top:4px;color:#41595a">${S.about}</p></div>`:''}`}
+/* chat */
+let chIdx=0,imgN=0;
+reg('chat',`<div style="display:flex;align-items:center;gap:10px;padding:16px 14px 10px;background:#fff;border-bottom:1px solid var(--bd)"><button class="bk press" data-back style="width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--lpink)">${ic('back',20)}</button><div class="ava" style="width:44px;height:44px" id="cav"></div><div style="flex:1"><b style="font-size:19px" id="cnm"></b><div style="font-size:13px;color:var(--ok)">● متصلة الآن</div></div><span class="ver">${ic('shield',20,'#2E8B6B')}</span></div>
+<div class="msgs" id="msgs"></div>
+<div class="cin"><button class="ib" id="att" aria-label="إرفاق صورة">${ic('plus',22,'#E4778F',2.4)}</button><input class="inp" id="mi" placeholder="اكتب رسالتك..."><button class="ib s" id="snd" aria-label="إرسال">${ic('send',22,'#fff')}</button></div>
+<div class="shade" id="shade"></div><div class="sheet" id="sheet"><div style="width:44px;height:5px;border-radius:9px;background:var(--bd);margin:0 auto 12px"></div><b style="font-size:21px">إرسال صورة</b><div class="g"><label>${ic('cam',30,'#E4778F')}الكاميرا<input type="file" accept="image/*" capture="environment" hidden data-pic></label><label>${ic('img',30,'#1E5B5C')}المعرض<input type="file" accept="image/*" hidden data-pic></label><button id="demoPic">${ic('heart',30,'#C9A25A')}صورة تجريبية</button></div></div>
+<div class="viewer" id="viewer"><div id="vw"></div></div>`,()=>{const c=CH[chIdx];$('#cnm').textContent=c.n;$('#cav').innerHTML=av('f',30);const m=$('#msgs');m.innerHTML='';[['th','السلام عليكم، تشرّفت بالتعرف عليك'],['me','وعليكم السلام ورحمة الله، أهلاً بك'],['th',c.l]].forEach((x,i)=>setTimeout(()=>addMsg(x[0],x[1]),300+i*450)); c.u=0;drawCh()});
+function addMsg(w,t,html){const m=$('#msgs'),d=document.createElement('div');d.className='m '+w+(html?' img':'');d.innerHTML=html||`${t}<small>الآن</small>`;m.appendChild(d);m.scrollTop=m.scrollHeight;return d}
+function sendImg(src){const k=++imgN;const d=addMsg('me','',`<div class="im" data-v><div style="width:100%;height:100%">${src?`<img src="${src}">`:scene(k)}</div><div class="up"><svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" stroke="#fff4" stroke-width="4" fill="none"/><circle cx="23" cy="23" r="19" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-dasharray="120" stroke-dashoffset="120" transform="rotate(-90 23 23)" style="animation:draw 1.3s linear forwards"/></svg></div></div><small style="padding:0 8px 2px">الآن</small>`);setTimeout(()=>{$('.up',d).style.opacity=0;setTimeout(()=>$('.up',d).remove(),400)},1400);closeSheet();setTimeout(()=>reply('صورة جميلة! شكراً لك'),2600)}
+function reply(t){const m=$('#msgs');const ty=document.createElement('div');ty.className='typing';ty.innerHTML='<i></i><i></i><i></i>';m.appendChild(ty);m.scrollTop=m.scrollHeight;setTimeout(()=>{ty.remove();addMsg('th',t)},1500)}
+const closeSheet=()=>{$('#sheet').classList.remove('on');$('#shade').classList.remove('on')};
+/* verify */
+reg('verify',`<div class="wh"><button class="bk press" data-back aria-label="رجوع">${ic('back',20)}</button><h3 style="font-size:22px">توثيق الحساب</h3></div><div class="pad" id="vb"></div>`,()=>drawVer());
+function drawVer(){const vs=S.verify,b=$('#vb');if(vs==='none'){b.innerHTML=st([`<span class="tag opt-tag">اختياري تماماً</span><h2 class="h2" style="margin-top:6px">ارفع مستمسكاتك</h2><p class="sub">تُرفع الصور مشفّرة وتراجعها الإدارة فقط. بدون توثيق يمكنك استخدام التطبيق بشكل كامل.</p>`,`<label class="lbl">الهوية — الوجه الأمامي</label><label class="up-t" data-ut><span>${ic('cam',28,'#E4778F')}<br>اضغط للرفع</span><input type="file" accept="image/*" hidden></label>`,`<label class="lbl">الهوية — الوجه الخلفي</label><label class="up-t" data-ut><span>${ic('cam',28,'#E4778F')}<br>اضغط للرفع</span><input type="file" accept="image/*" hidden></label>`,`<label class="lbl">مستمسك داعم (بطاقة سكن، جواز...)</label><label class="up-t" data-ut><span>${ic('doc',28,'#1E5B5C')}<br>اضغط للرفع</span><input type="file" accept="image/*" hidden></label>`,`<button class="btn" id="subV" style="margin-top:20px" disabled>إرسال طلب التوثيق</button>`])}
+else{b.innerHTML=`<div class="tl st"><div class="it on" style="--i:0"><b style="font-size:20px">تم استلام الطلب</b><p class="sub">وصل طلبك بأمان</p></div><div class="it ${vs==='ok'?'on':'on cur'}" style="--i:1"><b style="font-size:20px">مراجعة الإدارة</b><p class="sub">${vs==='ok'?'اكتملت المراجعة':'عادةً خلال ٢٤ ساعة'}</p></div><div class="it ${vs==='ok'?'on':''}" style="--i:2"><b style="font-size:20px">منح شارة التوثيق</b></div></div>
+${vs==='ok'?`<div style="text-align:center;margin-top:30px;animation:pop .7s var(--ease) both">${ic('shield',90,'#2E8B6B',1.6)}<h2 class="h2">تم توثيق حسابك</h2></div>`:`<button class="btn teal" id="simOk" style="margin-top:22px">محاكاة موافقة الإدارة (للعرض)</button>`}`}}
+/* ---------- admin ---------- */
+const AD=[['grid','الرئيسية'],['user','الحسابات'],['shield','طلبات التوثيق'],['flag','البلاغات'],['key','أكواد الاشتراك'],['log','سجل التدقيق']];
+const ACC=[['سارة محمد العلي','بغداد','عزباء','s-ok','موثّق'],['أحمد خالد الحسن','البصرة','أعزب','s-n','غير موثّق'],['نور علي الحسيني','أربيل','مطلقة','s-w','قيد التوثيق'],['علي حسن الربيعي','النجف','أرمل','s-ok','موثّق'],['مريم خالد الجبوري','عمّان','عزباء','s-ok','موثّق'],['يوسف كريم الساعدي','الموصل','منفصل','s-b','مجمّد']];
+let VQ=[['نور علي الحسيني','بطاقة هوية + بطاقة سكن','قبل ٢٠ دقيقة'],['حسين عباس الموسوي','بطاقة هوية + جواز','قبل ساعة'],['زينب أحمد الكعبي','بطاقة هوية','قبل ٣ ساعات']];
+let at=0,vsel=0;
+function admInit(){const a=$('#adm');a.innerHTML=`<aside class="sb"><div style="display:flex;align-items:center;gap:10px;padding:4px 10px 16px">${logo(34,0,1)}<h2 style="font-size:30px">وِصال</h2></div><i class="hl"></i>${AD.map((x,i)=>`<button data-a="${i}" class="${i?'':'on'}">${ic(x[0],22)}${x[1]}${i===2?`<span class="n" id="vcount">${VQ.length}</span>`:''}</button>`).join('')}</aside><main class="ct" id="act"></main>`;admTab(0)}
+function admTab(i){at=i;$$('.sb button').forEach((b,k)=>b.classList.toggle('on',k===i));$('.sb .hl').style.transform=`translateY(${i*50}px)`;const c=$('#act');
+ if(i===0){c.innerHTML=`<h2 class="h2">لوحة المعلومات</h2><p class="sub">نظرة عامة على التطبيق اليوم</p><div class="kp">${[['مستخدمون',12840],['جدد اليوم',214],['طلبات توثيق',VQ.length],['بلاغات مفتوحة',7]].map((k,j)=>`<div style="--i:${j}"><span style="color:#6f8a8b">${k[0]}</span><b data-n="${k[1]}">٠</b></div>`).join('')}</div><h3 style="font-size:22px;margin-bottom:8px">التسجيلات خلال الأسبوع</h3><div class="bars">${[40,62,55,80,70,95,88].map((v,j)=>`<i style="--i:${j}" data-h="${v}"></i>`).join('')}</div>`;$$('[data-n]',c).forEach(e=>countUp(e,+e.dataset.n));setTimeout(()=>$$('.bars i',c).forEach(e=>e.style.height=e.dataset.h+'%'),80)}
+ if(i===1)c.innerHTML=`<h2 class="h2">الحسابات</h2><p class="sub">تظهر لك كل الحسابات وما يرفعه أصحابها للمراجعة (كل فتح لملف يُسجَّل)</p><table class="tbl"><thead><tr><th>الاسم</th><th>المدينة</th><th>الحالة الاجتماعية</th><th>التوثيق</th></tr></thead><tbody>${ACC.map((r,j)=>`<tr style="--i:${j}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="st1 ${r[3]}">${r[4]}</span></td></tr>`).join('')}</tbody></table>`;
+ if(i===2)drawVQ();
+ if(i===3)c.innerHTML=`<h2 class="h2">البلاغات</h2><p class="sub">البلاغات الكاذبة تعرّض صاحبها للعقوبة</p><table class="tbl"><tbody>${[['#٢٠٤١','احتيال مالي','قيد الدراسة','s-w'],['#٢٠٣٨','حساب مزيّف','مغلق','s-ok']].map((r,j)=>`<tr style="--i:${j}"><td>${r[0]}</td><td>${r[1]}</td><td><span class="st1 ${r[3]}">${r[2]}</span></td></tr>`).join('')}</tbody></table><div class="card" style="margin-top:12px">${ic('lock',20)} المحادثات مقفلة، ولا تُفتح إلا بأمر قضائي وموافقة مديرَين اثنين.</div>`;
+ if(i===4)c.innerHTML=`<h2 class="h2">أكواد الاشتراك</h2><p class="sub">التطبيق مجاني حالياً. ولّد أكواداً للاشتراك المستقبلي.</p><div class="code" id="cd" style="margin:20px 0">— — — — —</div><button class="btn teal sm" id="genC">توليد كود جديد</button>`;
+ if(i===5)c.innerHTML=`<h2 class="h2">سجل التدقيق</h2><p class="sub">كل دخول إلى بيانات حساسة مسجّل بالاسم والوقت</p><table class="tbl"><tbody>${[['مدير ١','فتح هوية: حسين عباس','١٠:٤٢'],['مدير ٢','موافقة ثانية على طلب #١٠','٠٩:١٥'],['مدير ١','مراجعة صورة: نور علي','أمس']].map((r,j)=>`<tr style="--i:${j}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table>`}
+function drawVQ(){const c=$('#act');$('#vcount').textContent=VQ.length;if(!VQ.length){c.innerHTML=`<div style="text-align:center;margin-top:120px;animation:pop .6s both">${ic('shield',90,'#2E8B6B',1.4)}<h2 class="h2">لا توجد طلبات معلّقة</h2></div>`;return}
+ vsel=Math.min(vsel,VQ.length-1);const q=VQ[vsel];c.innerHTML=`<h2 class="h2">طلبات التوثيق</h2><p class="sub">لمن اختار توثيق حسابه فقط — التوثيق اختياري للمستخدم</p><table class="tbl"><tbody>${VQ.map((r,j)=>`<tr style="--i:${j}" data-q="${j}" ><td style="${j===vsel?'box-shadow:inset -4px 0 var(--rose)':''}">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table><div class="rv"><div><b>الهوية</b><div class="idc" style="margin-top:6px">${ic('doc',40)}</div></div><div><b>المستمسك الداعم</b><div class="idc" style="margin-top:6px">${ic('doc',40)}</div></div></div><div style="display:flex;gap:10px;margin-top:18px"><button class="btn sm" id="apv" style="width:auto">قبول وتوثيق ${q[0]}</button><button class="btn ghost sm" id="rej">رفض</button></div>`}
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target,c=s=>t.closest(s);
+ if(c('[data-back]'))return back();
+ if(c('#goSign'))return go('w0');if(c('#goLog')){S.name='أحمد خالد الحسن';S.g='m';S.marital='أعزب';S.age=32;S.city='البصرة';S.job='مهندس مدني';return go('home')}
+ let b;
+ if(c('#cons')){c('#cons').classList.toggle('on');chk0()}
+ if(c('#wnext0'))return(S.name=$('#fname').value.trim(),go('w1'));
+ if(b=c('#gseg [data-g]')){S.g=b.dataset.g;S.marital='';S.prefs=[];$('#gseg i').style.transform=`translateX(${S.g==='f'?'-100%':'0'})`;$$('#gseg button').forEach(x=>x.classList.toggle('on',x===b));$('#mar').innerHTML=MAR[S.g].map((m,i)=>`<button class="chip" style="--i:${i}" data-m="${m}">${m}</button>`).join('');$('#wnext1').disabled=true}
+ if(b=c('#mar [data-m]')){S.marital=b.dataset.m;$$('#mar .chip').forEach(x=>x.classList.toggle('on',x===b));$('#wnext1').disabled=false}
+ if(c('#wnext1')){S.country=$('#cty').value;S.city=$('#cit').value;S.job=$('#job').value;return go('w2')}
+ if(c('#wnext2')||c('#skip2'))return go('w3');
+ if(c('#wnext3')){S.about=$('#about').value;S.partner=$('#partner').value;return go('w4')}
+ if(b=c('[data-p]')){const p=b.dataset.p;if(S.g==='m'){S.prefs=[p];$$('[data-p]').forEach(x=>x.classList.toggle('on',x===b))}else{S.prefs=S.prefs.includes(p)?S.prefs.filter(x=>x!==p):[...S.prefs,p];b.classList.toggle('on')}}
+ if(c('#wnext4'))return go('w5');
+ if(c('#wnext5')||c('#wnext5b'))return go('done');
+ if(c('#goHome'))return go('home');
+ if(b=c('#tabs button'))return tab(+b.dataset.t);
+ if(c('#like'))return swipe(1);if(c('#pass'))return swipe(0);if(c('#again'))return drawDeck();
+ if(b=c('[data-ch]')){chIdx=+b.dataset.ch;return go('chat')}
+ if(c('#att')){$('#sheet').classList.add('on');$('#shade').classList.add('on')}
+ if(c('#shade'))closeSheet();
+ if(c('#demoPic'))sendImg();
+ if(c('#snd'))return sendTxt();
+ if(b=c('[data-v]')){$('#vw').innerHTML=b.firstElementChild.innerHTML;$('#viewer').classList.add('on')}
+ if(c('#viewer'))$('#viewer').classList.remove('on');
+ if(b=c('[data-tg]'))b.classList.toggle('on');
+ if(c('#goVer'))return go('verify');
+ if(c('#subV')){S.verify='pend';toast('أُرسل طلب التوثيق');drawVer()}
+ if(c('#simOk')){S.verify='ok';confetti();drawVer();toast('تم توثيق حسابك')}
+ if(b=c('#modes [data-m]'))return mode(b.dataset.m);
+ if(b=c('.sb [data-a]'))return admTab(+b.dataset.a);
+ if(b=c('[data-q]')){vsel=+b.dataset.q;drawVQ()}
+ if(c('#apv')||c('#rej')){const ok=!!c('#apv');VQ.splice(vsel,1);drawVQ();$('#vcount').textContent=VQ.length}
+ if(c('#genC')){const el=$('#cd');let n=0;const iv=setInterval(()=>{el.textContent='WSL-'+Math.random().toString(36).slice(2,6).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();if(++n>14){clearInterval(iv);el.style.animation='pop .5s both'}},50)}
+});
+function chk0(){const ok=$('#fname').value.trim().split(/\s+/).length>=2&&$('#cons').classList.contains('on');$('#wnext0').disabled=!ok}
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='fname')chk0();
+ if(t.id==='age'){S.age=+t.value;const v=$('#ageV');v.textContent=t.value+' سنة';v.classList.add('bump');setTimeout(()=>v.classList.remove('bump'),150)}
+ if(t.type==='range'){t.style.setProperty('--p',((t.value-t.min)/(t.max-t.min)*100)+'%')}
+ if(t.dataset.k){const k=t.dataset.k;S[k]=+t.value;S[k+'S']=1;const v=$('#v'+k);v.textContent=(+t.value).toLocaleString('ar-EG')+' '+t.dataset.u;v.classList.add('bump');setTimeout(()=>v.classList.remove('bump'),150)}
+ if(t.id==='about'||t.id==='partner'){$('#c'+(t.id==='about'?1:2)).textContent=t.value.length.toLocaleString('ar-EG')+' / ٤٠٠'}
+ if(t.id==='mi'){}
+});
+document.addEventListener('change',e=>{const t=e.target,f=t.files&&t.files[0];if(!f)return;const u=URL.createObjectURL(f);
+ if(t.id==='phF'){S.photo=u;const l=t.parentElement;l.classList.add('has');l.innerHTML=`<img src="${u}" style="border-radius:50%;animation:pop .6s both">`}
+ else if(t.hasAttribute('data-pic'))sendImg(u);
+ else if(t.closest('[data-ut]')){const l=t.closest('[data-ut]');l.classList.add('has');l.insertAdjacentHTML('afterbegin',`<img src="${u}" style="animation:pop .5s both">`);if($$('[data-ut].has').length>=2)$('#subV').disabled=false}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='mi')sendTxt()});
+function sendTxt(){const i=$('#mi'),v=i.value.trim();if(!v)return;addMsg('me',v);i.value='';reply('شكراً لك، سعدت بكلامك')}
+function mode(m){const a=m==='adm';$$('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));const ob=$('#modes button.on');$('#modes i').style.cssText=`width:${ob.offsetWidth}px;left:${ob.offsetLeft}px`;$('#ph').style.display=a?'none':'block';$('#adm').classList.toggle('on',a);if(a)admTab(at)}
+/* demo-able lock: tap-through hash */
+['w0','w1','w2','w3','w4','w5','verify','chat','home','done','welcome'].forEach(()=>0);
+admInit();
+Object.keys(scrs);
+requestAnimationFrame(()=>{mode('app');window.WISAL={go,S,mode,tab,admTab};go('splash')});
+$$('input[type=range]').forEach(r=>r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%'));
+</script>
+</body>
+</html>
