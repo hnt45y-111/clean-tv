@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة البث</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0c10;--p:#14161d;--p2:#1b1e27;--ln:#262a36;--ink:#f2f3f7;--ink2:#9aa1b2;--r:#fa0023;--g:#2ecc8f;--y:#f5b942;--b:#4d8dff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Tajawal,system-ui,sans-serif;font-size:16px;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+.side{width:230px;flex:none;background:var(--p);border-left:1px solid var(--ln);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;margin:0 6px 20px}
+.logo i{width:38px;height:38px;border-radius:11px;background:var(--r);display:flex;align-items:center;justify-content:center;font-style:normal}
+.nav{all:unset;box-sizing:border-box;cursor:pointer;padding:11px 14px;border-radius:11px;color:var(--ink2);display:flex;gap:10px;align-items:center;font-size:17px}
+.nav:hover{background:var(--p2)}.nav.on{background:rgba(250,0,35,.14);color:#fff;font-weight:700}
+.nav small{margin-right:auto;background:var(--p2);padding:1px 9px;border-radius:20px;font-size:13px}
+.main{flex:1;min-width:0;padding:22px 28px;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top h1{font-size:28px;font-weight:800}.sp{flex:1}
+.btn{cursor:pointer;padding:10px 18px;border-radius:11px;font-weight:700;background:var(--p2);border:1px solid var(--ln);font-size:15px;white-space:nowrap}
+.btn:hover{border-color:#3a4052}.btn.r{background:var(--r);border-color:var(--r);color:#fff}.btn.sm{padding:6px 12px;font-size:13px}.btn.dng{color:#ff6b7d}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px 13px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid rgba(250,0,35,.5);border-color:transparent}
+.srch{width:260px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card,.box{background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:16px 20px}
+.card h4{font-size:14px;color:var(--ink2);font-weight:500}.card .n{font-size:38px;font-weight:800;margin-top:4px;line-height:1.2}.card .d{font-size:13px;color:var(--ink2)}
+.box h3{font-size:18px;margin-bottom:12px}
+.row2{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+@media(max-width:1000px){.row2{grid-template-columns:1fr}.side{display:none}.main{padding:16px}.mnav{display:flex!important}}
+.mnav{display:none;gap:6px;overflow:auto;padding-bottom:4px}.mnav .nav{background:var(--p);white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:right;color:var(--ink2);font-weight:500;padding:9px 10px;border-bottom:1px solid var(--ln);font-size:13px;white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--ln);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.02)}
+.tw{overflow:auto}
+.badge{font-size:12px;padding:2px 10px;border-radius:20px;font-weight:700;white-space:nowrap}
+.g{background:rgba(46,204,143,.15);color:var(--g)}.y{background:rgba(245,185,66,.15);color:var(--y)}.rd{background:rgba(250,0,35,.15);color:#ff5a6e}.bl{background:rgba(77,141,255,.15);color:var(--b)}.gr{background:var(--p2);color:var(--ink2)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{cursor:pointer;padding:7px 15px;border-radius:30px;background:var(--p);border:1px solid var(--ln);font-size:14px;color:var(--ink2)}.chip.on{background:var(--r);border-color:var(--r);color:#fff;font-weight:700}
+.ltr{direction:ltr;text-align:left;unicode-bidi:plaintext}.mono{font-family:ui-monospace,monospace;direction:ltr;text-align:left;font-size:13px;word-break:break-all}
+.tg{width:44px;height:25px;border-radius:13px;background:#444;position:relative;display:inline-block;cursor:pointer;vertical-align:middle;flex:none}
+.tg:after{content:'';position:absolute;top:3px;right:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.15s}.tg.on{background:var(--g)}.tg.on:after{right:22px}
+.bar{height:9px;border-radius:5px;background:var(--p2);overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.mb{background:var(--p);border:1px solid var(--ln);border-radius:18px;padding:22px;width:min(640px,100%);max-height:92vh;overflow:auto}
+.mb h3{font-size:21px;margin-bottom:14px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fg .w{grid-column:1/3}
+label{display:block;font-size:13px;color:var(--ink2);margin-bottom:5px}
+.foot{display:flex;gap:10px;margin-top:16px;justify-content:flex-start}
+.toast{position:fixed;bottom:20px;left:20px;background:var(--p2);border:1px solid var(--ln);padding:12px 18px;border-radius:12px;z-index:20;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.login{max-width:380px;margin:12vh auto;padding:0 16px}.login .box{padding:26px}
+.muted{color:var(--ink2);font-size:14px}.pager{display:flex;gap:10px;align-items:center;margin-top:12px;color:var(--ink2);font-size:14px}
+.pk{display:flex;flex-direction:column;gap:10px}.pk .card{cursor:pointer}.pk .card.on{border-color:var(--r);background:rgba(250,0,35,.08)}
+.logoimg{width:30px;height:30px;border-radius:6px;object-fit:contain;background:#fff1;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+'use strict';
+var API = 'https://pegjfuculkrkwitihfqg.supabase.co/functions/v1/iptv';
+var CATS = { news: 'الأخبار', ent: 'منوعات', sport: 'رياضة', quran: 'قرآن وأدعية', movies: 'أفلام ومسلسلات', kids: 'أطفال', docs: 'وثائقي' };
+var COUNTRY = { iq: 'العراق', sa: 'السعودية', ae: 'الإمارات', qa: 'قطر', kw: 'الكويت', om: 'عُمان', bh: 'البحرين', jo: 'الأردن', lb: 'لبنان', ps: 'فلسطين', sy: 'سوريا', ye: 'اليمن', sd: 'السودان', mr: 'موريتانيا', so: 'الصومال', eg: 'مصر', ma: 'المغرب', dz: 'الجزائر', tn: 'تونس', ly: 'ليبيا', ir: 'إيران', int: 'دولية' };
+var NAV = [['dash', 'لوحة المعلومات'], ['users', 'المشتركون'], ['pk', 'الباقات والقنوات'], ['logs', 'السجل والمراقبة'], ['set', 'الإعدادات']];
+var S = { tab: 'dash', token: '', pk: [], u: { filter: 'all', q: '', page: 0 }, c: { pkg: 0, q: '', cat: '', bad: false, page: 0 } };
+try { S.token = sessionStorage.getItem('iptvTok') || ''; } catch (e) {}
+var root = document.getElementById('root');
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(s, r) { return (r || document).querySelector(s); }
+function fmtD(s) { if (!s) return 'بدون انتهاء'; var d = new Date(s); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function ago(s) { if (!s) return '—'; var m = Math.round((Date.now() - new Date(s)) / 60000); if (m < 1) return 'الآن'; if (m < 60) return 'قبل ' + m + ' د'; if (m < 1440) return 'قبل ' + Math.round(m / 60) + ' س'; return 'قبل ' + Math.round(m / 1440) + ' يوم'; }
+function toast(t) { var e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.appendChild(e); setTimeout(function () { e.remove(); }, 2600); }
+function api(op, body) {
+  body = body || {}; body.op = op; body.token = S.token;
+  return fetch(API + '/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) {
+    return r.json().then(function (j) { if (r.status === 401 && op !== 'login') { logout(); throw new Error('auth'); } if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j; });
+  });
+}
+function fail(e) { var m = { exists: 'هذا الاسم مستخدم', bad_password: 'كلمة السر غلط', too_many: 'محاولات كثيرة، انتظر ١٥ دقيقة', no_password_set: 'ما انحطت كلمة سر اللوحة بالسيرفر', bad_input: 'تأكد من الاسم والرابط (http/https)', auth: 'انتهت الجلسة' }; toast(m[e.message] || ('خطأ: ' + e.message)); }
+function logout() { S.token = ''; try { sessionStorage.removeItem('iptvTok'); } catch (e) {} draw(); }
+
+/* ---------- shell ---------- */
+function draw() {
+  if (!S.token) return loginView();
+  var nav = NAV.map(function (n) { return '<button class="nav' + (S.tab === n[0] ? ' on' : '') + '" data-tab="' + n[0] + '">' + n[1] + '</button>'; }).join('');
+  root.innerHTML = '<div class="app"><div class="side"><div class="logo"><i>▶</i>لوحة البث</div>' + nav + '<div style="margin-top:auto"><button class="nav" id="out">خروج</button></div></div><div class="main"><div class="mnav">' + nav + '</div><div id="view"></div></div></div>';
+  root.onclick = function (e) { var t = e.target.closest('[data-tab]'); if (t) { S.tab = t.dataset.tab; draw(); } if (e.target.id === 'out') logout(); };
+  ({ dash: dash, users: users, pk: pk, logs: logs, set: settings })[S.tab]();
+}
+function loginView() {
+  root.innerHTML = '<div class="login"><div class="logo" style="justify-content:center;margin-bottom:18px"><i>▶</i>لوحة البث</div><div class="box"><label>كلمة سر اللوحة</label><input id="pw" type="password" autocomplete="current-password" autofocus><div class="foot"><button class="btn r" id="go" style="width:100%">دخول</button></div><div class="muted" id="msg" style="margin-top:10px"></div></div></div>';
+  function go() { $('#go').disabled = true; api('login', { password: $('#pw').value }).then(function (j) { S.token = j.token; try { sessionStorage.setItem('iptvTok', j.token); } catch (e) {} draw(); }, function (e) { $('#go').disabled = false; $('#msg').textContent = ({ bad_password: 'كلمة السر غلط', too_many: 'محاولات كثيرة، انتظر ١٥ دقيقة', no_password_set: 'ما انحطت كلمة سر اللوحة بالسيرفر بعد' })[e.message] || ('خطأ: ' + e.message); }); }
+  $('#go').onclick = go; $('#pw').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+}
+
+/* ---------- dashboard ---------- */
+function dash() {
+  var v = $('#view'); v.innerHTML = '<div class="muted">جاري التحميل…</div>';
+  api('stats').then(function (s) {
+    var max = Math.max(1, s.peak), pts = s.series.map(function (n, i) { return [i / 23 * 900, 250 - n / max * 200]; });
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(0) + ' ' + p[1].toFixed(0); }).join(' ');
+    var evc = { new: 'bl', renew: 'y', warn: 'rd', del: 'rd', import: 'g' }, evn = { new: 'جديد', renew: 'تجديد', warn: 'تنبيه', del: 'حذف', import: 'استيراد' };
+    v.innerHTML = '<div class="top"><h1>لوحة المعلومات</h1><div class="sp"></div><button class="btn r" id="nu">＋ مشترك جديد</button></div>' +
+      '<div class="cards" style="margin-top:14px"><div class="card"><h4>مشتركون فعّالون</h4><div class="n">' + s.active + '</div><div class="d">من ' + s.users + ' مسجّل</div></div>' +
+      '<div class="card"><h4>نشِطون آخر ٥ دقائق</h4><div class="n" style="color:var(--g)">' + s.online + '</div><div class="d">ذروة ساعة خلال ٢٤ ساعة: ' + s.peak + '</div></div>' +
+      '<div class="card"><h4>ينتهون خلال ٧ أيام</h4><div class="n" style="color:var(--y)">' + s.soon + '</div><div class="d">منتهي: ' + s.expired + ' · موقوف: ' + s.disabled + '</div></div>' +
+      '<div class="card"><h4>قنوات تعمل / المفعّلة</h4><div class="n">' + s.ok + '<span style="font-size:20px;color:var(--ink2)"> / ' + s.channels + '</span></div><div class="d" style="color:' + (s.bad ? '#ff5a6e' : 'var(--ink2)') + '">' + (s.bad ? s.bad + ' قناة تحتاج فحص' : 'لم تُفحص كلها بعد') + '</div></div></div>' +
+      '<div class="row2" style="margin-top:14px"><div class="box"><h3>المشتركون النشِطون كل ساعة (آخر ٢٤ ساعة)</h3><svg viewBox="0 0 900 270" width="100%" height="260"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fa0023" stop-opacity=".4"/><stop offset="1" stop-color="#fa0023" stop-opacity="0"/></linearGradient></defs>' +
+      [0, 1, 2, 3].map(function (i) { return '<line x1="0" x2="900" y1="' + (50 + i * 66) + '" y2="' + (50 + i * 66) + '" stroke="#262a36"/>'; }).join('') +
+      '<path d="' + line + ' L900 250 L0 250Z" fill="url(#a)"/><path d="' + line + '" fill="none" stroke="#fa0023" stroke-width="3"/></svg></div>' +
+      '<div style="display:flex;flex-direction:column;gap:14px"><div class="box"><h3>حالة الخادم</h3><div class="muted">سرعة قاعدة البيانات: <b style="color:var(--ink)">' + s.db_ms + ' ملّي ثانية</b></div><div class="muted" style="margin-top:6px">طلبات بث آخر ٢٤ ساعة: <b style="color:var(--ink)">' + s.requests24 + '</b></div></div>' +
+      '<div class="box"><h3>آخر الأحداث</h3>' + (s.events.length ? s.events.map(function (e) { return '<div style="margin:8px 0;font-size:14px"><span class="badge ' + (evc[e.kind] || 'gr') + '">' + (evn[e.kind] || e.kind) + '</span> ' + esc(e.text) + ' <span class="muted">· ' + ago(e.ts) + '</span></div>'; }).join('') : '<div class="muted">لا أحداث</div>') + '</div></div></div>';
+    $('#nu').onclick = function () { userForm(); };
+  }, function (e) { if (e.message !== 'auth') fail(e); });
+}
+
+/* ---------- users ---------- */
+var FILTERS = [['all', 'الكل'], ['active', 'فعّال'], ['trial', 'تجريبي'], ['soon', 'ينتهي قريباً'], ['expired', 'منتهي'], ['disabled', 'موقوف']];
+function users() {
+  var v = $('#view');
+  v.innerHTML = '<div class="top"><h1>المشتركون</h1><div class="sp"></div><input class="srch" id="q" placeholder="ابحث بالاسم أو الملاحظة…" value="' + esc(S.u.q) + '"><button class="btn r" id="nu">＋ مشترك جديد</button></div><div class="chips" style="margin:14px 0">' +
+    FILTERS.map(function (f) { return '<span class="chip' + (S.u.filter === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + '</span>'; }).join('') + '</div><div class="box"><div class="tw" id="tb">جاري التحميل…</div><div class="pager" id="pg"></div></div>';
+  $('#nu').onclick = function () { userForm(); };
+  var tm; $('#q').oninput = function (e) { clearTimeout(tm); tm = setTimeout(function () { S.u.q = e.target.value; S.u.page = 0; loadUsers(); }, 300); };
+  v.querySelector('.chips').onclick = function (e) { var f = e.target.dataset.f; if (f) { S.u.filter = f; S.u.page = 0; users(); } };
+  loadUsers();
+}
+var CUR = [];
+function loadUsers() {
+  api('packages').then(function (p) { S.pk = p.rows; return api('users', { filter: S.u.filter, q: S.u.q, page: S.u.page, size: 25 }); }).then(function (r) {
+    CUR = r.rows; var cls = { Active: 'g', Expired: 'rd', Disabled: 'gr' }, nm = { Active: 'فعّال', Expired: 'منتهي', Disabled: 'موقوف' };
+    $('#tb').innerHTML = r.rows.length ? '<table><tr><th>المستخدم</th><th>الحالة</th><th>الباقة</th><th>ينتهي</th><th>أجهزة (الآن/الأقصى)</th><th>آخر ظهور</th><th></th></tr>' + r.rows.map(function (u, i) {
+      var st = u.state === 'Active' && u.plan === 'trial' ? '<span class="badge bl">تجريبي</span>' : '<span class="badge ' + cls[u.state] + '">' + nm[u.state] + '</span>';
+      return '<tr><td class="ltr"><b>' + esc(u.username) + '</b><div class="muted">' + esc(u.note) + '</div></td><td>' + st + '</td><td>' + esc(u.package_ids.map(function (id) { var p = S.pk.filter(function (x) { return x.id === id; })[0]; return p ? p.name : ''; }).join('، ')) + '</td><td class="ltr">' + fmtD(u.expires_at) + '</td><td>' + u.now + ' / ' + u.max_conn + '</td><td class="muted">' + ago(u.last_seen) + '</td><td style="white-space:nowrap"><button class="btn sm" data-a="e" data-i="' + i + '">تعديل</button> <button class="btn sm" data-a="x" data-i="' + i + '">+٣٠ يوم</button> <button class="btn sm" data-a="l" data-i="' + i + '">الرابط</button> <button class="btn sm" data-a="t" data-i="' + i + '">' + (u.enabled ? 'إيقاف' : 'تفعيل') + '</button> <button class="btn sm dng" data-a="d" data-i="' + i + '">حذف</button></td></tr>';
+    }).join('') + '</table>' : '<div class="muted">لا يوجد مشتركون.</div>';
+    var pages = Math.max(1, Math.ceil(r.total / 25));
+    $('#pg').innerHTML = '<span>' + r.total + ' مشترك</span><span class="sp"></span><button class="btn sm" id="pp"' + (S.u.page ? '' : ' disabled') + '>السابق</button><span>' + (S.u.page + 1) + ' / ' + pages + '</span><button class="btn sm" id="pn"' + (S.u.page + 1 < pages ? '' : ' disabled') + '>التالي</button>';
+    $('#pp').onclick = function () { S.u.page--; loadUsers(); }; $('#pn').onclick = function () { S.u.page++; loadUsers(); };
+    $('#tb').onclick = function (e) {
+      var b = e.target.closest('[data-a]'); if (!b) return; var u = CUR[+b.dataset.i], a = b.dataset.a;
+      if (a === 'e') userForm(u); if (a === 'l') linkBox(u);
+      if (a === 'x') api('user.extend', { id: u.id, days: 30 }).then(function () { toast('تم التمديد ٣٠ يوم'); loadUsers(); }, fail);
+      if (a === 't') api('user.toggle', { id: u.id, enabled: !u.enabled }).then(loadUsers, fail);
+      if (a === 'd' && confirm('حذف المشترك ' + u.username + ' نهائياً؟')) api('user.delete', { id: u.id }).then(loadUsers, fail);
+    };
+  }, function (e) { if (e.message !== 'auth') fail(e); });
+}
+function modal(html) { var m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="mb">' + html + '</div>'; m.onclick = function (e) { if (e.target === m) m.remove(); }; document.body.appendChild(m); return m; }
+function userForm(u) {
+  var edit = !!u; u = u || { plan: 'paid', max_conn: 1, enabled: true, package_ids: [] };
+  var doit = function (pkgs) {
+    var free = pkgs.filter(function (p) { return p.kind === 'free' && p.active; })[0];
+    if (!edit && free) u.package_ids = [free.id];
+    var m = modal('<h3>' + (edit ? 'تعديل ' + esc(u.username) : 'إضافة مشترك') + '</h3><div class="fg">' +
+      '<div><label>اسم المستخدم' + (edit ? '' : ' (فارغ = تلقائي)') + '</label><input id="f_u" class="ltr" ' + (edit ? 'disabled' : '') + ' value="' + esc(u.username || '') + '"></div>' +
+      '<div><label>كلمة السر' + (edit ? ' (فارغ = بدون تغيير)' : ' (فارغ = تلقائي)') + '</label><input id="f_p" class="ltr" placeholder="••••••"></div>' +
+      '<div><label>نوع الحساب</label><select id="f_plan"><option value="paid">مدفوع</option><option value="trial">تجريبي</option><option value="free">مجاني</option></select></div>' +
+      '<div><label>أقصى عدد أجهزة</label><input id="f_mc" type="number" min="1" max="20" value="' + u.max_conn + '"></div>' +
+      '<div><label>ينتهي بتاريخ' + (edit ? '' : ' (فارغ = حسب المدة)') + '</label><input id="f_ex" type="date" class="ltr" value="' + (u.expires_at ? fmtD(u.expires_at) : '') + '"></div>' +
+      '<div><label>أو مدة بالأيام من الآن</label><input id="f_days" type="number" min="1" placeholder="' + (edit ? '—' : '30') + '"></div>' +
+      '<div class="w"><label>الباقات المسموحة</label><div class="chips" id="f_pk">' + pkgs.map(function (p) { return '<span class="chip' + (u.package_ids.indexOf(p.id) >= 0 ? ' on' : '') + '" data-id="' + p.id + '">' + esc(p.name) + (p.kind === 'licensed' ? ' (ترخيص)' : '') + '</span>'; }).join('') + '</div></div>' +
+      '<div class="w"><label>ملاحظات (اسم العميل، رقمه…)</label><input id="f_note" value="' + esc(u.note || '') + '"></div></div>' +
+      '<div class="foot"><button class="btn r" id="sv">حفظ</button><button class="btn" id="cx">إلغاء</button></div>');
+    $('#f_plan', m).value = u.plan;
+    $('#f_pk', m).onclick = function (e) { if (e.target.dataset.id) e.target.classList.toggle('on'); };
+    $('#cx', m).onclick = function () { m.remove(); };
+    $('#sv', m).onclick = function () {
+      var b = { id: edit ? u.id : undefined, username: $('#f_u', m).value, password: $('#f_p', m).value, plan: $('#f_plan', m).value, max_conn: +$('#f_mc', m).value, note: $('#f_note', m).value, enabled: u.enabled,
+        package_ids: [].map.call(m.querySelectorAll('#f_pk .on'), function (x) { return +x.dataset.id; }) };
+      if ($('#f_days', m).value) b.days = +$('#f_days', m).value; else if ($('#f_ex', m).value) b.expires_at = $('#f_ex', m).value + 'T23:59:59'; else if (edit) b.expires_at = u.expires_at;
+      api('user.save', b).then(function (j) { m.remove(); if (!edit && j.user) linkBox(j.user); loadIf(); }, fail);
+    };
+  };
+  api('packages').then(function (p) { S.pk = p.rows; doit(p.rows); }, fail);
+}
+function loadIf() { if (S.tab === 'users') loadUsers(); else if (S.tab === 'dash') dash(); }
+function linkBox(u) {
+  var host = API, m3u = host + '/get.php?username=' + encodeURIComponent(u.username) + '&password=' + encodeURIComponent(u.password) + '&type=m3u_plus';
+  var m = modal('<h3>بيانات دخول ' + esc(u.username) + '</h3><label>الخادم (Xtream)</label><div class="mono box" style="padding:10px;margin-bottom:10px">' + esc(host) + '</div><label>اسم المستخدم / كلمة السر</label><div class="mono box" style="padding:10px;margin-bottom:10px">' + esc(u.username) + ' / ' + esc(u.password) + '</div><label>رابط قائمة M3U</label><div class="mono box" style="padding:10px">' + esc(m3u) + '</div>' +
+    '<div class="foot"><button class="btn r" id="c1">نسخ رابط M3U</button><button class="btn" id="c2">نسخ كل البيانات</button><button class="btn" id="cl">إغلاق</button></div><div class="muted">أي تطبيق IPTV يدعم Xtream أو M3U يفتحها. تاريخ الانتهاء: ' + fmtD(u.expires_at) + '</div>');
+  function cp(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('تم النسخ'); }, function () { prompt('انسخ:', t); }); }
+  $('#c1', m).onclick = function () { cp(m3u); }; $('#c2', m).onclick = function () { cp('الخادم: ' + host + '\nالمستخدم: ' + u.username + '\nكلمة السر: ' + u.password + '\nM3U: ' + m3u + '\nينتهي: ' + fmtD(u.expires_at)); }; $('#cl', m).onclick = function () { m.remove(); };
+}
+
+/* ---------- packages & channels ---------- */
+function pk() {
+  var v = $('#view');
+  v.innerHTML = '<div class="top"><h1>الباقات والقنوات</h1><div class="sp"></div><button class="btn" id="imp">استيراد قنوات قنواتي</button><button class="btn" id="chk">فحص القنوات</button><button class="btn r" id="nc">＋ قناة</button></div><div id="chkmsg" class="muted" style="margin-top:6px"></div>' +
+    '<div style="display:grid;grid-template-columns:290px 1fr;gap:14px;margin-top:14px" id="g"><div class="box"><h3>الباقات</h3><div class="pk" id="pks">…</div></div><div class="box"><div class="top" style="margin-bottom:10px"><select id="cc" style="width:150px"><option value="">كل الأقسام</option>' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '">' + CATS[k] + '</option>'; }).join('') + '</select><input id="cq" class="srch" placeholder="ابحث باسم القناة…" value="' + esc(S.c.q) + '"><span class="chip' + (S.c.bad ? ' on' : '') + '" id="cb">المعطّلة فقط</span></div><div class="tw" id="ct">…</div><div class="pager" id="cp"></div></div></div>';
+  if (window.innerWidth < 900) $('#g').style.gridTemplateColumns = '1fr';
+  $('#cc').value = S.c.cat;
+  $('#nc').onclick = function () { chForm(); };
+  $('#imp').onclick = importRepo; $('#chk').onclick = checkAll;
+  var tm; $('#cq').oninput = function (e) { clearTimeout(tm); tm = setTimeout(function () { S.c.q = e.target.value; S.c.page = 0; loadCh(); }, 300); };
+  $('#cc').onchange = function (e) { S.c.cat = e.target.value; S.c.page = 0; loadCh(); };
+  $('#cb').onclick = function () { S.c.bad = !S.c.bad; this.classList.toggle('on', S.c.bad); S.c.page = 0; loadCh(); };
+  loadPk();
+}
+function loadPk() {
+  api('packages').then(function (p) {
+    S.pk = p.rows; if (!S.c.pkg && p.rows.length) S.c.pkg = p.rows[0].id;
+    $('#pks').innerHTML = p.rows.map(function (x) { return '<div class="card' + (S.c.pkg === x.id ? ' on' : '') + '" data-p="' + x.id + '"><b>' + esc(x.name) + '</b><div class="muted">' + x.channels + ' قناة · ' + x.users + ' مشترك</div><div style="margin-top:6px"><span class="badge ' + (x.kind === 'licensed' ? 'y' : 'g') + '">' + (x.kind === 'licensed' ? 'ترخيص شركة' : 'مجانية رسمية') + '</span> ' + (x.active ? '' : '<span class="badge gr">مسوّدة / متوقفة</span>') + ' <button class="btn sm" data-pe="' + x.id + '" style="float:left">تعديل</button></div></div>'; }).join('') + '<button class="btn" id="np">＋ باقة جديدة</button>';
+    $('#pks').onclick = function (e) {
+      var pe = e.target.closest('[data-pe]'); if (pe) { pkgForm(S.pk.filter(function (x) { return x.id === +pe.dataset.pe; })[0]); return; }
+      if (e.target.id === 'np') { pkgForm(); return; }
+      var c = e.target.closest('[data-p]'); if (c) { S.c.pkg = +c.dataset.p; S.c.page = 0; loadPk(); }
+    };
+    loadCh();
+  }, function (e) { if (e.message !== 'auth') fail(e); });
+}
+function pkgForm(p) {
+  var edit = !!p; p = p || { name: '', kind: 'free', note: '', active: true };
+  var m = modal('<h3>' + (edit ? 'تعديل الباقة' : 'باقة جديدة') + '</h3><div class="fg"><div class="w"><label>الاسم</label><input id="n" value="' + esc(p.name) + '"></div><div><label>النوع</label><select id="k"><option value="free">مجانية رسمية</option><option value="licensed">ترخيص شركة</option></select></div><div><label>الحالة</label><select id="a"><option value="1">مفعّلة</option><option value="0">متوقفة / مسوّدة</option></select></div><div class="w"><label>ملاحظة</label><input id="nt" value="' + esc(p.note) + '"></div></div><div class="foot"><button class="btn r" id="sv">حفظ</button><button class="btn" id="cx">إلغاء</button>' + (edit ? '<button class="btn dng" id="dl" style="margin-right:auto">حذف الباقة</button>' : '') + '</div>');
+  $('#k', m).value = p.kind; $('#a', m).value = p.active ? '1' : '0';
+  $('#cx', m).onclick = function () { m.remove(); };
+  if (edit) $('#dl', m).onclick = function () { if (confirm('حذف الباقة؟ القنوات تبقى بس تنفصل عنها.')) api('pkg.delete', { id: p.id }).then(function () { m.remove(); S.c.pkg = 0; loadPk(); }, fail); };
+  $('#sv', m).onclick = function () { api('pkg.save', { id: p.id, name: $('#n', m).value, kind: $('#k', m).value, active: $('#a', m).value === '1', note: $('#nt', m).value }).then(function () { m.remove(); loadPk(); }, fail); };
+}
+var CH = [];
+function loadCh() {
+  api('channels', { package_id: S.c.pkg, q: S.c.q, cat: S.c.cat, bad: S.c.bad, page: S.c.page, size: 50 }).then(function (r) {
+    CH = r.rows;
+    $('#ct').innerHTML = r.rows.length ? '<table><tr><th></th><th>القناة</th><th>القسم</th><th>الدولة</th><th>الفحص</th><th>تفعيل</th><th></th></tr>' + r.rows.map(function (c, i) {
+      var st = c.ok === true ? '<span style="color:var(--g)">● يعمل</span>' : c.ok === false ? '<span style="color:#ff5a6e" title="' + esc(c.check_note) + '">● ' + esc(c.check_note || 'لا يعمل') + '</span>' : '<span class="muted">لم يُفحص</span>';
+      return '<tr><td>' + (c.logo ? '<img class="logoimg" loading="lazy" referrerpolicy="no-referrer" src="' + esc(c.logo) + '" onerror="this.remove()">' : '') + '</td><td><b>' + esc(c.name) + '</b></td><td>' + esc(CATS[c.cat] || c.cat) + '</td><td>' + esc(COUNTRY[c.country] || c.country) + '</td><td>' + st + '</td><td><span class="tg' + (c.enabled ? ' on' : '') + '" data-t="' + i + '"></span></td><td style="white-space:nowrap"><button class="btn sm" data-e="' + i + '">تعديل</button> <button class="btn sm dng" data-d="' + i + '">حذف</button></td></tr>';
+    }).join('') + '</table>' : '<div class="muted">لا توجد قنوات. اضغط «استيراد قنوات قنواتي» لإضافة كل القنوات المجانية.</div>';
+    var pages = Math.max(1, Math.ceil(r.total / 50));
+    $('#cp').innerHTML = '<span>' + r.total + ' قناة</span><span class="sp"></span><button class="btn sm" id="cpp"' + (S.c.page ? '' : ' disabled') + '>السابق</button><span>' + (S.c.page + 1) + ' / ' + pages + '</span><button class="btn sm" id="cpn"' + (S.c.page + 1 < pages ? '' : ' disabled') + '>التالي</button>';
+    $('#cpp').onclick = function () { S.c.page--; loadCh(); }; $('#cpn').onclick = function () { S.c.page++; loadCh(); };
+    $('#ct').onclick = function (e) {
+      var t = e.target.closest('[data-t]'), ed = e.target.closest('[data-e]'), d = e.target.closest('[data-d]');
+      if (t) { var c = CH[+t.dataset.t]; api('ch.toggle', { id: c.id, enabled: !c.enabled }).then(function () { c.enabled = !c.enabled; t.classList.toggle('on', c.enabled); }, fail); }
+      if (ed) chForm(CH[+ed.dataset.e]);
+      if (d && confirm('حذف القناة «' + CH[+d.dataset.d].name + '»؟')) api('ch.delete', { id: CH[+d.dataset.d].id }).then(loadPk, fail);
+    };
+  }, function (e) { if (e.message !== 'auth') fail(e); });
+}
+function chForm(c) {
+  var edit = !!c; c = c || { name: '', country: 'iq', cat: 'ent', url: '', tvg_id: '', logo: '', enabled: true };
+  var m = modal('<h3>' + (edit ? 'تعديل القناة' : 'إضافة قناة') + '</h3><div class="fg"><div class="w"><label>الاسم</label><input id="n" value="' + esc(c.name) + '"></div><div class="w"><label>رابط البث (m3u8)</label><input id="u" class="ltr" value="' + esc(c.url) + '"></div><div><label>القسم</label><select id="k">' + Object.keys(CATS).map(function (k) { return '<option value="' + k + '">' + CATS[k] + '</option>'; }).join('') + '</select></div><div><label>الدولة</label><select id="co">' + Object.keys(COUNTRY).map(function (k) { return '<option value="' + k + '">' + COUNTRY[k] + '</option>'; }).join('') + '</select></div><div><label>معرّف EPG (اختياري)</label><input id="i" class="ltr" value="' + esc(c.tvg_id) + '"></div><div><label>رابط الشعار (اختياري)</label><input id="l" class="ltr" value="' + esc(c.logo) + '"></div>' +
+    (edit ? '' : '<div class="w"><label>الباقات</label><div class="chips" id="pkc">' + S.pk.map(function (p) { return '<span class="chip' + (p.id === S.c.pkg ? ' on' : '') + '" data-id="' + p.id + '">' + esc(p.name) + '</span>'; }).join('') + '</div></div>') + '</div><div class="foot"><button class="btn r" id="sv">حفظ</button><button class="btn" id="cx">إلغاء</button></div>');
+  $('#k', m).value = c.cat; $('#co', m).value = c.country;
+  if (!edit) $('#pkc', m).onclick = function (e) { if (e.target.dataset.id) e.target.classList.toggle('on'); };
+  $('#cx', m).onclick = function () { m.remove(); };
+  $('#sv', m).onclick = function () {
+    api('ch.save', { id: c.id, name: $('#n', m).value, url: $('#u', m).value, cat: $('#k', m).value, country: $('#co', m).value, tvg_id: $('#i', m).value, logo: $('#l', m).value, enabled: c.enabled,
+      package_ids: edit ? undefined : [].map.call(m.querySelectorAll('#pkc .on'), function (x) { return +x.dataset.id; }) }).then(function () { m.remove(); loadPk(); }, fail);
+  };
+}
+function importRepo() {
+  var free = S.pk.filter(function (p) { return p.kind === 'free'; })[0]; if (!free) return toast('ما موجودة باقة مجانية');
+  if (!confirm('أستورد كل القنوات المجانية من تطبيق قنواتي إلى باقة «' + free.name + '»؟ القنوات الموجودة ما تتكرر.')) return;
+  $('#imp').disabled = true; toast('جاري الاستيراد…');
+  api('import_repo', { package_id: free.id, ref: 'main' }).then(function (j) { toast('تمت إضافة ' + j.added + ' قناة جديدة من ' + j.total); $('#imp').disabled = false; loadPk(); }, function (e) { $('#imp').disabled = false; fail(e); });
+}
+function checkAll() {
+  var btn = $('#chk'), off = 0, good = 0, bad = 0; btn.disabled = true;
+  (function step() {
+    api('check', { offset: off, limit: 60 }).then(function (r) {
+      off += 60; good += r.good; bad += r.bad; $('#chkmsg').textContent = 'جاري الفحص… ' + Math.min(off, r.total) + ' / ' + r.total + ' (يعمل ' + good + ' · لا يعمل ' + bad + ')';
+      if (off < r.total) step(); else { btn.disabled = false; $('#chkmsg').textContent = 'انتهى الفحص: يعمل ' + good + ' · لا يعمل ' + bad + '. الفحص يتم من سيرفر بكوريا، وبعض القنوات المحجوبة جغرافياً قد تظهر كمعطّلة وهي تشتغل عندكم.'; loadCh(); }
+    }, function (e) { btn.disabled = false; fail(e); });
+  })();
+}
+
+/* ---------- logs ---------- */
+function logs() {
+  var v = $('#view'); v.innerHTML = '<div class="top"><h1>السجل والمراقبة</h1></div><div class="row2" style="margin-top:14px"><div class="box"><h3>آخر طلبات البث</h3><div class="tw" id="cn">…</div></div><div class="box"><h3>الأحداث</h3><div id="ev">…</div></div></div>';
+  api('logs').then(function (r) {
+    $('#cn').innerHTML = r.conns.length ? '<table><tr><th>الوقت</th><th>المشترك</th><th>القناة</th><th>IP</th><th>التطبيق</th></tr>' + r.conns.map(function (c) { return '<tr><td class="muted">' + ago(c.ts) + '</td><td class="ltr">' + esc(c.user) + '</td><td>' + esc(c.channel) + '</td><td class="ltr muted">' + esc(c.ip) + '</td><td class="ltr muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(c.ua) + '</td></tr>'; }).join('') + '</table>' : '<div class="muted">لا طلبات بعد</div>';
+    $('#ev').innerHTML = r.events.length ? r.events.map(function (e) { return '<div style="margin:8px 0;font-size:14px"><span class="badge gr">' + esc(e.kind) + '</span> ' + esc(e.text) + ' <span class="muted">· ' + ago(e.ts) + '</span></div>'; }).join('') : '<div class="muted">لا أحداث</div>';
+  }, function (e) { if (e.message !== 'auth') fail(e); });
+}
+
+/* ---------- settings ---------- */
+function settings() {
+  $('#view').innerHTML = '<div class="top"><h1>الإعدادات</h1></div><div class="box" style="margin-top:14px"><h3>الخادم</h3><label>عنوان Xtream للمشتركين</label><div class="mono box" style="padding:10px">' + esc(API) + '</div><div class="muted" style="margin-top:12px;line-height:1.8">• كلمة سر اللوحة تتغير من Supabase ← Edge Functions ← Secrets (الاسم IPTV_ADMIN_PASSWORD).<br>• القنوات تُحوَّل مباشرة إلى بث القناة نفسها، فالخادم ما ينقل فيديو.<br>• «أجهزة متصلة» تُحسب من عناوين IP التي طلبت بثاً آخر ٣ دقائق، وهي تقدير وليست عدّاً دقيقاً للمشاهدين.</div><div class="foot"><button class="btn" id="pg">حذف السجلات القديمة (أكثر من ٧ أيام)</button></div></div>';
+  $('#pg').onclick = function () { api('purge').then(function () { toast('تم'); }, fail); };
+}
+draw();
+})();
+</script>
+</body>
+</html>
