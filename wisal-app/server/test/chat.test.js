@@ -7,7 +7,7 @@ test('المحادثة: الرسائل تُخزَّن مشفّرة، وعلام�
   const { m, w, conv } = await t.pair();
   const s = await t.call('POST', `/v1/chats/${conv}/messages`, { token: m.token, body: { text: 'السلام عليكم ورحمة الله' } });
   assert.equal(s.status, 200);
-  const raw = t.db.get('SELECT body_enc FROM messages WHERE id=?', s.body.message.id).body_enc;
+  const raw = (await t.db.get('SELECT body_enc FROM messages WHERE id=?', s.body.message.id)).body_enc;
   assert.ok(!raw.includes('السلام') && raw.startsWith('v1.'));
   let list = (await t.call('GET', `/v1/chats/${conv}/messages`, { token: m.token })).body;
   assert.equal(list.messages[0].read, false);
@@ -64,7 +64,7 @@ test('الصور: مشفّرة على القرص، ولمرة واحدة تُف�
   const { m, w, conv } = await t.pair();
   const s = await t.call('POST', `/v1/chats/${conv}/messages`, { token: m.token, body: { type: 'image', data: PNG, oneTime: true } });
   assert.equal(s.status, 200);
-  const blob = t.db.get('SELECT blob_id FROM messages WHERE id=?', s.body.message.id).blob_id;
+  const blob = (await t.db.get('SELECT blob_id FROM messages WHERE id=?', s.body.message.id)).blob_id;
   const fs = await import('node:fs'); const path = await import('node:path');
   const onDisk = fs.readFileSync(path.join(t.cfg.dataDir, 'media', blob));
   assert.ok(!onDisk.includes(Buffer.from('PNG'))); // ليست PNG خاماً

@@ -13,7 +13,7 @@ test('التسجيل: يولّد اسم مستخدم تلقائياً، ولا �
   const t = await mkApp();
   const u = await t.reg();
   assert.match(u.user.username, /^wisal_[0-9a-f]{6}$/);
-  const row = t.db.get('SELECT * FROM users WHERE id=?', u.id);
+  const row = await t.db.get('SELECT * FROM users WHERE id=?', u.id);
   assert.ok(!row.email_enc.includes('@') && !row.email_enc.includes('example'));
   assert.ok(row.pw_hash.startsWith('$argon2id$'));
   assert.ok(!JSON.stringify(row).includes('Passw0rdOK'));
@@ -76,12 +76,12 @@ test('التحقق من البريد والهاتف يرفع المستوى إل
   const code = (txt) => /(\d{6})/.exec(txt)[1];
   await t.call('POST', '/v1/auth/send-code', { token: u.token, body: { kind: 'phone' } });
   const mails = t.app.ctx.mail.outbox;
-  const emailCode = code(mails.find((m) => m.to === u.email).text);
+  const emailCode = mails.find((m) => m.to === u.email).code;
   let r = await t.call('POST', '/v1/auth/verify', { token: u.token, body: { kind: 'email', code: '000000' } });
   assert.equal(r.status, 400);
   r = await t.call('POST', '/v1/auth/verify', { token: u.token, body: { kind: 'email', code: emailCode } });
   assert.equal(r.body.user.level, 0);
-  const phoneCode = code([...mails].reverse().find((m) => m.to === '+9647701234567').text);
+  const phoneCode = [...mails].reverse().find((m) => m.to === '+9647701234567').code;
   r = await t.call('POST', '/v1/auth/verify', { token: u.token, body: { kind: 'phone', code: phoneCode } });
   assert.equal(r.body.user.level, 1);
   await t.app.close();
@@ -95,5 +95,20 @@ test('تغيير كلمة المرور ينهي بقية الجلسات', async 
   assert.equal(r.status, 200);
   assert.equal((await t.call('GET', '/v1/me', { token: l2.body.token })).status, 401);
   assert.equal((await t.call('GET', '/v1/me', { token: u.token })).status, 200);
+  await t.app.close();
+});
+
+test('واتساب الرسمي: يُرسَل رمز الهاتف بقالب Cloud API، وفشل الإرسال يُعاد كخطأ', async () => {
+  const calls = [];
+  const fetch = async (url, init) => { calls.push({ url, body: JSON.parse(init.body), auth: init.headers.authorization }); return { ok: true }; };
+  const t = await mkApp({ whatsapp: { token: 'T', phoneId: '123', template: 'wisal_otp', lang: 'ar' }, extra: { fetch } });
+  const u = await t.reg({ phone: '+9647701234567' });
+  await t.call('POST', '/v1/auth/send-code', { token: u.token, body: { kind: 'phone' } });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /graph\.facebook\.com\/v21\.0\/123\/messages$/);
+  assert.equal(calls[0].body.to, '9647701234567');
+  assert.equal(calls[0].body.template.name, 'wisal_otp');
+  assert.match(calls[0].body.template.components[0].parameters[0].text, /^\d{6}$/);
+  assert.equal(calls[0].auth, 'Bearer T');
   await t.app.close();
 });

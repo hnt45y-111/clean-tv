@@ -71,7 +71,7 @@ test('الطلبات: حد 3 يومياً للحساب الجديد، 10 للم�
   for (let i = 0; i < 3; i++) assert.equal((await t.call('POST', '/v1/requests', { token: m.token, body: { to: ws[i].id } })).status, 200);
   let r = await t.call('POST', '/v1/requests', { token: m.token, body: { to: ws[3].id } });
   assert.equal(r.status, 429); assert.equal(r.body.error, 'daily_limit');
-  t.db.run('UPDATE users SET level=2 WHERE id=?', m.id);
+  await t.db.run('UPDATE users SET level=2 WHERE id=?', m.id);
   r = await t.call('POST', '/v1/requests', { token: m.token, body: { to: ws[3].id } });
   assert.equal(r.status, 200);
   assert.equal((await t.call('POST', '/v1/requests', { token: m.token, body: { to: ws[3].id } })).body.error, 'pending');
@@ -86,7 +86,7 @@ test('الطلب: «للموثّقين فقط» يمنع غير الموثّق،
   const m = await t.reg({ gender: 'male' }), w = await t.reg({ gender: 'female' });
   await t.call('PATCH', '/v1/me/settings', { token: w.token, body: { verifiedOnlyMessages: true } });
   assert.equal((await t.call('POST', '/v1/requests', { token: m.token, body: { to: w.id } })).body.error, 'verified_only');
-  t.db.run('UPDATE users SET level=1 WHERE id=?', m.id);
+  await t.db.run('UPDATE users SET level=1 WHERE id=?', m.id);
   const rq = await t.call('POST', '/v1/requests', { token: m.token, body: { to: w.id } });
   assert.equal(rq.status, 200);
   assert.equal((await t.call('POST', `/v1/requests/${rq.body.id}/accept`, { token: m.token })).status, 403); // المُرسِل لا يقبل

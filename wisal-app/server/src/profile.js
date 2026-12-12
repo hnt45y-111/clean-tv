@@ -87,22 +87,22 @@ export function validateProfile(b, gender, { partial = false } = {}) {
 
 export function makeProfiles(ctx) {
   const { db } = ctx;
-  const connected = (a, b) => !!db.get('SELECT 1 FROM conversations WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)', a, b, b, a);
+  const connected = async (a, b) => !!(await db.get('SELECT 1 FROM conversations WHERE (user_a=? AND user_b=?) OR (user_a=? AND user_b=?)', a, b, b, a));
 
-  function canSeePhoto(viewerId, u, s) {
+  async function canSeePhoto(viewerId, u, s) {
     if (viewerId === u.id) return true;
     const v = s.photoVisibility;
     if (v === 'all') return true;
     if (v === 'connected') return connected(viewerId, u.id);
-    return !!db.get('SELECT 1 FROM photo_allow WHERE owner_id=? AND viewer_id=?', u.id, viewerId);
+    return !!(await db.get('SELECT 1 FROM photo_allow WHERE owner_id=? AND viewer_id=?', u.id, viewerId));
   }
 
   // عرض الملف للمستخدمين الآخرين (يحترم الخصوصية)
-  function publicView(u, viewerId) {
+  async function publicView(u, viewerId) {
     const s = settingsOf(u);
     const self = viewerId === u.id;
     const seen = u.last_seen || 0;
-    const photoOk = !!u.photo_blob && canSeePhoto(viewerId, u, s);
+    const photoOk = !!u.photo_blob && await canSeePhoto(viewerId, u, s);
     return {
       id: u.id, username: u.username, name: u.name, gender: u.gender, age: ageOf(u), marital: u.marital, children: u.children,
       height: u.height, weight: u.weight,
@@ -116,19 +116,20 @@ export function makeProfiles(ctx) {
       joined: u.created_at,
     };
   }
+  const publicViews = (rows, viewerId) => Promise.all(rows.map((r) => publicView(r, viewerId)));
 
   // العرض الكامل لصاحب الحساب
-  function selfView(u) {
-    return { ...publicView(u, u.id), email: ctx.cx.dec(u.email_enc), phone: u.phone_enc ? ctx.cx.dec(u.phone_enc) : null,
+  async function selfView(u) {
+    return { ...(await publicView(u, u.id)), email: ctx.cx.dec(u.email_enc), phone: u.phone_enc ? ctx.cx.dec(u.phone_enc) : null,
       emailVerified: !!u.email_verified, phoneVerified: !!u.phone_verified, status: u.status, settings: settingsOf(u) };
   }
 
   // عرض الإدارة: كل البيانات، ويُسجَّل الفتح في سجل التدقيق من الراوت
-  function adminView(u) {
-    return { ...selfView(u), createdAt: u.created_at, closedAt: u.closed_at, hold: !!u.hold,
-      strikes: db.all('SELECT kind,note,created_at FROM strikes WHERE user_id=? ORDER BY created_at DESC', u.id),
-      devices: db.all('SELECT device_hash,first_seen FROM devices WHERE user_id=?', u.id) };
+  async function adminView(u) {
+    return { ...(await selfView(u)), createdAt: u.created_at, closedAt: u.closed_at, hold: !!u.hold,
+      strikes: await db.all('SELECT kind,note,created_at FROM strikes WHERE user_id=? ORDER BY created_at DESC', u.id),
+      devices: await db.all('SELECT device_hash,first_seen FROM devices WHERE user_id=?', u.id) };
   }
 
-  return { publicView, selfView, adminView, canSeePhoto, connected };
+  return { publicView, publicViews, selfView, adminView, canSeePhoto, connected };
 }

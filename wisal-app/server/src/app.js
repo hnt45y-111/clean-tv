@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import { makeCrypto, sha } from './crypto.js';
+import { makeNotifier } from './notify.js';
 import { openDb } from './db.js';
 import { makeAudit } from './audit.js';
 import { makeProfiles } from './profile.js';
@@ -15,11 +16,10 @@ import safetyRoutes from './routes/safety.js';
 import adminRoutes from './routes/admin.js';
 
 export async function buildApp(cfg) {
-  const db = openDb(cfg.dbFile);
+  const db = await openDb({ url: cfg.databaseUrl, dir: cfg.pgliteDir });
   const cx = makeCrypto(cfg);
   const audit = makeAudit(db);
-  const outbox = [];
-  const mail = { outbox, send: async (to, subject, text) => { outbox.push({ to, subject, text }); if (!cfg.production) console.log(`[mail] ${subject}`); } };
+  const mail = makeNotifier(cfg, cfg.fetch);
   const ctx = { cfg, db, cx, audit, mail };
   ctx.profiles = makeProfiles(ctx);
 
@@ -36,8 +36,8 @@ export async function buildApp(cfg) {
     return reply.status(500).send({ error: 'server_error', message: 'حدث خطأ في الخادم' });
   });
 
-  const touch = (u, sessionId) => {
-    if (now() - (u.last_seen || 0) > 60000) db.run('UPDATE users SET last_seen=? WHERE id=?', now(), u.id);
+  const touch = async (u) => {
+    if (now() - (u.last_seen || 0) > 60000) await db.run('UPDATE users SET last_seen=? WHERE id=?', now(), u.id);
   };
 
   // مصادقة المستخدم: توكن عشوائي يُخزَّن مجزّأً فقط
@@ -45,13 +45,13 @@ export async function buildApp(cfg) {
     const h = req.headers.authorization || '';
     const tok = h.startsWith('Bearer ') ? h.slice(7) : null;
     if (!tok) fail(401, 'no_auth', 'سجّل الدخول أولاً');
-    const s = db.get('SELECT * FROM sessions WHERE token_hash=?', sha(tok));
+    const s = await db.get('SELECT * FROM sessions WHERE token_hash=?', sha(tok));
     if (!s || s.expires_at < now()) fail(401, 'bad_token', 'انتهت الجلسة');
-    const u = db.get('SELECT * FROM users WHERE id=?', s.user_id);
+    const u = await db.get('SELECT * FROM users WHERE id=?', s.user_id);
     if (!u || u.status === 'closed') fail(401, 'closed', 'الحساب مغلق');
     if (u.status === 'suspended' && !allowSuspended) fail(403, 'suspended', 'حسابك موقوف. يمكنك تقديم طعن.');
     req.user = u; req.sessionId = s.id;
-    touch(u);
+    await touch(u);
   };
   app.decorate('auth', authWith(false));
   app.decorate('authAny', authWith(true));
@@ -66,13 +66,13 @@ export async function buildApp(cfg) {
     const h = req.headers.authorization || '';
     const tok = h.startsWith('Bearer ') ? h.slice(7) : null;
     if (!tok) fail(401, 'no_auth', 'سجّل دخول الإدارة');
-    const s = db.get('SELECT * FROM admin_sessions WHERE token_hash=?', sha(tok));
+    const s = await db.get('SELECT * FROM admin_sessions WHERE token_hash=?', sha(tok));
     if (!s || s.expires_at < now()) fail(401, 'bad_token', 'انتهت الجلسة');
-    const a = db.get('SELECT * FROM admins WHERE id=? AND active=1', s.admin_id);
+    const a = await db.get('SELECT * FROM admins WHERE id=? AND active=1', s.admin_id);
     if (!a) fail(401, 'bad_token', 'الحساب غير مفعّل');
     const p = PERMS[a.role];
     if (perm && !p.includes('*') && !p.includes(perm)) {
-      audit.log('admin:' + a.id, 'denied', perm, req.url);
+      await audit.log('admin:' + a.id, 'denied', perm, req.url);
       fail(403, 'forbidden', 'لا تملك هذه الصلاحية');
     }
     req.adminUser = a;

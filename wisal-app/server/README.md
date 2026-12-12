@@ -1,18 +1,25 @@
 # خادم وصال (Wisal) — المرحلة 1
 
-خادم API حقيقي لتطبيق وصال: Node.js 22 + Fastify + SQLite (`node:sqlite`)، مع تشفير الحقول والملفات.
+خادم API حقيقي لتطبيق وصال: Node.js 22 + Fastify + PostgreSQL (Supabase)، مع تشفير الحقول والملفات.
 التصميم والهوية في `../../wisal-brand/` — هذا المجلد للتنفيذ فقط.
 
 ## التشغيل
 ```bash
 npm install
-npm test                      # 31 اختباراً آلياً
-WISAL_DATA_KEY=$(openssl rand -hex 32) npm start     # الإنتاج: المفتاح إلزامي ويُحفظ خارج الخادم
+npm test                      # 32 اختباراً (يستعمل PGlite = Postgres داخل Node، بلا حاجة لإنترنت)
+# الإنتاج (كلاهما إلزامي):
+DATABASE_URL='postgresql://postgres:<كلمة-مرور-القاعدة>@db.jmhkcikqngcgjxavdwxw.supabase.co:5432/postgres' \
+WISAL_DATA_KEY=$(openssl rand -hex 32) NODE_ENV=production npm start
 ADMIN_PASSWORD='كلمة-مرور-طويلة-12+' npm run create-admin -- you@example.com "الاسم" manager
 npm run retention             # حذف الحسابات المغلقة بعد المدة (يعمل تلقائياً كل 6 ساعات أيضاً)
 ```
-متغيرات: `PORT`، `WISAL_DATA_DIR`، `WISAL_DB`، `WISAL_DATA_KEY` (64 hex)، `WISAL_RETENTION_DAYS` (الافتراضي 180).
+متغيرات: `PORT`، `WISAL_DATA_DIR`، `DATABASE_URL` (Supabase)، `WISAL_DATA_KEY` (64 hex)، `WISAL_RETENTION_DAYS` (الافتراضي 180)،
+واتساب: `WHATSAPP_TOKEN`، `WHATSAPP_PHONE_ID`، `WHATSAPP_TEMPLATE` (قالب Authentication معتمد، الافتراضي `wisal_otp`)، `WHATSAPP_LANG`.
+**كلمة مرور القاعدة والتوكنات لا تُكتب في الشات ولا في Git؛ تُوضع كمتغيرات بيئة على الخادم فقط.**
 في التطوير يُولَّد مفتاح محلي تلقائياً؛ **في الإنتاج لا يعمل الخادم بدونه**.
+
+## قاعدة البيانات (Supabase)
+المشروع `wisal` (eu-central-1) أُنشئ ومخططه مطبَّق مع **RLS مفعّل على كل الجداول بلا أي سياسة**: لا أحد يصل لها عبر واجهة Supabase العامة (مفتاح anon)، والخادم وحده يتصل بدور postgres. لا تُنشئ سياسات ولا تستعمل مفتاح anon في التطبيق؛ كل الوصول عبر هذا الخادم.
 
 ## ما نُفّذ وكيف
 | القرار | التنفيذ |
@@ -42,9 +49,9 @@ npm run retention             # حذف الحسابات المغلقة بعد ا
 - **الإدارة** (`/v1/admin/...`): `login` · `stats` · `users` · `verifications` · `reports` · `appeals` · `tickets` · `multi-device` · `codes` · `admins` · `audit` · `court` · `retention/run`
 
 ## ما لم يُنفَّذ بعد (يحتاج قراراً أو خدمة خارجية)
-1. **مزوّد البريد/SMS الحقيقي** لإرسال رموز التحقق (الآن تُجمَّع في `mail.outbox` وتُطبع في التطوير فقط).
+1. **إعداد حساب WhatsApp Business** (Meta) وقالب Authentication معتمد ليعمل إرسال رمز الهاتف فعلياً (الكود جاهز ومُختبَر بنسخة تجريبية)؛ ومزوّد بريد لرموز البريد.
 2. **ربط الواجهة** (النموذج التفاعلي) بهذا الـ API، وتطبيق الجوال النهائي.
-3. **قاعدة PostgreSQL** عند ارتفاع العدد (الاستعلامات SQL قياسية؛ طبقة `db.js` معزولة).
+3. **الملفات المشفّرة** (صور/تسجيلات/هويات) ما زالت على قرص الخادم؛ للإنتاج تُنقل إلى Supabase Storage (خاص) أو قرص دائم مع نسخ احتياطي.
 4. **الإشعارات الفورية** (WebSocket/FCM) والمحادثة اللحظية (الآن polling).
 5. **كشف المحتوى المسيء للصور** وتحقق «السيلفي الحي» الآلي (الآن مراجعة بشرية).
 6. **المصادقة الثنائية لحسابات الإدارة** وتدوير مفتاح التشفير (`WISAL_DATA_KEY`).

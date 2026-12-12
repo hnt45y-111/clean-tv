@@ -8,7 +8,7 @@ import { uuid } from '../src/util.js';
 
 export async function mkApp(extra = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wisal-t-'));
-  const cfg = loadConfig({ dataDir: dir, dbFile: path.join(dir, 't.db'), rateLimit: false, ...extra });
+  const cfg = loadConfig({ dataDir: dir, pgliteDir: null, rateLimit: false, ...extra });
   const app = await buildApp(cfg);
   const call = async (method, url, { token, body, headers } = {}) => {
     const r = await app.inject({ method, url, payload: body, headers: { ...(token ? { authorization: 'Bearer ' + token } : {}), ...headers } });
@@ -27,7 +27,7 @@ export async function mkApp(extra = {}) {
   };
   const admin = async (role = 'manager', name = 'مدير') => {
     const email = `a${Math.random().toString(36).slice(2, 8)}@wisal.test`;
-    app.ctx.db.run('INSERT INTO admins(id,email,name,pw_hash,role,created_at) VALUES(?,?,?,?,?,?)', uuid(), email, name, await hashPassword('AdminPassword123'), role, Date.now());
+    await app.ctx.db.run('INSERT INTO admins(id,email,name,pw_hash,role,created_at) VALUES(?,?,?,?,?,?)', uuid(), email, name, await hashPassword('AdminPassword123'), role, Date.now());
     const r = await call('POST', '/v1/admin/login', { body: { email, password: 'AdminPassword123' } });
     return { token: r.body.token, id: r.body.admin.id };
   };

@@ -41,7 +41,7 @@ test('سجل التدقيق مترابط: أي تلاعب يُكتشف', async (
   const u = await t.reg();
   for (let i = 0; i < 3; i++) await t.call('GET', `/v1/admin/users/${u.id}`, { token: mgr.token });
   assert.equal((await t.call('GET', '/v1/admin/audit', { token: mgr.token })).body.chain.ok, true);
-  t.db.run("UPDATE audit SET actor='someone-else' WHERE seq=(SELECT MIN(seq)+1 FROM audit)");
+  await t.db.run("UPDATE audit SET actor='someone-else' WHERE seq=(SELECT MIN(seq)+1 FROM audit)");
   const c = (await t.call('GET', '/v1/admin/audit', { token: mgr.token })).body.chain;
   assert.equal(c.ok, false);
   await t.app.close();
@@ -72,7 +72,7 @@ test('أمر المحكمة: يحتاج موافقة مديرَين آخرَين
   assert.ok(log.some((e) => e.action === 'court.export'));
   assert.ok(log.some((e) => e.action === 'court.approve'));
   // بعد 24 ساعة تنتهي النافذة
-  t.db.run('UPDATE court_requests SET window_until=? WHERE id=?', Date.now() - 1000, c.body.id);
+  await t.db.run('UPDATE court_requests SET window_until=? WHERE id=?', Date.now() - 1000, c.body.id);
   const late = await exp(m2.token);
   assert.equal(late.status, 403); assert.equal(late.body.error, 'court_expired');
   await t.app.close();
@@ -83,7 +83,7 @@ test('أمر المحكمة: الرفض يغلقه، وحجز الحساب يم�
   const m1 = await t.admin('manager'), m2 = await t.admin('manager');
   const u = await t.reg();
   const c = await t.call('POST', '/v1/admin/court', { token: m1.token, body: { targetUserId: u.id, scope: ['profile'], caseNo: '9/2026', court: 'محكمة', judge: 'القاضي ع' } });
-  assert.equal(t.db.get('SELECT hold FROM users WHERE id=?', u.id).hold, 1);
+  assert.equal((await t.db.get('SELECT hold FROM users WHERE id=?', u.id)).hold, 1);
   assert.equal((await t.call('POST', `/v1/admin/court/${c.body.id}/decision`, { token: m2.token, body: { approve: false } })).body.status, 'rejected');
   assert.equal((await t.call('GET', `/v1/admin/court/${c.body.id}/export`, { token: m1.token })).status, 403);
   await t.app.close();
@@ -114,7 +114,7 @@ test('البلاغات: الإدارة ترى الرسائل المرفقة فق
     const r = await t.call('POST', '/v1/reports', { token: liar.token, body: { targetId: target.id, reason: 'other' } });
     await t.call('POST', `/v1/admin/reports/${r.body.id}/decide`, { token: mod.token, body: { decision: 'false_report', note: 'بلاغ كاذب' } });
   }
-  assert.equal(t.db.get('SELECT status FROM users WHERE id=?', liar.id).status, 'suspended');
+  assert.equal((await t.db.get('SELECT status FROM users WHERE id=?', liar.id)).status, 'suspended');
   await t.app.close();
 });
 
@@ -164,14 +164,14 @@ test('إغلاق الحساب والاحتفاظ: تُحذف البيانات و
   const t = await mkApp();
   const u = await t.reg();
   const ph = await t.call('PUT', '/v1/me/photo', { token: u.token, body: { image: PNG } });
-  const blob = t.db.get('SELECT photo_blob FROM users WHERE id=?', u.id).photo_blob;
+  const blob = (await t.db.get('SELECT photo_blob FROM users WHERE id=?', u.id)).photo_blob;
   assert.ok(t.cx.getBlob(blob));
   assert.equal((await t.call('POST', '/v1/me/close', { token: u.token, body: { password: 'خطأ' } })).status, 401);
   assert.equal((await t.call('POST', '/v1/me/close', { token: u.token, body: { password: 'Passw0rdOK' } })).status, 200);
   assert.equal((await t.call('GET', '/v1/me', { token: u.token })).status, 401);
-  assert.equal(runRetention(t.app.ctx).purged, 0); // لم تنتهِ المدة
-  assert.equal(runRetention(t.app.ctx, Date.now() + 181 * 86400000).purged, 1);
-  assert.equal(t.db.get('SELECT 1 x FROM users WHERE id=?', u.id), undefined);
+  assert.equal((await runRetention(t.app.ctx)).purged, 0); // لم تنتهِ المدة
+  assert.equal((await runRetention(t.app.ctx, Date.now() + 181 * 86400000)).purged, 1);
+  assert.equal(await t.db.get('SELECT 1 x FROM users WHERE id=?', u.id), undefined);
   assert.equal(t.cx.getBlob(blob), null);
   await t.app.close();
 });
@@ -182,6 +182,6 @@ test('الاحتفاظ لا يحذف حساباً عليه أمر قضائي', a
   const u = await t.reg();
   await t.call('POST', '/v1/admin/court', { token: m1.token, body: { targetUserId: u.id, scope: ['profile'], caseNo: '5/2026', court: 'محكمة', judge: 'القاضي ع' } });
   await t.call('POST', '/v1/me/close', { token: u.token, body: { password: 'Passw0rdOK' } });
-  assert.equal(runRetention(t.app.ctx, Date.now() + 400 * 86400000).purged, 0);
+  assert.equal((await runRetention(t.app.ctx, Date.now() + 400 * 86400000)).purged, 0);
   await t.app.close();
 });

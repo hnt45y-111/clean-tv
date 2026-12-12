@@ -9,8 +9,9 @@ const [email, name, role = 'manager'] = process.argv.slice(2);
 const pw = process.env.ADMIN_PASSWORD;
 if (!email || !name || !pw || pw.length < 12) { console.error('الاستعمال: ADMIN_PASSWORD=<12+ رمز> npm run create-admin -- email "الاسم" [manager|verifier|moderator]'); process.exit(1); }
 const cfg = loadConfig();
-const db = openDb(cfg.dbFile);
+const db = await openDb({ url: cfg.databaseUrl, dir: cfg.pgliteDir });
 const id = uuid();
-db.run('INSERT INTO admins(id,email,name,pw_hash,role,created_at) VALUES(?,?,?,?,?,?)', id, email.toLowerCase(), name, await hashPassword(pw), role, Date.now());
-makeAudit(db).log('cli', 'admin.create', id, role);
+await db.run('INSERT INTO admins(id,email,name,pw_hash,role,created_at) VALUES(?,?,?,?,?,?)', id, email.toLowerCase(), name, await hashPassword(pw), role, Date.now());
+await makeAudit(db).log('cli', 'admin.create', id, role);
 console.log('تم إنشاء حساب الإدارة:', email, role);
+await db.close();
