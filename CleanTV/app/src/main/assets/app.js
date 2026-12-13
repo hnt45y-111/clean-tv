@@ -2239,9 +2239,8 @@
   /* the widget on every interface while the option is on (default): one per interface, in the corner, movable like any widget */
   function ensureHealthW(id) {
     var X = settings.nxExtra || {}, l = (X[id] || []).slice(), has = l.some(function (x) { return x.t === 'health'; });
-    var want = settings.healthW !== false;
-    if (want && !has && !(settings.hwDel || {})[id]) { var nid = Date.now() % 1e7; l.push({ id: nid, t: 'health', x: 60, y: 740 }); X[id] = l; settings.nxExtra = X; save('settings', settings); if (typeof hw !== 'undefined' && hw) hw.place = { skin: id, id: nid }; }
-    else if (!want && has) { X[id] = l.filter(function (x) { return x.t !== 'health'; }); settings.nxExtra = X; save('settings', settings); }
+    /* the home widget was removed: any saved one is dropped, and none is added */
+    if (has) { X[id] = l.filter(function (x) { return x.t !== 'health'; }); settings.nxExtra = X; save('settings', settings); }
   }
   /* a new health widget goes where it covers the least of the interface (each interface has its own layout) */
   function hwPlace() {
@@ -2308,7 +2307,6 @@
     big.forEach(function (a) { r.push({ label: a.name, value: hwSize(a.size) + ' ›', act: function () { if (HAS_ANDROID && A.appInfo) A.appInfo(a.pkg); return false; } }); });
     if (HAS_ANDROID && A.openUsageAccess) r.push({ label: 'الأحجام الدقيقة (مع البيانات)', desc: 'تتطلب إذن «الوصول إلى الاستخدام»', value: '›', act: function () { hw.apps = null; A.openUsageAccess(); return false; } });
     r.push({ head: true, label: 'الخيارات' });
-    r.push({ label: 'ويدجت صحة الجهاز في الشاشة الرئيسية', value: settings.healthW !== false ? '✓ ظاهر' : 'مخفي', act: function () { settings.healthW = settings.healthW === false; settings.hwDel = {}; saveSettings(); } });
     r.push({ label: 'تنبيه عند امتلاء التخزين أو الذاكرة', value: onOff(settings.hwAlerts !== false), act: function () { settings.hwAlerts = settings.hwAlerts === false; saveSettings(); } });
     return r;
   }

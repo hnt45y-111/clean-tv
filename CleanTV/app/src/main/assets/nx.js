@@ -494,7 +494,7 @@
   var editing = false, grab = '', ed = null, XT = {
     clock: ['الساعة والتاريخ', 'clock'], pray: ['الصلاة القادمة', 'mosque'], wx: ['الطقس', 'sun'], match: ['المباراة', 'ball'],
     news: ['آخر الأخبار', 'news'], verse: ['آية أو حكمة', 'book'], occ: ['المناسبات', 'star'], tasbih: ['المسبحة', 'bead'],
-    quran: ['القرآن الكريم (يُتلى الآن)', 'book'], health: ['صحة الجهاز', 'pulse']
+    quran: ['القرآن الكريم (يُتلى الآن)', 'book']
   };
   XT.clock[1] = 'timer';
   function posAll() { try { return C.pos() || {}; } catch (e) { return {}; } }
