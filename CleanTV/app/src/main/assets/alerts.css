@@ -48,32 +48,31 @@
 .upd-btns .b.pri.on { background: var(--ua); color: var(--hx-on-acc, #1a1208); }
 /* the compact yellow card: smaller, one calm dark body, a yellow accent whatever the interface is */
 #upd { --ua: #FFC928; --ub: #17181d; --ui: #f6f2e7; --ui2: #aaa699; --ul: rgba(255,255,255,.12); --uon: #261c00; }
-#upd .upd-wrap { margin-top: 56px; }
-#upd .upd-card { width: 660px; max-height: 760px; padding: 82px 42px 32px; border-radius: 32px;
-  box-shadow: 0 30px 70px rgba(0,0,0,.55), inset 0 0 0 1.5px var(--ul), inset 0 3px 0 var(--ua);
-  -webkit-mask: radial-gradient(circle 70px at 50% 0, transparent 68px, #000 69.5px); mask: radial-gradient(circle 70px at 50% 0, transparent 68px, #000 69.5px); }
-#upd .upd-medal { top: -58px; width: 116px; height: 116px; margin-left: -58px; background: var(--ua); box-shadow: 0 12px 28px rgba(0,0,0,.45); }
-#upd .upd-ring { inset: 8px; width: 100px; height: 100px; }
+#upd .upd-wrap { margin-top: 40px; }
+#upd .upd-card { width: 500px; max-height: 600px; padding: 56px 28px 22px; border-radius: 24px;
+  box-shadow: 0 24px 56px rgba(0,0,0,.5), inset 0 0 0 1px var(--ul), inset 0 2px 0 var(--ua);
+  -webkit-mask: radial-gradient(circle 48px at 50% 0, transparent 46px, #000 47.5px); mask: radial-gradient(circle 48px at 50% 0, transparent 46px, #000 47.5px); }
+#upd .upd-medal { top: -40px; width: 80px; height: 80px; margin-left: -40px; background: var(--ua); box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+#upd .upd-ring { inset: 6px; width: 68px; height: 68px; }
+#upd .upd-ring circle { stroke-width: 6; }
 #upd .upd-ring .tr { stroke: rgba(38,28,0,.22); } #upd .upd-ring .pg { stroke: var(--uon); }
-#upd .upd-ic svg { width: 46px; height: 46px; stroke: var(--uon); }
-#upd .upd-pc { font-size: 28px; color: var(--uon); }
+#upd .upd-ic svg { width: 32px; height: 32px; stroke: var(--uon); stroke-width: 3; }
+#upd .upd-pc { font-size: 19px; color: var(--uon); }
 #upd .s-err .upd-medal, #upd.s-err .upd-medal { background: #ef6b5b; }
 #upd .s-err .upd-ring .pg, #upd .s-err .upd-ic svg { stroke: #fff; }
-#upd .upd-k { font-size: 20px; }
-#upd .upd-v { font-size: 52px; margin-top: 4px; color: var(--ua); }
-#upd .upd-s { font-size: 18px; margin-top: 6px; }
-#upd .upd-notes { margin: 18px -8px 0; padding: 0 8px 20px; max-height: 270px; }
-#upd .upd-sec { margin-bottom: 12px; padding: 14px 20px 8px; border-radius: 18px; }
-#upd .upd-sec h4 { font-size: 20px; gap: 10px; margin-bottom: 6px; }
-#upd .upd-sec h4 i { width: 30px; height: 30px; font-size: 17px; color: var(--uon); }
-#upd .upd-sec p { font-size: 17px; line-height: 1.5; padding-right: 40px; margin-bottom: 5px; }
-#upd .upd-sec p::before { right: 12px; top: 10px; width: 7px; height: 7px; }
-#upd .upd-btns { margin-top: 20px; gap: 14px; }
-#upd .upd-btns .b { min-width: 170px; height: 54px; padding: 0 28px; border-radius: 27px; font-size: 20px; }
-#upd .upd-btns .b.on { transform: scale(1.05); }
+#upd .upd-k { font-size: 15px; letter-spacing: 0; }
+#upd .upd-v { font-size: 34px; margin-top: 2px; color: var(--ua); }
+#upd .upd-s { font-size: 14px; margin-top: 4px; }
+#upd .upd-notes { margin: 14px -6px 0; padding: 0 6px 16px; max-height: 210px; }
+#upd .upd-sec { margin-bottom: 8px; padding: 10px 14px 5px; border-radius: 14px; }
+#upd .upd-sec h4 { font-size: 15px; gap: 8px; margin-bottom: 4px; }
+#upd .upd-sec h4 i { width: 22px; height: 22px; font-size: 13px; color: var(--uon); }
+#upd .upd-sec p { font-size: 13.5px; line-height: 1.5; padding-right: 30px; margin-bottom: 4px; }
+#upd .upd-sec p::before { right: 10px; top: 8px; width: 5px; height: 5px; }
+#upd .upd-btns { margin-top: 14px; gap: 10px; }
+#upd .upd-btns .b { min-width: 120px; height: 40px; padding: 0 20px; border-radius: 20px; font-size: 15px; }
+#upd .upd-btns .b.on { transform: scale(1.04); box-shadow: 0 6px 16px rgba(0,0,0,.3); }
 #upd .upd-btns .b.pri.on { background: var(--ua); color: var(--uon); }
-#updPill { background: #17181d; color: #f6f2e7; }
-#updPill .pg { stroke: #FFC928; }
 /* while the card is hidden the download goes on: a small ring in the corner */
 #updPill { position: fixed; top: 28px; left: 28px; z-index: 700; height: 60px; padding: 0 24px 0 10px; border-radius: 30px; display: flex; align-items: center; gap: 12px; direction: rtl;
   background: var(--hx-bg, rgba(16,18,24,.92)); color: var(--hx-ink, #fff); box-shadow: 0 10px 30px rgba(0,0,0,.4), inset 0 0 0 1px var(--hx-line, rgba(255,255,255,.12));
@@ -81,3 +80,8 @@
 #updPill svg { width: 40px; height: 40px; transform: rotate(-90deg); }
 #updPill circle { fill: none; stroke-width: 4.5; stroke-linecap: round; }
 #updPill .tr { stroke: var(--hx-line, rgba(255,255,255,.15)); } #updPill .pg { stroke: var(--hx-acc, #E0913C); transition: stroke-dashoffset .5s ease; }
+/* the corner ring: small, the same dark body and yellow ring as the card */
+#updPill { top: 22px; left: 22px; height: 42px; padding: 0 6px 0 18px; border-radius: 21px; gap: 8px; font-size: 14px; background: #17181d; color: #f6f2e7; }
+#updPill svg { width: 30px; height: 30px; }
+#updPill circle { stroke-width: 4; }
+#updPill .pg { stroke: #FFC928; }
