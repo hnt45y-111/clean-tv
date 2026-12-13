@@ -359,6 +359,15 @@
   /* ---------------------------------------------------------------- بث مباشر: «دليل الرسيفر» (blue)
      the channel under the focus on top (picture + what is on now), under it a programme grid: the channels on the right, the programmes laid on a 2-hour timeline */
   var CR = 7, FR = 9, TL_SPAN = 2 * 3600000;
+  /* how many folder rows really fit on this screen (measured once drawn): the focused folder must never sit below the edge */
+  var foldCap = {};
+  function fitFolds(key, fe) {
+    var f = fe.querySelector('.lt-f.focus'); if (!f) return false;
+    var rows = fe.querySelectorAll('.lt-f'), lim = Math.min(window.innerHeight - 8, getComputedStyle(fe).bottom !== 'auto' ? fe.getBoundingClientRect().bottom - 6 : 1e9), n = 0;
+    for (var i = 0; i < rows.length; i++) if (rows[i].getBoundingClientRect().bottom <= lim) n++;
+    if (n >= rows.length || n < 3) return false;
+    foldCap[key] = n; fe._h = null; return true;
+  }
   function topHtml() {
     return '<div class="lt-top"><div class="lt-nav" id="ltNav"></div><div class="lt-search" id="ltSearch"><i>' + IC.search + '</i><span id="ltQ"></span></div><div class="lt-gear" id="ltGear">' + IC.gear + '</div><div class="lt-clock"><b id="ltHm"></b><span id="ltDate"></span></div></div><div class="lt-sub" id="ltSub"></div>';
   }
@@ -445,13 +454,14 @@
     if (fs[st.fi] && fs[st.fi].id === 'fav' && !countOf(fs[st.fi]) && fs.length > 1 && st.z !== 'fold') st.fi = fs[1].id === 'recent' && countOf(fs[1]) ? 1 : Math.min(2, fs.length - 1);
     drawTop();
     /* the folders: a small title over the channels; the whole list opens over them while the focus is on it */
-    if (st.fi < st.fo) st.fo = st.fi; if (st.fi >= st.fo + FR) st.fo = st.fi - FR + 1;
+    var fr = foldCap.l || FR;
+    if (st.fi < st.fo) st.fo = st.fi; if (st.fi >= st.fo + fr) st.fo = st.fi - fr + 1;
     var fh = '';
-    if (st.z === 'fold') for (var i = st.fo; i < Math.min(fs.length, st.fo + FR); i++) {
+    if (st.z === 'fold') for (var i = st.fo; i < Math.min(fs.length, st.fo + fr); i++) {
       var F = fs[i], cl = (i === st.fi ? ' on focus' : '') + (st.mv && i === st.fi ? ' moving' : '');
       fh += '<div class="lt-f' + cl + '"><span>' + esc(F.n) + '</span><em>' + (F.note ? '…' : countOf(F).toLocaleString('en-US')) + '</em></div>';
     }
-    var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; fe.style.display = fh ? '' : 'none'; }
+    var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; fe.style.display = fh ? '' : 'none'; if (fitFolds('l', fe)) return drawLive(); }
     var F0 = fs[st.fi], hh = st.q ? 'نتائج: ' + esc(st.q) : F0 ? '<b>' + esc(F0.n) + '</b><em>' + (F0.note ? '' : countOf(F0).toLocaleString('en-US')) + '</em>' : '';
     var fhe = $('ltFh'); if (fhe._h !== hh) { fhe._h = hh; fhe.innerHTML = hh; }
     /* the timeline */
@@ -627,7 +637,7 @@
     if (mode === 'pane') st.vi = 0;
     if (st.vi >= list.length) st.vi = Math.max(0, list.length - 1);
     if (mode === 'pane') {
-      var FP = 11; st.vfo = st.vfo || 0; if (st.vf < st.vfo) st.vfo = st.vf; if (st.vf >= st.vfo + FP) st.vfo = st.vf - FP + 1;
+      var FP = foldCap.p || 11; st.vfo = st.vfo || 0; if (st.vf < st.vfo) st.vfo = st.vf; if (st.vf >= st.vfo + FP) st.vfo = st.vf - FP + 1;
       fh = '<h4>القوائم · ' + fs.length + '</h4>';
       for (var pi = st.vfo; pi < Math.min(fs.length, st.vfo + FP); pi++) {
         var PF = fs[pi], pc = PF.l ? PF.l.length : PF.lazy ? '' : gvItems(PF).length;
@@ -662,7 +672,7 @@
       }
     }
     if (!fs.length) fh += '<div class="lt-empty">' + (st.sub ? 'جارٍ جلب الحلقات…' : hasVod() ? 'جارٍ التحميل…' : 'أضف حساب IPTV من مدير الشاشة') + '</div>';
-    var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; }
+    var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; if (mode === 'pane' && fitFolds('p', fe)) return drawGv(); }
     var em = $('ltEmpty');
     if (!list.length && (!rm || mode === 'f')) {
       if (!em) { em = document.createElement('div'); em.id = 'ltEmpty'; em.className = 'lt-empty'; $('gvGrid').parentNode.appendChild(em); }

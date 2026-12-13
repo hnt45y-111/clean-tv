@@ -476,7 +476,7 @@
 
 /* films / series: the top (poster, picture, details) stays as it was; only the lower part changes:
    the list of folders on the right (35%, full names), then only the items of the chosen folder */
-#lvRoot[data-g=pane] .lt-folds { top: 456px; right: 60px; bottom: 40px; width: 672px; padding: 14px; border-radius: var(--hx-r, 20px); background: var(--hx-panel, #111a2c); border: 2px solid var(--hx-line, #1e293b); box-shadow: none; }
+#lvRoot[data-g=pane] .lt-folds { top: 456px; right: 60px; bottom: 40px; overflow: hidden; width: 672px; padding: 14px; border-radius: var(--hx-r, 20px); background: var(--hx-panel, #111a2c); border: 2px solid var(--hx-line, #1e293b); box-shadow: none; }
 #lvRoot[data-g=pane] .lt-folds h4 { margin: 0; padding: 2px 14px 8px; font-size: 21px; font-weight: 500; color: var(--hx-ink2, #94a3b8); }
 #lvRoot[data-g=pane] .lt-f { height: 58px; margin-bottom: 4px; padding: 0 22px; border-radius: var(--hx-r, 12px); color: var(--hx-ink2, #cbd5e1); }
 #lvRoot[data-g=pane] .lt-f span { max-width: 520px; font-size: 27px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
