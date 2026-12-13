@@ -656,14 +656,19 @@
      The catalogue (skins/index.json) says what exists; a skin the user picks is downloaded once, kept on the box and refreshed when its hash changes. */
   var STORE_BASE = 'https://raw.githubusercontent.com/hnt45y-111/clean-tv/main/skins/';
   var store = {
-    base: STORE_BASE, cat: [], busy: {},
+    base: STORE_BASE, cat: [], folders: [], busy: {}, onNew: null,
+    /* «جديد»: a catalogue row carries t (the day it went up, days since 1970); it stays new for 30 days until the user opens it */
+    seen: function () { try { return JSON.parse(store.ls('nxSeen') || '[]'); } catch (e) { return []; } },
+    see: function (id) { var l = store.seen(); if (l.indexOf(id) < 0) { l.push(id); store.ls('nxSeen', JSON.stringify(l.slice(-300))); } },
+    recent: function (e) { return !!(e && e.t && Date.now() / 864e5 - e.t < 30); },
+    fresh: function (id) { var e = store.entry(id); return store.recent(e) && !NAMES[id] && store.seen().indexOf(id) < 0; },
     ls: function (k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; },
     /* the interface sheet: every rule in it names its own [data-s=id], so it can sit in the page for good */
     css: function (id, text) { var st = document.getElementById('nxk-' + id); if (!st) { st = document.createElement('style'); st.id = 'nxk-' + id; document.head.appendChild(st); } st.textContent = text; },
     run: function (js) { try { (0, eval)(js); return true; } catch (e) { return false; } },
     /* at start: the interfaces already downloaded are put back, before the chosen one is drawn */
     boot: function () {
-      var c = store.ls('nxCat'); try { store.cat = c ? (JSON.parse(c).list || []) : []; } catch (e) { store.cat = []; }
+      var c = store.ls('nxCat'); try { var cj = c ? JSON.parse(c) : {}; store.cat = cj.list || []; store.folders = cj.folders || []; } catch (e) { store.cat = []; }
       store.installed().forEach(function (id) { if (NAMES[id]) return; var js = store.ls('nxPk:' + id); if (!js || !store.run(js)) store.forget(id); });
     },
     installed: function () { try { return JSON.parse(store.ls('nxInst') || '[]'); } catch (e) { return []; } },
@@ -682,7 +687,13 @@
       store.fetch(store.base + 'index.json?t=' + Math.floor(Date.now() / 600000)).then(function (txt) {
         var j; try { j = JSON.parse(txt); } catch (e) { return; }
         if (!j || !j.list || !j.list.length) return;
-        store.cat = j.list; store.ls('nxCat', txt); store.ls('nxCatT', String(Date.now()));
+        store.cat = j.list; store.folders = j.folders || []; store.ls('nxCat', txt); store.ls('nxCatT', String(Date.now()));
+        /* interfaces that went up on the site since the last look: the app tells the user, no update needed */
+        var ids = j.list.map(function (x) { return x.id; }), known = null; try { known = JSON.parse(store.ls('nxKnown') || 'null'); } catch (e) {}
+        if (!known) known = j.list.filter(function (x) { return !store.recent(x); }).map(function (x) { return x.id; });
+        var nw = j.list.filter(function (x) { return known.indexOf(x.id) < 0 && !NAMES[x.id]; });
+        store.ls('nxKnown', JSON.stringify(ids));
+        if (nw.length && store.onNew) try { store.onNew(nw); } catch (e) {}
         store.installed().forEach(function (id) { var e = store.entry(id); if (e && e.h && e.h !== store.ls('nxHash:' + id)) store.get(id, function () { if (on && skinId === id) render(true); }, true); });
         if (done) done();
       }, function () { if (done) done(); });

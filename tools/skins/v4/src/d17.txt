@@ -1,0 +1,19 @@
+body{background:#000;font-family:Alexandria;color:#e9eef5}
+.bg{position:absolute;inset:0;background:url(img/b17.jpg) center/cover}
+.bg2{position:absolute;inset:0;background:linear-gradient(270deg,rgba(0,0,0,.88) 30%,rgba(0,0,0,0) 65%)}
+.ls{position:absolute;right:110px;top:110px;width:520px}
+.ls .k{font:300 14px PlexMono;letter-spacing:6px;color:#8fa3b8;margin-bottom:22px}
+.r{display:flex;align-items:center;gap:26px;height:84px;border-top:1px solid rgba(233,238,245,.14);font:200 34px Alexandria;color:rgba(233,238,245,.6)}
+.r:last-child{border-bottom:1px solid rgba(233,238,245,.14)}
+.r .n{font:300 14px PlexMono;color:#5d6e80;width:30px}
+.r .s{margin-right:auto;font:300 15px Alexandria;color:#5d6e80}
+.r.on{color:#fff;font-weight:400}.r.on .n{color:#ffcf8a}.r.on:before{content:"";width:40px;height:1px;background:#ffcf8a;margin-left:-66px;margin-right:0;order:-1}
+.ck{position:absolute;left:90px;bottom:80px}
+.ck .t{font:100 150px/1 Alexandria;letter-spacing:-4px}
+.ck .d{font:300 18px Alexandria;color:#8fa3b8;letter-spacing:2px;margin-top:6px}
+.tg{position:absolute;left:90px;top:80px;font:300 14px PlexMono;letter-spacing:6px;color:#8fa3b8}
+%%
+var h='<div class="bg"></div><div class="bg2"></div><div class="tg">ORBIT · ٠٧ وجهات</div><div class="ls"><div class="k">اختر وجهتك</div>';
+APPS.forEach(function(a,i){h+='<div class="r'+(i==0?' on':'')+'"><span class="n">0'+(i+1)+'</span>'+ic(a[0],30,i==0?'#ffcf8a':'#5d6e80',1.3)+'<span>'+a[1]+'</span><span class="s">'+a[2]+'</span></div>';});
+h+='</div><div class="ck"><div class="t">'+T+'</div><div class="d">'+DAY+' · '+CITY+' '+DEG+' · '+PRAY+' '+PRAYIN+'</div></div>';
+$(h);

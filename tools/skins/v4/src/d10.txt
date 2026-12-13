@@ -1,0 +1,22 @@
+body{background:#f1ece2;font-family:Amiri;color:#16120c}
+.ph{position:absolute;left:0;top:0;bottom:0;width:720px;background:url(img/b10.jpg) center/cover}
+.ph:after{content:"";position:absolute;inset:0;background:linear-gradient(270deg,rgba(241,236,226,.0) 70%,rgba(241,236,226,.0))}
+.cv{position:absolute;left:36px;bottom:36px;color:#fff;font:400 16px Tajawal;letter-spacing:2px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.pg{position:absolute;right:80px;top:56px;width:720px}
+.mh{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #16120c;padding-bottom:10px}
+.mh .t{font:400 120px/0.9 Rakkas}
+.mh .i{text-align:left;font:400 16px Tajawal;color:#5a5244;line-height:1.6}
+.mh .i b{font:700 46px/1 Alexandria;color:#16120c;display:block}
+.sl{display:flex;justify-content:space-between;font:700 15px Tajawal;letter-spacing:1px;padding:8px 0;border-bottom:1px solid #16120c}
+.tc{margin-top:26px}
+.tc .h{font:700 16px Tajawal;letter-spacing:4px;color:#b3261e;margin-bottom:6px}
+.r{display:flex;align-items:baseline;gap:22px;padding:14px 0;border-bottom:1px solid rgba(22,18,12,.18)}
+.r .no{font:400 30px Rakkas;color:#b3261e;width:44px}
+.r .n{font:700 34px Amiri}
+.r .s{font:400 18px Amiri;color:#5a5244;font-style:italic}
+.r .pgn{margin-right:auto;font:400 18px Tajawal;color:#5a5244}
+.r.on .n{color:#b3261e;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:10px}
+%%
+var h='<div class="ph"></div><div class="cv">غلاف العدد · وجوه من البصرة</div><div class="pg"><div class="mh"><div class="t">شاشة</div><div class="i"><b>'+T+'</b>'+DAY+'<br>'+HIJ+'</div></div><div class="sl"><span>مجلة يومية · العدد ٢٢</span><span>'+CITY+' '+DEG+' · '+PRAY+' '+PRAYIN+'</span></div><div class="tc"><div class="h">في هذا العدد</div>';
+APPS.forEach(function(a,i){h+='<div class="r'+(i==0?' on':'')+'"><span class="no">٠'+AR[i]+'</span><span class="n">'+a[1]+'</span><span class="s">'+a[2]+'</span><span class="pgn">ص '+(i*8+4).toLocaleString('ar-EG')+'</span></div>';});
+h+='</div></div>';$(h+grain(.12));

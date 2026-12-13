@@ -1,0 +1,17 @@
+body{background:#140a24;font-family:ReadexPro;color:#fff}
+.bg{position:absolute;inset:0;background:url(img/b24.jpg) center/cover}
+.fl{position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(20,10,36,.6));backdrop-filter:blur(6px);border-top:1px solid rgba(255,255,255,.25)}
+.top{position:absolute;top:56px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:30px;padding:16px 36px;border-radius:40px;background:rgba(255,255,255,.14);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.3);font:300 22px ReadexPro}
+.top b{font:400 40px ReadexPro}
+.hi{position:absolute;top:200px;left:0;right:0;text-align:center;font:200 64px ReadexPro;letter-spacing:-1px}
+.hi small{display:block;font:300 22px ReadexPro;color:rgba(255,255,255,.7);margin-top:6px}
+.rw{position:absolute;bottom:120px;left:70px;right:70px;display:flex;justify-content:space-between;align-items:flex-end}
+.g{width:170px;text-align:center}
+.g .im{width:170px;height:170px;border-radius:40px;background-size:cover;background-position:center;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.g .rf{width:170px;height:60px;border-radius:40px 40px 0 0;background-size:cover;background-position:center;transform:scaleY(-1);opacity:.25;-webkit-mask-image:linear-gradient(0deg,#000,transparent);mask-image:linear-gradient(0deg,#000,transparent);margin-top:6px}
+.g b{display:block;font:400 21px ReadexPro;margin-top:4px}
+.g.on .im{transform:scale(1.14) translateY(-14px);box-shadow:0 0 0 3px rgba(255,255,255,.9),0 30px 60px rgba(160,100,255,.55)}
+%%
+var h='<div class="bg"></div><div class="fl"></div><div class="top"><b>'+T+'</b><span>'+DAY+'</span><span>'+CITY+' '+DEG+'</span></div><div class="hi">مساء الخير<small>'+PRAY+' '+PRAYIN+'</small></div><div class="rw">';
+APPS.forEach(function(a,i){var u='background-image:url(img/g'+(i+1)+'.jpg)';h+='<div class="g'+(i==0?' on':'')+'"><div class="im" style="'+u+'"></div><b>'+a[1]+'</b><div class="rf" style="'+u+'"></div></div>';});
+$(h+'</div>');

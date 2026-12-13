@@ -1,0 +1,16 @@
+body{background:#bfe3f7;font-family:BalooBhaijaan2;color:#3b2a55}
+.bg{position:absolute;inset:0;background:url(img/b16.jpg) center/cover}
+.bg2{position:absolute;inset:0;background:linear-gradient(0deg,rgba(255,255,255,.55),transparent 45%)}
+.ck{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:#fff6e6;border-radius:60px;padding:16px 48px;box-shadow:0 10px 0 #e8c79a,0 20px 30px rgba(0,0,0,.18);text-align:center}
+.ck b{font:800 74px/1 BalooBhaijaan2;color:#ff6b4a}.ck span{display:block;font:600 20px BalooBhaijaan2;color:#8a6a50}
+.rw{position:absolute;bottom:70px;left:60px;right:60px;display:flex;justify-content:space-between;align-items:flex-end}
+.b{width:176px;text-align:center}
+.b i{display:flex;height:160px;border-radius:44px;align-items:center;justify-content:center;box-shadow:inset 0 -10px 0 rgba(0,0,0,.16),inset 0 8px 0 rgba(255,255,255,.4),0 12px 0 rgba(0,0,0,.12),0 22px 30px rgba(0,0,0,.18)}
+.b b{display:inline-block;margin-top:16px;font:800 26px BalooBhaijaan2;background:#fff;border-radius:30px;padding:2px 20px;box-shadow:0 5px 0 rgba(0,0,0,.1)}
+.b.on i{transform:translateY(-20px) scale(1.08);box-shadow:inset 0 -10px 0 rgba(0,0,0,.16),inset 0 8px 0 rgba(255,255,255,.4),0 0 0 8px #fff,0 30px 30px rgba(0,0,0,.25)}
+.b.on b{background:#ff6b4a;color:#fff}
+%%
+var col=['#ff8a6b','#7ad38c','#ff6b8a','#ffc04a','#6bc4ff','#b48cff','#9aa6b8'];
+var h='<div class="bg"></div><div class="bg2"></div><div class="ck"><b>'+T+'</b><span>'+DAY+' · يوم حلو للعب!</span></div><div class="rw">';
+APPS.forEach(function(a,i){h+='<div class="b'+(i==0?' on':'')+'"><i style="background:'+col[i]+'">'+ic(a[0],72,'#fff',2.2)+'</i><b>'+a[1]+'</b></div>';});
+$(h+'</div>');

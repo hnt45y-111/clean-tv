@@ -1,0 +1,28 @@
+body{background:#020a10;font-family:PlexArabic;color:#bdf6ff}
+.bg{position:absolute;inset:0;background:url(img/b13.jpg) center/cover;filter:brightness(.5) hue-rotate(-10deg)}
+.sc{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 2px,transparent 2px 4px),radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.7))}
+.cr{position:absolute;width:60px;height:60px;border:2px solid #4ef0ff}
+.k{font:500 13px PlexMono;letter-spacing:3px;color:#4ef0ff}
+.tl{position:absolute;top:50px;right:60px}.tl .v{font:500 70px/1 Changa;color:#e8fdff;text-shadow:0 0 14px rgba(78,240,255,.7)}
+.tr{position:absolute;top:50px;left:60px;text-align:left}.tr .v{font:500 30px PlexArabic;color:#e8fdff}
+.mid{position:absolute;top:190px;left:50%;transform:translateX(-50%);width:440px;height:440px;border-radius:50%;border:1px solid rgba(78,240,255,.4);display:flex;align-items:center;justify-content:center}
+.mid:before{content:"";position:absolute;inset:30px;border-radius:50%;border:2px dashed rgba(78,240,255,.35)}
+.mid:after{content:"";position:absolute;inset:-14px;border-radius:50%;border:3px solid transparent;border-top-color:#4ef0ff;border-right-color:#4ef0ff;transform:rotate(-20deg)}
+.mid .c{text-align:center}.mid .c b{display:block;font:600 52px PlexArabic;color:#fff;text-shadow:0 0 18px #4ef0ff}.mid .c span{font:500 14px PlexMono;letter-spacing:4px;color:#4ef0ff}
+.rw{position:absolute;bottom:50px;left:70px;right:70px;display:flex;justify-content:space-between}
+.hx{width:150px;text-align:center}
+.hx i{display:flex;width:130px;height:150px;margin:0 auto;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(78,240,255,.55)}
+.hx i u{display:flex;width:124px;height:144px;align-items:center;justify-content:center;clip-path:inherit;background:rgba(2,20,30,.88)}
+.hx b{display:block;font:600 19px PlexArabic;margin-top:10px}
+.hx.on i{background:#4ef0ff;filter:drop-shadow(0 0 16px #4ef0ff)}.hx.on i u{background:rgba(20,90,110,.85)}.hx.on b{color:#fff}
+.side{position:absolute;top:240px;width:250px}.side .r{display:flex;justify-content:space-between;font:500 15px PlexMono;border-bottom:1px solid rgba(78,240,255,.2);padding:9px 0}
+.side .r span{color:#4ef0ff}
+%%
+var h='<div class="bg"></div><div class="sc"></div>';
+[[30,30,'border-width:2px 0 0 2px;right:30px;left:auto'],[30,30,'border-width:2px 2px 0 0;left:30px'],[0,0,'border-width:0 0 2px 2px;bottom:30px;right:30px'],[0,0,'border-width:0 2px 2px 0;bottom:30px;left:30px']].forEach(function(c,i){h+='<div class="cr" style="'+(i<2?'top:30px;':'')+c[2]+'"></div>';});
+h+='<div class="tl"><div class="k">SYS.TIME // الوقت</div><div class="v">'+T+'</div></div><div class="tr"><div class="k">LOC // '+CITY+'</div><div class="v">'+DEG+' · '+DAY+'</div></div>';
+h+='<div class="mid"><div class="c"><span>FOCUS · ١/٧</span><b>'+APPS[0][1]+'</b><span>'+APPS[0][2]+'</span></div></div>';
+h+='<div class="side" style="right:80px"><div class="k">STATUS</div><div class="r">الشبكة<span>متصل</span></div><div class="r">التخزين<span>٦٢٪</span></div><div class="r">الحرارة<span>٤١°</span></div></div>';
+h+='<div class="side" style="left:80px"><div class="k">NEXT EVENT</div><div class="r">'+PRAY+'<span>'+PRAYIN+'</span></div><div class="r">'+HIJ+'<span>هجري</span></div><div class="r">'+GRE+'<span>ميلادي</span></div></div><div class="rw">';
+APPS.forEach(function(a,i){var on=i==0;h+='<div class="hx'+(on?' on':'')+'"><i><u>'+ic(a[0],50,on?'#fff':'#4ef0ff',1.6)+'</u></i><b>'+a[1]+'</b></div>';});
+$(h+'</div>');
