@@ -1,0 +1,20 @@
+body{background:#0f0d0c;font-family:Changa;color:#f1ece4}
+.bg{position:absolute;inset:0;background:url(img/b20.jpg) center/cover;filter:brightness(.55)}
+.bg2{position:absolute;inset:0;background:linear-gradient(0deg,#0f0d0c 20%,rgba(15,13,12,.1) 65%)}
+.np{position:absolute;top:60px;right:80px}
+.np .k{font:500 15px Changa;letter-spacing:4px;color:#e8a650}
+.np .t{font:600 60px/1.1 Changa;margin-top:6px}.np .s{font:400 20px Changa;color:#bdb3a4}
+.ck{position:absolute;top:60px;left:80px;text-align:left}.ck b{display:block;font:300 80px/1 Changa}.ck span{font:400 18px Changa;color:#bdb3a4}
+.rw{position:absolute;bottom:70px;left:60px;right:60px;display:flex;justify-content:space-between;align-items:flex-end}
+.al{width:184px;position:relative}
+.al .cv{width:184px;height:184px;position:relative;z-index:2;box-shadow:0 14px 24px rgba(0,0,0,.6);display:flex;align-items:flex-end;padding:14px;overflow:hidden}
+.al .vy{position:absolute;top:8px;left:8px;width:168px;height:168px;border-radius:50%;background:radial-gradient(circle,#e8a650 0 13%,#111 14% 16%,#1b1b1b 17%,#0a0a0a 40%,#1d1d1d 41%,#090909 70%);z-index:1;transition:none}
+.al b{display:block;font:600 21px Changa;margin-top:12px}.al span{font:400 14px Changa;color:#9a907f}
+.al.on .vy{left:-60px}.al.on .cv{outline:3px solid #e8a650;outline-offset:4px}
+.al.on{transform:translateY(-16px)}
+%%
+var cv=[
+'background:#d9432a;color:#fff','background:linear-gradient(135deg,#0c3d38,#1a6d5c);color:#f3e2b0','background:#f1ece4;color:#d9432a','background:#16161a url(img/b20.jpg) center/cover;color:#fff','background:repeating-linear-gradient(45deg,#2a4f2a 0 18px,#335e33 18px 36px);color:#fff','background:#e8a650;color:#1a1410','background:#3a3a44;color:#e6e0d4'];
+var h='<div class="bg"></div><div class="bg2"></div><div class="np"><div class="k">يُعزف الآن</div><div class="t">صوت الشاشة</div><div class="s">ألبوم التطبيقات · ٧ مقطوعات</div></div><div class="ck"><b>'+T+'</b><span>'+DAY+' · '+PRAY+' '+PRAYIN+'</span></div><div class="rw">';
+APPS.forEach(function(a,i){var c=cv[i].split('color:')[1];h+='<div class="al'+(i==0?' on':'')+'"><div class="vy"></div><div class="cv" style="'+cv[i]+'"><div style="position:absolute;top:14px;right:14px">'+ic(a[0],40,c,1.5)+'</div><div style="font:700 30px/1 Changa">'+a[1]+'</div></div><b>'+a[1]+'</b><span>المقطوعة '+AR[i]+'</span></div>';});
+$(h+'</div>'+grain(.14));

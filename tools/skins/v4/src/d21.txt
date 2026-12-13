@@ -1,0 +1,19 @@
+body{background:#5a1418;font-family:ElMessiri;color:#f3e6cc}
+.bg{position:absolute;inset:0;background:url(img/b21.jpg) center/cover}
+.md{position:absolute;top:50px;left:50%;transform:translateX(-50%);width:520px;height:330px;background:#f3e6cc;clip-path:polygon(50% 0,100% 30%,100% 70%,50% 100%,0 70%,0 30%);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1d2a4a}
+.md:before{content:"";position:absolute;inset:14px;clip-path:inherit;border:0;background:transparent;box-shadow:inset 0 0 0 3px #8a2a22}
+.md b{font:600 92px/1 ElMessiri}.md span{font:500 20px ElMessiri;color:#8a2a22}
+.bd{position:absolute;left:0;right:0;bottom:70px;height:320px;background:#1d2a4a;box-shadow:0 -6px 0 #c9a25a,0 6px 0 #c9a25a,0 -12px 0 #1d2a4a,0 12px 0 #1d2a4a,0 20px 40px rgba(0,0,0,.5)}
+.bd:before,.bd:after{content:"";position:absolute;left:0;right:0;height:16px;background:repeating-linear-gradient(90deg,#c9a25a 0 10px,transparent 10px 20px);opacity:.6}
+.bd:before{top:12px}.bd:after{bottom:12px}
+.rw{position:absolute;left:60px;right:60px;top:40px;display:flex;justify-content:space-between}
+.m{width:170px;text-align:center}
+.m i{display:flex;width:150px;height:150px;margin:20px auto 0;transform:rotate(45deg);background:#8a2a22;box-shadow:inset 0 0 0 5px #8a2a22,inset 0 0 0 8px #f3e6cc,inset 0 0 0 14px #c9a25a;align-items:center;justify-content:center}
+.m i svg{transform:rotate(-45deg)}
+.m b{display:block;margin-top:34px;font:600 25px ElMessiri;color:#f3e6cc}
+.m.on i{background:#c9a25a;box-shadow:inset 0 0 0 5px #c9a25a,inset 0 0 0 8px #f3e6cc,inset 0 0 0 14px #8a2a22,0 0 0 6px #f3e6cc}
+.m.on b{color:#e8c47a}
+%%
+var h='<div class="bg"></div><div class="md"><b>'+T+'</b><span>'+DAY+' · '+HIJ+'</span><span style="color:#1d2a4a;font-size:17px;margin-top:4px">'+PRAY+' '+PRAYIN+'</span></div><div class="bd"><div class="rw">';
+APPS.forEach(function(a,i){var on=i==0;h+='<div class="m'+(on?' on':'')+'"><i>'+ic(a[0],50,on?'#1d2a4a':'#f3e6cc',1.7)+'</i><b>'+a[1]+'</b></div>';});
+$(h+'</div></div>'+grain(.14));

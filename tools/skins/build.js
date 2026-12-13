@@ -30,4 +30,5 @@ function fromNx2() {
 fromNx2();
 fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify({ list: cat }));
 require('./pro/build.js');
+require('./v4/build.js');
 console.log(cat.length, 'interfaces,', cat.reduce(function (a, c) { return a + c.sz; }, 0), 'bytes');

@@ -1,0 +1,20 @@
+body{background:#1a0f06;font-family:Amiri;color:#f3e3c3}
+.bg{position:absolute;inset:0;background:url(img/b02.jpg) center/cover;filter:brightness(.55) saturate(1.1)}
+.ov{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(20,10,2,.1),rgba(20,10,2,.75) 75%)}
+.t{position:absolute;top:70px;left:0;right:0;text-align:center}
+.t .a{font:700 92px/1 ElMessiri;color:#fff3d8;text-shadow:0 6px 30px rgba(0,0,0,.6)}
+.t .b{font:400 24px Amiri;color:#e3c48a;margin-top:10px}
+.beam{position:absolute;left:60px;right:60px;top:380px;height:250px;background:linear-gradient(#5a3418,#3a200c 40%,#2a1606);border-radius:6px;box-shadow:0 30px 60px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,220,160,.2),inset 0 -3px 0 rgba(0,0,0,.4);display:flex;justify-content:space-around;align-items:center;padding:0 20px}
+.beam:before,.beam:after{content:"";position:absolute;left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,#6b4220 0 18px,#4a2a10 18px 22px)}
+.beam:before{top:10px}.beam:after{bottom:10px}
+.w{width:160px;height:170px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:80px 80px 6px 6px;background:radial-gradient(circle at 50% 60%,#ffcf7a,#d9822b 55%,#7a3a10);box-shadow:inset 0 6px 16px rgba(0,0,0,.7),inset 0 0 0 6px #2a1606;color:#2a1606;font:700 21px Tajawal}
+.w:after{content:"";position:absolute;inset:6px;border-radius:74px 74px 2px 2px;background:repeating-linear-gradient(45deg,transparent 0 13px,rgba(42,22,6,.5) 13px 16px),repeating-linear-gradient(-45deg,transparent 0 13px,rgba(42,22,6,.5) 13px 16px)}
+.w > *{position:relative;z-index:2}
+.w.off{background:radial-gradient(circle at 50% 60%,#8a5a2a,#4a2a10 60%,#2a1606);color:#f0d7a4}
+.w.on{box-shadow:inset 0 6px 16px rgba(0,0,0,.5),inset 0 0 0 6px #2a1606,0 0 70px rgba(255,190,90,.65)}
+.ft{position:absolute;bottom:60px;left:80px;right:80px;display:flex;justify-content:space-between;font:400 22px Amiri;color:#c9a46a}
+.ft b{color:#fff3d8;font-weight:700}
+%%
+var h='<div class="bg"></div><div class="ov"></div><div class="t"><div class="a">'+T+'</div><div class="b">'+DAY+' · '+HIJ+' — المشربية</div></div><div class="beam">';
+APPS.forEach(function(a,i){h+='<div class="w '+(i==0?'on':'off')+'">'+ic(a[0],40,null,1.8)+'<span>'+a[1]+'</span></div>';});
+h+='</div><div class="ft"><span>المختار: <b>'+APPS[0][1]+'</b> · '+APPS[0][2]+'</span><span>'+CITY+' '+DEG+' · '+PRAY+' '+PRAYIN+'</span></div>';$(h+grain(.2));

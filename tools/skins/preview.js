@@ -22,6 +22,7 @@ const seed=()=>{
     p.on('pageerror',e=>console.log(id,'ERR',e.message.slice(0,120)));
     await p.addInitScript(seed);
     await p.goto('http://localhost:8765/index.html?preview=1');await p.waitForTimeout(1800);
+    await p.evaluate(()=>{NX.store.base='http://localhost:8766/'});
     if(cat.includes(id)){const js=fs.readFileSync('/home/user/clean-tv/skins/'+id+'.js','utf8');await p.evaluate(j=>{(0,eval)(j)},js);}
     await p.evaluate(id=>{var b=document.getElementById('boot');if(b)b.remove();var s=window.__getSettings();s.skin=id;s.nxBg='skin';NX.use(id);NX.refresh(true)},id);
     await p.waitForTimeout(1800);

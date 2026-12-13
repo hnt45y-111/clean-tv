@@ -1581,7 +1581,7 @@
       else if (c.type === 'clickSound') { settings.clickSound = !!c.value; saveSettings(); }
       else if (c.type === 'saverApps') { settings.saverApps = !!c.value; saveSettings(); }
       else if (c.type === 'paired') toast('تم ربط الموبايل ✅', 4000);
-      else if (c.type === 'update') checkUpdate(true);
+      else if (c.type === 'update') openUpdate();
       else if (c.type === 'live') { if (window.Live) window.Live.open(); }
       else if (c.type === 'ticker') { settings.ticker = !!c.value; saveSettings(); refreshLive(); toast(c.value ? 'اشتغل شريط النتائج' : 'وقف شريط النتائج'); }
       else if (c.type === 'toast') toast(String(c.value || ''), 6000);
@@ -1945,7 +1945,7 @@
       { label: 'عنوان التحكم بالمتصفح', value: HAS_ANDROID && A.remoteUrl ? A.remoteUrl() : '', act: function () {} },
       { head: true, label: 'النظام' },
       { label: 'الظهور فوق التطبيقات (للأذان والتنبيهات)', value: HAS_ANDROID && A.hasOverlay() ? 'مفعّل' : 'غير مفعّل', act: function () { if (HAS_ANDROID && !A.hasOverlay()) A.openOverlaySettings(); } },
-      { label: 'تحديث التطبيق', value: update.available ? 'نسخة جديدة متوفرة!' : 'النسخة ' + nf.format(bn), act: function () { if (update.available || updState() >= 0) startUpdate(); else { toast('جاري الفحص…'); checkUpdate(true); } } }
+      { label: 'تحديث التطبيق', value: update.available ? 'نسخة جديدة متوفرة!' : 'النسخة ' + nf.format(bn), act: function () { openUpdate(); } }
     ];
   }
 
@@ -1989,7 +1989,7 @@
     return [
       { id: 'skin', t: 'الواجهة', ic: 'tv', sub: 'اختار شكل الشاشة الرئيسية · تتحرك وتشوفها بالمعاينة', rows: function () {
         var cur = skinSaved !== null ? skinSaved : (settings.skin || 'classic'), rows = [];
-        if (window.NX && Date.now() - (nxsCats.t || 0) > 300000) { nxsCats.t = Date.now(); NX.store.sync(false, function () { setTimeout(function () { if (window.NXS) NXS.redraw(); }, 50); }); }
+        if (window.NX && Date.now() - (nxsCats.t || 0) > 300000) { nxsCats.t = Date.now(); NX.store.sync(true, function () { setTimeout(function () { if (window.NXS) NXS.redraw(); }, 50); }); }
         /* arrows only move along the list (the screen does not change by itself); OK opens the big picture of the interface with «تطبيق» and «رجوع» */
         function use(id, name, cloud) {
           function done() { skinSaved = null; settings.skin = id; if (window.NX && NX.has(id) && !settings.nxBg) settings.nxBg = 'skin'; saveSettings(); toast('صارت الواجهة: ' + name); publishState(); if (window.NXS && NXS.isOpen()) NXS.redraw(); }
@@ -1998,10 +1998,11 @@
           NX.store.get(id, function (ok) { if (!ok) return toast('تعذّر التنزيل، تأكد من الإنترنت'); done(); });
         }
         function add(id, name, desc, cloud) {
-          var pic = !!(window.NX && (cloud || NX.has(id)));
-          rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : (cloud ? '☁ تنزيل' : ''), img: pic ? NX.store.pv(id) : '', focus: function () {},
+          var pic = !!(window.NX && (cloud || NX.has(id))), nw = !!(window.NX && cloud && NX.store.fresh(id));
+          rows.push({ label: name, desc: desc, value: cur === id ? '✓ المختارة' : nw ? '✦ جديد · ☁ تنزيل' : (cloud ? '☁ تنزيل' : ''), img: pic ? NX.store.pv(id) : '', focus: function () {},
             act: function (k) {
               if (k !== 'ok') return; if (!pic) return use(id, name, false);
+              if (nw) NX.store.see(id);
               var en = NX.store.entry(id), v = (NX.vars && NX.vars[id]) || {}, kind = en ? en.k : ''; if (!kind) NX.list.forEach(function (x) { if (x[0] === id) kind = x[3]; });
               var fl = ''; for (var f in inF) if (inF[f].indexOf(kind) >= 0) fl = (FOLD.filter(function (z) { return z[0] === f; })[0] || [])[1] || '';
               var meta = [['القسم', fl || '—'], ['المصدر', cloud ? 'مكتبة أونلاين' : 'مدمجة بالتطبيق'], ['الحجم', en && en.sz ? Math.max(1, Math.round(en.sz / 1024)) + ' كيلوبايت' : (cloud ? '—' : 'جاهزة')], ['الخلفية', v.dark || (en && en.dark) ? 'داكنة' : 'فاتحة']];
@@ -2010,15 +2011,24 @@
             } }); }
         var FOLD = [['pro', 'الواجهات الاحترافية', 'تصاميم جديدة بقائمة الأقسام والمتابعة والجديد'], ['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'هادئة وبسيطة، تشتغل لحالها وقت الهدوء'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
         var inF = { pro: ['pro'], f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
+        /* folders the site declares in skins/index.json (folders:[{id,n,d,k:[kinds]}]) and a catch-all, so a new kind of interface shows up without an app update */
+        (NX.store.folders || []).forEach(function (f) { if (f && f.id && !inF[f.id]) { FOLD.splice(1, 0, [f.id, f.n || f.id, f.d || '']); inF[f.id] = f.k && f.k.length ? f.k : [f.id]; } });
+        var kAll = []; for (var fk in inF) kAll = kAll.concat(inF[fk]);
+        var etc = []; NX.store.remote().forEach(function (x) { if (kAll.indexOf(x.k) < 0 && etc.indexOf(x.k) < 0) etc.push(x.k); });
+        if (etc.length) { FOLD.splice(FOLD.length - 1, 0, ['etc', 'واجهات إضافية', 'نزلت على الموقع بعد هذا الإصدار']); inF.etc = etc; }
+        var fresh = NX.store.remote().filter(function (x) { return NX.store.fresh(x.id); });
         function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); var ce = NX.store.entry(id); if (ce) kk = ce.k; for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
         function inFolder(f) { var l = NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); NX.store.remote().forEach(function (x) { if (inF[f] && inF[f].indexOf(x.k) >= 0) l.push([x.id, x.n, x.d, x.k, 1]); }); return l; }
         if (skinFolder === undefined) skinFolder = folderOf(cur);
+        if (skinFolder === 'new' && !fresh.length) skinFolder = null;
         if (!skinFolder) {
+          if (fresh.length) rows.push({ label: '✦ جديد بالمتجر', desc: 'واجهات نزلت على الموقع مؤخراً · ' + nf.format(fresh.length) + ' واجهة · تتنزل مباشرة بدون تحديث', value: '›', act: function () { skinFolder = 'new'; if (window.NXS) NXS.setRow(1); } });
           FOLD.forEach(function (f) { var n = f[0] === 'os' ? OS_NAMES.length : inFolder(f[0]).length; rows.push({ label: f[1], desc: f[2] + ' · ' + nf.format(n) + ' واجهة', value: folderOf(cur) === f[0] ? '● فيه المختارة ›' : '›', act: function () { skinFolder = f[0]; if (window.NXS) NXS.setRow(1); } }); });
         } else {
-          var fm = FOLD.filter(function (f) { return f[0] === skinFolder; })[0] || FOLD[0];
+          var fm = skinFolder === 'new' ? ['new', 'جديد بالمتجر'] : FOLD.filter(function (f) { return f[0] === skinFolder; })[0] || FOLD[0];
           rows.push({ label: '‹ كل المجلدات', desc: fm[1], value: '', act: function () { skinFolder = null; if (window.NXS) NXS.setRow(0); } });
           if (skinFolder === 'os') OS_NAMES.forEach(function (x) { add(x[0], x[1], x[0] === 'classic' ? 'الشكل الأصلي لمدير الشاشات' : 'نفس ترتيب شاشة الشركة، بالعربي'); });
+          else if (skinFolder === 'new') fresh.forEach(function (x) { add(x.id, x.n, x.d, 1); });
           else inFolder(skinFolder).forEach(function (x) { add(x[0], x[1], x[2], x[4]); });
         }
         return rows;
@@ -2093,7 +2103,7 @@
         r.push({ label: 'المباريات بالشاشة الرئيسية', desc: 'أيقونة تفتح جدول المباريات، أو ودجت المباراة على الشاشة', value: { icon: 'أيقونة', widget: 'ودجت', off: 'مخفية' }[M.home || 'off'], act: function (k) {
           var v = cycle(['off', 'icon', 'widget'], M.home || 'off', k === 'ArrowRight' ? -1 : 1); set({ home: v }); mtHome(v);
         } });
-        r.push({ label: 'فتح جدول المباريات', desc: 'القناة الناقلة والمعلق والملعب والحكم', value: '›', act: function () { NXS.close(); if (window.Matches) window.Matches.open(); return false; } });
+        r.push({ label: 'فتح جدول المباريات', desc: 'القنوات والنتائج والهدافين والتشكيلة والإحصائيات وجدول الترتيب', value: '›', act: function () { NXS.close(); if (window.Matches) window.Matches.open(); return false; } });
         r.push({ head: true, label: 'النتيجة على الشاشة أثناء المباراة' });
         r.push({ label: 'إظهار النتيجة فوق أي شي', desc: 'تشتغل لحالها وقت مباراة فرقك (حتى فوق البث والتطبيقات)', value: onOff(M.on), act: function () { set({ on: !M.on }); } });
         r.push({ label: 'شكل العرض', desc: 'التفاصيل = النتيجة + تنبيهات صغيرة أسفل الشاشة', value: M.mode === 'icon' ? 'أيقونة صغيرة' : 'تفاصيل', act: function () { set({ mode: M.mode === 'icon' ? 'details' : 'icon' }); } });
@@ -2175,63 +2185,152 @@
   }
 
   // ---------- Update ----------
-  var update = { available: false, n: 0, url: '' };
+  /* one card for the whole journey: searching → what is new (in detail) → downloading → install. It is drawn above everything,
+     the settings screen included: before, the answer opened a list behind the settings, the keys went to that hidden list and
+     the screen looked frozen until HOME closed the settings and showed it. */
+  var update = { available: false, n: 0, url: '', v: '', size: 0, notes: [] };
+  var upd = { el: null, st: '', btn: 0, sc: 0, prev: 'main', p: 0, gen: 0, hideT: null };
+  function updNotes(list, mine) {
+    var seen = {}, secs = {}, order = [];
+    (list || []).forEach(function (r) {
+      if (!/^build-/.test(String(r.tag_name))) return;
+      var n = parseInt(String(r.tag_name).replace(/\D/g, ''), 10) || 0; if (n <= mine) return;
+      var body = String(r.body || '').trim(); if (!body || body === 'APK' || seen[body]) return; seen[body] = 1;
+      var cur = 'تحسينات';
+      body.split(/\r?\n/).forEach(function (ln) {
+        ln = ln.trim(); var h = ln.match(/^#{1,4}\s*(.+)$/);
+        if (h) { cur = h[1].trim(); return; }
+        var it = ln.match(/^[-*•]\s*(.+)$/); if (!it) return;
+        if (!secs[cur]) { secs[cur] = []; order.push(cur); }
+        if (secs[cur].indexOf(it[1]) < 0) secs[cur].push(it[1]);
+      });
+    });
+    return order.map(function (k) { return { t: k, items: secs[k] }; });
+  }
+  window.__updNotes = updNotes;
+  function updIcon(t) { return /ميز|جديد/.test(t) ? '✦' : /ضاف|إضاف/.test(t) ? '+' : /صلاح|حل|مشاكل/.test(t) ? '✓' : '•'; }
+  var UPD_IC = {
+    search: '<svg viewBox="0 0 48 48"><circle cx="21" cy="21" r="11"/><path d="M29 29l9 9"/></svg>',
+    down: '<svg viewBox="0 0 48 48"><path d="M24 9v24M14 24l10 10 10-10M12 40h24"/></svg>',
+    ok: '<svg viewBox="0 0 48 48"><path class="ck" d="M13 25l7 7 15-16"/></svg>',
+    bad: '<svg viewBox="0 0 48 48"><path d="M24 13v14M24 34v1"/></svg>'
+  };
+  function updEl() {
+    if (upd.el) return upd.el;
+    var el = document.createElement('div'); el.id = 'upd';
+    el.innerHTML = '<div class="upd-wrap"><div class="upd-medal"><svg class="upd-ring" viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="54"/><circle class="pg" id="updPg" cx="60" cy="60" r="54"/></svg><div class="upd-ic" id="updIc"></div><b class="upd-pc" id="updPc"></b></div><div class="upd-card">' +
+      '<div class="upd-k" id="updK"></div><div class="upd-v" id="updV"></div><div class="upd-s" id="updS"></div><div class="upd-notes" id="updN"></div><div class="upd-btns" id="updB"></div></div></div>';
+    document.body.appendChild(el); upd.el = el; return el;
+  }
+  function updRing(p) { var c = 2 * Math.PI * 54, pg = $('updPg'); if (pg) { pg.style.strokeDasharray = c; pg.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(1, p))); } }
+  function updShow(st, o) {
+    o = o || {}; var el = updEl();
+    if (layer !== 'upd') { upd.prev = layer; layer = 'upd'; }
+    upd.st = st; upd.btn = 0; upd.sc = 0; clearTimeout(upd.hideT); updPill(-1);
+    el.className = 'on s-' + st;
+    $('updIc').innerHTML = UPD_IC[o.ic || 'down'];
+    $('updK').textContent = o.k || ''; $('updV').textContent = o.v || ''; $('updS').innerHTML = o.s || '';
+    $('updN').innerHTML = o.notes || ''; $('updN').scrollTop = 0;
+    upd.btns = o.btns || [];
+    updBtns(); updRing(st === 'dl' ? upd.p / 100 : st === 'check' ? 0.28 : 1);
+    $('updPc').textContent = st === 'dl' ? fmtPct(upd.p) : '';
+  }
+  function fmtPct(p) { return nf.format(Math.round(p)) + '٪'; }
+  function updBtns() { var b = $('updB'); if (b) b.innerHTML = (upd.btns || []).map(function (x, i) { return '<span class="b' + (i === upd.btn ? ' on' : '') + (i === 0 ? ' pri' : '') + '">' + esc(x[0]) + '</span>'; }).join(''); }
+  function updClose() {
+    if (!upd.el || layer !== 'upd') return;
+    upd.el.className = ''; upd.gen++; clearTimeout(upd.hideT);
+    var pv = upd.prev; layer = pv === 'nxs' && !(window.NXS && NXS.isOpen && NXS.isOpen()) ? 'main' : (pv || 'main');
+    okBlock = Date.now() + 900;
+    if (updState() >= 0 && updState() < 100) updPill(upd.p);
+  }
+  function updKey(k) {
+    var B = upd.btns || [];
+    if (k === 'back') { if (upd.st === 'dl') return updClose(); return updClose(); }
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && B.length > 1) { upd.btn = (upd.btn + (k === 'ArrowLeft' ? 1 : -1) + B.length) % B.length; return updBtns(); }
+    if (k === 'ArrowDown' || k === 'ArrowUp') { var n = $('updN'); if (n) n.scrollTop = Math.max(0, n.scrollTop + (k === 'ArrowDown' ? 90 : -90)); return; }
+    if (k === 'ok') { var x = B[upd.btn]; if (x && x[1]) x[1](); else updClose(); }
+  }
+  function updNotesHtml(notes) {
+    if (!notes.length) return '<div class="upd-sec"><h4><i>✓</i>تحسينات وإصلاحات عامة</h4><p>تحسينات بالسرعة والثبات وتصليح مشاكل صغيرة</p></div>';
+    return notes.map(function (s) { return '<div class="upd-sec"><h4><i>' + updIcon(s.t) + '</i>' + esc(s.t) + '</h4>' + s.items.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div>'; }).join('');
+  }
+  function updAvail() {
+    var mb = update.size ? ' · الحجم ' + nf.format(Math.round(update.size / 1048576)) + ' م.ب' : '';
+    updShow('avail', { ic: 'down', k: 'تحديث جديد متوفر', v: update.v, s: 'عندك الإصدار ' + esc(appVersion()) + mb, notes: updNotesHtml(update.notes),
+      btns: [['تنزيل وتثبيت', startUpdate], ['لاحقاً', updClose]] });
+  }
   function checkUpdate(manual) {
     if (!HAS_ANDROID) return;
-    getJSON('https://api.github.com/repos/hnt45y-111/clean-tv/releases?per_page=40').then(function (list) {
+    var g = ++upd.gen;
+    if (manual) updShow('check', { ic: 'search', k: 'جاري البحث عن تحديث…', s: 'نفحص آخر إصدار على الخادم', btns: [['إلغاء', updClose]] });
+    getJSON('https://api.github.com/repos/hnt45y-111/clean-tv/releases?per_page=30').then(function (list) {
+      if (manual && (g !== upd.gen || upd.st !== 'check' || layer !== 'upd')) return;   /* cancelled while searching */
       /* the repo also holds the phone apps' releases (studio-, mobile-, tawasul-…): the newest one is not always the TV's, so take the newest build-* */
       var j = null; if (list && list.length) for (var q = 0; q < list.length; q++) if (/^build-/.test(String(list[q].tag_name))) { j = list[q]; break; }
-      if (!j) { if (manual) toast(list && list.length ? 'عندك آخر نسخة ✅' : 'ما گدرت أفحص التحديث، تأكد من الإنترنت'); return; }
+      if (!j) {
+        if (manual) { if (list && list.length) updUpToDate(); else updShow('err', { ic: 'bad', k: 'ما گدرت أفحص التحديث', s: 'تأكد من الإنترنت وجرّب مرة ثانية', btns: [['إعادة المحاولة', function () { checkUpdate(true); }], ['إغلاق', updClose]] }); }
+        return;
+      }
       var n = parseInt(String(j.tag_name).replace(/\D/g, ''), 10) || 0, mine = A.buildNumber();
       var asset = (j.assets || []).filter(function (a) { return /\.apk$/.test(a.name); })[0];
       if (n > mine && asset) {
-        update = { available: true, n: n, url: asset.browser_download_url };
-        if (manual || load('updPrompted', 0) !== n) {
-          save('updPrompted', n);
-          var nv = (String(j.name || '').match(/26\.\d+\.\d+/) || [appVersion(n)])[0];
-          openList('تحديث جديد متوفر ✨', 'الإصدار ' + nv + ' جاهز للتثبيت · عندك ' + appVersion(), function () {
-            return [{ label: 'تحديث الآن', value: '⬇', act: function () { closeModal(); startUpdate(); return false; } }, { label: 'لاحقاً', value: '', act: function () { closeModal(); return false; } }];
-          });
-        }
-      } else if (manual) toast('عندك آخر نسخة ✅');
+        update = { available: true, n: n, url: asset.browser_download_url, size: asset.size || 0, v: (String(j.name || '').match(/26\.\d+\.\d+/) || [appVersion(n)])[0], notes: updNotes(list, mine) };
+        if (manual) updAvail();
+        else if (load('updPrompted', 0) !== n && layer === 'main') { save('updPrompted', n); updAvail(); }
+      } else if (manual) updUpToDate();
       if (layer === 'list') renderList();
     });
   }
+  function updUpToDate() {
+    updShow('none', { ic: 'ok', k: 'عندك آخر نسخة', v: appVersion(), s: 'ما كو تحديث جديد هسه', btns: [['تمام', updClose]] });
+    upd.hideT = setTimeout(updClose, 3500);
+  }
   function updState() { try { return A.updateState ? A.updateState() : -1; } catch (e) { return -1; } }
+  /* the settings row and the remote: open the card at the step the update has reached */
+  function openUpdate() {
+    var s = updState();
+    if (s === 100) return askInstall();
+    if (s >= 0) { upd.p = s; return updDl(); }
+    if (update.available) return updAvail();
+    checkUpdate(true);
+  }
+  function updDl() { updShow('dl', { ic: 'down', k: 'ينزل التحديث…', v: update.v, s: 'تگدر تخفي هاي النافذة وتكمّل استعمال الشاشة، ونبلغك من يخلص', btns: [['إخفاء', updClose]] }); }
   function startUpdate() {
-    if (window.NXS && NXS.isOpen && NXS.isOpen()) NXS.close(); layer = 'main';
     var st = updState();
     if (st === 100) return askInstall();
-    if (st >= 0) { toast('التحديث ينزل هسه · ' + st + '%', 3000); return; }
-    toast('بدأ تنزيل التحديث، تگدر تكمّل استعمال الشاشة', 5000); updBar(0); A.installUpdate(update.url);
+    upd.p = st >= 0 ? st : 0; updDl();
+    if (st < 0) A.installUpdate(update.url);
   }
-  /* the progress line along the top of the screen while the update downloads (other apps get the same line from Android) */
-  function updBar(p) {
-    var el = $('updBar');
+  /* the progress: inside the card while it is open, else a small ring in the corner (other apps get Android's own line) */
+  function updPill(p) {
+    var el = $('updPill');
     if (p < 0) { if (el) el.parentNode.removeChild(el); return; }
-    if (!el) { el = document.createElement('div'); el.id = 'updBar'; el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:rgba(10,12,18,.88);color:#fff;font:700 18px/1.4 sans-serif;text-align:center;pointer-events:none;contain:layout paint'; el.innerHTML = '<div style="height:6px;background:rgba(255,255,255,.18);overflow:hidden"><div id="updFill" style="height:6px;width:100%;background:#3dd68c;transform-origin:0 50%;transform:scaleX(0);will-change:transform"></div></div><div id="updTxt" style="padding:4px 0"></div>'; document.body.appendChild(el); }
-    /* a transform, not a width: the bar does not make the page lay itself out again at every step */
-    $('updFill').style.transform = 'scaleX(' + (p / 100) + ')';
-    var t = p >= 100 ? 'التحديث جاهز ✓' : 'تحديث واجهة مدير الشاشات · ' + p + '%';
-    if ($('updTxt').textContent !== t) $('updTxt').textContent = t;
+    if (!el) { el = document.createElement('div'); el.id = 'updPill'; el.innerHTML = '<svg viewBox="0 0 40 40"><circle class="tr" cx="20" cy="20" r="16"/><circle class="pg" cx="20" cy="20" r="16"/></svg><span></span>'; document.body.appendChild(el); }
+    var c = 2 * Math.PI * 16, pg = el.querySelector('.pg'); pg.style.strokeDasharray = c; pg.style.strokeDashoffset = c * (1 - p / 100);
+    var t = p >= 100 ? 'التحديث جاهز ✓' : 'ينزل التحديث · ' + fmtPct(p), sp = el.querySelector('span'); if (sp.textContent !== t) sp.textContent = t;
+  }
+  function updBar(p) {   /* kept for the callers that report progress */
+    upd.p = p < 0 ? 0 : p;
+    if (p < 0) return updPill(-1);
+    if (layer === 'upd' && upd.st === 'dl') { updRing(p / 100); $('updPc').textContent = fmtPct(p); }
+    else updPill(p);
   }
   /* the OK that closes the install question must not reach the tile that is focused behind it (that opened قنواتي) */
   var okBlock = 0, updPending = false;
   function askInstall() {
-    updPending = false; updBar(100);
-    if (window.NXS && NXS.isOpen && NXS.isOpen()) NXS.close();
-    openList('التحديث جاهز ✓', 'نزل التحديث كامل. اضغط «تثبيت» وبعدها وافق بنافذة النظام', function () {
-      return [{ label: 'تثبيت', value: '⬇', act: function () { okBlock = Date.now() + 1500; closeModal(); updBar(-1); toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000); A.installReady(); return false; } },
-              { label: 'بعدين', value: '', act: function () { okBlock = Date.now() + 1500; closeModal(); return false; } }];
-    });
+    updPending = false; updPill(-1);
+    updShow('ready', { ic: 'ok', k: 'التحديث جاهز', v: update.v || '', s: 'اضغط «تثبيت الآن» وبعدها وافق بنافذة النظام', btns: [
+      ['تثبيت الآن', function () { okBlock = Date.now() + 1500; updClose(); toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000); A.installReady(); }],
+      ['بعدين', updClose]] });
   }
   /* the download finished while the user was inside قنواتي or a menu: the install question comes as soon as the home is back and the remote is quiet */
-  setInterval(function () { if (updPending && layer === 'main' && Date.now() - lastInput > 2500 && !(window.NXS && NXS.isOpen && NXS.isOpen())) askInstall(); }, 2000);
+  setInterval(function () { if (updPending && (layer === 'main' || layer === 'nxs') && Date.now() - lastInput > 2500) askInstall(); }, 2000);
   window.onUpdateProgress = function (p) { updBar(p); };
   window.onUpdateStatus = function (s, msg) {
-    if (s === 'ready') { updPending = true; updBar(100); if (layer !== 'main') toast('التحديث جاهز ✓ ارجع للرئيسية للتثبيت', 6000); }
+    if (s === 'ready') { updPending = true; upd.p = 100; if (layer === 'upd' && upd.st === 'dl') askInstall(); else { updPill(100); if (layer !== 'main' && layer !== 'nxs') toast('التحديث جاهز ✓ ارجع للرئيسية للتثبيت', 6000); } }
     else if (s === 'installing') toast('اضغط «تثبيت» بالنافذة اللي راح تطلع', 8000);
-    else if (s === 'fail') { updBar(-1); toast('فشل التحديث' + (msg ? ': ' + msg : '، جرّب مرة ثانية'), 7000); }
+    else if (s === 'fail') { updPill(-1); if (layer === 'upd') updShow('err', { ic: 'bad', k: 'فشل تنزيل التحديث', s: esc(msg || 'جرّب مرة ثانية'), btns: [['إعادة المحاولة', startUpdate], ['إغلاق', updClose]] }); else toast('فشل التحديث' + (msg ? ': ' + msg : '، جرّب مرة ثانية'), 7000); }
   };
 
   // ---------- Search ----------
@@ -2872,6 +2971,7 @@
   function handleKey(k) {
     lastInput = Date.now();
     if (layer === 'ask') return askKey(k);
+    if (layer === 'upd') { if (k === 'ok' && Date.now() < okBlock) return; clickSound(); return updKey(k); }
     if (layer === 'bedtime') { endBedtime(); return; }
     if (layer === 'wiz') return wizKey(k);
     if (layer === 'prof') return profKey(k);
@@ -3233,7 +3333,11 @@
   if (window.NXS) NXS.init(nxApi);
   if (window.NX) { NX.init(nxApi); applySkin(); }
   /* the online library: the catalogue is refreshed in the background, and what is downloaded is kept up to date */
-  if (window.NX) setTimeout(function () { NX.store.sync(false, function () { if (!NX.has(settings.skin) && NX.store.entry(settings.skin)) applySkin(); publishState(); }); }, 4000);
+  if (window.NX) {
+    NX.store.onNew = function (l) { toast('🎨 وصلت ' + nf.format(l.length) + (l.length > 10 ? ' واجهة جديدة' : l.length > 2 ? ' واجهات جديدة' : ' واجهة جديدة') + ' لمتجر الواجهات · الإعدادات ← الواجهة ← جديد بالمتجر'); };
+    setTimeout(function () { NX.store.sync(false, function () { if (!NX.has(settings.skin) && NX.store.entry(settings.skin)) applySkin(); publishState(); }); }, 4000);
+    setInterval(function () { NX.store.sync(false, function () { publishState(); }); }, 3 * 3600 * 1000);   /* a box that stays on still learns about new interfaces */
+  }
 
   // ---------- Start ----------
   try { if (!PREVIEW) save('teamAr', NAMES); } catch (e) {}

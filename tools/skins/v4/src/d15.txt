@@ -1,0 +1,21 @@
+body{background:#f5f6f4;font-family:PlexArabic;color:#111}
+.ph{position:absolute;left:0;top:0;bottom:0;width:620px;background:url(img/b15.jpg) center/cover}
+.gr{position:absolute;right:0;top:0;bottom:0;width:980px;padding:56px 80px 0 70px}
+.top{display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:14px;font:600 15px PlexArabic;letter-spacing:1px}
+.top span:last-child{color:#0a8a7a}
+.big{display:flex;justify-content:space-between;align-items:flex-end;margin:30px 0 26px}
+.big .t{font:300 140px/0.9 Alexandria;letter-spacing:-5px}
+.big .m{text-align:left;font:400 18px PlexArabic;color:#555;line-height:1.7}.big .m b{color:#0a8a7a;font-weight:700}
+table{width:100%;border-collapse:collapse}
+td{padding:13px 0;border-top:1px solid #d6d8d4;font:500 22px PlexArabic;vertical-align:middle}
+td.n{width:60px;font:500 15px PlexMono;color:#999}
+td.i{width:56px}
+td.s{color:#777;font-size:17px}
+td.v{text-align:left;font:500 15px PlexMono;color:#999}
+tr.on td{background:#0a8a7a;color:#fff;border-top-color:#0a8a7a}
+tr.on td.n,tr.on td.s,tr.on td.v{color:#cff3ee}
+tr.on td:first-child{padding-right:14px}tr.on td:last-child{padding-left:14px}
+%%
+var h='<div class="ph"></div><div class="gr"><div class="top"><span>شاشة · العيادة المنزلية للترفيه</span><span>● كل الأنظمة سليمة</span></div><div class="big"><div class="t">'+T+'</div><div class="m">'+DAY+'<br>'+HIJ+'<br><b>'+PRAY+' '+PRAYIN+'</b></div></div><table>';
+APPS.forEach(function(a,i){var on=i==0;h+='<tr'+(on?' class="on"':'')+'><td class="n">0'+(i+1)+'</td><td class="i">'+ic(a[0],30,on?'#fff':'#0a8a7a',1.7)+'</td><td>'+a[1]+'</td><td class="s">'+a[2]+'</td><td class="v">'+(on?'← افتح':'')+'</td></tr>';});
+$(h+'</table></div>');

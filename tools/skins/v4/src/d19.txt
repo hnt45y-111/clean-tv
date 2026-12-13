@@ -1,0 +1,19 @@
+body{background:#1a120c;font-family:Marhey;color:#f3efe6}
+.bg{position:absolute;inset:0;background:url(img/b19.jpg) center/cover}
+.bg2{position:absolute;inset:0;background:linear-gradient(270deg,rgba(26,18,12,.1) 40%,rgba(26,18,12,.5))}
+.bd{position:absolute;top:60px;right:80px;bottom:60px;width:640px;border-radius:8px;background:#22282a radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%);box-shadow:0 0 0 18px #6b4428,0 0 0 20px #3a2414,0 30px 50px rgba(0,0,0,.6);padding:40px 56px}
+.bd:before{content:"";position:absolute;inset:0;background:url(img/b19.jpg);opacity:0}
+.tt{text-align:center;font:400 54px Lemonada;color:#fff;opacity:.92}
+.tt small{display:block;font:400 20px Marhey;color:#e9d9a8;opacity:.85}
+.dv{height:2px;margin:18px 40px 10px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 14px,transparent 14px 22px)}
+.r{display:flex;align-items:baseline;gap:14px;padding:9px 0;font:400 30px Marhey;color:rgba(243,239,230,.85)}
+.r .dt{flex:1;border-bottom:3px dotted rgba(243,239,230,.35);transform:translateY(-6px)}
+.r .p{font:400 22px Marhey;color:#e9d9a8}
+.r.on{color:#ffe28a}.r.on:before{content:"☚";font-size:30px;margin-left:4px;color:#ffe28a}
+.ck{position:absolute;left:90px;bottom:80px;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+.ck b{display:block;font:500 110px/1 ElMessiri}.ck span{font:400 22px Marhey}
+%%
+var h='<div class="bg"></div><div class="bg2"></div><div class="bd"><div class="tt">قائمة اليوم<small>مقهى الشاشة · منذ ٢٠٢٦</small></div><div class="dv"></div>';
+APPS.forEach(function(a,i){h+='<div class="r'+(i==0?' on':'')+'"><span>'+a[1]+'</span><span class="dt"></span><span class="p">'+a[2]+'</span></div>';});
+h+='</div><div class="ck"><b>'+T+'</b><span>'+DAY+' · استكان چاي وقعدة حلوة</span></div>';
+$(h+grain(.12));
