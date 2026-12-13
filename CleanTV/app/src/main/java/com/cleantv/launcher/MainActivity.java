@@ -1131,6 +1131,26 @@ public class MainActivity extends Activity {
             } catch (Throwable t) { return false; }
         }
 
+        /** Top bar «تنظيف الذاكرة»: closes apps running in the background; returns the MB freed. */
+        @JavascriptInterface
+        public int memClean() {
+            try {
+                android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                android.app.ActivityManager.MemoryInfo a = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(a);
+                java.util.HashSet<String> pk = new java.util.HashSet<>();
+                java.util.List<android.app.ActivityManager.RunningAppProcessInfo> ps = am.getRunningAppProcesses();
+                if (ps != null) for (android.app.ActivityManager.RunningAppProcessInfo p : ps) if (p.pkgList != null) java.util.Collections.addAll(pk, p.pkgList);
+                for (android.content.pm.ApplicationInfo ai : getPackageManager().getInstalledApplications(0)) {
+                    if ((ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0) pk.add(ai.packageName);
+                }
+                pk.remove(getPackageName());
+                for (String p : pk) { try { am.killBackgroundProcesses(p); } catch (Throwable ignored) { } }
+                System.gc();
+                android.app.ActivityManager.MemoryInfo b = new android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(b);
+                return (int) Math.max(0, (b.availMem - a.availMem) / 1048576L);
+            } catch (Throwable t) { return -1; }
+        }
+
         /* «صحة الجهاز» */
         @JavascriptInterface
         public String health() { return Health.info(MainActivity.this); }

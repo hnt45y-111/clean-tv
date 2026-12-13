@@ -1024,7 +1024,7 @@
   /* the top bar is customisable: settings.topTools is the user's ordered list, settings.inputsBtn shows «المداخل» in the exact centre */
   var TOP_TOOLS = {
     msgs: ['الرسائل', 'chat'], saver: ['شاشة التوقف', 'moon', 1], search: ['البحث', 'search'], settings: ['إعدادات الجهاز', 'settings'], wifi: ['الواي فاي', 'wifi'],
-    net: ['الشبكة', 'net'], bt: ['البلوتوث', 'bt'], mute: ['كتم الصوت', 'mute'], sleep: ['مؤقت النوم', 'timer'],
+    net: ['الشبكة', 'net'], bt: ['البلوتوث', 'bt'], mem: ['تنظيف الذاكرة', 'broom'], mute: ['كتم الصوت', 'mute'], sleep: ['مؤقت النوم', 'timer'],
     channels: ['قنواتي', 'picture'], matches: ['المباريات', 'ball'], edit: ['تعديل الشاشة', 'edit'], power: ['الطاقة', 'power'], tvpic: ['الصورة', 'picture', 1], tvsound: ['الصوت', 'sound', 1], tvdim: ['تعتيم', 'dim', 1], tvinput: ['المداخل', 'input', 1]
   };
   function topToolList() {
@@ -2283,12 +2283,18 @@
     else hw.err = true;
     hwPaint(); if (layer === 'nxs' && window.NXS) NXS.redraw();
   };
+  function hwBoost() {
+    if (!HAS_ANDROID || !A.memClean) return;
+    toast('جارٍ تسريع الجهاز…');
+    setTimeout(function () { var n = A.memClean(); toast(n < 0 ? 'تعذّر تسريع الجهاز' : n > 0 ? 'تم التسريع · تحرّر ' + nf.format(n) + ' م.ب من الذاكرة' : 'تم إغلاق التطبيقات العاملة في الخلفية'); hwPaint(); if (layer === 'nxs' && window.NXS) NXS.redraw(); }, 300);
+  }
   function hwApps() { if (hw.apps === null && HAS_ANDROID && A.bigApps) { try { hw.apps = JSON.parse(A.bigApps(8)) || []; } catch (e) { hw.apps = []; } } return hw.apps || []; }
   /* alerts: storage or memory almost full, at most once every twelve hours each */
   function hwAlert() {
     if (PREVIEW || !HAS_ANDROID || settings.hwAlerts === false) return;
     var i = hwRead(), st = hwPct(i.stFree, i.stTotal), seen = load('hwAlerted', {}) || {}, now = Date.now();
     if (st >= 92 && now - (seen.st || 0) > 12 * 3600000) { seen.st = now; save('hwAlerted', seen); toast('التخزين شبه ممتلئ · المتاح ' + hwSize(i.stFree) + ' · افتح «صحة الجهاز» من الإعدادات', 9000); }
+    else if (i.ramLow && now - (seen.ram || 0) > 12 * 3600000) { seen.ram = now; save('hwAlerted', seen); toast('الذاكرة شبه ممتلئة · «تسريع الجهاز» من الإعدادات يحرّرها', 9000); }
   }
   setInterval(function () { if (layer === 'main') hwAlert(); }, 15 * 60000);
   setTimeout(hwAlert, 90000);
@@ -2305,6 +2311,7 @@
     r.push({ head: true, label: 'سرعة الإنترنت', card: '<div class="hw-sd' + (run ? ' run' : '') + (hw.err ? ' err' : '') + '"><div class="hw-gg"><svg viewBox="0 0 200 110"><path class="t" d="M20 100 A80 80 0 0 1 180 100" pathLength="100"/><path class="v" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" style="stroke-dasharray:' + Math.round(pc * 100) + ' 100"/></svg><div class="hw-gn"><b>' + (mb > 0 ? nf.format(Math.round(mb)) : '—') + '</b><em>ميغابت/ثانية</em></div></div><div class="hw-gi"><strong>التنزيل</strong><span>' + note + '</span></div></div>' });
     r.push({ label: run ? 'جارٍ الفحص…' : 'ابدأ الفحص', value: '›', act: function () { hwSpeed(); return false; } });
     r.push({ head: true, label: 'الإجراءات' });
+    r.push({ label: 'تسريع الجهاز', desc: 'إغلاق التطبيقات العاملة في الخلفية', value: '›', act: function () { hwBoost(); return false; } });
     r.push({ label: 'إعدادات التخزين', value: '›', act: function () { if (HAS_ANDROID && A.openStorage) A.openStorage(); return false; } });
     r.push({ head: true, label: 'تنظيف الذاكرة المؤقتة · التطبيقات الأكبر حجماً' });
     var big = hwApps();
@@ -3018,6 +3025,11 @@
         else if (id === 'net') { if (HAS_ANDROID && A.openNetwork) A.openNetwork(); }
         else if (id === 'sleep') { if (HAS_ANDROID) tvAction('tvsleep'); }
         else if (id === 'mute') { if (HAS_ANDROID) { A.volume(0); setTimeout(function () { renderTopbar(); nav.refresh(); }, 350); } }
+        else if (id === 'mem') {
+          if (!HAS_ANDROID || !A.memClean) return;
+          toast('أنظف الذاكرة…');
+          setTimeout(function () { var n = A.memClean(); toast(n < 0 ? 'تعذّر تنظيف الذاكرة' : n > 0 ? 'نُظّفت الذاكرة · تحرّر ' + nf.format(n) + ' م.ب' : 'الذاكرة نظيفة ✓'); }, 60);
+        }
         else if (id.indexOf('tv') === 0 && HAS_ANDROID) tvAction(id);
       } else if (kind === 'tool') {
         if (id === 'bg') openPicker();
@@ -3353,6 +3365,7 @@
     else if (id === 'net') { if (HAS_ANDROID && A.openNetwork) A.openNetwork(); }
     else if (id === 'sleep') { if (HAS_ANDROID) { tvAction('tvsleep'); setTimeout(function () { if (window.NX) NX.refresh(); }, 400); } }
     else if (id === 'mute') { if (HAS_ANDROID) A.volume(0); }
+    else if (id === 'mem') { if (HAS_ANDROID && A.memClean) { toast('أنظف الذاكرة…'); setTimeout(function () { var n = A.memClean(); toast(n < 0 ? 'تعذّر تنظيف الذاكرة' : n > 0 ? 'تحرّر ' + nf.format(n) + ' م.ب' : 'الذاكرة نظيفة'); }, 60); } }
     else if (id.indexOf('tv') === 0 && HAS_ANDROID) tvAction(id);
   }
   function nxWidget(id) {
