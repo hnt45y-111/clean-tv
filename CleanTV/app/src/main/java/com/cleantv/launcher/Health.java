@@ -103,29 +103,83 @@ public class Health {
         return a.toString();
     }
 
-    /** a download test against Cloudflare's speed endpoint, up to ~8 seconds; reports through window.onSpeed(mbps, done) */
+    /** the test source: Fast.com (Netflix servers) first, Cloudflare when Fast.com cannot be reached */
+    static String httpText(String u) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(u).openConnection();
+        con.setConnectTimeout(8000); con.setReadTimeout(8000);
+        con.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) CleanTV");
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        InputStream in = con.getInputStream(); byte[] b = new byte[8192]; int n;
+        while ((n = in.read(b)) > 0) { o.write(b, 0, n); if (o.size() > 600000) break; }
+        in.close(); con.disconnect();
+        return o.toString("UTF-8");
+    }
+
+    /** the download targets Fast.com would use: its page names a script, the script holds a token, the API lists the servers */
+    static String[] fastTargets() {
+        try {
+            String html = httpText("https://fast.com/");
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("src=\"(/app-[^\"]+\\.js)\"").matcher(html);
+            if (!m.find()) return null;
+            String js = httpText("https://fast.com" + m.group(1));
+            java.util.regex.Matcher t = java.util.regex.Pattern.compile("token:\"([A-Za-z0-9]+)\"").matcher(js);
+            if (!t.find()) return null;
+            String api = httpText("https://api.fast.com/netflix/speedtest/v2?https=true&token=" + t.group(1) + "&urlCount=3");
+            java.util.regex.Matcher u = java.util.regex.Pattern.compile("\"url\":\"([^\"]+)\"").matcher(api);
+            java.util.ArrayList<String> l = new java.util.ArrayList<>();
+            while (u.find()) l.add(u.group(1).replace("\\/", "/"));
+            return l.isEmpty() ? null : l.toArray(new String[0]);
+        } catch (Throwable e) { return null; }
+    }
+
+    /** downloads from every target at once for about 8 seconds and reports the running speed through window.onSpeed(mbps, done) */
+    static double measure(final String[] urls) {
+        final java.util.concurrent.atomic.AtomicLong bytes = new java.util.concurrent.atomic.AtomicLong();
+        final long start = System.currentTimeMillis();
+        final boolean[] stop = { false };
+        java.util.ArrayList<Thread> ts = new java.util.ArrayList<>();
+        for (final String u : urls) {
+            Thread t = new Thread(() -> {
+                try {
+                    HttpURLConnection con = (HttpURLConnection) new URL(u).openConnection();
+                    con.setConnectTimeout(8000); con.setReadTimeout(8000);
+                    con.setRequestProperty("User-Agent", "CleanTV/4.0");
+                    InputStream in = con.getInputStream(); byte[] buf = new byte[65536]; int n;
+                    while (!stop[0] && (n = in.read(buf)) > 0) bytes.addAndGet(n);
+                    try { in.close(); con.disconnect(); } catch (Throwable ignored) { }
+                } catch (Throwable ignored) { }
+            });
+            t.start(); ts.add(t);
+        }
+        double best = -1; long lastRep = start, mark = 0, markAt = 0;
+        while (System.currentTimeMillis() - start < 8000) {
+            try { Thread.sleep(250); } catch (Throwable e) { break; }
+            long now = System.currentTimeMillis(), got = bytes.get();
+            if (markAt == 0 && now - start > 1200) { mark = got; markAt = now; }   /* the first second is connection set-up: leave it out */
+            if (markAt > 0 && now > markAt) {
+                best = (got - mark) * 8.0 / ((now - markAt) / 1000.0) / 1e6;
+                if (now - lastRep > 400) { lastRep = now; MainActivity.js("window.onSpeed && window.onSpeed(" + String.format(java.util.Locale.US, "%.1f", best) + ",0)"); }
+            }
+            boolean alive = false; for (Thread t : ts) if (t.isAlive()) alive = true;
+            if (!alive) break;
+        }
+        stop[0] = true;
+        return best;
+    }
+
     static void speed(final Context c) {
         if (speedRunning) return;
         speedRunning = true;
         new Thread(() -> {
             double best = -1;
             try {
-                long start = System.currentTimeMillis(), got = 0, lastRep = start;
-                HttpURLConnection con = (HttpURLConnection) new URL("https://speed.cloudflare.com/__down?bytes=100000000").openConnection();
-                con.setConnectTimeout(10000); con.setReadTimeout(10000);
-                con.setRequestProperty("User-Agent", "CleanTV/4.0");
-                InputStream in = con.getInputStream();
-                byte[] buf = new byte[65536]; int n;
-                long t0 = 0;
-                while ((n = in.read(buf)) > 0) {
-                    long now = System.currentTimeMillis();
-                    if (t0 == 0) { t0 = now; got = 0; continue; }   /* the first chunk carries the connection set-up: leave it out */
-                    got += n;
-                    if (now - lastRep > 400 && now > t0) { lastRep = now; best = got * 8.0 / ((now - t0) / 1000.0) / 1e6; MainActivity.js("window.onSpeed && window.onSpeed(" + String.format(java.util.Locale.US, "%.1f", best) + ",0)"); }
-                    if (now - start > 8000) break;
+                String[] f = fastTargets();
+                if (f != null) { MainActivity.js("window.onSpeedSrc && window.onSpeedSrc('Fast.com')"); best = measure(f); }
+                if (best <= 0) {
+                    MainActivity.js("window.onSpeedSrc && window.onSpeedSrc('Cloudflare')");
+                    best = measure(new String[] { "https://speed.cloudflare.com/__down?bytes=100000000", "https://speed.cloudflare.com/__down?bytes=100000001" });
                 }
-                try { in.close(); con.disconnect(); } catch (Throwable ignored) { }
-            } catch (Throwable t) { if (best < 0) best = -1; }
+            } catch (Throwable t) { best = -1; }
             speedRunning = false;
             MainActivity.js("window.onSpeed && window.onSpeed(" + String.format(java.util.Locale.US, "%.1f", best) + ",1)");
         }).start();

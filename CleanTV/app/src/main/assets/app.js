@@ -2261,16 +2261,15 @@
   }
   function hwSpeed() {
     if (!HAS_ANDROID) return toast('فحص السرعة يعمل على الشاشة فقط');
-    var i = hwRead();
-    if (i.ookla && A.openOokla && A.openOokla()) return;
-    if (!A.speedTest) return;
-    hw.live = 0; toast('جارٍ فحص سرعة الإنترنت…', 9000); A.speedTest(); hwPaint();
+    if (!A.speedTest || hw.live >= 0) return;
+    hw.live = 0; hw.err = false; hw.src = 'Fast.com'; A.speedTest(); hwPaint(); if (layer === 'nxs' && window.NXS) NXS.redraw();
   }
+  window.onSpeedSrc = function (n) { hw.src = n; if (layer === 'nxs' && window.NXS) NXS.redraw(); };
   window.onSpeed = function (m, done) {
     if (!done) { hw.live = m; hwPaint(); if (layer === 'nxs' && window.NXS) NXS.redraw(); return; }
     hw.live = -1;
-    if (m > 0) { hw.sp = { m: m, t: Date.now() }; save('hwSpeed', hw.sp); toast('سرعة الإنترنت: ' + nf.format(Math.round(m)) + ' ميغابت/ثانية', 6000); }
-    else toast('تعذّر فحص السرعة، تحقّق من الاتصال', 5000);
+    if (m > 0) { hw.sp = { m: m, t: Date.now(), src: hw.src || 'Fast.com' }; hw.err = false; save('hwSpeed', hw.sp); }
+    else hw.err = true;
     hwPaint(); if (layer === 'nxs' && window.NXS) NXS.redraw();
   };
   function hwBoost() {
@@ -2296,9 +2295,11 @@
       k('الذاكرة', nf.format(ram) + '٪', 'مستخدمة من ' + hwSize(i.ramTotal), ram, ram >= 90 ? '#ef4444' : '#34d399') +
       k('الشبكة', w[0], i.wifi && i.wifi.rssi ? '<bdi dir=ltr>' + i.wifi.rssi + ' dBm</bdi>' : '', w[1] * 25, '#60a5fa') +
       k('مدة التشغيل', hwUp(i.up), '', null) + '</div>' });
+    var run = hw.live >= 0, mb = run ? hw.live : hw.sp ? hw.sp.m : 0, pc = Math.min(1, Math.sqrt(mb / 500)),
+        note = run ? 'جارٍ الفحص عبر ' + (hw.src || 'Fast.com') : hw.err ? 'تعذّر الوصول إلى خادم الفحص، تحقّق من الاتصال' : hw.sp ? 'آخر فحص منذ ' + hwAgo(hw.sp.t) + ' · ' + (hw.sp.src || 'Fast.com') : 'اضغط «ابدأ الفحص» لقياس سرعة التنزيل';
+    r.push({ head: true, label: 'سرعة الإنترنت', card: '<div class="hw-sd' + (run ? ' run' : '') + (hw.err ? ' err' : '') + '"><div class="hw-gg"><svg viewBox="0 0 200 110"><path class="t" d="M20 100 A80 80 0 0 1 180 100" pathLength="100"/><path class="v" d="M20 100 A80 80 0 0 1 180 100" pathLength="100" style="stroke-dasharray:' + Math.round(pc * 100) + ' 100"/></svg><div class="hw-gn"><b>' + (mb > 0 ? nf.format(Math.round(mb)) : '—') + '</b><em>ميغابت/ثانية</em></div></div><div class="hw-gi"><strong>التنزيل</strong><span>' + note + '</span></div></div>' });
+    r.push({ label: run ? 'جارٍ الفحص…' : 'ابدأ الفحص', value: '›', act: function () { hwSpeed(); return false; } });
     r.push({ head: true, label: 'الإجراءات' });
-    var sp = hw.live >= 0 ? 'جارٍ الفحص · ' + nf.format(Math.round(hw.live)) + ' ميغابت' : hw.sp ? 'آخر نتيجة: ' + nf.format(Math.round(hw.sp.m)) + ' ميغابت' : '›';
-    r.push({ label: 'فحص سرعة الإنترنت', desc: i.ookla ? 'بتطبيق Speedtest من Ookla' : '', value: sp, act: function () { hwSpeed(); return false; } });
     r.push({ label: 'تسريع الجهاز', desc: 'إغلاق التطبيقات العاملة في الخلفية', value: '›', act: function () { hwBoost(); return false; } });
     r.push({ label: 'إعدادات التخزين', value: '›', act: function () { if (HAS_ANDROID && A.openStorage) A.openStorage(); return false; } });
     r.push({ head: true, label: 'تنظيف الذاكرة المؤقتة · التطبيقات الأكبر حجماً' });
