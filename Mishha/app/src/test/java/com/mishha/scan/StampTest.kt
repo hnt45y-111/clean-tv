@@ -62,8 +62,9 @@ class StampTest {
         f.copyTo(File(out, "inbox.png"), true)
         val b = load(f)
         // the date (middle band) is red, the name (top band) is not
-        assertTrue("red date", redPixels(b, 0.40f, 0.74f) > 500)
-        assertEquals(0, redPixels(b, 0.05f, 0.34f))
+        assertTrue("red date", redPixels(b, 0.48f, 0.66f) > 500)
+        assertEquals(0, redPixels(b, 0.05f, 0.40f))
+        assertEquals(0, redPixels(b, 0.72f, 0.95f))
         // the number is remembered and the next one is offered
         assertEquals("126", Stamps.inboxList().first().nextNumber())
         // ink: not a flat colour
@@ -74,6 +75,18 @@ class StampTest {
         Stamps.pressNumber(ctx, "347", Ink.BLUE, true).copyTo(File(out, "number.png"), true)
         Stamps.makeClassic(ctx, listOf("شركة الرافدين للتجارة العامة", "الحسابات"), true, Ink.PURPLE, true, true, File(out, "round.png"))
         Stamps.makeClassic(ctx, listOf("مدفوع", ""), false, Ink.RED, true, false, File(out, "rect.png"))
+        // every font draws, at about the same size
+        for (f in StampFonts.ALL) {
+            val o = File(out, "font-${f.key}.png")
+            Stamps.renderInbox(ctx, tpl.copy(font = f.key), LocalDate.of(2026, 12, 13), "125", o, 3)
+            Stamps.pressNumber(ctx, "347", Ink.BLUE, true, f.key, File(out, "number-${f.key}.png"), 3)
+            Stamps.pressWord(ctx, "أرشفت", Ink.BLUE, f.key, File(out, "archived-${f.key}.png"), 3)
+            assertTrue("${f.key} date", redPixels(load(o), 0.48f, 0.66f) > 500)
+        }
+        // the number circle holds the number only: nothing above it but the ring
+        val nb = load(File(out, "number-plex.png")); var top = 0
+        for (y in (nb.height * 0.12f).toInt() until (nb.height * 0.28f).toInt()) for (x in (nb.width * 0.35f).toInt() until (nb.width * 0.65f).toInt()) if ((nb.getPixel(x, y) ushr 24) > 100) top++
+        assertEquals(0, top)
         val stroke = (0..60).map { androidx.compose.ui.geometry.Offset(20f + it * 5f, 80f + 30f * kotlin.math.sin(it / 6f)) }
         assertTrue(Stamps.saveSignature(listOf(stroke), 0xFF0B1F3A.toInt(), 6f, File(out, "sig.png")))
     }

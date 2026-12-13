@@ -18,6 +18,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 /** The app without the native libraries (OpenCV / Tesseract are not loaded on the JVM). */
 class ShotApp : Application() {
@@ -86,5 +88,28 @@ class UiShotTest {
         rule.waitForIdle(); Thread.sleep(300); shot("8-stamps")
         rule.onNodeWithText("ختم وارد جديد").assertExists()
         rule.onNodeWithText("أرشفت").assertExists()
+    
+        // font choice for stamps
+        rule.runOnUiThread {
+            rule.activity.setContent { com.mishha.scan.ui.MishhaTheme { androidx.compose.material3.Surface { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) {
+                com.mishha.scan.ui.FontPicker("ruqaa") {}
+            } } } }
+        }
+        shot("9-fonts")
+
+        // the document viewer and its edit mode
+        for ((name, edits) in listOf("sample.docx" to "a-word", "sample.xlsx" to "b-excel", "sample.pptx" to "c-slides")) {
+            val f = File(Storage.tmpDir, "open-$name").also { File("src/test/resources/office/$name").copyTo(it, true) }
+            rule.runOnUiThread {
+                com.mishha.scan.ui.OfficeSession.name = "تقرير.${name.substringAfter('.')}"
+                com.mishha.scan.ui.OfficeSession.uri = null
+                com.mishha.scan.ui.OfficeSession.file = f
+                rule.activity.setContent { com.mishha.scan.ui.MishhaTheme { com.mishha.scan.ui.OfficeScreen(androidx.navigation.compose.rememberNavController()) } }
+            }
+            rule.waitForIdle()
+            Thread.sleep(1000); rule.waitForIdle(); shot("10$edits-view")
+            rule.onNodeWithText("تعديل").performClick()
+            rule.waitForIdle(); Thread.sleep(300); shot("10$edits-edit")
+        }
     }
 }

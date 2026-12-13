@@ -77,6 +77,34 @@ object Ink {
     }
 }
 
+/** Arabic fonts offered for stamps (all under the SIL Open Font Licence, see assets/licenses). */
+object StampFonts {
+    data class F(val key: String, val ar: String, val en: String, val res: Int)
+    const val DEFAULT = "plex"
+    val ALL = listOf(
+        F("plex", "بلكس", "Plex", R.font.plex_bold),
+        F("amiri", "أميري", "Amiri", R.font.amiri),
+        F("ruqaa", "رقعة", "Ruqaa", R.font.ruqaa),
+        F("tajawal", "تجوال", "Tajawal", R.font.tajawal),
+        F("almarai", "المراعي", "Almarai", R.font.almarai),
+        F("scheherazade", "شهرزاد", "Scheherazade", R.font.scheherazade),
+        F("lateef", "لطيف", "Lateef", R.font.lateef),
+        F("harmattan", "هرمتان", "Harmattan", R.font.harmattan),
+        F("mirza", "ميرزا", "Mirza", R.font.mirza),
+        F("lalezar", "لاله‌زار", "Lalezar", R.font.lalezar),
+        F("rakkas", "رقّاص", "Rakkas", R.font.rakkas),
+        F("katibeh", "كاتبة", "Katibeh", R.font.katibeh),
+        F("jomhuria", "جمهورية", "Jomhuria", R.font.jomhuria),
+    )
+    fun of(key: String) = ALL.firstOrNull { it.key == key } ?: ALL[0]
+    fun typeface(context: Context, key: String): Typeface =
+        runCatching { ResourcesCompat.getFont(context, of(key).res) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+
+    /** The font last chosen for the ready-made stamps. */
+    fun last(context: Context): String = context.getSharedPreferences("mishha", Context.MODE_PRIVATE).getString("stampFont", DEFAULT) ?: DEFAULT
+    fun remember(context: Context, key: String) { context.getSharedPreferences("mishha", Context.MODE_PRIVATE).edit().putString("stampFont", key).apply() }
+}
+
 /** The "incoming mail" stamp: department name, the date it was stamped (red) and the incoming number. */
 data class InboxStamp(
     val id: String,
@@ -85,10 +113,11 @@ data class InboxStamp(
     val dateColor: Int = Ink.RED,
     val arabicDigits: Boolean = true,
     val label: String = "وارد",
-    val lastNumber: String = ""
+    val lastNumber: String = "",
+    val font: String = StampFonts.DEFAULT
 ) {
     fun toJson(): String = JSONObject().apply {
-        put("name", name); put("color", color); put("dateColor", dateColor); put("arabicDigits", arabicDigits); put("label", label); put("lastNumber", lastNumber)
+        put("name", name); put("color", color); put("dateColor", dateColor); put("arabicDigits", arabicDigits); put("label", label); put("lastNumber", lastNumber); put("font", font)
     }.toString()
 
     /** The number to suggest next time: one more than the last one used, when it was a number. */
@@ -103,7 +132,7 @@ data class InboxStamp(
         fun fromJson(id: String, s: String): InboxStamp? = runCatching {
             val o = JSONObject(s)
             InboxStamp(id, o.getString("name"), o.optInt("color", Ink.BLUE), o.optInt("dateColor", Ink.RED),
-                o.optBoolean("arabicDigits", true), o.optString("label", "وارد"), o.optString("lastNumber", ""))
+                o.optBoolean("arabicDigits", true), o.optString("label", "وارد"), o.optString("lastNumber", ""), o.optString("font", StampFonts.DEFAULT))
         }.getOrNull()
     }
 }
@@ -145,60 +174,86 @@ object Stamps {
     }
 
     fun renderInbox(context: Context, t: InboxStamp, date: LocalDate, number: String, out: File, seed: Long) {
-        val bold = ResourcesCompat.getFont(context, R.font.plex_bold) ?: Typeface.DEFAULT_BOLD
-        val semi = ResourcesCompat.getFont(context, R.font.plex_semibold) ?: Typeface.DEFAULT_BOLD
-        val W = 1000; val H = 860
+        val tf = StampFonts.typeface(context, t.font)
+        val W = 1000; val H = 820
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         fun digits(s: String) = if (t.arabicDigits) toArabicDigits(s) else s
 
-        // frame: heavy outer line, thin inner line
-        val line = Ink.paint(t.color).apply { style = Paint.Style.STROKE }
-        line.strokeWidth = 16f; c.drawRoundRect(RectF(14f, 14f, W - 14f, H - 14f), 18f, 18f, line)
-        line.strokeWidth = 5f; c.drawRoundRect(RectF(40f, 40f, W - 40f, H - 40f), 10f, 10f, line)
-        val inL = 40f; val inR = W - 40f; val inT = 40f; val inB = H - 40f
-        val y1 = inT + (inB - inT) * 0.36f       // under the name
-        val y2 = inT + (inB - inT) * 0.74f       // under the date
-        line.strokeWidth = 5f
-        c.drawLine(inL, y1, inR, y1, line); c.drawLine(inL, y2, inR, y2, line)
+        // one plain frame; inside, the three lines simply sit one under the other
+        val line = Ink.paint(t.color).apply { style = Paint.Style.STROKE; strokeWidth = 16f }
+        c.drawRoundRect(RectF(14f, 14f, W - 14f, H - 14f), 20f, 20f, line)
+        val inL = 70f; val inR = W - 70f
 
-        // 1. department name, as large as fits (up to two lines)
-        val nameP = Ink.paint(t.color).apply { typeface = bold }
-        fitCentered(c, t.name.ifBlank { "اسم الدائرة" }, nameP, RectF(inL + 26, inT + 14, inR - 26, y1 - 14), 2, 112f)
+        // 1. department name (up to two lines)
+        val nameP = Ink.paint(t.color).apply { typeface = tf }
+        fitName(c, t.name.ifBlank { "اسم الدائرة" }, nameP, RectF(inL, 60f, inR, 320f))
 
-        // 2. the date: day | month | year, right to left, labels small and the figures in red
-        val cols = listOf("يوم" to "%02d".format(date.dayOfMonth), "شهر" to "%02d".format(date.monthValue), "سنة" to date.year.toString())
-        val colW = (inR - inL) / 3
-        val lab = Ink.paint(t.color).apply { typeface = semi; textSize = 46f; textAlign = Paint.Align.CENTER }
-        val fig = Ink.paint(t.dateColor).apply { typeface = bold; textAlign = Paint.Align.CENTER }
-        for ((k, col) in cols.withIndex()) {
-            val cx = inR - colW * (k + 0.5f)          // first column on the right
-            if (k > 0) c.drawLine(inR - colW * k, y1 + 18, inR - colW * k, y2 - 18, line)
-            c.drawText(col.first, cx, y1 + 62f, lab)
-            fig.textSize = if (k == 2) 118f else 132f
-            while (fig.measureText(digits(col.second)) > colW - 40 && fig.textSize > 30) fig.textSize -= 4
-            c.drawText(digits(col.second), cx, y2 - 34f, fig)
-        }
+        // 2. the day of stamping, in red: 13 / 12 / 2026
+        val d = digits("%02d / %02d / %d".format(date.dayOfMonth, date.monthValue, date.year))
+        fitLine(c, d, Ink.paint(t.dateColor).apply { typeface = tf }, W / 2f, 470f, inR - inL, 120f)
 
-        // 3. incoming number (left blank as a dotted line when not given, for writing by hand)
-        val numP = Ink.paint(t.color).apply { typeface = bold; textSize = 64f }
+        // 3. incoming number (a dotted space to write by hand when not given)
+        val numP = Ink.paint(t.color).apply { typeface = tf }
         val lbl = "رقم ال${t.label}:"
-        val rowY = (y2 + inB) / 2 + 22f
-        val lw = numP.measureText(lbl)
-        numP.textAlign = Paint.Align.RIGHT
-        c.drawText(lbl, inR - 34f, rowY, numP)
-        val fieldR = inR - 34f - lw - 24f; val fieldL = inL + 34f
+        val rowY = 660f
         if (number.isBlank()) {
-            val dots = Ink.paint(t.color).apply { style = Paint.Style.STROKE; strokeWidth = 5f; pathEffect = DashPathEffect(floatArrayOf(4f, 14f), 0f); strokeCap = Paint.Cap.ROUND }
-            c.drawLine(fieldL, rowY + 6f, fieldR, rowY + 6f, dots)
-        } else {
-            val np = Ink.paint(t.color).apply { typeface = bold; textSize = 100f; textAlign = Paint.Align.CENTER }
-            while (np.measureText(digits(number)) > fieldR - fieldL && np.textSize > 30) np.textSize -= 4
-            c.drawText(digits(number), (fieldL + fieldR) / 2, rowY + 4f, np)
-        }
+            val w = fitLine(c, "$lbl                ", numP, W / 2f, rowY, inR - inL, 96f)
+            val dots = Ink.paint(t.color).apply { style = Paint.Style.STROKE; strokeWidth = 6f; pathEffect = DashPathEffect(floatArrayOf(4f, 15f), 0f); strokeCap = Paint.Cap.ROUND }
+            c.drawLine(W / 2f - w / 2f, rowY + 46f, W / 2f - w / 2f + w * 0.52f, rowY + 46f, dots)
+        } else fitLine(c, "$lbl ${digits(number)}", numP, W / 2f, rowY, inR - inL, 108f)
 
         Ink.press(bmp, seed, 0.55f)
         Imaging.savePng(bmp, out); bmp.recycle()
+    }
+
+    /**
+     * One line of text centred on ([cx], [cy]); its letters (not the font's line box) are made as tall
+     * as [maxH] or as wide as [maxW], whichever comes first, so every font looks the same size.
+     * Returns the drawn width.
+     */
+    private fun fitLine(c: Canvas, text: String, p: TextPaint, cx: Float, cy: Float, maxW: Float, maxH: Float): Float {
+        p.textAlign = Paint.Align.LEFT
+        p.textSize = 100f
+        val b = Rect(); p.getTextBounds(text, 0, text.length, b)
+        val w0 = p.measureText(text).coerceAtLeast(1f)
+        val h0 = b.height().coerceAtLeast(1).toFloat()
+        val k = min(maxW / w0, maxH / h0)
+        p.textSize = 100f * k
+        p.getTextBounds(text, 0, text.length, b)
+        val w = p.measureText(text)
+        c.drawText(text, cx - w / 2f, cy - b.exactCenterY(), p)
+        return w
+    }
+
+    /**
+     * The name on one line, or on two balanced lines when one would be too small. Sized by the letters
+     * themselves, so tall-spaced fonts are not shrunk.
+     */
+    private fun fitName(c: Canvas, text: String, p: TextPaint, r: RectF) {
+        p.textAlign = Paint.Align.LEFT; p.textSize = 100f
+        val b = Rect()
+        fun scale(lines: List<String>, maxH: Float) = lines.minOf { l ->
+            p.getTextBounds(l, 0, l.length, b)
+            min(r.width() / p.measureText(l).coerceAtLeast(1f), maxH / b.height().coerceAtLeast(1))
+        }
+        val words = text.trim().split(Regex("\\s+"))
+        val one = listOf(text.trim())
+        var best = one; var bestK = scale(one, r.height() * 0.58f)
+        if (words.size > 1 && bestK * 100f < 100f) {
+            val splits = (1 until words.size).map { i -> listOf(words.take(i).joinToString(" "), words.drop(i).joinToString(" ")) }
+            // the most even split reads naturally
+            val two = splits.minBy { abs(p.measureText(it[0]) - p.measureText(it[1])) }
+            val k = scale(two, r.height() * 0.46f)
+            if (k > bestK) { best = two; bestK = k }
+        }
+        p.textSize = 100f * bestK
+        val slot = r.height() / best.size
+        for ((i, l) in best.withIndex()) {
+            p.getTextBounds(l, 0, l.length, b)
+            val w = p.measureText(l)
+            c.drawText(l, r.centerX() - w / 2f, r.top + slot * (i + 0.5f) - b.exactCenterY(), p)
+        }
     }
 
     /** Text centred in [r] on up to [maxLines] lines, shrunk until it fits. */
@@ -220,45 +275,33 @@ object Stamps {
 
     private fun placed(prefix: String) = File(File(dir(), "placed").apply { mkdirs() }, "${prefix}_${System.currentTimeMillis()}.png")
 
-    /** Small square stamp with one word, e.g. «أرشفت». */
-    fun pressWord(context: Context, word: String, color: Int): File {
-        val out = placed("word")
-        val bold = ResourcesCompat.getFont(context, R.font.plex_bold) ?: Typeface.DEFAULT_BOLD
-        val W = 640; val H = 640
+    /** Small rectangular stamp with one word, e.g. «أرشفت». */
+    fun pressWord(context: Context, word: String, color: Int, font: String = StampFonts.DEFAULT, out: File = placed("word"), seed: Long = System.nanoTime()): File {
+        val W = 760; val H = 300
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val line = Ink.paint(color).apply { style = Paint.Style.STROKE }
-        line.strokeWidth = 16f; c.drawRoundRect(RectF(14f, 14f, W - 14f, H - 14f), 16f, 16f, line)
-        line.strokeWidth = 5f; c.drawRoundRect(RectF(40f, 40f, W - 40f, H - 40f), 8f, 8f, line)
-        val p = Ink.paint(color).apply { typeface = bold; textAlign = Paint.Align.CENTER; textSize = 190f }
-        while (p.measureText(word) > W - 130 && p.textSize > 30) p.textSize -= 4
-        c.drawText(word, W / 2f, H / 2f + p.textSize * 0.34f, p)
-        Ink.press(bmp, System.nanoTime(), 0.5f)
+        val line = Ink.paint(color).apply { style = Paint.Style.STROKE; strokeWidth = 14f }
+        c.drawRoundRect(RectF(12f, 12f, W - 12f, H - 12f), 16f, 16f, line)
+        fitLine(c, word, Ink.paint(color).apply { typeface = StampFonts.typeface(context, font) }, W / 2f, H / 2f, W - 150f, 150f)
+        Ink.press(bmp, seed, 0.5f)
         Imaging.savePng(bmp, out); bmp.recycle()
         return out
     }
 
-    /** Round stamp for the letter's number («العدد»). */
-    fun pressNumber(context: Context, number: String, color: Int, arabicDigits: Boolean, label: String = "العدد"): File {
-        val out = placed("number")
-        val bold = ResourcesCompat.getFont(context, R.font.plex_bold) ?: Typeface.DEFAULT_BOLD
+    /** Round stamp with only the letter's number in it. */
+    fun pressNumber(context: Context, number: String, color: Int, arabicDigits: Boolean, font: String = StampFonts.DEFAULT,
+                    out: File = placed("number"), seed: Long = System.nanoTime()): File {
         val W = 800; val cx = W / 2f
         val bmp = Bitmap.createBitmap(W, W, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val line = Ink.paint(color).apply { style = Paint.Style.STROKE }
-        line.strokeWidth = 16f; c.drawCircle(cx, cx, 384f, line)
-        line.strokeWidth = 5f; c.drawCircle(cx, cx, 352f, line)
-        line.strokeWidth = 5f; c.drawLine(cx - 250f, cx - 96f, cx + 250f, cx - 96f, line)
-        val lab = Ink.paint(color).apply { typeface = bold; textAlign = Paint.Align.CENTER; textSize = 96f }
-        c.drawText(label, cx, cx - 140f, lab)
+        val line = Ink.paint(color).apply { style = Paint.Style.STROKE; strokeWidth = 16f }
+        c.drawCircle(cx, cx, 384f, line)
         val n = if (arabicDigits) toArabicDigits(number) else number
-        val p = Ink.paint(color).apply { typeface = bold; textAlign = Paint.Align.CENTER; textSize = 190f }
-        while (p.measureText(n) > 520f && p.textSize > 30) p.textSize -= 4
         if (n.isBlank()) {
             val dots = Ink.paint(color).apply { style = Paint.Style.STROKE; strokeWidth = 6f; pathEffect = DashPathEffect(floatArrayOf(4f, 16f), 0f); strokeCap = Paint.Cap.ROUND }
-            c.drawLine(cx - 200f, cx + 110f, cx + 200f, cx + 110f, dots)
-        } else c.drawText(n, cx, cx + 120f, p)
-        Ink.press(bmp, System.nanoTime(), 0.5f)
+            c.drawLine(cx - 200f, cx + 60f, cx + 200f, cx + 60f, dots)
+        } else fitLine(c, n, Ink.paint(color).apply { typeface = StampFonts.typeface(context, font) }, cx, cx, 540f, 260f)
+        Ink.press(bmp, seed, 0.5f)
         Imaging.savePng(bmp, out); bmp.recycle()
         return out
     }
@@ -269,8 +312,9 @@ object Stamps {
      * Round: the name runs around the ring, a second line and the date in the middle.
      * Rectangle: double frame with the lines centred.
      */
-    fun makeClassic(context: Context, lines: List<String>, round: Boolean, color: Int, withDate: Boolean, arabicDigits: Boolean, out: File, seed: Long = lines.hashCode().toLong()) {
-        val tf = ResourcesCompat.getFont(context, R.font.plex_bold) ?: Typeface.DEFAULT_BOLD
+    fun makeClassic(context: Context, lines: List<String>, round: Boolean, color: Int, withDate: Boolean, arabicDigits: Boolean, out: File,
+                    seed: Long = lines.hashCode().toLong(), font: String = StampFonts.DEFAULT) {
+        val tf = StampFonts.typeface(context, font)
         val W = 1000; val H = if (round) 1000 else 600
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -306,7 +350,6 @@ object Stamps {
             if (mid.isEmpty()) { text.textSize = 140f; c.drawText("✓", cx, cy + 48f, text) }
         } else {
             stroke.strokeWidth = 16f; c.drawRoundRect(RectF(14f, 14f, W - 14f, H - 14f), 22f, 22f, stroke)
-            stroke.strokeWidth = 5f; c.drawRoundRect(RectF(42f, 42f, W - 42f, H - 42f), 12f, 12f, stroke)
             val all = listOf(first).filter { it.isNotBlank() } + second + listOfNotNull(date)
             val lineH = 440f / all.size.coerceAtLeast(1)
             var y = H / 2f - lineH * (all.size - 1) / 2f

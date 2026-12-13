@@ -8,6 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -36,6 +38,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.res.ResourcesCompat
@@ -67,7 +70,7 @@ data class Picked(val file: File, val tag: String) {
     val width get() = when {
         tag == "sig" -> 0.34f
         tag.startsWith("inbox") -> 0.30f
-        tag == "archived" -> 0.15f
+        tag == "archived" -> 0.19f
         tag.startsWith("number") -> 0.17f
         else -> 0.26f
     }
@@ -210,14 +213,14 @@ fun PickSignatureDialog(stamp: Boolean, nav: NavHostController, suggestNumber: S
     var make by remember { mutableStateOf<String?>(null) }
     var fillInbox by remember { mutableStateOf<InboxStamp?>(null) }
     var numberDialog by remember { mutableStateOf(false) }
+    var wordDialog by remember { mutableStateOf(false) }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxWidth(0.94f).fillMaxHeight(0.86f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.background)) {
             AppBar(if (stamp) tr("اختر ختماً", "Choose a stamp") else tr("اختر توقيعاً", "Choose a signature"), onBack = onDismiss)
             SignatureGrid(tick, onDelete = {}, onDeleteInbox = {}, onAddSig = { make = "sig" }, onAddStamp = { make = "stamp" }, onAddInbox = { make = "inbox" },
                 onPick = onPick, onPickInbox = { fillInbox = it },
                 onPickReady = { kind ->
-                    if (kind == "archived") onPick(Picked(Stamps.pressWord(context, "أرشفت", defaultInk()), "archived"))
-                    else numberDialog = true
+                    if (kind == "archived") wordDialog = true else numberDialog = true
                 }, only = stamp)
         }
     }
@@ -227,6 +230,7 @@ fun PickSignatureDialog(stamp: Boolean, nav: NavHostController, suggestNumber: S
         "inbox" -> InboxMakerDialog(InboxStamp("", ""), { make = null }) { make = null; tick++; fillInbox = it }
     }
     fillInbox?.let { tpl -> InboxFillDialog(tpl, { fillInbox = null }) { f, number -> fillInbox = null; onPick(Picked(f, "inbox:${tpl.label}|$number")) } }
+    if (wordDialog) WordStampDialog("أرشفت", { wordDialog = false }) { f -> wordDialog = false; onPick(Picked(f, "archived")) }
     if (numberDialog) NumberFillDialog(suggestNumber.ifBlank { nextOf(lastBookNumber()) }, { numberDialog = false }) { f, n -> numberDialog = false; onPick(Picked(f, "number:$n")) }
 }
 
@@ -248,17 +252,18 @@ fun InboxMakerDialog(initial: InboxStamp, onDismiss: () -> Unit, onSaved: (Inbox
     var dateColor by remember { mutableIntStateOf(initial.dateColor) }
     var arabic by remember { mutableStateOf(initial.arabicDigits) }
     var label by remember { mutableStateOf(initial.label) }
+    var font by remember { mutableStateOf(initial.font) }
     var preview by remember { mutableStateOf<File?>(null) }
-    val tpl = initial.copy(name = name, color = color, dateColor = dateColor, arabicDigits = arabic, label = label)
+    val tpl = initial.copy(name = name, color = color, dateColor = dateColor, arabicDigits = arabic, label = label, font = font)
     LaunchedEffect(tpl) {
         kotlinx.coroutines.delay(200)
         preview = withContext(Dispatchers.IO) { Storage.newTmp("png").also { Stamps.renderInbox(context, tpl, LocalDate.now(), "", it, 7) } }
     }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth(0.94f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth(0.94f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(tr("ختم الوارد", "Incoming-mail stamp"), style = MaterialTheme.typography.titleMedium)
             Box(Modifier.fillMaxWidth().height(190.dp).padding(vertical = 8.dp).background(Color.White, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                FileImage(preview, Modifier.fillMaxHeight().aspectRatio(1000f / 860f).background(Color.White), 700, ContentScale.Fit, background = Color.White)
+                FileImage(preview, Modifier.fillMaxHeight().aspectRatio(1000f / 820f).background(Color.White), 700, ContentScale.Fit, background = Color.White)
             }
             OutlinedTextField(name, { name = it }, label = { Text(tr("اسم الدائرة", "Department name")) }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), maxLines = 2)
             Text(tr("التاريخ يُكتب تلقائياً يوم الختم، ورقم الوارد يُسأل عنه عند كل ختم.", "The date is filled in on the day of stamping; the number is asked each time."),
@@ -270,6 +275,7 @@ fun InboxMakerDialog(initial: InboxStamp, onDismiss: () -> Unit, onSaved: (Inbox
                 FilterChip(arabic, { arabic = true }, { Text("١٢٣") })
                 FilterChip(!arabic, { arabic = false }, { Text("123") })
             }
+            FontPicker(font) { font = it }
             Text(tr("لون الحبر", "Ink colour"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             InkColors(color) { color = it }
             Text(tr("لون التاريخ", "Date colour"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
@@ -296,7 +302,7 @@ private fun InboxFillDialog(tpl: InboxStamp, onDismiss: () -> Unit, onDone: (Fil
         Column(Modifier.fillMaxWidth(0.94f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
             Text(tr("ختم ${tpl.label}", "Stamp"), style = MaterialTheme.typography.titleMedium)
             Box(Modifier.fillMaxWidth().height(190.dp).padding(vertical = 8.dp).background(Color.White, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                FileImage(preview, Modifier.fillMaxHeight().aspectRatio(1000f / 860f).background(Color.White), 700, ContentScale.Fit, background = Color.White)
+                FileImage(preview, Modifier.fillMaxHeight().aspectRatio(1000f / 820f).background(Color.White), 700, ContentScale.Fit, background = Color.White)
             }
             OutlinedTextField(number, { number = it.take(20) }, label = { Text(tr("رقم ال${tpl.label}", "Number")) }, singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
@@ -326,19 +332,76 @@ private fun NumberFillDialog(suggest: String, onDismiss: () -> Unit, onDone: (Fi
     var number by remember { mutableStateOf(suggest) }
     var color by remember { mutableIntStateOf(defaultInk()) }
     var arabic by remember { mutableStateOf(Stamps.inboxList().firstOrNull()?.arabicDigits ?: true) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(tr("دائرة العدد", "Number circle")) }, text = {
-        Column {
-            OutlinedTextField(number, { number = it.take(16) }, label = { Text(tr("عدد الكتاب", "Letter number")) }, singleLine = true,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
-            Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(arabic, { arabic = true }, { Text("١٢٣") }); FilterChip(!arabic, { arabic = false }, { Text("123") })
-            }
-            InkColors(color) { color = it }
+    var font by remember { mutableStateOf(StampFonts.last(context)) }
+    var preview by remember { mutableStateOf<File?>(null) }
+    LaunchedEffect(number, color, arabic, font) {
+        kotlinx.coroutines.delay(150)
+        preview = withContext(Dispatchers.IO) { Storage.newTmp("png").also { Stamps.pressNumber(context, number.trim(), color, arabic, font, it, 7) } }
+    }
+    ReadyStampDialog(tr("دائرة العدد", "Number circle"), preview, 1f, onDismiss, {
+        val n = number.trim(); if (n.isNotEmpty()) setLastBookNumber(n); StampFonts.remember(context, font)
+        onDone(Stamps.pressNumber(context, n, color, arabic, font), n)
+    }) {
+        OutlinedTextField(number, { number = it.take(16) }, label = { Text(tr("عدد الكتاب", "Letter number")) }, singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
+        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(arabic, { arabic = true }, { Text("١٢٣") }); FilterChip(!arabic, { arabic = false }, { Text("123") })
         }
-    }, confirmButton = {
-        Button({ val n = number.trim(); if (n.isNotEmpty()) setLastBookNumber(n); onDone(Stamps.pressNumber(context, n, color, arabic), n) }) { Text(tr("اختم", "Stamp")) }
-    }, dismissButton = { TextButton(onDismiss) { Text(tr("إلغاء", "Cancel")) } })
+        FontPicker(font) { font = it }
+        Box(Modifier.padding(top = 8.dp)) { InkColors(color) { color = it } }
+    }
+}
+
+/** The small «أرشفت» rectangle: font and colour, then stamp. */
+@Composable
+private fun WordStampDialog(word: String, onDismiss: () -> Unit, onDone: (File) -> Unit) {
+    val context = LocalContext.current
+    var color by remember { mutableIntStateOf(defaultInk()) }
+    var font by remember { mutableStateOf(StampFonts.last(context)) }
+    var preview by remember { mutableStateOf<File?>(null) }
+    LaunchedEffect(color, font) {
+        preview = withContext(Dispatchers.IO) { Storage.newTmp("png").also { Stamps.pressWord(context, word, color, font, it, 7) } }
+    }
+    ReadyStampDialog(word, preview, 760f / 300f, onDismiss, { StampFonts.remember(context, font); onDone(Stamps.pressWord(context, word, color, font)) }) {
+        FontPicker(font) { font = it }
+        Box(Modifier.padding(top = 8.dp)) { InkColors(color) { color = it } }
+    }
+}
+
+@Composable
+private fun ReadyStampDialog(title: String, preview: File?, aspect: Float, onDismiss: () -> Unit, onStamp: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxWidth(0.94f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.fillMaxWidth().height(160.dp).padding(vertical = 8.dp).background(Color.White, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                FileImage(preview, Modifier.fillMaxHeight().aspectRatio(aspect).background(Color.White), 600, ContentScale.Fit, background = Color.White)
+            }
+            content()
+            Row(Modifier.padding(top = 8.dp)) { Spacer(Modifier.weight(1f)); TextButton(onDismiss) { Text(tr("إلغاء", "Cancel")) }
+                Button(onStamp) { Text(tr("اختم", "Stamp")) } }
+        }
+    }
+}
+
+/** A row of font samples to choose the stamp's lettering. */
+@Composable
+fun FontPicker(selected: String, onPick: (String) -> Unit) {
+    Text(tr("الخط", "Font"), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(StampFonts.ALL.size) { i ->
+            val f = StampFonts.ALL[i]
+            val family = remember(f.key) { androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(f.res)) }
+            val on = f.key == selected
+            Column(Modifier.width(84.dp).clip(RoundedCornerShape(12.dp))
+                .border(if (on) 2.dp else 1.dp, if (on) Brand.Teal else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                .background(if (on) Brand.Teal.copy(alpha = 0.08f) else Color.Transparent)
+                .clickable { onPick(f.key) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("ختم ١٢", fontFamily = family, fontSize = 22.sp, color = Color(Ink.BLUE), maxLines = 1)
+                Text(tr(f.ar, f.en), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
+        }
+    }
 }
 
 @Composable
@@ -394,13 +457,14 @@ fun StampMakerDialog(onDismiss: () -> Unit, onSaved: (File) -> Unit) {
     var date by remember { mutableStateOf(true) }
     var arabic by remember { mutableStateOf(true) }
     var color by remember { mutableIntStateOf(Ink.BLUE) }
+    var font by remember { mutableStateOf(StampFonts.last(context)) }
     var preview by remember { mutableStateOf<File?>(null) }
-    LaunchedEffect(l1, l2, round, date, color, arabic) {
+    LaunchedEffect(l1, l2, round, date, color, arabic, font) {
         kotlinx.coroutines.delay(250)
-        preview = withContext(Dispatchers.IO) { Storage.newTmp("png").also { Stamps.makeClassic(context, listOf(l1.ifBlank { tr("اسم الجهة", "Organisation") }, l2), round, color, date, arabic, it, 7) } }
+        preview = withContext(Dispatchers.IO) { Storage.newTmp("png").also { Stamps.makeClassic(context, listOf(l1.ifBlank { tr("اسم الجهة", "Organisation") }, l2), round, color, date, arabic, it, 7, font) } }
     }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxWidth(0.94f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth(0.94f).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(tr("صنع ختم", "Make a stamp"), style = MaterialTheme.typography.titleMedium)
             Box(Modifier.fillMaxWidth().height(190.dp).padding(vertical = 8.dp).background(Color.White, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                 FileImage(preview, Modifier.fillMaxHeight().aspectRatio(if (round) 1f else 1000f / 600f).background(Color.White), 700, ContentScale.Fit, background = Color.White)
@@ -413,9 +477,10 @@ fun StampMakerDialog(onDismiss: () -> Unit, onSaved: (File) -> Unit) {
                 FilterChip(date, { date = !date }, { Text(tr("التاريخ", "Date")) })
                 if (date) FilterChip(arabic, { arabic = !arabic }, { Text(if (arabic) "١٢٣" else "123") })
             }
+            FontPicker(font) { font = it }
             Box(Modifier.padding(vertical = 8.dp)) { InkColors(color) { color = it } }
             Row { Spacer(Modifier.weight(1f)); TextButton(onDismiss) { Text(tr("إلغاء", "Cancel")) }
-                Button({ val f = Signatures.newFile(true); Stamps.makeClassic(context, listOf(l1, l2), round, color, date, arabic, f); onSaved(f) }, enabled = l1.isNotBlank()) { Text(tr("حفظ", "Save")) } }
+                Button({ val f = Signatures.newFile(true); Stamps.makeClassic(context, listOf(l1, l2), round, color, date, arabic, f, font = font); StampFonts.remember(context, font); onSaved(f) }, enabled = l1.isNotBlank()) { Text(tr("حفظ", "Save")) } }
         }
     }
 }

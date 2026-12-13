@@ -67,6 +67,7 @@ object Tools {
             ToolDef("img2pdf", tr("صور إلى PDF", "Images to PDF"), Icons.Outlined.Collections)
         ),
         "pdf" to listOf(
+            ToolDef("open", tr("فتح وتعديل Word / Excel / PowerPoint", "Open & edit Word / Excel / PowerPoint"), Icons.Outlined.FileOpen, tint = Color(0xFF2B579A)),
             ToolDef("read", tr("فتح وقراءة PDF", "Open & read PDF"), Icons.Outlined.MenuBook),
             ToolDef("edit", tr("تعديل PDF", "Edit PDF"), Icons.Outlined.EditNote),
             ToolDef("merge", tr("دمج ملفات", "Merge files"), Icons.Outlined.CallMerge),
@@ -89,12 +90,20 @@ object Tools {
 
 @Composable
 fun ToolsScreen(nav: NavHostController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val openDoc = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+        if (u != null) scope.launch {
+            val ok = runCatching { withContext(Dispatchers.IO) { OfficeSession.open(context, u) } }.isSuccess
+            if (ok) nav.navigate("office") else Snack.show(tr("تعذّر فتح الملف", "Could not open the file"))
+        }
+    }
     LazyVerticalGrid(GridCells.Adaptive(104.dp), Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) { Text(tr("الأدوات", "Tools"), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 8.dp)) }
         for ((group, tools) in Tools.all()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(when (group) { "convert" -> tr("التحويل", "Convert"); "pdf" -> tr("قارئ ومحرّر PDF", "PDF reader & editor"); else -> tr("المسح", "Scanning") },
+                Text(when (group) { "convert" -> tr("التحويل", "Convert"); "pdf" -> tr("قارئ ومحرّر المستندات", "Document reader & editor"); else -> tr("المسح", "Scanning") },
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             }
             items(tools, key = { it.key }) { t ->
@@ -104,6 +113,11 @@ fun ToolsScreen(nav: NavHostController) {
                         "id" -> { ScanSession.reset(); ScanSession.mode = "id"; nav.navigate("camera/id") }
                         "qr" -> nav.navigate("camera/qr")
                         "signatures" -> nav.navigate("signatures")
+                        "open" -> openDoc.launch(arrayOf(
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                            "text/plain", "text/csv"))
                         else -> { Tools.preset = null; Tools.presetDoc = null; nav.navigate("tool/${t.key}") }
                     }
                 }

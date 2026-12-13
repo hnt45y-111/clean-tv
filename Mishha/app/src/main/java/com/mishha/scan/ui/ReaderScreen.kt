@@ -141,7 +141,7 @@ fun ReaderScreen(nav: NavHostController, repo: Repo, id: Long) {
 }
 
 @Composable
-private fun PdfPage(r: PdfRender, index: Int, width: Int, mutex: Mutex, version: String) {
+internal fun PdfPage(r: PdfRender, index: Int, width: Int, mutex: Mutex, version: String) {
     val key = "$version|$index|$width"
     var bmp by remember(key) { mutableStateOf(pageCache.get(key)) }
     val ratio = remember(r, index) { runCatching { r.size(index).let { it.first.toFloat() / it.second } }.getOrDefault(0.707f) }

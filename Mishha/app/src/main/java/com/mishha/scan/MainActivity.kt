@@ -82,9 +82,10 @@ class MainActivity : FragmentActivity() {
         intent ?: return
         val mimeOf = { u: Uri -> intent.type ?: contentResolver.getType(u) ?: "" }
         when (intent.action) {
-            Intent.ACTION_VIEW -> intent.data?.let { u ->
+            Intent.ACTION_VIEW, Intent.ACTION_EDIT -> intent.data?.let { u ->
                 val m = mimeOf(u)
-                incoming = if (m.contains("pdf") || u.toString().lowercase().endsWith(".pdf")) Incoming.Pdf(u) else Incoming.Office(u)
+                val name = com.mishha.scan.ui.OfficeSession.displayName(this, u).lowercase()
+                incoming = if (m.contains("pdf") || name.endsWith(".pdf") || u.toString().lowercase().endsWith(".pdf")) Incoming.Pdf(u) else Incoming.Office(u)
             }
             Intent.ACTION_SEND -> {
                 val u: Uri? = if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)

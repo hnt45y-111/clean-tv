@@ -60,8 +60,8 @@ fun AppRoot(activity: MainActivity) {
                 if (id != null) nav.navigate("reader/$id") else Snack.show(tr("تعذّر فتح الملف", "Could not open the file"))
             }
             is Incoming.Office -> {
-                Tools.preset = runCatching { withContext(Dispatchers.IO) { Outputs.copyIn(context, inc.uri, "docx") } }.getOrNull()
-                nav.navigate("tool/office2pdf")
+                val ok = runCatching { withContext(Dispatchers.IO) { OfficeSession.open(context, inc.uri) } }.isSuccess
+                if (ok) nav.navigate("office") else Snack.show(tr("تعذّر فتح الملف", "Could not open the file"))
             }
             is Incoming.Images -> {
                 busy = tr("جارٍ تجهيز الصور…", "Preparing images…")
@@ -111,6 +111,7 @@ private fun NavGraph(nav: NavHostController, repo: Repo) {
         composable("edit/{id}", idArg) { EditorScreen(nav, repo, it.arguments!!.getLong("id")) }
         composable("tool/{key}") { ToolScreen(nav, repo, it.arguments?.getString("key") ?: "") }
         composable("signatures") { SignaturesScreen(nav) }
+        composable("office") { OfficeScreen(nav) }
         composable("pro") { ProScreen(nav) }
         composable("codes") { CodesScreen(nav, repo) }
     }
