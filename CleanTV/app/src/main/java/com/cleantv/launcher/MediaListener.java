@@ -149,7 +149,7 @@ public class MediaListener extends NotificationListenerService {
                 o.put("ok", true).put("title", fTitle).put("artist", fArtist).put("app", fApp).put("pkg", fPkg)
                  .put("playing", fPlaying != null ? fPlaying.booleanValue() : active).put("art", "").put("fb", true);
             } else if (active) {
-                o.put("ok", true).put("title", "في صوت شغّال").put("artist", "").put("app", "البلوتوث أو تطبيق ثاني").put("playing", true).put("art", "").put("fb", true);
+                o.put("ok", true).put("title", "يوجد صوت قيد التشغيل").put("artist", "").put("app", "البلوتوث أو تطبيق آخر").put("playing", true).put("art", "").put("fb", true);
             } else o.put("ok", false);
         } catch (Throwable ignored) { }
         return o.toString();

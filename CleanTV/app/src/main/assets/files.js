@@ -15,20 +15,20 @@
     ar: { home: 'الرئيسية', int: 'الذاكرة الداخلية', usb: 'فلاشة USB', netftp: 'الشبكة و FTP', net: 'الشبكة', clean: 'المنظّف', set: 'الإعدادات', fav: 'المفضلة', trash: 'سلة المحذوفات',
       storage: 'التخزين', cats: 'الأقسام', recent: 'آخر الملفات', video: 'الفيديوهات', apk: 'تطبيقات APK', image: 'الصور', audio: 'الموسيقى', doc: 'المستندات',
       nfiles: '%d ملف', napps: '%d تطبيق', used: '%a / %b مستخدم', items: '%d عنصر', newFolder: 'مجلد جديد', localNet: 'الشبكة المحلية / FTP', ndev: '%d أجهزة مربوطة', netSub: 'إرسال واستلام',
-      empty: 'المجلد فاضي', nothing: 'ماكو شي هنا', noRecent: 'ملفاتك الجديدة تظهر هنا', allTitle: 'اسمح لمدير الملفات يوصل لكل الملفات والفلاشات', allBtn: 'السماح',
-      pickImg: 'اختار صورة · رجوع للإلغاء', pickAny: 'اختار ملف · رجوع للإلغاء', open: 'فتح', openWith: 'فتح بتطبيق ثاني', sendTo: 'إرسال إلى جهاز', download: 'تحميل لهذا الجهاز', share: 'مشاركة',
-      copy: 'نسخ', move: 'نقل', rename: 'إعادة تسمية', del: 'حذف', favAdd: 'أضف للمفضلة', favDel: 'شيل من المفضلة', select: 'تحديد', setBg: 'خلّيها خلفية الشاشة', details: 'التفاصيل', install: 'تثبيت',
+      empty: 'المجلد فاضي', nothing: 'لا يوجد شيء هنا', noRecent: 'ملفاتك الجديدة تظهر هنا', allTitle: 'اسمح لمدير الملفات يوصل لكل الملفات والفلاشات', allBtn: 'السماح',
+      pickImg: 'اختر صورة', pickAny: 'اختر ملفاً', open: 'فتح', openWith: 'فتح بتطبيق آخر', sendTo: 'إرسال إلى جهاز', download: 'تحميل لهذا الجهاز', share: 'مشاركة',
+      copy: 'نسخ', move: 'نقل', rename: 'إعادة تسمية', del: 'حذف', favAdd: 'أضف للمفضلة', favDel: 'إزالة من المفضلة', select: 'تحديد', setBg: 'خلّيها خلفية الشاشة', details: 'التفاصيل', install: 'تثبيت',
       paste: 'لصق هنا', cancel: 'إلغاء', done: 'تم', clipN: '%d عناصر للنسخ · افتح المكان واضغط «لصق هنا»', clipM: '%d عناصر للنقل · افتح المكان واضغط «لصق هنا»',
-      folderName: 'اسم المجلد', newName: 'الاسم الجديد', search: 'بحث', searchQ: 'شنو تدور؟', results: 'نتائج «%s»', sort: 'الترتيب', sName: 'الاسم', sDate: 'الأحدث', sSize: 'الحجم', sType: 'النوع',
+      folderName: 'اسم المجلد', newName: 'الاسم الجديد', search: 'بحث', searchQ: 'عمّ تبحث؟', results: 'نتائج «%s»', sort: 'الترتيب', sName: 'الاسم', sDate: 'الأحدث', sSize: 'الحجم', sType: 'النوع',
       gridV: 'شبكة', listV: 'قائمة', view: 'طريقة العرض', lang: 'اللغة', hidden: 'الملفات المخفية', show: 'تظهر', hide: 'مخفية', devName: 'اسم هذا الجهاز', access: 'الوصول لكل الملفات', allowed: 'مسموح', notAllowed: 'غير مسموح',
-      newCode: 'رمز ربط جديد', newCodeQ: 'كل الأجهزة المربوطة لازم تنربط من جديد', about: 'حول', thisDev: 'هذا الجهاز', code: 'رمز الربط', browser: 'من أي متصفح', ftp: 'FTP (للكمبيوتر)', ftpUser: 'المستخدم: أي اسم · كلمة السر: رمز الربط',
-      devices: 'الأجهزة', paired: 'مربوط · اضغط للتصفح', tapPair: 'اضغط للربط', addIp: 'إضافة بالعنوان', ipQ: 'عنوان الجهاز (مثل 192.168.1.20)', codeQ: 'رمز الربط الظاهر على الجهاز الثاني', scanQr: 'مسح رمز QR',
-      looking: 'يدور على الأجهزة بنفس الواي فاي…', noDev: 'شغّل «مدير الملفات» على الموبايل أو الشاشة الثانية بنفس الواي فاي', txs: 'التحويلات', sending: 'يرسل', receiving: 'يستلم', ok: 'تم', fail: 'فشل',
+      newCode: 'رمز ربط جديد', newCodeQ: 'يجب ربط كل الأجهزة المرتبطة من جديد', about: 'حول', thisDev: 'هذا الجهاز', code: 'رمز الربط', browser: 'من أي متصفح', ftp: 'FTP (للكمبيوتر)', ftpUser: 'المستخدم: أي اسم · كلمة السر: رمز الربط',
+      devices: 'الأجهزة', paired: 'مربوط · اضغط للتصفح', tapPair: 'اضغط للربط', addIp: 'إضافة بالعنوان', ipQ: 'عنوان الجهاز (مثل 192.168.1.20)', codeQ: 'رمز الربط الظاهر على الجهاز الآخر', scanQr: 'مسح رمز QR',
+      looking: 'يدور على الأجهزة بنفس الواي فاي…', noDev: 'شغّل «مدير الملفات» على الهاتف أو الشاشة الأخرى على الشبكة نفسها', txs: 'التحويلات', sending: 'يرسل', receiving: 'يستلم', ok: 'تم', fail: 'فشل',
       pairOk: 'تم الربط مع %s', pairBad: 'الرمز غلط', unreach: 'الجهاز ما يرد · تأكد إنه بنفس الواي فاي', authLost: 'الربط انتهى · اربط الجهاز من جديد', forget: 'إلغاء الربط',
       scanning: 'يفحص الملفات…', cleanBtn: 'نظّف المحدد', freed: 'تم تنظيف %s', apkOld: 'ملفات APK مثبّتة', tmpF: 'ملفات مؤقتة', emptyD: 'مجلدات فاضية', trashC: 'سلة المحذوفات', cacheC: 'الصور المصغّرة', big: 'ملفات كبيرة',
-      freeOf: '%a فاضي من %b', restore: 'استرجاع', delForever: 'حذف نهائي', emptyTrash: 'إفراغ السلة', deletedAt: 'حُذف %s', moved: 'انحذف · تكدر ترجعه من سلة المحذوفات', deleted: 'انحذف',
-      recv: 'وصل «%n» من %f', recvTo: 'المستلمة', sent: 'تم إرسال «%n»', gotIt: 'وصل · %n', cantOpen: 'ماكو تطبيق يفتح هذا الملف', installPerm: 'اسمح للتطبيق يثبّت التطبيقات وارجع اضغط مرة ثانية', cantPlay: 'التشغيل ما اشتغل',
-      size: 'الحجم', date: 'التاريخ', place: 'المكان', kind: 'النوع', ver: 'الإصدار', instVer: 'المثبّت', notInst: 'غير مثبّت', copying: 'ينسخ… %p', copied: 'تم النسخ', bgSet: 'صارت خلفية الشاشة', chooseDev: 'إرسال إلى…', noPeers: 'ماكو جهاز مربوط · اربط جهاز من صفحة الشبكة',
+      freeOf: '%a فاضي من %b', restore: 'استرجاع', delForever: 'حذف نهائي', emptyTrash: 'إفراغ السلة', deletedAt: 'حُذف %s', moved: 'حُذف · يمكن استرجاعه من سلة المحذوفات', deleted: 'حُذف',
+      recv: 'وصل «%n» من %f', recvTo: 'المستلمة', sent: 'تم إرسال «%n»', gotIt: 'وصل · %n', cantOpen: 'لا يوجد تطبيق يفتح هذا الملف', installPerm: 'اسمح للتطبيق بتثبيت التطبيقات ثم اضغط مرة أخرى', cantPlay: 'تعذّر التشغيل',
+      size: 'الحجم', date: 'التاريخ', place: 'المكان', kind: 'النوع', ver: 'الإصدار', instVer: 'المثبّت', notInst: 'غير مثبّت', copying: 'ينسخ… %p', copied: 'تم النسخ', bgSet: 'صارت خلفية الشاشة', chooseDev: 'إرسال إلى…', noPeers: 'لا يوجد جهاز مرتبط · اربط جهازاً من صفحة الشبكة',
       selN: '%d محدد', all: 'تحديد الكل', back: 'رجوع' },
     en: { home: 'Home', int: 'Internal Storage', usb: 'USB Drive', netftp: 'Network & FTP', net: 'Network', clean: 'Cleaner', set: 'Settings', fav: 'Favorites', trash: 'Trash',
       storage: 'Storage', cats: 'Categories', recent: 'Recent Files', video: 'Videos', apk: 'APK Apps', image: 'Pictures', audio: 'Music', doc: 'Documents',
@@ -804,7 +804,7 @@
     if (!R) return;
     closeOv(); st.pick = null;
     if (PHONE) return;
-    R.classList.remove('on');
+    if (window.moClose) moClose(R); else R.classList.remove('on');
     if (window.__setLayer) window.__setLayer(prevLayer && prevLayer !== 'files' ? prevLayer : 'main');
     if ((!prevLayer || prevLayer === 'main') && window.__closeFiles) window.__closeFiles();
   }

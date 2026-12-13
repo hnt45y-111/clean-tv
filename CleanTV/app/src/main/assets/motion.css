@@ -1,0 +1,51 @@
+/* ================================================================ «الحركات»: one motion system for the whole interface
+   open = fade + spring pop, close = quick fade + shrink, left / right = a slide in that direction, focus = a spring,
+   lists = their items arrive one after another. «الحركات» off in the settings (body.nomo) stops all of it. */
+:root { --me: cubic-bezier(.22,1,.36,1); --ms: cubic-bezier(.34,1.56,.64,1); }
+@keyframes moIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes moPop { from { opacity: 0; transform: scale(.92) translateY(30px); } to { opacity: 1; transform: none; } }
+@keyframes moOut { to { opacity: 0; } }
+@keyframes moShrink { to { opacity: 0; transform: scale(.95) translateY(16px); } }
+@keyframes moItem { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes moFromL { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
+@keyframes moFromR { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: none; } }
+@keyframes moFromB { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes moFromT { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
+@keyframes moToast { 0% { opacity: 0; transform: translate(-50%, 30px) scale(.9); } 100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+
+/* opening: every window, card and full screen */
+.modal.on, #nxs.on, #upd.on, #pairBox.on, #saver.on { animation: moIn .32s var(--me) both; }
+.modal.on > *:not(input), #upd.on .upd-wrap, #pairBox.on > *, #nxs.on .xs-head, #nxs.on .xs-body { animation: moPop .55s var(--ms) both; }
+#nxs.on .xs-body { animation-delay: .05s; }
+#updPill { animation: moPop .45s var(--ms) both; }
+
+/* closing (motion.js keeps the window drawn for a moment while it leaves) */
+.mo-out { pointer-events: none !important; animation: moOut .24s ease both !important; }
+.mo-out > * { animation: moShrink .24s ease both !important; }
+
+/* left / right and up / down: the new page slides in from the side it was asked for */
+.mo-l { animation: moFromL .45s var(--me) both !important; }
+.mo-r { animation: moFromR .45s var(--me) both !important; }
+.mo-b { animation: moFromB .4s var(--me) both !important; }
+.mo-t { animation: moFromT .4s var(--me) both !important; }
+
+/* lists: the items arrive one after another */
+.mo-stag > * { animation: moItem .5s var(--me) both; }
+.mo-stag > *:nth-child(2) { animation-delay: .04s; } .mo-stag > *:nth-child(3) { animation-delay: .08s; } .mo-stag > *:nth-child(4) { animation-delay: .12s; }
+.mo-stag > *:nth-child(5) { animation-delay: .16s; } .mo-stag > *:nth-child(6) { animation-delay: .2s; } .mo-stag > *:nth-child(7) { animation-delay: .24s; }
+.mo-stag > *:nth-child(8) { animation-delay: .28s; } .mo-stag > *:nth-child(9) { animation-delay: .32s; } .mo-stag > *:nth-child(n+10) { animation-delay: .36s; }
+
+/* the home: its parts arrive when an interface is drawn */
+#nx.mo-home .nxi { animation: moItem .6s var(--me) both; }
+#nx.mo-home .nxi:nth-child(2n) { animation-delay: .06s; } #nx.mo-home .nxi:nth-child(3n) { animation-delay: .12s; } #nx.mo-home .nxi:nth-child(5n) { animation-delay: .18s; }
+
+/* focus: a soft spring on whatever is chosen (an interface's own focus look still wins) */
+:where(#nx) .nxi { transition: transform .38s var(--ms), box-shadow .3s ease, background-color .25s ease, color .2s ease, opacity .3s ease; }
+:where(#nxs) .xs-row, :where(#nxs) .xs-cat { transition: transform .34s var(--ms), background-color .22s ease, color .2s ease, border-color .2s ease; }
+:where(#upd) .upd-btns .b { transition: transform .34s var(--ms), background-color .2s ease, color .2s ease; }
+:where(#upd) .upd-btns .b.on { transform: scale(1.06); }
+:where(#hubModal) .lt-r, :where(#hubModal) .lt-ch, :where(#hubModal) .gv-c, :where(#hubModal) .lt-tab { transition: transform .34s var(--ms), background-color .22s ease, color .2s ease, box-shadow .3s ease; }
+:where(.modal) .lrow, :where(.modal) .qitem, :where(.modal) .mitem { transition: transform .32s var(--ms), background-color .2s ease, color .2s ease; }
+
+/* off: everything instant */
+body.nomo *, body.nomo *::before, body.nomo *::after { animation-duration: .001s !important; animation-delay: 0s !important; transition-duration: .001s !important; transition-delay: 0s !important; }

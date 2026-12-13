@@ -54,10 +54,10 @@
     x.onprogress = function (e) { pct = e.lengthComputable ? Math.round(e.loaded / e.total * 100) : Math.min(95, Math.round(e.loaded / 13500)); paint(); };
     x.onload = function () {
       var o = null; try { o = JSON.parse(x.responseText); } catch (e) {}
-      if (x.status !== 200 || !valid(o)) { state = 'none'; paint(); C.toast('ما تحمّل المصحف · تأكد من الإنترنت وجرّب مرة ثانية'); return; }
+      if (x.status !== 200 || !valid(o)) { state = 'none'; paint(); C.toast('تعذّر تحميل المصحف · تحقّق من الإنترنت وحاول مرة أخرى'); return; }
       put(JSON.stringify(o), function (ok) {
         if (!ok) { state = 'none'; paint(); C.toast('ما كدر يخزن المصحف على الجهاز'); return; }
-        text = o.s; state = 'ready'; ls('mushafReady', '1'); C.toast('تحمّل المصحف ✓ صار يفتح ويّا التلاوة'); if (done) done();
+        text = o.s; state = 'ready'; ls('mushafReady', '1'); C.toast('تم تحميل المصحف ✓ يُفتح الآن مع التلاوة'); if (done) done();
       });
     };
     x.onerror = x.ontimeout = function () { state = 'none'; paint(); C.toast('ما تحمّل المصحف · تأكد من الإنترنت'); };
@@ -89,7 +89,7 @@
     var e = el(); if (!e || !rd.open) return;
     if (state !== 'ready') {
       e.innerHTML = '<div class="mr-get"><div class="mr-ic">۞</div><h2>المصحف مع التلاوة</h2>' +
-        '<p>تنفتح السورة على الشاشة كصفحة مصحف، وعلامة تمشي ويّا الآية اللي يقرأها القارئ. تشتغل ويّا كل القرّاء.<br>ميزة اختيارية: تتحمّل مرة وحدة (حوالي ١٫٣ ميغا) وتبقى على الجهاز.</p>' +
+        '<p>تُعرض السورة كصفحة مصحف مع علامة تتبع الآية التي يتلوها القارئ.</p>' +
         (state === 'downloading' ? '<div class="mr-pg"><i style="width:' + pct + '%"></i></div><div class="mr-pt">جاري التحميل… ' + AR(pct) + '٪</div>'
           : '<div class="mr-btn focus" data-mr="get">⬇ تحميل المصحف</div><div class="mr-note">رجوع للإلغاء</div>') + '</div>';
       return;
@@ -103,7 +103,7 @@
     for (var i = 0; i < v.length; i++) h += '<span class="mr-a" data-a="' + i + '">' + esc(v[i]) + ' <b class="mr-n">' + AR(i + 1) + '</b></span> ';
     h += '</div></div>';
     el().innerHTML = '<div class="mr-view" id="mrView"><div class="mr-in" id="mrIn">' + h + '</div></div>' +
-      '<div class="mr-foot"><span id="mrRec"></span><div class="mr-tr"><i id="mrTr"></i></div><span class="mr-k">OK إيقاف/تشغيل · ↑↓ تمرير · رجوع للسور</span></div>';
+      '<div class="mr-foot"><span id="mrRec"></span><div class="mr-tr"><i id="mrTr"></i></div><span class="mr-k">OK إيقاف/تشغيل · ↑↓ تمرير</span></div>';
     rd.inner = $('mrIn'); rd.spans = rd.inner.querySelectorAll('.mr-a');
     rd.view = $('mrView').clientHeight || 900;
   }
@@ -154,6 +154,6 @@
       if (k === 'ArrowRight') { C.prev(); return; }
     },
     tap: function (t) { while (t && t.nodeType === 1 && !t.getAttribute('data-mr')) t = t.parentNode; if (t && t.getAttribute && t.getAttribute('data-mr') === 'get') { Mushaf.key('ok'); return true; } Mushaf.key('ok'); return true; },
-    remove: function () { del(); text = null; state = 'none'; C.toast('انحذف المصحف من الجهاز'); }
+    remove: function () { del(); text = null; state = 'none'; C.toast('حُذف المصحف من الجهاز'); }
   };
 })();

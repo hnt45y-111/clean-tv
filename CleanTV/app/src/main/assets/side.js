@@ -33,7 +33,7 @@
     el = document.createElement('div'); el.id = 'side';
     var h = '<div class="sd-deco"></div>';
     ITEMS.forEach(function (it, i) { h += '<div class="sd-it" data-i="' + i + '" style="--mc:' + METRO[i] + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + I[it[1]] + '</svg><b>' + it[2] + '</b></div>'; });
-    h += '<div class="sd-hint">↑↓ للتنقل · OK للفتح · رجوع للإغلاق</div>';
+    h += '<div class="sd-hint">↑↓ للتنقل · OK للفتح</div>';
     el.innerHTML = h;
     ($('stage') || document.body).appendChild(el);
     el.addEventListener('click', function (e) { var t = e.target; while (t && t !== el && !(t.classList && t.classList.contains('sd-it'))) t = t.parentNode; if (t && t !== el) { fi = +t.getAttribute('data-i'); go(); } });

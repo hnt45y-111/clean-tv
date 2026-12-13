@@ -19,7 +19,7 @@ var FREE = (function () {
   var SEC = [['h:m', 'film', 'الأفلام', 'reel.jpg'], ['h:s', 'ser', 'المسلسلات', 'castle.jpg'], ['h:live', 'live', 'البث المباشر', 'p3:st_rma.jpg'], ['h:apps', 'apps', 'التطبيقات', 'tvm.jpg'], ['h:games', 'game', 'الألعاب', 'p3:b29.jpg'], ['w:pray', 'mosq', 'الصلاة', 'p3:s_naj.jpg'], ['w:match', 'ball', 'الرياضة', 'p3:st_liv.jpg'], ['h:my', 'fav', 'المفضلة', 'city.jpg']];
   function sub(s, d) {
     if (s[1] === 'mosq') return d.next && d.next.n ? esc(d.next.n) + ' بعد ' + B('left') : 'مواقيت الصلاة';
-    if (s[1] === 'ball') { var m = H.match(d); return m.none ? 'ماكو مباريات قريبة' : esc(m.h) + ' × ' + esc(m.a) + (m.state === 'in' ? ' · ' + esc(m.hs) + ' - ' + esc(m.as) : ' · ' + esc(m.when)); }
+    if (s[1] === 'ball') { var m = H.match(d); return m.none ? 'لا توجد مباريات قريبة' : esc(m.h) + ' × ' + esc(m.a) + (m.state === 'in' ? ' · ' + esc(m.hs) + ' - ' + esc(m.as) : ' · ' + esc(m.when)); }
     if (s[1] === 'live') { var l = window.Hub && Hub.lastCh && Hub.lastCh(); return l ? 'آخر قناة: ' + esc(l.n) : 'القنوات المجانية'; }
     if (s[1] === 'apps') return d.apps.length + ' تطبيق';
     return { film: 'أحدث الأفلام', ser: 'كل المسلسلات', game: 'ألعاب الجهاز', fav: 'قائمتي' }[s[1]] || '';
@@ -37,7 +37,7 @@ var FREE = (function () {
     var cs = cards(5), i = cs.length ? Math.floor(Date.now() / 8000) % cs.length : -1, x = i >= 0 ? cs[i] : null;
     return (x && x.img ? '<div class="fr-bg" style="background-image:url(\'' + esc(x.img) + '\')"></div>' : bgi('castle.jpg')) + '<div class="fr-sh sp"></div>' +
       '<div class="sp-top"><b>' + esc(c.logo || 'شاشتي') + '</b><span dir="ltr">' + B('hh') + ':' + B('mm') + '</span><span>' + B('day') + ' ، ' + B('greg') + '</span><span>' + esc(d.city) + ' ' + B('temp') + '</span></div>' +
-      '<div class="sp-h"><em>' + (x ? esc(x.sub) : 'الأفلام والمسلسلات') + '</em><h1>' + (x ? esc(x.n) : 'شاهد الجديد') + '</h1><p>' + (x ? 'اضغط شاهد حتى تكمل من وين ما وكفت' : 'أضف حساب IPTV من مدير الشاشة حتى تطلع أفلامك هنا') + '</p>' +
+      '<div class="sp-h"><em>' + (x ? esc(x.sub) : 'الأفلام والمسلسلات') + '</em><h1>' + (x ? esc(x.n) : 'شاهد الجديد') + '</h1><p>' + (x ? 'اضغط شاهد حتى تكمل من وين ما وكفت' : 'أضف حساب IPTV من مدير الشاشات لتظهر أفلامك هنا') + '</p>' +
       '<div class="sp-b">' + F(x ? 'h:c' + i : 'h:m', 'sp-go', '▶ شاهد') + F(x && x.k === 's' ? 'h:s' : x && x.k === 'ch' ? 'h:live' : 'h:m', 'sp-in', 'التفاصيل') + '</div>' +
       '<div class="sp-dots">' + (cs.length ? cs : [0]).map(function (z, j) { return '<i' + (j === i || (!cs.length && !j) ? ' class="on"' : '') + '></i>'; }).join('') + '</div></div>' +
       '<div class="sp-row">' + SEC.slice(0, 6).map(function (s) { return sec(s, 'sp-c', '<b>' + s[2] + '</b>', ' style="' + cover(s) + '"'); }).join('') + '</div>';

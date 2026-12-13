@@ -138,7 +138,7 @@
     var m = $('homeModal'); applyLook();
     if (st.page === 'set') return drawSet();
     if (st.page === 'lib') libRows(); else buildRows();
-    var body = (st.page === 'home' ? heroHtml() : '<div class="hm-ph">' + (st.page === 'lib' ? 'مكتبتي' : '') + '</div>') + (st.rows.length ? rowsHtml() : '<div class="hm-empty">' + (st.page === 'lib' ? 'ماكو شي بمكتبتك بعد. افتح أي قناة وضيفها للمفضلة.' : 'جاري التحميل…') + '</div>');
+    var body = (st.page === 'home' ? heroHtml() : '<div class="hm-ph">' + (st.page === 'lib' ? 'مكتبتي' : '') + '</div>') + (st.rows.length ? rowsHtml() : '<div class="hm-empty">' + (st.page === 'lib' ? 'مكتبتك فارغة. افتح أي قناة وأضفها إلى المفضلة.' : 'جارٍ التحميل…') + '</div>');
     $('hmMain').innerHTML = topBar() + '<div id="hmBody">' + body + '</div>';
     restart(); focusFix(); paint();
   }
@@ -212,12 +212,12 @@
     else if (key === 'app' || key === 'pname') { startInput(key); return; }
     else if (key.indexOf('nav:') === 0) {
       var id = key.slice(4), i2 = ui.nav.indexOf(id);
-      if (i2 >= 0) { if (ui.nav.length <= 3) { toast('أقل شي ٣ أيقونات'); return; } ui.nav.splice(i2, 1); } else { if (ui.nav.length >= 5) { toast('أكثر شي ٥ أيقونات'); return; } ui.nav.push(id); ui.nav.sort(function (a, b) { return NAVORD.indexOf(a) - NAVORD.indexOf(b); }); }
+      if (i2 >= 0) { if (ui.nav.length <= 3) { toast('ثلاث أيقونات على الأقل'); return; } ui.nav.splice(i2, 1); } else { if (ui.nav.length >= 5) { toast('خمس أيقونات على الأكثر'); return; } ui.nav.push(id); ui.nav.sort(function (a, b) { return NAVORD.indexOf(a) - NAVORD.indexOf(b); }); }
     } else if (key.indexOf('row:') === 0) {
       var rid = key.slice(4);
       if (k === 'ok') { var hi = ui.rows.hid.indexOf(rid); if (hi >= 0) ui.rows.hid.splice(hi, 1); else ui.rows.hid.push(rid); }
       else { var ord = (ui.rows.ord || []).slice(); st.allRows.forEach(function (x) { if (ord.indexOf(x.id) < 0) ord.push(x.id); }); var p = ord.indexOf(rid), q = p + (d > 0 ? 1 : -1); if (q >= 0 && q < ord.length) { var t = ord[p]; ord[p] = ord[q]; ord[q] = t; ui.rows.ord = ord; st.si = Math.max(0, st.si + (d > 0 ? 1 : -1)); } }
-    } else if (key === 'reset') { ui = { theme: 'cinema', nav: ['home', 'live', 'movies', 'series', 'lib'], size: 'm', rows: { ord: [], hid: [] } }; toast('انرجعت التخصيصات'); }
+    } else if (key === 'reset') { ui = { theme: 'cinema', nav: ['home', 'live', 'movies', 'series', 'lib'], size: 'm', rows: { ord: [], hid: [] } }; toast('أُعيدت التخصيصات'); }
     saveUi(); applyLook(); drawSet();
   }
   function startInput(key) {
@@ -262,7 +262,7 @@
       else if (k === 'ok') {
         var it = st.pool[st.hero];
         if (st.h === 0) playItem(it);
-        else if (st.h === 1) { if (it) { var on = it.t ? V.toggleFav(it) : L.toggleFav(it); toast(on ? 'انضاف لقائمتك' : 'انشال من قائمتك'); } }
+        else if (st.h === 1) { if (it) { var on = it.t ? V.toggleFav(it) : L.toggleFav(it); toast(on ? 'أُضيف إلى قائمتك' : 'أُزيل من قائمتك'); } }
         else { var all = vodAll().length ? vodAll() : L.channels(); if (all.length) playItem(all[Math.floor(Math.random() * all.length)]); }
         return;
       }

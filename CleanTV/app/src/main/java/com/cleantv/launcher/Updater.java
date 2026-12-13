@@ -16,14 +16,18 @@ import java.net.URL;
 public class Updater {
     static volatile boolean running = false;
     static volatile int pct = -1;
+    /** the night update: downloads without any progress on the screen */
+    static volatile boolean quiet = false;
     private static volatile long readySize = -1;
     private static long lastShow = 0;
 
     static File file(Context c) { return new File(c.getCacheDir(), "update.apk"); }
     static boolean ready(Context c) { File f = file(c); return !running && readySize > 0 && f.exists() && f.length() == readySize; }
 
-    static void start(final Context ctx, final String url) {
+    static void start(final Context ctx, final String url) { start(ctx, url, false); }
+    static void start(final Context ctx, final String url, boolean q) {
         if (running) return;
+        quiet = q;
         running = true; pct = 0; readySize = -1;
         final Context c = ctx.getApplicationContext();
         new Thread(new Runnable() {
@@ -53,11 +57,11 @@ public class Updater {
                             if (total > 0) { int p = (int) (got * 100 / total); if (p != pct) { pct = p; long now = System.currentTimeMillis(); if (now - lastShow > 1000 || p >= 99) { lastShow = now; show(c, p); } } }
                         }
                         os.close(); in.close(); con.disconnect();
-                        if (total > 0 && out.length() != total) throw new Exception("التنزيل ما كمل");
+                        if (total > 0 && out.length() != total) throw new Exception("لم يكتمل التنزيل");
                         readySize = out.length(); running = false; pct = 100;
                         Overlay.hideProgress(c);
                         MainActivity.js("window.onUpdateStatus && window.onUpdateStatus('ready')");
-                        if (!MainActivity.foreground) Overlay.showProgress(c, 100, "التحديث جاهز ✓  ارجع للواجهة (زر الهوم) واضغط «تثبيت»");
+                        if (!MainActivity.foreground && !quiet) Overlay.showProgress(c, 100, "التحديث جاهز ✓  عُد إلى الواجهة (زر الهوم) واضغط «تثبيت»");
                         return;
                     } catch (Throwable t) {
                         err = t.getMessage() == null ? "" : t.getMessage();
@@ -66,14 +70,14 @@ public class Updater {
                 }
                 running = false; pct = -1;
                 Overlay.hideProgress(c);
-                MainActivity.js("window.onUpdateStatus && window.onUpdateStatus('fail'," + org.json.JSONObject.quote("التنزيل ما كمل، تأكد من الإنترنت " + err) + ")");
+                MainActivity.js("window.onUpdateStatus && window.onUpdateStatus('fail'," + org.json.JSONObject.quote("لم يكتمل التنزيل، تحقّق من الإنترنت " + err) + ")");
             }
         }).start();
     }
 
     private static void show(Context c, int p) {
         MainActivity.js("window.onUpdateProgress && window.onUpdateProgress(" + p + ")");
-        if (MainActivity.foreground) Overlay.hideProgress(c);
+        if (MainActivity.foreground || quiet) Overlay.hideProgress(c);
         else Overlay.showProgress(c, p, "تحديث واجهة مدير الشاشات · " + p + "%");
     }
 

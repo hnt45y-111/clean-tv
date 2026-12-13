@@ -53,17 +53,6 @@ body #listModal .lrow.focus .v { color: var(--s-acc, #6b4e00); }
 body #listModal .lrow.head { background: none; color: var(--s-acc, inherit); }
 #toast { z-index: 500 !important; }
 
-/* ---------------------------------------------------------------- boot screen («clean tv») */
-#boot { position: absolute; inset: 0; z-index: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  background: radial-gradient(900px 600px at 50% 45%, #3a2414 0%, #1c120b 60%, #120b07 100%); transition: opacity .45s ease; }
-#boot.out { opacity: 0; pointer-events: none; }
-#boot .bt-mark { animation: btIn .6s cubic-bezier(.2,.8,.2,1) both; }
-#boot .bt-name { font-family: 'Rakkas', 'Kufi', serif; font-size: 96px; color: #F1E2C2; letter-spacing: 2px; direction: ltr; line-height: 1; animation: btIn .6s .12s cubic-bezier(.2,.8,.2,1) both; }
-#boot .bt-name b { color: #E07A2E; font-weight: 400; }
-#boot .bt-bar { width: 260px; height: 6px; border-radius: 6px; background: rgba(241,226,194,.15); overflow: hidden; margin-top: 14px; }
-#boot .bt-bar i { display: block; width: 40%; height: 100%; background: linear-gradient(90deg, #E07A2E, #E3B23C); border-radius: 6px; animation: btBar 1s ease-in-out infinite; }
-@keyframes btIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes btBar { 0% { transform: translateX(260px); } 100% { transform: translateX(-120px); } }
 #nxs .xs-x { display: none; width: 64px; height: 64px; border-radius: 50%; place-items: center; font-size: 30px; background: var(--s-panel); border: 1.5px solid var(--s-line); color: var(--s-ink); margin-right: 14px; }
 body.touch #nxs .xs-x { display: grid; }
 
@@ -130,3 +119,12 @@ body.touch #nx .nxi, body.touch #nxs .xs-cat, body.touch #nxs .xs-row { cursor: 
 #nxs .xs-sc p { margin-bottom: 10px; }
 #nxs .xs-meta { margin-bottom: 12px; }
 #nxs .xs-sb { margin-top: 12px; }
+/* cards above the rows («صحة الجهاز») */
+#nxs .xs-card { padding: 6px 0 4px; }
+#nxs .hw-top { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+#nxs .hw-k { background: var(--s-panel); border: 1.5px solid var(--s-line); border-radius: var(--s-r, 16px); padding: 14px 18px; min-width: 0; }
+#nxs .hw-k small { font-size: 18px; color: var(--s-ink2); }
+#nxs .hw-k b { display: block; font-size: 26px; font-weight: 800; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nxs .hw-k b em { display: block; font-size: 15px; margin-top: 2px; font-weight: 500; font-style: normal; color: var(--s-ink2); }
+#nxs .hw-pb { height: 9px; border-radius: 9px; background: rgba(127,127,127,.2); margin-top: 12px; overflow: hidden; }
+#nxs .hw-pb i { display: block; height: 100%; border-radius: 9px; }

@@ -750,3 +750,20 @@ body.nx-edit #nxEd { display: flex; }
 /* apps start from the side the user picks */
 #nx[data-al=l] .nx-rail:not([data-v]) { direction: ltr; } #nx[data-al=l] .nx-rail:not([data-v]) > * { direction: rtl; }
 #nx[data-al=r] .nx-rail:not([data-v]) { direction: rtl; }
+/* «صحة الجهاز» widget */
+#nx .nx-x[data-t="health"] { width: 540px; padding: 22px 24px; }
+#nx .nx-x[data-t="health"] h5 { justify-content: flex-start; }
+#nx .nx-x .hw-s { margin-right: auto; font-style: normal; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: #34d399; }
+#nx .nx-x .hw-s:before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+#nx .nx-x .hw-s.mid { color: #f59e0b; } #nx .nx-x .hw-s.bad { color: #ef4444; }
+#nx .nx-x .hw-g { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+#nx .nx-x .hw-c { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: calc(var(--s-r, 16px) * .8); background: rgba(127,127,127,.12); min-width: 0; }
+#nx .nx-x .hw-c small { display: block; font-size: 16px; color: var(--s-ink2); }
+#nx .nx-x .hw-c strong { display: block; font-size: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nx .nx-x .hw-r { position: relative; width: 58px; height: 58px; flex: none; }
+#nx .nx-x .hw-r b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; }
+#nx .nx-x .hw-b { display: flex; gap: 4px; align-items: flex-end; height: 40px; width: 50px; flex: none; }
+#nx .nx-x .hw-b i { flex: 1; border-radius: 3px; background: currentColor; }
+#nx .nx-x .hw-b i.o { opacity: .25; }
+#nx .nx-x .hw-sp { width: 58px; flex: none; text-align: center; direction: ltr; font-size: 30px; font-weight: 800; line-height: 1; color: var(--s-acc); font-family: var(--s-head); }
+#nx .nx-x .hw-sp em { display: block; font-style: normal; font-size: 12px; color: var(--s-ink2); margin-top: 4px; font-family: var(--s-font); }

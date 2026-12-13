@@ -459,20 +459,20 @@
 #lvRoot[data-m=live] .s4-epg .s3-now { top: 26px; height: 82px; }
 #lvRoot[data-m=live] .s4-pg { position: absolute; top: 142px; right: 26px; left: 26px; height: 70px; }
 #lvRoot[data-m=live] .s4-pg .s3-p span { line-height: 70px; font-size: 21px; }
-#lvRoot[data-m=live] .lt-vid { top: 412px; left: 60px; right: auto; width: 1398px; height: 600px; border-radius: var(--hx-r, 20px); }
+#lvRoot[data-m=live] .lt-vid { top: 412px; left: 60px; right: auto; width: 930px; height: 523px; border-radius: var(--hx-r, 20px); }
 #lvRoot[data-m=live] .lt-vlogo .lt-vlg { width: 190px; height: 190px; border-radius: 38px; font-size: 64px; }
 #lvRoot[data-m=live] .lt-vid .lt-live { top: 18px; right: 18px; height: 36px; font-size: 19px; }
 #lvRoot[data-m=live] .lt-vid .lt-q { top: 18px; left: 18px; height: 36px; font-size: 17px; }
-#lvRoot[data-m=live] .s3-fh { top: 412px; left: auto; right: 60px; width: 380px; height: 46px; }
-#lvRoot[data-m=live] .lt-rows { top: 462px; left: auto; right: 60px; width: 380px; }
+#lvRoot[data-m=live] .s3-fh { top: 412px; left: auto; right: 60px; width: 846px; height: 46px; }
+#lvRoot[data-m=live] .lt-rows { top: 462px; left: auto; right: 60px; width: 846px; }
 #lvRoot[data-m=live] .lt-r { height: 72px; margin-bottom: 8px; }
 #lvRoot[data-m=live] .lt-ch { flex: 1 1 auto; width: auto; border-radius: var(--hx-r, 14px); background: var(--hx-panel, #111a2c); }
 #lvRoot[data-m=live] .lt-r.focus .lt-ch { background: var(--hx-acc, #38bdf8); box-shadow: none; }
 #lvRoot[data-m=live] .lt-r.focus .lt-cn, #lvRoot[data-m=live] .lt-r.focus .lt-no { color: #04111f; }
 #lvRoot[data-m=live] .lt-r.moving .lt-ch { box-shadow: 0 0 0 3px #fff; }
 #lvRoot.nonums .lt-no { display: none; }
-#lvRoot[data-m=live] .lt-folds { top: 408px; left: auto; right: 52px; width: 396px; }
-#lvRoot[data-m=live] .lt-empty { top: 700px; right: 60px; width: 380px; left: auto; }
+#lvRoot[data-m=live] .lt-folds { top: 408px; left: auto; right: 52px; width: 862px; }
+#lvRoot[data-m=live] .lt-empty { top: 700px; right: 60px; width: 846px; left: auto; }
 
 /* films / series: the top (poster, picture, details) stays as it was; only the lower part changes:
    the list of folders on the right (35%, full names), then only the items of the chosen folder */
