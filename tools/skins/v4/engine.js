@@ -26,36 +26,35 @@ var V4 = (function () {
   function ic2(k, sz, on, off, sw) { return '<x-i class="v4on">' + ic(k, sz, on, sw) + '</x-i><x-i class="v4off">' + ic(k, sz, off, sw) + '</x-i>'; }
   function grain(op, id) { id = id || 'v4gr'; return '<svg class="abs" style="position:absolute;inset:0;pointer-events:none;mix-blend-mode:overlay;opacity:' + (op || .35) + ';z-index:999" width="1600" height="900"><filter id="' + id + '"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2"/></filter><rect width="1600" height="900" filter="url(#' + id + ')"/></svg>'; }
   function yt(d) { var a = d.apps || []; for (var i = 0; i < a.length; i++) if (/youtube/i.test(a[i].pkg || '')) return 'app:' + a[i].pkg; return 'h:apps'; }
+  /* the installed apps come after the seven main tiles, seven at a time, in the design's own tiles: one page on the screen,
+     Left after the last tile turns to the next page and Right before the first one turns back (nx.js does the turning) */
+  var W = typeof window !== 'undefined' ? window : {};
+  function ard(n) { return String(n).replace(/\d/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.charAt(+c); }); }
   function kit(d) {
     var acts = ['h:live', 'w:quran', yt(d), 'h:m', 'w:match', 'app:__files', 'h:set'], left = 'بعد ' + B('left');
+    var L = APPS.map(function (a, i) { return [a, acts[i]]; });
+    (d.apps || []).forEach(function (x) {
+      var act = 'app:' + x.pkg; if (x.pkg === '__live' || acts.indexOf(act) >= 0) return;
+      var g = NX.glyph ? NX.glyph(x) : 'grid', k = 'g_' + g; if (!IC[k]) IC[k] = (NX.P && NX.P[g]) || IC.star;
+      L.push([[k, esc(x.label || ''), 'تطبيق'], act]);
+    });
+    var n = Math.max(1, Math.ceil(L.length / 7)), p = Math.max(0, Math.min(n - 1, +(W.__v4p || 0)));
+    var page = L.slice(p * 7, p * 7 + 7);
+    W.__v4p = p; W.__v4n = n; W.__v4acts = page.map(function (x) { return x[1]; });
     return { T: '<bdi dir="ltr">' + B('hh') + ':' + B('mm') + '</bdi>', DAY: B('day'), HIJ: B('hijri'), GRE: B('greg'), PRAY: esc((d.next && d.next.n) || 'الصلاة'), PRAYIN: left, CITY: esc(d.city || ''), DEG: B('temp'),
-      APPS: APPS, AR: AR, ic: ic, ic2: ic2, grain: grain, A: function (i) { return acts[i] || 'h:apps'; }, IMG: NX.store.base + 'img/v4/' };
+      APPS: page.map(function (x) { return x[0]; }), AR: AR, ic: ic, ic2: ic2, grain: grain, A: function (i) { return page[i] ? page[i][1] : 'h:apps'; }, IMG: NX.store.base + 'img/v4/',
+      pg: n > 1 ? '<div class="v4pg">' + (p > 0 ? '◂ ' : '') + 'التطبيقات ' + ard(p + 1) + ' / ' + ard(n) + (p < n - 1 ? ' ▸' : '') + '</div>' : '' };
   }
-  /* every installed app, one row under the design: Left / Right go on from the last tile into it, OK opens */
-  function strip(d) {
-    var a = d.apps || []; if (!a.length) return '';
-    return '<div class="v4s"><div class="nx-track"><div class="nx-rail">' + a.map(function (x) {
-      return NX.h.F('app:' + x.pkg, 'vap' + (x.isNew ? ' new' : ''), '<div class="ci">' + NX.h.appIcon(x, 38, 1.6) + '</div><span>' + esc(x.label) + '</span>');
-    }).join('') + '</div></div></div>';
-  }
-  /* the row is always on the screen; the design sits above it, a little smaller (1.067 instead of 1.2), centred on the interface's colour */
-  var STRIP = '.v4s{position:absolute;left:0;right:0;bottom:0;height:120px;z-index:60;direction:rtl;background:var(--s-bg);border-top:2px solid var(--s-acc);box-shadow:0 -10px 30px rgba(0,0,0,.25)}' +
-    '.v4s .nx-track{position:absolute;left:0;right:0;top:0;bottom:0}.v4s .nx-rail{gap:10px;padding:0 60px;height:100%;align-items:center}' +
-    '.v4s .vap{flex:none;position:relative;width:112px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 4px;border-radius:16px;color:var(--s-ink);font:600 16px var(--s-font),sans-serif}' +
-    '.v4s .vap .ci{width:60px;height:60px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.2);border:1.5px solid var(--s-line)}' +
-    '.v4s .vap span{max-width:108px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.v4s .vap.nxf{transform:translateY(-4px) scale(1.08)}.v4s .vap.nxf .ci{background:var(--s-acc);color:var(--s-on-acc);border-color:transparent;box-shadow:0 8px 20px rgba(0,0,0,.35)}' +
-    '.v4s .vap img.cust{width:100%;height:100%;object-fit:cover;border-radius:inherit}' +
-    '.v4bg{position:absolute;inset:0;background:var(--s-bg)}';
+  var PG = '.v4pg{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;padding:5px 18px;border-radius:16px;background:rgba(0,0,0,.45);color:#fff;font:600 16px var(--s-font),sans-serif;direction:rtl;white-space:nowrap;pointer-events:none}';
   return {
     add: function (id, name, desc, c, css, body) {
       var S = '[data-s=' + id + '] .v4w';
-      NX.css(id, FONTS + S + '{position:absolute;left:0;top:0;width:1600px;height:900px;overflow:hidden;transform:scale(1.0667);transform-origin:0 0;left:107px;-webkit-font-smoothing:antialiased;text-align:right}' +
+      NX.css(id, FONTS + S + '{position:absolute;left:0;top:0;width:1600px;height:900px;overflow:hidden;transform:scale(1.2);transform-origin:0 0;-webkit-font-smoothing:antialiased;text-align:right}' +
         S + ' *{box-sizing:border-box;margin:0;padding:0}' + S + ' .nxi{cursor:pointer}' + S + ' .nxi:focus{outline:none}' +
         S + ' .v4on{display:none!important}' + S + ' .v4off{display:inline-block!important}' + S + ' .nxf .v4on{display:inline-block!important}' + S + ' .nxf .v4off{display:none!important}' +
         S + ' .v4c{display:none!important;position:fixed!important}' + S + ' .nxf .v4c{display:block!important}' + S + ' .nxf .v4c.fx{display:flex!important}' +
-        css.split('IMG/').join(NX.store.base + 'img/v4/') + STRIP.split('.v4s').join('[data-s=' + id + '] .v4s'));
-      var t = {}; t[id] = function (d) { return '<div class="v4bg"></div><div class="v4w">' + body(d, kit(d)) + '</div>' + strip(d); };
+        css.split('IMG/').join(NX.store.base + 'img/v4/') + PG.split('.v4pg').join('[data-s=' + id + '] .v4pg'));
+      var t = {}; t[id] = function (d) { var K = kit(d); return '<div class="v4w">' + body(d, K) + '</div>' + K.pg; };
       var v = {}; v[id] = { bg: c.bg, panel: c.panel || c.bg, ink: c.ink, ink2: c.ink2 || c.ink, acc: c.acc, acc2: c.acc2 || c.acc, line: c.line || 'rgba(127,127,127,.3)', font: c.font, head: c.font, r: c.r || '18px', dark: c.dark, photo: '', sf: '' };
       NX.reg({ list: [[id, name, desc, 'v4']], vars: v, T: t });
     }
