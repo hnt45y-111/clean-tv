@@ -51,6 +51,7 @@ var V4 = (function () {
     '.v4s .vap img.cust{width:100%;height:100%;object-fit:cover;border-radius:inherit}';
   /* the row opens while one of its apps holds the focus (a watcher on the class, so old TV browsers without :has() work too) */
   function watch() {
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
     var r = document.getElementById('nx'); if (!r || window.__v4w || !window.MutationObserver) return; window.__v4w = 1;
     new MutationObserver(function () { var s = r.querySelector('.v4s'); if (s) s.classList.toggle('open', !!s.querySelector('.nxf')); }).observe(r, { attributes: true, attributeFilter: ['class'], subtree: true });
   }
