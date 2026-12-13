@@ -13,6 +13,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -187,12 +195,15 @@ fun EditorScreen(nav: NavHostController, repo: Repo, id: Long) {
             for (i in 0 until pageCount) overlays[i] = overlays[i].orEmpty().filterNot { it is Overlay.WatermarkO } + Overlay.WatermarkO(t)
             Snack.show(tr("أُضيفت لكل الصفحات", "Added to all pages"))
         }
-        "sig", "stamp" -> PickSignatureDialog(stamp = dialog == "stamp", nav = nav, onDismiss = { dialog = null }) { f ->
+        "sig", "stamp" -> PickSignatureDialog(stamp = dialog == "stamp", nav = nav, suggestNumber = inboxNumber(overlays.values.flatten()) ?: "", onDismiss = { dialog = null }) { picked ->
             dialog = null
-            val (w, h) = Imaging.decodeBounds(f)
+            val (w, h) = Imaging.decodeBounds(picked.file)
             val r = bmp?.let { it.width.toFloat() / it.height } ?: 0.7f
-            val ow = if (f.name.startsWith("stamp")) 0.28f else 0.34f
-            add(Overlay.ImageO(f, 0.55f, 0.72f, ow, ow * h / w.coerceAtLeast(1) * r))
+            val ow = picked.width; val oh = ow * h / w.coerceAtLeast(1) * r
+            // stamps land a little tilted, as by hand; near the lower corner where they are usually put
+            val tilt = if (picked.isSignature) 0f else (Math.random().toFloat() - 0.5f) * 5f
+            val ox = if (picked.isSignature) 0.08f else 0.92f - ow
+            add(Overlay.ImageO(picked.file, ox.coerceIn(0f, 1f - ow), (0.86f - oh).coerceAtLeast(0.02f), ow, oh, tilt, ink = true, tag = picked.tag))
         }
     }
 
@@ -215,24 +226,71 @@ fun EditorScreen(nav: NavHostController, repo: Repo, id: Long) {
                         }
                     }
                     repo.refreshMeta(id)
+                    // a stamped or signed letter goes to the archive, named after its incoming number
+                    val all = overlays.values.flatten()
+                    if (all.any { it is Overlay.ImageO && it.tag.isNotEmpty() }) {
+                        val inbox = all.firstNotNullOfOrNull { (it as? Overlay.ImageO)?.tag?.takeIf { t -> t.startsWith("inbox:") } }
+                        val n = inbox?.substringAfter("inbox:")?.substringAfter('|')?.takeIf { it.isNotBlank() }
+                        val label = inbox?.substringAfter("inbox:")?.substringBefore('|', "وارد") ?: "وارد"
+                        repo.archive(id, n?.let { "$label $it" })
+                    }
                 }.onFailure { android.util.Log.e("Mishha", "edit", it) }.isSuccess
             }
             saving = false
-            if (ok) { Snack.show(tr("تم الحفظ", "Saved")); nav.popBackStack() } else Snack.show(tr("تعذّر الحفظ", "Could not save"))
+            if (ok) {
+                val archived = overlays.values.flatten().any { it is Overlay.ImageO && it.tag.isNotEmpty() }
+                Snack.show(if (archived) tr("تم الحفظ ونُقل إلى الكتب المؤرشفة", "Saved and moved to archived letters") else tr("تم الحفظ", "Saved"))
+                nav.popBackStack()
+            } else Snack.show(tr("تعذّر الحفظ", "Could not save"))
         }
     }
 }
 
+/** The incoming number already stamped on the document (offered for the number circle). */
+private fun inboxNumber(all: List<Overlay>): String? = all.firstNotNullOfOrNull { (it as? Overlay.ImageO)?.tag?.takeIf { t -> t.startsWith("inbox:") } }
+    ?.substringAfter("inbox:")?.substringAfter('|')?.takeIf { it.isNotBlank() }
+
+/**
+ * The page with its overlays. Positions are fractions of the page measured from the left, as they are saved,
+ * so the canvas is laid out left to right whatever the app language (in Arabic the layout would otherwise
+ * be mirrored and a stamp put on the left would be saved on the right).
+ * One finger moves the touched item; two fingers resize and turn the selected one; the corner handles
+ * resize (bottom) and turn (top).
+ */
 @Composable
-private fun PageCanvas(
+internal fun PageCanvas(
     bmp: Bitmap, list: List<Overlay>, selected: Int, mode: String?,
     onSelect: (Int) -> Unit, onChange: (Int, Overlay) -> Unit, onDelete: (Int) -> Unit,
     onArea: (Float, Float, Float, Float) -> Unit, onTap: (Float, Float) -> Unit
-) {
+) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     var size by remember { mutableStateOf(IntSize(1, 1)) }
     var dragStart by remember { mutableStateOf<Offset?>(null) }
     var dragNow by remember { mutableStateOf<Offset?>(null) }
     val density = LocalDensity.current
+    // gesture handlers live longer than one composition: they must always see the latest items
+    val items by rememberUpdatedState(list)
+    val sel by rememberUpdatedState(selected)
+    val change by rememberUpdatedState(onChange)
+
+    // during a gesture the item being changed is kept here, so every step builds on the previous one
+    // even when several touch events arrive before the screen is redrawn
+    var live by remember { mutableStateOf<Pair<Int, Overlay>?>(null) }
+    fun current(i: Int): Overlay? = live?.takeIf { it.first == i && items.getOrNull(i)?.javaClass == it.second.javaClass }?.second ?: items.getOrNull(i)
+
+    fun transform(i: Int, pan: Offset, zoom: Float, turn: Float) {
+        val cur = current(i) ?: return
+        val W = size.width.toFloat(); val H = size.height.toFloat()
+        val nw = (cur.w * zoom).coerceIn(0.03f, 1.2f)
+        val k = nw / cur.w
+        val nh = cur.h * k
+        val cx = cur.x + cur.w / 2 + pan.x / W; val cy = cur.y + cur.h / 2 + pan.y / H
+        var o = cur.moved((cx - nw / 2).coerceIn(-nw * 0.5f, 1f - nw * 0.5f), (cy - nh / 2).coerceIn(-nh * 0.5f, 1f - nh * 0.5f), nw, nh)
+        if (o is Overlay.TextO && k != 1f) o = o.copy(size = o.size * k)
+        if (o is Overlay.ImageO && turn != 0f) o = o.copy(rotation = ((o.rotation + turn + 540f) % 360f) - 180f)
+        live = i to o
+        change(i, o)
+    }
+
     Box(Modifier.aspectRatio(bmp.width.toFloat() / bmp.height).background(Color.White).onSizeChanged { size = it }
         .pointerInput(mode) {
             if (mode == "highlight" || mode == "replace") detectDragGestures(
@@ -247,7 +305,45 @@ private fun PageCanvas(
                     }
                     dragStart = null; dragNow = null
                 })
-            else detectTapGestures { p -> if (mode == "note") onTap(p.x / size.width, p.y / size.height) else onSelect(-1) }
+            else if (mode == "note") detectTapGestures { p -> onTap(p.x / size.width, p.y / size.height) }
+            else awaitEachGesture {
+                // all moving is done here, on the page, which itself never moves: the touched item follows
+                // the finger exactly (an item moving under its own gesture handler loses track of it)
+                val down = awaitFirstDown(requireUnconsumed = false)
+                live = null
+                val W = size.width.toFloat(); val H = size.height.toFloat()
+                val p = down.position
+                val pad = 12 * density.density
+                // the handles of the selected item have their own actions
+                val s = items.getOrNull(sel)
+                if (s != null) {
+                    val hs = listOf(Offset(s.x * W, s.y * H), Offset((s.x + s.w) * W, s.y * H), Offset((s.x + s.w) * W, (s.y + s.h) * H))
+                    if (hs.any { (it - p).getDistance() < 20 * density.density }) return@awaitEachGesture
+                }
+                val hit = items.indices.lastOrNull { i ->
+                    val o = items[i]
+                    o !is Overlay.WatermarkO && p.x >= o.x * W - pad && p.x <= (o.x + o.w) * W + pad && p.y >= o.y * H - pad && p.y <= (o.y + o.h) * H + pad
+                } ?: -1
+                if (hit >= 0 && hit != sel) onSelect(hit)
+                var moved = false
+                var travel = Offset.Zero
+                while (true) {
+                    val e = awaitPointerEvent()
+                    if (e.changes.none { it.pressed }) break
+                    val pan = e.calculatePan(); val zoom = e.calculateZoom(); val turn = e.calculateRotation()
+                    if (!moved) {
+                        travel += pan
+                        if (travel.getDistance() > viewConfiguration.touchSlop || zoom != 1f || e.changes.count { it.pressed } > 1) moved = true
+                    }
+                    if (!moved) continue
+                    val target = if (hit >= 0) hit else sel
+                    if (target < 0) continue
+                    // one finger moves only the item under it; two fingers also resize and turn
+                    if (hit >= 0) transform(target, pan, zoom, turn) else if (e.changes.count { it.pressed } > 1) transform(target, Offset.Zero, zoom, turn)
+                    e.changes.forEach { it.consume() }
+                }
+                if (!moved && hit < 0) onSelect(-1)
+            }
         }) {
         Image(bmp.asImageBitmap(), null, Modifier.fillMaxSize())
         val W = size.width.toFloat(); val H = size.height.toFloat()
@@ -260,48 +356,63 @@ private fun PageCanvas(
                 }
                 return@forEachIndexed
             }
-            Box(Modifier.offset(x, y).size(w, h)
-                .then(if (i == selected) Modifier.border(1.5.dp, Brand.Teal) else Modifier)
-                .pointerInput(i, list.size) {
-                    detectDragGestures(onDragStart = { onSelect(i) }) { c, d ->
-                        c.consume()
-                        val cur = list.getOrNull(i) ?: return@detectDragGestures
-                        onChange(i, cur.moved((cur.x + d.x / W).coerceIn(-0.2f, 1f), (cur.y + d.y / H).coerceIn(-0.2f, 1f)))
+            val rot = (o as? Overlay.ImageO)?.rotation ?: 0f
+            Box(Modifier.absoluteOffset(x, y).size(w, h).testTag("overlay$i")) {
+                Box(Modifier.fillMaxSize().rotate(rot).then(if (i == selected) Modifier.border(1.5.dp, Brand.Teal) else Modifier)) {
+                    when (o) {
+                        is Overlay.ImageO -> FileImage(o.file, Modifier.fillMaxSize(), 900, androidx.compose.ui.layout.ContentScale.FillBounds, background = Color.Transparent)
+                        is Overlay.TextO -> Text(o.text, Modifier.fillMaxSize().then(if (o.background) Modifier.background(Color.White) else Modifier),
+                            color = Color(o.color), fontWeight = if (o.bold) FontWeight.Bold else FontWeight.Normal,
+                            textAlign = if (Text.isRtl(o.text)) androidx.compose.ui.text.style.TextAlign.Right else androidx.compose.ui.text.style.TextAlign.Left,
+                            fontSize = with(density) { (o.size * W).toSp() }, lineHeight = with(density) { (o.size * W * 1.3f).toSp() })
+                        is Overlay.HighlightO -> Box(Modifier.fillMaxSize().background(Color(o.color).copy(alpha = 0.4f)))
+                        is Overlay.WhiteoutO -> Box(Modifier.fillMaxSize().background(Color.White))
+                        is Overlay.NoteO -> Icon(Icons.Filled.StickyNote2, o.text, tint = Brand.Gold, modifier = Modifier.fillMaxSize())
+                        else -> {}
                     }
-                }
-                .pointerInput(i) { detectTapGestures { onSelect(i) } }) {
-                when (o) {
-                    is Overlay.ImageO -> FileImage(o.file, Modifier.fillMaxSize().background(Color.Transparent), 900, androidx.compose.ui.layout.ContentScale.FillBounds)
-                    is Overlay.TextO -> Text(o.text, Modifier.fillMaxSize().then(if (o.background) Modifier.background(Color.White) else Modifier),
-                        color = Color(o.color), fontWeight = if (o.bold) FontWeight.Bold else FontWeight.Normal,
-                        fontSize = with(density) { (o.size * W).toSp() }, lineHeight = with(density) { (o.size * W * 1.3f).toSp() })
-                    is Overlay.HighlightO -> Box(Modifier.fillMaxSize().background(Color(o.color).copy(alpha = 0.4f)))
-                    is Overlay.WhiteoutO -> Box(Modifier.fillMaxSize().background(Color.White))
-                    is Overlay.NoteO -> Icon(Icons.Filled.StickyNote2, o.text, tint = Brand.Gold, modifier = Modifier.fillMaxSize())
-                    else -> {}
                 }
             }
             if (i == selected) {
-                // delete and resize handles
-                Box(Modifier.offset(x - 14.dp, y - 14.dp).size(28.dp).clip(CircleShape).background(Brand.Danger).clickable { onDelete(i) }, contentAlignment = Alignment.Center) {
+                // delete (top left), turn (top right), resize (bottom right)
+                Box(Modifier.absoluteOffset(x - 14.dp, y - 14.dp).size(28.dp).clip(CircleShape).background(Brand.Danger).clickable { onDelete(i) }, contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
-                Box(Modifier.offset(x + w - 14.dp, y + h - 14.dp).size(28.dp).clip(CircleShape).background(Brand.Teal)
-                    .pointerInput(i, list.size) {
-                        detectDragGestures { c, d ->
+                if (o is Overlay.ImageO) Box(Modifier.absoluteOffset(x + w - 14.dp, y - 14.dp).size(28.dp).clip(CircleShape).background(Brand.Navy)
+                    .pointerInput(i) {
+                        var origin = Offset.Zero
+                        detectDragGestures(onDragStart = { origin = it; live = null }) { c, d ->
                             c.consume()
-                            val cur = list.getOrNull(i) ?: return@detectDragGestures
-                            val nw = max(0.03f, cur.w + d.x / W)
-                            // images keep their proportions
-                            val nh = if (cur is Overlay.ImageO) nw * cur.h / cur.w else max(0.015f, cur.h + d.y / H)
-                            onChange(i, cur.moved(cur.x, cur.y, nw, nh))
+                            val cur = current(i) ?: return@detectDragGestures
+                            // the handle sits at the item's top right corner; angles are measured about the item's centre
+                            val hx = (cur.x + cur.w) * W - 14 * density.density; val hy = cur.y * H - 14 * density.density
+                            val cx = (cur.x + cur.w / 2) * W; val cy = (cur.y + cur.h / 2) * H
+                            val p0 = Offset(hx + origin.x, hy + origin.y); val p1 = p0 + d
+                            origin += d
+                            val a0 = kotlin.math.atan2(p0.y - cy, p0.x - cx); val a1 = kotlin.math.atan2(p1.y - cy, p1.x - cx)
+                            transform(i, Offset.Zero, 1f, Math.toDegrees((a1 - a0).toDouble()).toFloat())
+                        }
+                    }, contentAlignment = Alignment.Center) { Icon(Icons.Default.Refresh, null, tint = Color.White, modifier = Modifier.size(16.dp)) }
+                Box(Modifier.absoluteOffset(x + w - 14.dp, y + h - 14.dp).size(28.dp).clip(CircleShape).background(Brand.Teal)
+                    .pointerInput(i) {
+                        detectDragGestures(onDragStart = { live = null }) { c, d ->
+                            c.consume()
+                            val cur = current(i) ?: return@detectDragGestures
+                            if (cur is Overlay.ImageO || cur is Overlay.TextO) {
+                                // pictures and text keep their proportions: grow by the drag along the diagonal
+                                val grow = (d.x / W + d.y / H * (cur.h / cur.w).coerceAtLeast(0.01f)) / 2
+                                val k = ((cur.w + grow * 2) / cur.w).coerceIn(0.5f, 2f)
+                                val nw = (cur.w * k).coerceIn(0.03f, 1.2f); val kk = nw / cur.w
+                                var o2 = cur.moved(cur.x, cur.y, nw, cur.h * kk)
+                                if (o2 is Overlay.TextO) o2 = o2.copy(size = o2.size * kk)
+                                live = i to o2; change(i, o2)
+                            } else { val o2 = cur.moved(cur.x, cur.y, max(0.03f, cur.w + d.x / W), max(0.015f, cur.h + d.y / H)); live = i to o2; change(i, o2) }
                         }
                     }, contentAlignment = Alignment.Center) { Icon(Icons.Default.OpenInFull, null, tint = Brand.Navy, modifier = Modifier.size(14.dp)) }
             }
         }
         val a = dragStart; val b = dragNow
         if (a != null && b != null) {
-            Box(Modifier.offset(with(density) { min(a.x, b.x).toDp() }, with(density) { min(a.y, b.y).toDp() })
+            Box(Modifier.absoluteOffset(with(density) { min(a.x, b.x).toDp() }, with(density) { min(a.y, b.y).toDp() })
                 .size(with(density) { kotlin.math.abs(a.x - b.x).toDp() }, with(density) { kotlin.math.abs(a.y - b.y).toDp() })
                 .background(if (mode == "highlight") Color(0x66FFE34D) else Color(0x5500C2A8)).border(1.dp, Brand.Teal))
         }

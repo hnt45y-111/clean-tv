@@ -61,7 +61,8 @@ private val bitmapCache = object : LruCache<String, Bitmap>(((Runtime.getRuntime
 fun invalidateImage(file: File) { bitmapCache.snapshot().keys.filter { it.startsWith(file.path + "|") }.forEach { bitmapCache.remove(it) } }
 
 @Composable
-fun FileImage(file: File?, modifier: Modifier = Modifier, maxSide: Int = 600, contentScale: ContentScale = ContentScale.Crop, version: Any? = null) {
+fun FileImage(file: File?, modifier: Modifier = Modifier, maxSide: Int = 600, contentScale: ContentScale = ContentScale.Crop, version: Any? = null,
+              background: Color = MaterialTheme.colorScheme.surfaceVariant) {
     val key = file?.let { "${it.path}|${it.lastModified()}|$maxSide|$version" }
     var bmp by remember(key) { mutableStateOf(key?.let { bitmapCache.get(it) }) }
     LaunchedEffect(key) {
@@ -69,7 +70,7 @@ fun FileImage(file: File?, modifier: Modifier = Modifier, maxSide: Int = 600, co
             bmp = withContext(Dispatchers.IO) { runCatching { Imaging.load(file, maxSide) }.getOrNull() }?.also { bitmapCache.put(key!!, it) }
         }
     }
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(modifier.background(background)) {
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = contentScale) }
     }
 }

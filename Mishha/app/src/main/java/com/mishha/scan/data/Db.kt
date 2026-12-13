@@ -122,6 +122,7 @@ interface DocDao {
     @Query("SELECT * FROM folders ORDER BY name")
     fun folders(): Flow<List<Folder>>
     @Insert suspend fun insertFolder(f: Folder): Long
+    @Query("SELECT * FROM folders WHERE name = :name LIMIT 1") suspend fun folderByName(name: String): Folder?
     @Update suspend fun updateFolder(f: Folder)
     @Delete suspend fun deleteFolder(f: Folder)
     @Query("UPDATE docs SET folderId = NULL WHERE folderId = :folderId")

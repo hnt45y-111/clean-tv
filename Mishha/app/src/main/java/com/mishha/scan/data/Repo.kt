@@ -23,6 +23,8 @@ data class DraftPage(
     val processed: File? = null
 )
 
+const val ARCHIVE_FOLDER = "الكتب المؤرشفة"
+
 class Repo(private val context: Context) {
     val dao = AppDb.get(context).dao()
 
@@ -111,6 +113,22 @@ class Repo(private val context: Context) {
     }
 
     suspend fun move(doc: Doc, folderId: Long?) = dao.update(doc.copy(folderId = folderId))
+
+    /** The «الكتب المؤرشفة» folder, made the first time it is needed. */
+    suspend fun archiveFolder(): Long = withContext(Dispatchers.IO) {
+        dao.folderByName(ARCHIVE_FOLDER)?.id ?: dao.insertFolder(Folder(name = ARCHIVE_FOLDER))
+    }
+
+    /**
+     * A letter that was stamped or signed goes to the archive; with an incoming number it is named after it
+     * («وارد ١٢٥»).
+     */
+    suspend fun archive(docId: Long, title: String?) = withContext(Dispatchers.IO) {
+        val folder = archiveFolder()
+        val d = dao.get(docId) ?: return@withContext
+        dao.update(d.copy(folderId = folder, title = title ?: d.title, named = d.named || title != null, updatedAt = System.currentTimeMillis()))
+        if (title != null) reindex(docId)
+    }
     suspend fun toggleFavorite(doc: Doc) = dao.update(doc.copy(favorite = !doc.favorite))
 
     suspend fun addTag(docId: Long, name: String) {

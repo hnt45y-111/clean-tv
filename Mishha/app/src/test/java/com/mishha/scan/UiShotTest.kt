@@ -77,5 +77,14 @@ class UiShotTest {
         shot("7-review-colours")
         rule.onNodeWithText("سحري").assertExists()
         rule.onNodeWithText("التباين").assertExists()
+
+        // signatures and stamps, with an incoming-mail stamp
+        rule.runOnUiThread {
+            com.mishha.scan.ui.Stamps.saveInbox(com.mishha.scan.ui.InboxStamp("", "مديرية التربية - بغداد الكرخ الأولى"))
+            rule.activity.setContent { com.mishha.scan.ui.MishhaTheme { com.mishha.scan.ui.SignaturesScreen(androidx.navigation.compose.rememberNavController()) } }
+        }
+        rule.waitForIdle(); Thread.sleep(300); shot("8-stamps")
+        rule.onNodeWithText("ختم وارد جديد").assertExists()
+        rule.onNodeWithText("أرشفت").assertExists()
     }
 }

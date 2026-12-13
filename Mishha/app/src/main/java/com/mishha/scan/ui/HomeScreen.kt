@@ -58,6 +58,7 @@ fun HomeScreen(nav: NavHostController, repo: Repo) {
     val scope = rememberCoroutineScope()
     val docs by repo.dao.all().collectAsState(initial = null)
     val folders by repo.dao.folders().collectAsState(initial = emptyList())
+    LaunchedEffect(Unit) { repo.archiveFolder() }
     val tags by repo.dao.tags().collectAsState(initial = emptyList())
 
     var query by rememberSaveable { mutableStateOf("") }
@@ -254,9 +255,12 @@ private fun FilterRow(folders: List<Folder>, tags: List<Tag>, sel: String, onPic
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item { FilterChip(sel == "all", { onPick("all") }, { Text(tr("الكل", "All")) }) }
         item { FilterChip(sel == "fav", { onPick("fav") }, { Text(tr("المفضلة", "Favourites")) }, leadingIcon = { Icon(Icons.Outlined.StarOutline, null, Modifier.size(16.dp)) }) }
-        items(folders, key = { "f" + it.id }) { f ->
-            Box(Modifier.combinedClickable(onClick = { onPick("f${f.id}") }, onLongClick = { onFolderLong(f) })) {
-                FilterChip(sel == "f${f.id}", { onPick("f${f.id}") }, { Text(f.name) }, leadingIcon = { Icon(Icons.Outlined.Folder, null, Modifier.size(16.dp)) })
+        // the archive of stamped letters comes first and cannot be renamed or deleted
+        items(folders.sortedBy { if (it.name == com.mishha.scan.data.ARCHIVE_FOLDER) 0 else 1 }, key = { "f" + it.id }) { f ->
+            val archive = f.name == com.mishha.scan.data.ARCHIVE_FOLDER
+            Box(Modifier.combinedClickable(onClick = { onPick("f${f.id}") }, onLongClick = { if (!archive) onFolderLong(f) })) {
+                FilterChip(sel == "f${f.id}", { onPick("f${f.id}") }, { Text(if (archive) tr("الكتب المؤرشفة", "Archived letters") else f.name) },
+                    leadingIcon = { Icon(if (archive) Icons.Outlined.Inventory2 else Icons.Outlined.Folder, null, Modifier.size(16.dp)) })
             }
         }
         items(tags, key = { "t" + it.id }) { t -> FilterChip(sel == "t${t.id}", { onPick("t${t.id}") }, { Text("#" + t.name) }) }
