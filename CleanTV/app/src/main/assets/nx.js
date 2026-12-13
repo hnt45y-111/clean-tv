@@ -424,13 +424,17 @@
       else if (vert && pcs.display !== 'grid' && (k === 'ArrowUp' || k === 'ArrowDown')) step = k === 'ArrowDown' ? 1 : -1;
       if (step) { var sj = Array.prototype.indexOf.call(par.children, cur) + step, sib = par.children[sj]; while (sib && !editing && sib.classList.contains('nx-hid')) { sj += step; sib = par.children[sj]; } if (sib && sib.classList.contains('nxi')) { focusEl(sib); return; } }
     }
-    /* the new interfaces (v4): Left / Right go on from the last tile into the apps row under the design, and back */
-    var vr = root.querySelector('.v4s .nx-rail');
-    if (vr && (k === 'ArrowLeft' || k === 'ArrowRight')) {
-      var fwd = (k === 'ArrowLeft') === (window.getComputedStyle(root).direction === 'rtl'), inRow = vr.contains(cur);
-      if (!inRow && fwd && cur.getAttribute('data-a') === 'h:set' && vr.firstElementChild) { root.__v4back = 'h:set'; focusEl(vr.firstElementChild); return; }
-      if (inRow && !fwd && cur === vr.firstElementChild) { var back = root.querySelector('[data-a="' + (root.__v4back || 'h:set') + '"]'); if (back) { focusEl(back); return; } }
+    /* the new interfaces (v4): the apps come in pages of seven in the design's own tiles; Left after the last tile turns to the
+       next page, Right before the first turns back (Down / Up too, when there is nothing else that way) */
+    var va = window.__v4acts, vix = va && root.querySelector('.v4w') ? va.indexOf(cur.getAttribute('data-a')) : -1;
+    var vrtl = window.getComputedStyle(root).direction === 'rtl', vf = k === (vrtl ? 'ArrowLeft' : 'ArrowRight'), vb = k === (vrtl ? 'ArrowRight' : 'ArrowLeft');
+    function v4turn(d) {
+      window.__v4p = (window.__v4p || 0) + d; render(true);
+      var na = window.__v4acts || [], el = root.querySelector('[data-a="' + cssq(na[d > 0 ? 0 : na.length - 1] || '') + '"]');
+      if (el) focusEl(el);
     }
+    if (vix >= 0 && vf && vix === va.length - 1 && (window.__v4p || 0) < (window.__v4n || 1) - 1) { v4turn(1); return; }
+    if (vix >= 0 && vb && vix === 0 && (window.__v4p || 0) > 0) { v4turn(-1); return; }
     var c = rect(cur), cx = c.left + c.width / 2, cy = c.top + c.height / 2, best = null, bs = 1e9;
     var all = root.querySelectorAll('.nxi');
     for (var i = 0; i < all.length; i++) {
@@ -443,6 +447,10 @@
       var sc = d1 + d2 * 2.2 + (k === 'ArrowUp' || k === 'ArrowDown' ? Math.abs(ex - cx) * 0.15 : 0);
       if (sc < bs) { bs = sc; best = e; }
     }
+    if (!best && vix >= 0 && vf && (window.__v4p || 0) < (window.__v4n || 1) - 1) { v4turn(1); return; }   /* a list that runs down: Left / Right turn the page from any row */
+    if (!best && vix >= 0 && vb && (window.__v4p || 0) > 0) { v4turn(-1); return; }
+    if (!best && vix >= 0 && k === 'ArrowDown' && vix === va.length - 1 && (window.__v4p || 0) < (window.__v4n || 1) - 1) { v4turn(1); return; }
+    if (!best && vix >= 0 && k === 'ArrowUp' && vix === 0 && (window.__v4p || 0) > 0) { v4turn(-1); return; }
     if (best) focusEl(best);
   }
   function overlap(a1, a2, b1, b2) { return Math.min(a2, b2) - Math.max(a1, b1) > 6; }
@@ -774,7 +782,7 @@
     key: function (k) {
       if (editing) return editKey(k);
       if (k === 'ok') ok();
-      else if (k === 'back') { focusEl(firstApp(), true); moved = false; var r = root.querySelector('.nx-rail'); if (r) { r.setAttribute('data-s', 0); r.style.transform = ''; } }
+      else if (k === 'back') { if (window.__v4p) { window.__v4p = 0; render(true); } focusEl(firstApp(), true); moved = false; var r = root.querySelector('.nx-rail'); if (r) { r.setAttribute('data-s', 0); r.style.transform = ''; } }
       else move(k);
     },
     /* the Home button: back to the first app, without drawing the whole interface again (that froze weak boxes such as Google TV ones) */
