@@ -1000,6 +1000,7 @@
     sound: '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
     timer: '<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>',
     bt: '<svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>',
+    cast: '<svg viewBox="0 0 24 24"><path d="M2 16a5 5 0 0 1 5 5M2 12a9 9 0 0 1 9 9M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>',
     net: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
     broom: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 6V3M12 6V3M16 6V3M8 21v-3M12 21v-3M16 21v-3M9 10h6v4H9z"/></svg>',
     mute: '<svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
@@ -1024,14 +1025,17 @@
   /* the top bar is customisable: settings.topTools is the user's ordered list, settings.inputsBtn shows «المداخل» in the exact centre */
   var TOP_TOOLS = {
     msgs: ['الرسائل', 'chat'], saver: ['شاشة التوقف', 'moon', 1], search: ['البحث', 'search'], settings: ['إعدادات الجهاز', 'settings'], wifi: ['الواي فاي', 'wifi'],
-    net: ['الشبكة', 'net'], bt: ['البلوتوث', 'bt'], mem: ['تنظيف الذاكرة', 'broom'], mute: ['كتم الصوت', 'mute'], sleep: ['مؤقت النوم', 'timer'],
+    net: ['الشبكة', 'net'], bt: ['البلوتوث', 'bt'], cast: ['Google Cast', 'cast'], mem: ['تنظيف الذاكرة', 'broom'], mute: ['كتم الصوت', 'mute'], sleep: ['مؤقت النوم', 'timer'],
     channels: ['قنواتي', 'picture'], matches: ['المباريات', 'ball'], edit: ['تعديل الشاشة', 'edit'], power: ['الطاقة', 'power'], tvpic: ['الصورة', 'picture', 1], tvsound: ['الصوت', 'sound', 1], tvdim: ['تعتيم', 'dim', 1], tvinput: ['المداخل', 'input', 1]
   };
+  /* Google Cast: the button shows only on a box that has the system Cast receiver */
+  var castMemo = null;
+  function castOk() { if (castMemo === null) { try { castMemo = !!(HAS_ANDROID && A.castAvailable && A.castAvailable()); } catch (e) { castMemo = false; } } return castMemo; }
   function topToolList() {
     var l = settings.topTools && settings.topTools.length ? settings.topTools.slice() : null;
-    if (!l) { l = ['channels', 'msgs', 'saver', 'search', 'settings', 'wifi', 'edit', 'power']; if (tvShortcutsOn()) l = ['tvpic', 'tvsound', 'sleep', 'tvdim'].concat(l); }
+    if (!l) { l = ['channels', 'msgs', 'saver', 'search', 'settings', 'wifi', 'edit', 'power']; if (castOk()) l.splice(5, 0, 'cast'); if (tvShortcutsOn()) l = ['tvpic', 'tvsound', 'sleep', 'tvdim'].concat(l); }
     if (settings.inputsPos === 'list' && inputsOn() && l.indexOf('tvinput') < 0) l.unshift('tvinput');
-    return l.filter(function (id) { return TOP_TOOLS[id] && !(id === 'saver' && settings.saverOn === false) && !(id === 'tvinput' && !(IS_TV || PREVIEW || settings.inputsBtn === 'on')); });
+    return l.filter(function (id) { return TOP_TOOLS[id] && !(id === 'cast' && !castOk()) && !(id === 'saver' && settings.saverOn === false) && !(id === 'tvinput' && !(IS_TV || PREVIEW || settings.inputsBtn === 'on')); });
   }
   function inputsOn() { var m = settings.inputsBtn || 'auto'; return m === 'on' || (m === 'auto' && tvShortcutsOn()); }
   /* where «المداخل» sits: 'list' (inside the ordered tools), 'center', 'right' / 'left' (alone in the top corner) or 'off' */
@@ -2082,6 +2086,7 @@
         var r = [{ head: true, label: 'أزرار الاختصار' }], cur = settings.topTools && settings.topTools.length ? settings.topTools.slice() : (nxOn ? ['search', 'msgs', 'wifi', 'power'] : topToolList());
         Object.keys(TOP_TOOLS).forEach(function (id) {
           if (TOP_TOOLS[id][2] && !IS_TV && !PREVIEW) return;
+          if (id === 'cast' && !castOk()) return;
           r.push({ label: TOP_TOOLS[id][0], value: cur.indexOf(id) >= 0 ? '✓ ظاهر' : 'مخفي', act: function () {
             var l = settings.topTools && settings.topTools.length ? settings.topTools.slice() : cur.slice(), k = l.indexOf(id);
             if (k >= 0) l.splice(k, 1); else l.push(id); settings.topTools = l; saveSettings(); renderTopbar(); nav.refresh(); if (window.NX) NX.refresh(true);
@@ -3022,6 +3027,7 @@
         else if (id === 'power') openPower();
         else if (id === 'saver') { if (!PREVIEW) startSaver(); }
         else if (id === 'bt') { if (HAS_ANDROID && A.openBluetooth) A.openBluetooth(); }
+        else if (id === 'cast') { if (HAS_ANDROID && A.openCast && !A.openCast()) toast('لا يوجد استقبال Google Cast في هذه الشاشة'); }
         else if (id === 'net') { if (HAS_ANDROID && A.openNetwork) A.openNetwork(); }
         else if (id === 'sleep') { if (HAS_ANDROID) tvAction('tvsleep'); }
         else if (id === 'mute') { if (HAS_ANDROID) { A.volume(0); setTimeout(function () { renderTopbar(); nav.refresh(); }, 350); } }
@@ -3267,7 +3273,7 @@
   function hrsL(n) { return n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : n <= 10 ? n + ' ساعات' : n + ' ساعة'; }
   function minsL(n) { return n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? n + ' دقائق' : n + ' دقيقة'; }
   function leftL(n) { return n === 0 ? 'اليوم' : n === 1 ? 'غداً' : n === 2 ? 'بعد يومين' : 'بعد ' + n + (n <= 10 ? ' أيام' : ' يوم'); }
-  var NX_TOP_G = { matches: 'ball', search: 'search', msgs: 'chat', wifi: 'wifi', power: 'power', tvinput: 'input', sleep: 'timer', saver: 'moon', settings: 'gear', mute: 'mute', tvpic: 'pic', tvsound: 'vol', tvdim: 'dim', net: 'globe', bt: 'bt', mem: 'broom', channels: 'tv', edit: 'edit' };
+  var NX_TOP_G = { matches: 'ball', search: 'search', msgs: 'chat', wifi: 'wifi', power: 'power', tvinput: 'input', sleep: 'timer', saver: 'moon', settings: 'gear', mute: 'mute', tvpic: 'pic', tvsound: 'vol', tvdim: 'dim', net: 'globe', bt: 'bt', cast: 'cast', mem: 'broom', channels: 'tv', edit: 'edit' };
   var wisdomShift = 0;
   /* a long app name would make its tile taller than the others and push its icon up: names are cut to one short line */
   function shortLabel(t) { t = String(t || '').replace('الأفلام والمسلسلات', 'أفلام ومسلسلات'); if (t.length <= 16) return t; var c = t.slice(0, 15), sp = c.lastIndexOf(' '); return (sp > 7 ? c.slice(0, sp) : c.slice(0, 14)) + '…'; }
@@ -3319,7 +3325,7 @@
       var isNew = (a.pkg === LIVE_PKG && window.Live && window.Live.hasNew && window.Live.hasNew()) || (a.pkg === VOD_PKG && window.Vod && window.Vod.hasNew && window.Vod.hasNew()) || (a.pkg === CHAT_PKG && window.Chat && window.Chat.unread && window.Chat.unread() > 0);
       return { pkg: a.pkg, label: shortLabel(appName(a)), isNew: !!isNew, custom: customIcons[a.pkg] || (settings.iconMode === 'app' && a.icon ? a.icon : ''), icon: customIcons[a.pkg] || a.icon || '', banner: a.banner || '', color: a.color || '' };
     });
-    var qIds = (settings.topTools && settings.topTools.length ? settings.topTools.slice() : ['search', 'msgs', 'wifi', 'power']).filter(function (id) { return TOP_TOOLS[id] && id !== 'edit' && id !== 'channels' && !(id === 'saver' && settings.saverOn === false); });
+    var qIds = (settings.topTools && settings.topTools.length ? settings.topTools.slice() : ['search', 'msgs', 'wifi', 'power']).filter(function (id) { return TOP_TOOLS[id] && !(id === 'cast' && !castOk()) && id !== 'edit' && id !== 'channels' && !(id === 'saver' && settings.saverOn === false); });
     if (IS_TV && inputsOn() && qIds.indexOf('tvinput') < 0) qIds.unshift('tvinput');
     if (kids.on) qIds = [];
     var quick = qIds.slice(0, 5).map(function (id) { var l = TOP_TOOLS[id][0]; if (id === 'sleep') l = tvSleepLabel(); if (id === 'msgs' && window.Chat && window.Chat.unread() > 0) l += ' (' + window.Chat.unread() + ')'; return { id: id, l: l, g: NX_TOP_G[id] || 'grid' }; });
@@ -3362,6 +3368,7 @@
     else if (id === 'power') openPower();
     else if (id === 'saver') { if (!PREVIEW) startSaver(); }
     else if (id === 'bt') { if (HAS_ANDROID && A.openBluetooth) A.openBluetooth(); }
+    else if (id === 'cast') { if (HAS_ANDROID && A.openCast && !A.openCast()) toast('لا يوجد استقبال Google Cast في هذه الشاشة'); }
     else if (id === 'net') { if (HAS_ANDROID && A.openNetwork) A.openNetwork(); }
     else if (id === 'sleep') { if (HAS_ANDROID) { tvAction('tvsleep'); setTimeout(function () { if (window.NX) NX.refresh(); }, 400); } }
     else if (id === 'mute') { if (HAS_ANDROID) A.volume(0); }

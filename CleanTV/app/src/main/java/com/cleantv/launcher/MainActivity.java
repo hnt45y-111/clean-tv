@@ -1116,6 +1116,24 @@ public class MainActivity extends Activity {
             catch (Throwable t) { openSettings(); }
         }
 
+        /** Top bar «Google Cast»: true when the box carries the system Cast receiver (Chromecast built-in). */
+        @JavascriptInterface
+        public boolean castAvailable() {
+            try { getPackageManager().getPackageInfo("com.google.android.apps.mediashell", 0); return true; } catch (Throwable t) { return false; }
+        }
+
+        /** Opens the Cast receiver of the box (its own screen, or the Cast settings when it has none); false when the box has no receiver. */
+        @JavascriptInterface
+        public boolean openCast() {
+            if (!castAvailable()) return false;
+            try {
+                Intent i = getPackageManager().getLeanbackLaunchIntentForPackage("com.google.android.apps.mediashell");
+                if (i == null) i = getPackageManager().getLaunchIntentForPackage("com.google.android.apps.mediashell");
+                if (i == null) i = new Intent(Settings.ACTION_CAST_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(i); return true;
+            } catch (Throwable t) { try { openSettings(); return true; } catch (Throwable t2) { return false; } }
+        }
+
         /** Top bar «الشبكة»: all network settings (Wi-Fi, Ethernet, hotspot); falls back to Wi-Fi. */
         @JavascriptInterface
         public void openNetwork() {
