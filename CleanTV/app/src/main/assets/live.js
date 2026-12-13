@@ -130,7 +130,7 @@
     if (/<html|<!doctype/.test(low)) return 'web';
     return t.trim() ? 'other' : 'empty';
   }
-  var KIND_MSG = { xtream: 'السيرفر Xtream وشغّال', badlogin: 'السيرفر Xtream بس الدخول مرفوض: تأكد من اسم المستخدم وكلمة المرور وتاريخ الاشتراك', m3u: 'السيرفر يعطي قائمة M3U مباشرة: الصق رابط القائمة بخانة «رابط قائمة»', stalker: 'هذا سيرفر بوابة MAC/Stalker مو Xtream، وتطبيقنا يدعم Xtream فقط', cf: 'حماية Cloudflare تحجب السيرفر: اطلب عنوان بديل من المزوّد', web: 'العنوان يفتح صفحة موقع مو سيرفر Xtream: تأكد من العنوان والمنفذ', err: 'ما رد السيرفر: تأكد من العنوان والمنفذ ومن النت', empty: 'رد السيرفر فاضي', other: 'رد غير معروف من السيرفر' };
+  var KIND_MSG = { xtream: 'الخادم Xtream ويعمل', badlogin: 'الخادم Xtream لكن الدخول مرفوض: تحقّق من اسم المستخدم وكلمة المرور وتاريخ الاشتراك', m3u: 'السيرفر يعطي قائمة M3U مباشرة: الصق رابط القائمة بخانة «رابط قائمة»', stalker: 'هذا سيرفر بوابة MAC/Stalker مو Xtream، وتطبيقنا يدعم Xtream فقط', cf: 'حماية Cloudflare تحجب السيرفر: اطلب عنوان بديل من المزوّد', web: 'العنوان يفتح صفحة موقع مو سيرفر Xtream: تأكد من العنوان والمنفذ', err: 'ما رد السيرفر: تأكد من العنوان والمنفذ ومن النت', empty: 'رد السيرفر فاضي', other: 'رد غير معروف من السيرفر' };
   function xtProbe(x) {
     var u = encodeURIComponent(x.user), p = encodeURIComponent(x.pass);
     return xtFetch(x, '/player_api.php?username=' + u + '&password=' + p).then(function (a) {
@@ -141,7 +141,7 @@
       });
     });
   }
-  window.__xtProbe = function (S) { var x = xtOf(S); return x ? xtProbe(x).then(function (k) { return { kind: k, msg: KIND_MSG[k] || '' }; }) : Promise.resolve({ kind: 'none', msg: 'ما اكو حساب IPTV' }); };
+  window.__xtProbe = function (S) { var x = xtOf(S); return x ? xtProbe(x).then(function (k) { return { kind: k, msg: KIND_MSG[k] || '' }; }) : Promise.resolve({ kind: 'none', msg: 'لا يوجد حساب IPTV' }); };
   function xtQ(x, action) { return '/player_api.php?username=' + encodeURIComponent(x.user) + '&password=' + encodeURIComponent(x.pass) + (action ? '&action=' + action : ''); }
   function xtStreamUrl(x, id) { if (/^https?:/i.test(String(id))) return id; return x.host + '/live/' + encodeURIComponent(x.user) + '/' + encodeURIComponent(x.pass) + '/' + id + '.' + x.out; }
   function xtKey(x) { return x.host + '|' + x.user; }
@@ -196,10 +196,10 @@
     String(S.channelsUrl || '').split(/[\s,]+/).forEach(function (l) { if (/^https?:\/\//i.test(l) && (isYT(l) || /\.m3u8(\?[^\s]*)?$/i.test(l))) own += '\n' + l; });
     mine = parseM3U(own);
     if (mine.length) lists.push({ key: 'own', name: 'قنواتي المضافة', items: mine, note: '' });
-    if (xo) { var xi = xtItems(xo); lists.push({ key: 'xt', name: xo.name, items: xi, note: xi.length ? '' : /^fail/.test(xtState) ? 'تعذّر: ' + xtState.slice(5) : 'جاري تحميل قنوات الحساب…' }); }
+    if (xo) { var xi = xtItems(xo); lists.push({ key: 'xt', name: xo.name, items: xi, note: xi.length ? '' : /^fail/.test(xtState) ? 'تعذّر: ' + xtState.slice(5) : 'جارٍ تحميل قنوات الحساب…' }); }
     links.forEach(function (u) {
       var items = parseM3U(cache[u] || ''), nm = listName(u);
-      lists.push({ key: u, name: nm, items: items, note: items.length ? '' : /^fail/.test(loadState[u] || '') ? 'تعذّر جلب القائمة' + (loadState[u].length > 5 ? ': ' + loadState[u].slice(5) : '') : cache[u] ? 'الرد مو قائمة M3U فيها قنوات' : 'جاري تحميل القائمة…' });
+      lists.push({ key: u, name: nm, items: items, note: items.length ? '' : /^fail/.test(loadState[u] || '') ? 'تعذّر جلب القائمة' + (loadState[u].length > 5 ? ': ' + loadState[u].slice(5) : '') : cache[u] ? 'الرد مو قائمة M3U فيها قنوات' : 'جارٍ تحميل القائمة…' });
     });
     lists.forEach(function (L) { L.items.forEach(function (c) { c.lk = L.key; c.ln = L.name; }); });
     cust = { lists: lists, list: [], groups: [], key: key };
@@ -341,7 +341,7 @@
       var logo = c.i ? '<img class="lv-img" loading="lazy" decoding="async" src="logos/' + esc(c.i) + '.png" alt="" onerror="this.parentNode.removeChild(this)">' : c.l ? '<img class="lv-img" loading="lazy" decoding="async" src="' + esc(c.l) + '" alt="" onerror="this.parentNode.removeChild(this)">' : '';
       return '<div class="lv-ch' + (st.f === 'grid' && i === st.gi ? ' focus' : '') + '"><div class="lv-art" style="background:' + tint + '"><b>' + esc(ini) + '</b>' + logo + '</div>' +
         (c.u && !c.folder && !c.site && isFavQ(c) ? '<i class="lv-star">★</i>' : '') + '<div class="lv-tx"><div class="lv-n">' + esc(c.n) + '</div><div class="lv-s">' + esc(subOf(c)) + '</div></div></div>';
-    }).join('') : '<div class="lv-empty">' + (st.q ? 'ماكو قناة بهذا الاسم' : 'ماكو قنوات بهذا القسم') + '</div>';
+    }).join('') : '<div class="lv-empty">' + (st.q ? 'لا توجد قناة بهذا الاسم' : 'لا توجد قنوات في هذا القسم') + '</div>';
     restartAnim(grid);
     }
     /* only move the focus ring: rebuilding every card (and reloading its logo) on each key press made it slow */
@@ -396,11 +396,11 @@
     if (cur && cur.empty) return;
     if (cur && cur.site) { if (window.Android && window.Android.openSite) window.Android.openSite(cur.u); else if (window.toastMsg) window.toastMsg('المتصفح يحتاج الشاشة نفسها'); return; }
     if (st.del) {
-      if (cur && cur.sc) { if (window.Android && window.Android.siteDelete) window.Android.siteDelete(cur.u + '|' + cur.n); siteCache = null; st.key = null; if (window.toastMsg) window.toastMsg('انحذفت: ' + cur.n); draw(); }
-      else if (window.toastMsg) window.toastMsg('هذي مو قناة محفوظة من موقع');
+      if (cur && cur.sc) { if (window.Android && window.Android.siteDelete) window.Android.siteDelete(cur.u + '|' + cur.n); siteCache = null; st.key = null; if (window.toastMsg) window.toastMsg('حُذفت: ' + cur.n); draw(); }
+      else if (window.toastMsg) window.toastMsg('هذه ليست قناة محفوظة من موقع');
       return;
     }
-    if (st.favm) { var on = toggleFav(cur); st.key = null; if (window.toastMsg) window.toastMsg(on ? '⭐ انضافت للمفضلة: ' + cur.n : 'انشالت من المفضلة: ' + cur.n); draw(); return; }
+    if (st.favm) { var on = toggleFav(cur); st.key = null; if (window.toastMsg) window.toastMsg(on ? '⭐ أُضيفت إلى المفضلة: ' + cur.n : 'أُزيلت من المفضلة: ' + cur.n); draw(); return; }
     tapAnim($('lvGrid'));
     pushRecent(cur);
     if (window.__logWatch) window.__logWatch('live', cur.n);
@@ -420,7 +420,7 @@
   /* the tools sit in their own row, apart from the four ways to show the channels */
   function tools() {
     var l = [{ id: 'search', n: '🔎 بحث', on: !!st.q }, { id: 'edit', n: '↕ ترتيب القنوات', on: st.edit }];
-    if (xtOf((window.__getSettings && window.__getSettings()) || {})) l.push({ id: 'xt', n: xtState === 'loading' ? 'جاري التحديث…' : '🔄 تحديث IPTV', on: false });
+    if (xtOf((window.__getSettings && window.__getSettings()) || {})) l.push({ id: 'xt', n: xtState === 'loading' ? 'جارٍ التحديث…' : '🔄 تحديث IPTV', on: false });
     if (siteCh().length) l.push({ id: 'del', n: 'حذف قناة محفوظة', on: st.del });
     l.push({ id: 'fav', n: '⭐ مفضلة', on: !!st.favm }); l.push({ id: 'rand', n: '🎲 عشوائي', on: false });
     return l;
@@ -529,11 +529,11 @@
         else if (k === 'ok') {
           var id = tl[st.ti].id;
           if (id === 'search') { startSearch(); return; }
-          if (id === 'fav') { st.favm = !st.favm; st.edit = false; st.del = false; st.pick = null; if (window.toastMsg) window.toastMsg(st.favm ? 'اضغط OK على أي قناة حتى تنضاف للمفضلة أو تنشال' : 'انطفى وضع المفضلة'); }
+          if (id === 'fav') { st.favm = !st.favm; st.edit = false; st.del = false; st.pick = null; if (window.toastMsg) window.toastMsg(st.favm ? 'اضغط OK على أي قناة لإضافتها إلى المفضلة أو إزالتها' : 'انطفى وضع المفضلة'); }
           else if (id === 'rand') { var pool = (window.CHANNELS || []); if (pool.length) { var rc = pool[Math.floor(Math.random() * pool.length)]; st.favm = false; st.ci = 0; st.fold = null; st.sub = null; st.q = ''; st.list = filter('all'); var ri = 0; st.list.forEach(function (c, i) { if (c.u === rc.u && c.n === rc.n) ri = i; }); st.gi = ri; st.f = 'grid'; play(); return; } }
-          else if (id === 'xt') { if (xtState !== 'loading') { if (window.toastMsg) window.toastMsg('جاري تحديث قنوات IPTV…'); xtPull((window.__getSettings && window.__getSettings()) || {}, true); } }
-          else if (id === 'edit') { st.edit = !st.edit; st.favm = false; st.del = false; st.pick = null; if (window.toastMsg) window.toastMsg(st.edit ? 'وضع الترتيب شغّال' : 'وضع الترتيب انطفى'); }
-          else if (id === 'del') { st.del = !st.del; st.favm = false; st.edit = false; st.pick = null; if (window.toastMsg) window.toastMsg(st.del ? 'اضغط OK على القناة المحفوظة حتى تنحذف' : 'انطفى وضع الحذف'); }
+          else if (id === 'xt') { if (xtState !== 'loading') { if (window.toastMsg) window.toastMsg('جارٍ تحديث قنوات IPTV…'); xtPull((window.__getSettings && window.__getSettings()) || {}, true); } }
+          else if (id === 'edit') { st.edit = !st.edit; st.favm = false; st.del = false; st.pick = null; if (window.toastMsg) window.toastMsg(st.edit ? 'وضع الترتيب مفعّل' : 'وضع الترتيب انطفى'); }
+          else if (id === 'del') { st.del = !st.del; st.favm = false; st.edit = false; st.pick = null; if (window.toastMsg) window.toastMsg(st.del ? 'اضغط OK على القناة المحفوظة لحذفها' : 'انطفى وضع الحذف'); }
         }
       } else if (st.f === 'cat') {
         if (st.edit && st.pick === 'cat') {

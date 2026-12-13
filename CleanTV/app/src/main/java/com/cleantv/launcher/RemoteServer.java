@@ -74,12 +74,12 @@ public class RemoteServer extends Thread {
             Context c = running != null ? running.ctx : null;
             if (c != null) {
                 try { c.startActivity(new android.content.Intent(c, MainActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)); } catch (Throwable ignored) { }
-                if (Overlay.allowed(c)) Overlay.showBanner(c, "رمز ربط الموبايل: " + pairCode, "اكتبه بتطبيق مدير الشاشة", 60000);
+                if (Overlay.allowed(c)) Overlay.showBanner(c, "رمز ربط الهاتف: " + pairCode, "اكتبه في تطبيق مدير الشاشة", 60000);
                 else {
                     /* no overlay permission (or another app is in front): show the code as a plain system message a few times */
                     final Context ac = c.getApplicationContext(); final String pc = pairCode;
                     android.os.Handler hd = new android.os.Handler(android.os.Looper.getMainLooper());
-                    for (int k = 0; k < 6; k++) hd.postDelayed(() -> { if (!MainActivity.foreground) try { android.widget.Toast.makeText(ac, "رمز ربط الموبايل: " + pc, android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { } }, k * 3600L);
+                    for (int k = 0; k < 6; k++) hd.postDelayed(() -> { if (!MainActivity.foreground) try { android.widget.Toast.makeText(ac, "رمز ربط الهاتف: " + pc, android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { } }, k * 3600L);
                 }
             }
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> MainActivity.js(js), 1600);

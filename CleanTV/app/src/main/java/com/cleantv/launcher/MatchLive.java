@@ -197,7 +197,7 @@ final class MatchLive {
     }
     private static String varText(String c) {
         if (c.contains("goalAwarded")) return "هدف محتسب"; if (c.contains("goalNotAwarded")) return "هدف ملغي";
-        if (c.contains("penaltyAwarded")) return "ضربة جزاء"; if (c.contains("penaltyNotAwarded")) return "ماكو ضربة جزاء";
+        if (c.contains("penaltyAwarded")) return "ضربة جزاء"; if (c.contains("penaltyNotAwarded")) return "لا ضربة جزاء";
         if (c.contains("redCard")) return "طرد"; return "مراجعة";
     }
 

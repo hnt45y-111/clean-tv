@@ -80,7 +80,7 @@ function _iterableToArrayLimit(r, t) { var e = null == r ? null : "undefined" !=
     var nw = news(d, 4).map(function (n) {
       return [n.t, n.src || '', n.d || ''];
     });
-    if (!nw.length) nw = [['الأخبار تطلع هنا أول ما يتصل الإنترنت', '', '']];
+    if (!nw.length) nw = [['تظهر الأخبار هنا عند الاتصال بالإنترنت', '', '']];
     var ap = (d.apps || []).map(function (a) {
       return [a.label, NX.glyph(a), a.pkg, a.custom || '', a.isNew];
     });

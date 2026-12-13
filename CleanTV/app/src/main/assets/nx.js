@@ -11,6 +11,7 @@
 
   /* ---------------------------------------------------------------- icons (one line family for every interface) */
   var P = {
+    pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
     tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
     play: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>',
     film: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4M3 12h18"/>',
@@ -83,7 +84,7 @@
     ['malab', 'الملعب', 'أرضية ملعب ولوحة نتيجة وشريط عاجل', 'new'],
     ['neon', 'نيون', 'أسود مع سماوي ووردي وخلايا سداسية', 'new'],
     ['raml', 'رمل', 'لون الصحراء والطين وساعة عملاقة', 'new'],
-    ['madar', 'مدار', 'ساعة دائرية بيها مواقيت اليوم', 'new'],
+    ['madar', 'مدار', 'ساعة دائرية فيها مواقيت اليوم', 'new'],
     ['felin', 'لوحة الفلين', 'ملاحظات ملزوكة بدبابيس ومغناطيسات', 'new'],
     ['ataba', 'العتبة', 'أقواس الصلاة الست وظل القبة', 'faith'],
     ['hijri', 'التقويم الهجري', 'تقويم الشهر الهجري كامل بالمناسبات', 'faith'],
@@ -127,7 +128,7 @@
   function quick(d, tile) { return d.quick.map(function (q) { return F('q:' + q.id, 'qk', tile(q)); }).join(''); }
   function match(d) {
     var m = d.live || (d.matches && d.matches[0]) || null;
-    if (!m) return { none: 1, lg: 'الرياضة', h: '', a: '', hs: '', as: '', when: 'ماكو مباريات قريبة' };
+    if (!m) return { none: 1, lg: 'الرياضة', h: '', a: '', hs: '', as: '', when: 'لا توجد مباريات قريبة' };
     return m;
   }
   function wxIc(d) { return d.wx ? d.wx.ic : 'sun'; }
@@ -157,7 +158,7 @@
       '<div class="s56-mid">' +
       F('w:match', 's56-tv pn s56-sc', '<h4>' + esc(m.lg) + (m.state === 'in' ? ' <em>● مباشر ' + esc(N(m.clk)) + '</em>' : '') + '</h4><div class="sc"><div><b>' + (m.state === 'in' ? N(m.hs) : '') + '</b>' + esc(m.h) + '</div><div class="vs">' + (m.state === 'in' ? '–' : esc(N(m.when))) + '</div><div><b>' + (m.state === 'in' ? N(m.as) : '') + '</b>' + esc(m.a) + '</div></div>') +
       F('w:verse', 's56-tv s56-v', '<div class="vt">' + vq(v) + '</div><small>' + esc(v.src) + '</small>') + '</div>' +
-      F('w:news', 's56-tv pn s56-nw', '<h4>' + ic('news', 30, 2) + ' نشرة الأخبار</h4>' + (news(d, 3).map(function (n) { return '<div class="ni">' + esc(n.t) + '<small>' + esc(n.src) + (n.d ? ' · ' + esc(n.d) : '') + '</small></div>'; }).join('') || '<div class="ni">الأخبار تطلع هنا أول ما يتصل الإنترنت</div>')) +
+      F('w:news', 's56-tv pn s56-nw', '<h4>' + ic('news', 30, 2) + ' نشرة الأخبار</h4>' + (news(d, 3).map(function (n) { return '<div class="ni">' + esc(n.t) + '<small>' + esc(n.src) + (n.d ? ' · ' + esc(n.d) : '') + '</small></div>'; }).join('') || '<div class="ni">تظهر الأخبار هنا عند الاتصال بالإنترنت</div>')) +
       '</div>' + apps(d, function (a) { return '<div class="scr">' + appIcon(a, 44, 2) + '</div><span>' + esc(a.label) + '</span>'; }, 's56-apps');
   };
   T.jareeda = function (d) {
@@ -167,7 +168,7 @@
       '<div class="jr-grid"><div class="col">' +
       F('w:pray', 'jr-pr pn', '<div class="kick"><span>مواقيت الصلاة</span><span class="k2">' + esc(d.city) + '</span></div>' + prs(d).map(function (p) { return '<div class="pr' + (p.on ? ' on' : '') + '">' + esc(p.n) + (p.on ? '<b>بعد ' + B('left') + '</b>' : '') + '<i></i>' + N(p.t) + '</div>'; }).join('')) +
       F('w:verse', 'jr-v', vq(v) + '<small>' + esc(v.src) + '</small>') + '</div>' +
-      '<div class="col lead pn">' + F('w:news', 'jr-lead', '<div class="kick"><span>الخبر الأول</span><span class="k2">' + esc(n0 ? n0.d : '') + '</span></div><h1>' + esc(n0 ? n0.t : 'الأخبار تطلع هنا أول ما يتصل الإنترنت') + '</h1>' +
+      '<div class="col lead pn">' + F('w:news', 'jr-lead', '<div class="kick"><span>الخبر الأول</span><span class="k2">' + esc(n0 ? n0.d : '') + '</span></div><h1>' + esc(n0 ? n0.t : 'تظهر الأخبار هنا عند الاتصال بالإنترنت') + '</h1>' +
         (n0 && n0.img ? '<div class="img" style="background-image:url(&quot;' + esc(n0.img) + '&quot;)"></div>' : '<div class="img"><span>' + esc(d.wisdomTitle || '') + '</span></div>')) +
       '<div class="subs">' + news(d, 3).slice(1).map(function (n, i) { return F('w:news' + (i + 1), 'sub', '<small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small>' + esc(n.t)); }).join('') + '</div></div>' +
       '<div class="col pn">' + F('w:match', 'jr-sc', '<div class="kick"><span>الرياضة</span><span class="k2">' + esc(m.lg) + '</span></div><div class="score"><div><div class="n">' + (m.state === 'in' ? N(m.hs) : '') + '</div><div class="tm">' + esc(m.h) + '</div></div><div class="dash">' + (m.state === 'in' ? '—' : 'ضد') + '</div><div><div class="n">' + (m.state === 'in' ? N(m.as) : '') + '</div><div class="tm">' + esc(m.a) + '</div></div></div><div class="live">' + (m.state === 'in' ? '● مباشر · ' + esc(N(m.clk)) : esc(N(m.when))) + '</div>') +
@@ -184,7 +185,7 @@
       F('w:pray', 'arch pn mh-pr', '<div class="lbl">مواقيت الصلاة</div>' + prs(d).map(function (p) { return '<div class="pr' + (p.on ? ' on' : '') + '">' + esc(p.n) + '<span>' + N(p.t) + '</span></div>'; }).join('') + '<div class="sub">' + ic('bell', 18) + ' ' + esc(d.adhanMode) + '</div>') +
       F('w:verse', 'arch pn mh-hero', '<div class="lbl">الصلاة القادمة</div><div class="big">' + esc(d.next.n) + '</div><div class="cd">بعد <b>' + B('short') + '</b> · الساعة ' + N(d.next.t) + '</div><div class="orn">✦</div><div class="v">' + vq(v) + '</div><div class="ref">' + esc(v.src) + '</div>') +
       '<div class="side">' + F('w:match', 'card pn', '<div class="lbl">' + esc(m.lg) + '</div><div class="sc"><div><b>' + (m.state === 'in' ? N(m.hs) : '') + '</b><span>' + esc(m.h) + '</span></div><i>' + (m.state === 'in' ? 'مباشر ' + esc(N(m.clk)) : esc(N(m.when))) + '</i><div><b>' + (m.state === 'in' ? N(m.as) : '') + '</b><span>' + esc(m.a) + '</span></div></div>') +
-      F('w:news', 'card pn nwc', '<div class="lbl">الأخبار</div>' + (news(d, 3).map(function (n) { return '<div class="nw"><small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small>' + esc(n.t) + '</div>'; }).join('') || '<div class="nw">الأخبار تطلع هنا أول ما يتصل الإنترنت</div>')) + '</div></div>' +
+      F('w:news', 'card pn nwc', '<div class="lbl">الأخبار</div>' + (news(d, 3).map(function (n) { return '<div class="nw"><small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small>' + esc(n.t) + '</div>'; }).join('') || '<div class="nw">تظهر الأخبار هنا عند الاتصال بالإنترنت</div>')) + '</div></div>' +
       apps(d, function (a) { return appIcon(a, 40, 1.5) + '<span>' + esc(a.label) + '</span>'; }, 'mh-apps');
   };
   T.blocks = function (d) {
@@ -192,7 +193,7 @@
     return '<div class="bk-g">' +
       F('w:clock', 'b bk-clock', '<div class="t">' + B('time') + '</div><div class="d">' + B('day') + '<span>' + B('greg') + '</span><span>' + B('hijri') + '</span><span class="bk-tag">' + ic('wifi', 18, 2.5) + ' ' + esc(d.net) + '</span></div>') +
       F('w:match', 'b bk-score', '<span class="bk-tag lv">' + (m.state === 'in' ? '● مباشر ' + esc(m.clk) : 'المباراة الجاية') + '</span> <span class="bk-tag">' + esc(m.lg) + '</span><div class="bk-row"><div class="tm"><div class="n">' + (m.state === 'in' ? esc(m.hs) : '') + '</div>' + esc(m.h) + '</div><div class="n sep">' + (m.state === 'in' ? ':' : '') + '</div><div class="tm"><div class="n">' + (m.state === 'in' ? esc(m.as) : '') + '</div>' + esc(m.a) + '</div></div>' + (m.state === 'in' ? '' : '<div class="when">' + esc(m.when) + '</div>')) +
-      F('w:news', 'b bk-news', '<h3>أخبار اليوم</h3>' + (news(d, 3).map(function (n, i) { return '<div class="ni"><b>' + (i + 1) + '</b><div>' + esc(n.t) + '<small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small></div></div>'; }).join('') || '<div class="ni">الأخبار تطلع هنا أول ما يتصل الإنترنت</div>')) +
+      F('w:news', 'b bk-news', '<h3>أخبار اليوم</h3>' + (news(d, 3).map(function (n, i) { return '<div class="ni"><b>' + (i + 1) + '</b><div>' + esc(n.t) + '<small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small></div></div>'; }).join('') || '<div class="ni">تظهر الأخبار هنا عند الاتصال بالإنترنت</div>')) +
       F('w:pray', 'b bk-pray', '<h3>الصلاة · ' + esc(d.next.n) + ' بعد ' + B('left') + '</h3><div class="ps">' + prs(d).map(function (p) { return '<div class="p' + (p.on ? ' on' : '') + '">' + esc(p.n) + '<b>' + esc(p.t) + '</b></div>'; }).join('') + '</div><div class="vv">«' + esc(verse(d).text) + '»</div>') +
       F('w:wx', 'b bk-wx', ic(wxIc(d), 64, 2.4) + '<div class="n">' + B('temp') + '</div><div class="c">' + esc(d.city) + ' · ' + esc(d.wx ? d.wx.d : '') + '</div>') +
       '<div class="b bk-quick"><h3>اختصارات</h3><div class="qs">' + quick(d, function (q) { return ic(q.g, 26, 2.4) + esc(q.l); }) + '</div></div>' +
@@ -212,7 +213,7 @@
       '<div class="pills">' + quick(d, function (q) { return ic(q.g, 26, 2) + ' ' + esc(q.l); }) + F('w:wx', 'pill', ic(wxIc(d), 30, 2) + ' ' + B('temp') + ' ' + esc(d.city)) + '</div></div>' +
       F('w:pray', 'wh-sun pn', '<div class="nx"><h4>الصلاة القادمة</h4><h3>' + esc(d.next.n) + '</h3><div>بعد <b>' + B('left') + '</b></div></div>' + svg) +
       '<div class="wh-row">' + F('w:match', 'card pn', '<h4>' + ic('ball', 22, 2) + ' ' + esc(m.lg) + (m.state === 'in' ? ' · مباشر ' + esc(m.clk) : '') + '</h4><div class="sc"><div class="team"><div class="dot">' + esc((m.h || '').charAt(0)) + '</div>' + esc(m.h) + '</div><div class="n">' + score(m) + '</div><div class="team"><div class="dot b">' + esc((m.a || '').charAt(0)) + '</div>' + esc(m.a) + '</div></div>') +
-      F('w:news', 'card pn', '<h4>' + ic('news', 22, 2) + ' الأخبار</h4>' + (news(d, 2).map(function (n, i) { return '<div class="nw"><div class="th' + (n.img ? '" style="background-image:url(&quot;' + esc(n.img) + '&quot;)' : ' c' + i) + '"></div><p>' + esc(n.t) + '<small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small></p></div>'; }).join('') || '<p>الأخبار تطلع هنا أول ما يتصل الإنترنت</p>')) +
+      F('w:news', 'card pn', '<h4>' + ic('news', 22, 2) + ' الأخبار</h4>' + (news(d, 2).map(function (n, i) { return '<div class="nw"><div class="th' + (n.img ? '" style="background-image:url(&quot;' + esc(n.img) + '&quot;)' : ' c' + i) + '"></div><p>' + esc(n.t) + '<small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small></p></div>'; }).join('') || '<p>تظهر الأخبار هنا عند الاتصال بالإنترنت</p>')) +
       F('w:verse', 'card pn verse', '<h4>' + ic('book', 22, 2) + ' ' + esc(d.wisdomTitle) + '</h4><p>' + esc(v.text) + '</p><small>' + esc(v.src) + '</small>') + '</div>' +
       apps(d, function (a, i) { return '<div class="ci c' + (i % 9) + '">' + appIcon(a, 46, 1.7) + '</div><span>' + esc(a.label) + '</span>'; }, 'wh-apps');
   };
@@ -220,9 +221,9 @@
     var m = match(d);
     return '<div class="ml-top"><div class="chip sk"><div>' + meAv(d, 'sm') + ' <span>' + meName(d, 'الملعب') + '</span></div></div><div class="ml-q">' + quick(d, function (q) { return '<div class="sk2">' + ic(q.g, 24, 2) + ' ' + esc(q.l) + '</div>'; }) + '</div>' +
       '<div class="ml-r">' + F('w:wx', 'chip sk', '<div>' + ic(wxIc(d), 26, 2) + ' ' + B('temp') + '</div>') + '<div class="chip sk"><div><b>' + B('time') + '</b> ' + B('day') + ' · ' + B('hijri') + '</div></div></div></div>' +
-      F('w:match', 'ml-board sk pn', '<div><div class="in"><div class="tm"><div class="badge h">' + esc((m.h || '?').charAt(0)) + '</div>' + esc(m.h || 'ماكو مباراة') + '</div><div class="sc">' + score(m) + '</div><div class="tm a">' + esc(m.a) + '<div class="badge a">' + esc((m.a || '?').charAt(0)) + '</div></div></div>' +
+      F('w:match', 'ml-board sk pn', '<div><div class="in"><div class="tm"><div class="badge h">' + esc((m.h || '?').charAt(0)) + '</div>' + esc(m.h || 'لا توجد مباراة') + '</div><div class="sc">' + score(m) + '</div><div class="tm a">' + esc(m.a) + '<div class="badge a">' + esc((m.a || '?').charAt(0)) + '</div></div></div>' +
         '<div class="meta">' + (m.state === 'in' ? '<span class="m">● ' + esc(m.clk) + '</span>' : '') + '<span>' + esc(m.lg) + '</span></div></div>') +
-      '<div class="ml-cols">' + F('w:matches', 'panel sk pn', '<div><h3>مباريات قادمة</h3>' + ((d.matches || []).slice(0, 4).map(function (x) { return '<div class="mt">' + esc(x.h) + ' × ' + esc(x.a) + '<span>' + esc(x.when) + '</span></div>'; }).join('') || '<div class="mt">ماكو مباريات قريبة</div>') + '</div>') +
+      '<div class="ml-cols">' + F('w:matches', 'panel sk pn', '<div><h3>مباريات قادمة</h3>' + ((d.matches || []).slice(0, 4).map(function (x) { return '<div class="mt">' + esc(x.h) + ' × ' + esc(x.a) + '<span>' + esc(x.when) + '</span></div>'; }).join('') || '<div class="mt">لا توجد مباريات قريبة</div>') + '</div>') +
       '<div class="mid">' + F('w:pray', 'pray sk', '<div>' + ic('mosque', 26, 2) + ' الصلاة القادمة <b>' + esc(d.next.n) + ' ' + esc(d.next.t) + '</b>بعد ' + B('left') + '</div>') + F('w:verse', 'dk', esc(verse(d).text)) + '</div>' +
       F('w:occ', 'panel sk pn', '<div><h3>المناسبات</h3>' + occ(d, 4).map(function (o, i) { return '<div class="tb"><b>' + (i + 1) + '</b>' + esc(o.name) + '<span>' + esc(o.left) + '</span></div>'; }).join('') + '</div>') + '</div>' +
       apps(d, function (a, i) { return '<div class="sq sk"><div><span class="num">' + (i + 1) + '</span>' + appIcon(a, 38, 1.8) + '<span>' + esc(a.label) + '</span></div></div>'; }, 'ml-apps') +
@@ -233,9 +234,9 @@
     return '<div class="nn-floor"></div><div class="nn-bar"><div><span>' + ic('wifi', 20) + ' <b>' + esc(d.net) + '</b></span><span>' + ic(wxIc(d), 20) + ' ' + esc(d.city) + ' <b>' + B('temp') + '</b></span></div><div class="nn-q">' + quick(d, function (q) { return ic(q.g, 20) + ' ' + esc(q.l); }) + '</div></div>' +
       '<div class="nn-g">' + F('w:pray', 'hud pn', '<h4>مواقيت الصلاة <i>SYS/PRAYER</i></h4>' + prs(d).map(function (p, i) { return '<div class="pb' + (p.on ? ' on' : '') + '">' + esc(p.n) + '<div class="tr"><i style="width:' + pcts[i] + '%"></i></div><span>' + esc(p.t) + '</span></div>'; }).join('') + '<div class="vv">« ' + esc(v.text) + ' »</div>') +
       '<div class="nn-clock">' + F('w:clock', 'ck', '<div class="t">' + B('h24') + '</div><div class="d">' + B('day') + ' // ' + B('greg') + ' // <em>' + B('hijri') + '</em></div>') + F('w:quran', 'next', ic('mosque', 28, 1.6) + ' ' + esc(d.next.n) + ' بعد <b>' + B('short') + '</b>') +
-      F('w:resume', 'hud res pn', '<h4>' + (d.quran.on ? 'يشتغل الآن' : 'متابعة') + ' <i>RESUME</i></h4><div class="rr"><div class="th">' + ic(d.quran.on ? 'book' : 'play', 36, 1.6) + '</div><div><div class="rt">' + esc(d.resume.t) + '</div><div class="rs">' + esc(d.resume.s) + '</div></div></div>') + '</div>' +
+      F('w:resume', 'hud res pn', '<h4>' + (d.quran.on ? 'يُتلى الآن' : 'متابعة') + ' <i>RESUME</i></h4><div class="rr"><div class="th">' + ic(d.quran.on ? 'book' : 'play', 36, 1.6) + '</div><div><div class="rt">' + esc(d.resume.t) + '</div><div class="rs">' + esc(d.resume.s) + '</div></div></div>') + '</div>' +
       '<div class="side">' + F('w:match', 'hud pn', '<h4>' + esc(m.lg) + ' <i>' + (m.state === 'in' ? 'LIVE ' + esc(m.clk) : 'NEXT') + '</i></h4><div class="sc"><div><b>' + (m.state === 'in' ? esc(m.hs) : '') + '</b>' + esc(m.h) + '</div><em>' + (m.state === 'in' ? esc(m.clk) : esc(m.when)) + '</em><div><b>' + (m.state === 'in' ? esc(m.as) : '') + '</b>' + esc(m.a) + '</div></div>') +
-      F('w:news', 'hud term pn', '<h4>آخر الأخبار <i>FEED</i></h4>' + (news(d, 3).map(function (n) { return '<p>' + esc(n.t) + '<small>' + esc(n.d || '') + '</small></p>'; }).join('') || '<p>الأخبار تطلع هنا أول ما يتصل الإنترنت</p>')) + '</div></div>' +
+      F('w:news', 'hud term pn', '<h4>آخر الأخبار <i>FEED</i></h4>' + (news(d, 3).map(function (n) { return '<p>' + esc(n.t) + '<small>' + esc(n.d || '') + '</small></p>'; }).join('') || '<p>تظهر الأخبار هنا عند الاتصال بالإنترنت</p>')) + '</div></div>' +
       apps(d, function (a) { return '<div class="hex"><div>' + appIcon(a, 40, 1.6) + '<span>' + esc(a.label) + '</span></div></div>'; }, 'nn-apps');
   };
   T.raml = function (d) {
@@ -246,7 +247,7 @@
       F('w:quran', 'sec', '<h5>' + ic('mosque', 22, 1.6) + ' الصلاة القادمة</h5><div class="nx">' + esc(d.next.n) + ' <span>بعد ' + B('left') + '</span></div>') +
       F('w:wx', 'sec', '<h5>' + ic(wxIc(d), 22, 1.6) + ' الطقس</h5><div class="wx"><b>' + B('temp') + '</b><div>' + esc(d.wx ? d.wx.d : '') + '<br><span>' + (d.wx ? 'العظمى ' + N(d.wx.hi) + ' · الصغرى ' + N(d.wx.lo) : '') + '</span></div></div>') +
       F('w:match', 'sec', '<h5>' + ic('ball', 22, 1.6) + ' ' + esc(m.lg) + '</h5><div class="sc">' + esc(m.h) + ' ' + score(m, '—') + ' ' + esc(m.a) + (m.state === 'in' ? '<em>مباشر ' + N(esc(m.clk)) + '</em>' : '') + '</div>') +
-      F('w:news', 'sec last', '<h5>' + ic('news', 22, 1.6) + ' الأخبار</h5>' + (news(d, 2).map(function (n) { return '<div class="nw">' + esc(n.t) + '<small>' + esc(N(n.d || '')) + '</small></div>'; }).join('') || '<div class="nw">الأخبار تطلع هنا أول ما يتصل الإنترنت</div>')) +
+      F('w:news', 'sec last', '<h5>' + ic('news', 22, 1.6) + ' الأخبار</h5>' + (news(d, 2).map(function (n) { return '<div class="nw">' + esc(n.t) + '<small>' + esc(N(n.d || '')) + '</small></div>'; }).join('') || '<div class="nw">تظهر الأخبار هنا عند الاتصال بالإنترنت</div>')) +
       '<div class="rm-q">' + quick(d, function (q) { return ic(q.g, 22, 1.6) + ' ' + esc(q.l); }) + '</div></div></div>' +
       apps(d, function (a) { return '<div class="c">' + appIcon(a, 42, 1.5) + '</div><span>' + esc(a.label) + '</span>'; }, 'rm-apps');
   };
@@ -265,7 +266,7 @@
     return ring(d, 300, 400) + F('w:pray', 'md-center', '<div class="d">' + B('day') + ' · ' + esc(d.city) + ' ' + B('temp') + '</div><div class="t">' + B('time') + '</div><div class="d">' + B('greg') + '<br>' + B('hijri') + '</div><div class="n">' + ic('mosque', 22, 1.6) + ' ' + esc(d.next.n) + ' بعد <b>' + B('left') + '</b></div>') +
       F('w:match', 'card pn c1', '<h5>' + ic('ball', 22) + ' ' + esc(m.lg) + '</h5><div class="sc"><div><b>' + (m.state === 'in' ? esc(m.hs) : '') + '</b>' + esc(m.h) + '</div><em>' + (m.state === 'in' ? esc(m.clk) : esc(m.when)) + '</em><div><b>' + (m.state === 'in' ? esc(m.as) : '') + '</b>' + esc(m.a) + '</div></div>') +
       F('w:verse', 'card pn c2', '<h5>' + ic('book', 22) + ' ' + esc(d.wisdomTitle) + '</h5><div class="vt">' + esc(v.text) + '</div><small>' + esc(v.src) + '</small>') +
-      F('w:news', 'card pn c3', '<h5>' + ic('news', 22) + ' الأخبار</h5>' + (news(d, 3).map(function (n) { return '<div class="nw"><small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small>' + esc(n.t) + '</div>'; }).join('') || '<div class="nw">الأخبار تطلع هنا أول ما يتصل الإنترنت</div>')) +
+      F('w:news', 'card pn c3', '<h5>' + ic('news', 22) + ' الأخبار</h5>' + (news(d, 3).map(function (n) { return '<div class="nw"><small>' + esc(n.src) + ' · ' + esc(n.d || '') + '</small>' + esc(n.t) + '</div>'; }).join('') || '<div class="nw">تظهر الأخبار هنا عند الاتصال بالإنترنت</div>')) +
       F('w:wx', 'card pn c4', '<span class="wi">' + ic(wxIc(d), 58, 1.5) + '</span><div><div class="tt">' + B('temp') + '</div><div class="ws">' + esc(d.wx ? d.wx.d + ' · ' + d.wx.hi + ' / ' + d.wx.lo : esc(d.city)) + '</div></div>') +
       '<div class="md-q">' + quick(d, function (q) { return ic(q.g, 22, 1.6) + '<span>' + esc(q.l) + '</span>'; }) + '</div>' +
       apps(d, function (a) { return '<div class="c">' + appIcon(a, 40, 1.6) + '</div><span>' + esc(a.label) + '</span>'; }, 'md-apps');
@@ -279,7 +280,7 @@
     return F('w:clock', 'it fl-clock', '<div class="pin"></div>' + clock) +
       F('w:occ', 'it fl-cal', '<div class="pin"></div><div class="h">' + esc(d.month) + '</div><div class="n">' + esc(d.dom) + '</div><div class="s">' + B('day') + '<br>' + B('hijri') + '</div>') +
       F('w:pray', 'it note fl-pr', '<div class="pin"></div><h3>مواقيت الصلاة</h3>' + prs(d).map(function (p) { return '<div class="pr' + (p.on ? ' on' : '') + '"><span>' + esc(p.n) + '</span>' + esc(p.t) + '</div>'; }).join('') + '<div class="nt">' + esc(d.next.n) + ' بعد ' + B('left') + '!</div>') +
-      F('w:news', 'it clip fl-nw', '<div class="tape"></div><div class="k">' + esc(n0 ? n0.src + ' · ' + (n0.d || '') : 'الأخبار') + '</div><h2>' + esc(n0 ? n0.t : 'الأخبار تطلع هنا أول ما يتصل الإنترنت') + '</h2>' + news(d, 3).slice(1).map(function (n) { return '<p>' + esc(n.t) + '</p>'; }).join('')) +
+      F('w:news', 'it clip fl-nw', '<div class="tape"></div><div class="k">' + esc(n0 ? n0.src + ' · ' + (n0.d || '') : 'الأخبار') + '</div><h2>' + esc(n0 ? n0.t : 'تظهر الأخبار هنا عند الاتصال بالإنترنت') + '</h2>' + news(d, 3).slice(1).map(function (n) { return '<p>' + esc(n.t) + '</p>'; }).join('')) +
       F('w:match', 'it card fl-sc', '<div class="pin"></div><h3>' + esc(m.lg) + (m.state === 'in' ? ' · مباشر ' + esc(m.clk) : '') + '</h3><div class="sc"><div><b>' + (m.state === 'in' ? esc(m.hs) : '') + '</b>' + esc(m.h) + '</div><div class="vs">' + (m.state === 'in' ? ':' : esc(m.when)) + '</div><div><b>' + (m.state === 'in' ? esc(m.as) : '') + '</b>' + esc(m.a) + '</div></div>') +
       F('w:resume', 'it pol fl-pol', '<div class="tape"></div><div class="img"' + (d.bgThumb ? ' style="background-image:url(&quot;' + esc(d.bgThumb) + '&quot;)"' : '') + '></div><p>' + esc(d.resume.t) + '</p><div class="bar"><i style="width:' + (d.resume.p || 40) + '%"></i></div>') +
       F('w:verse', 'it verse fl-v', '<div class="pin"></div><div class="vt">' + vq(v) + '</div><small>' + esc(v.src) + '</small>') +
@@ -312,7 +313,7 @@
   T.salat = function (d) {
     var v = verse(d);
     return ring(d, 300, 400, 1) + F('w:pray', 'sl-center', '<div class="l">الصلاة القادمة</div><div class="big">' + esc(d.next.n) + '</div><div class="cd">' + B('short') + '</div><div class="l">' + B('time') + ' ' + B('ampm') + ' · ' + B('hijri') + '</div>') +
-      F('w:quran', 'card pn c1', '<h5>' + ic('book', 22) + ' ' + (d.quran.on ? 'يشتغل الآن' : 'القرآن الكريم') + '</h5><div class="qt">' + esc(d.quran.name || 'اختار سورة واستمع') + '</div><div class="qs">' + esc(d.quran.reciter || '') + '</div><div class="bar"><i style="width:' + (d.quran.on ? 45 : 0) + '%"></i></div><div class="btns"><div>' + ic('moon', 24) + '</div><div class="p">' + ic('play', 26) + '</div><div>' + ic('music', 24) + '</div></div>') +
+      F('w:quran', 'card pn c1', '<h5>' + ic('book', 22) + ' ' + (d.quran.on ? 'يُتلى الآن' : 'القرآن الكريم') + '</h5><div class="qt">' + esc(d.quran.name || 'اختر سورة واستمع') + '</div><div class="qs">' + esc(d.quran.reciter || '') + '</div><div class="bar"><i style="width:' + (d.quran.on ? 45 : 0) + '%"></i></div><div class="btns"><div>' + ic('moon', 24) + '</div><div class="p">' + ic('play', 26) + '</div><div>' + ic('music', 24) + '</div></div>') +
       F('w:tasbih', 'card pn c2', '<h5>' + ic('bead', 22) + ' التسبيح · اضغط OK للعدّ</h5><div class="tb"><div class="cnt">' + d.tasbih.n + '</div><div class="dl">' + d.tasbih.list.map(function (x, i) { return '<div' + (i === d.tasbih.i ? ' class="on"' : '') + '>' + esc(x[0]) + ' · ' + x[1] + '</div>'; }).join('') + '</div></div>') +
       F('w:occ', 'card pn c3', '<h5>' + ic('mosque', 22) + ' المناسبات</h5>' + occ(d, 3).map(function (o) { return '<div class="oc">' + esc(o.name) + '<small class="' + o.kind + '">' + esc(o.date) + ' · ' + esc(o.left) + '</small></div>'; }).join('')) +
       F('w:verse', 'card pn c4', '<h5>' + ic('book', 22) + ' ' + esc(d.wisdomTitle) + '</h5><div class="vt">' + esc(v.text) + '</div>') +
@@ -493,7 +494,7 @@
   var editing = false, grab = '', ed = null, XT = {
     clock: ['الساعة والتاريخ', 'clock'], pray: ['الصلاة القادمة', 'mosque'], wx: ['الطقس', 'sun'], match: ['المباراة', 'ball'],
     news: ['آخر الأخبار', 'news'], verse: ['آية أو حكمة', 'book'], occ: ['المناسبات', 'star'], tasbih: ['المسبحة', 'bead'],
-    quran: ['القرآن الكريم (يشتغل الآن)', 'book']
+    quran: ['القرآن الكريم (يُتلى الآن)', 'book'], health: ['صحة الجهاز', 'pulse']
   };
   XT.clock[1] = 'timer';
   function posAll() { try { return C.pos() || {}; } catch (e) { return {}; } }
@@ -530,7 +531,7 @@
       var H = C.hid() || {}, l = (H[skinId] || []).slice(), j = l.indexOf(a);
       if (j >= 0) l.splice(j, 1); else l.push(a); now = j < 0; H[skinId] = l; C.setHid(H); applyHid();
     }
-    C.toast(now ? 'انخفى · يرجع يبين من نفس الوضع' : 'رجع ظاهر');
+    C.toast(now ? 'أُخفي · يمكن إظهاره من الوضع نفسه' : 'أصبح ظاهراً');
   }
   function extras() { try { return (C.extra() || {})[skinId] || []; } catch (e) { return []; } }
   function xBody(x, d) {
@@ -539,12 +540,13 @@
     if (t === 'pray') return '<h5>' + ic('mosque', 22, 1.8) + ' الصلاة القادمة</h5><div class="xt">' + esc(d.next.n) + '</div><div class="xs">بعد ' + B('left') + ' · ' + N(d.next.t) + '</div>';
     if (t === 'wx') return '<h5>' + ic(wxIc(d), 22, 1.8) + ' ' + esc(d.city) + '</h5><div class="xt">' + B('temp') + '</div><div class="xs">' + esc(d.wx ? d.wx.d : '') + '</div>';
     if (t === 'match') return '<h5>' + ic('ball', 22, 1.8) + ' ' + esc(m.lg) + '</h5><div class="xs">' + esc(m.h) + ' ' + (m.state === 'in' ? N(m.hs) + ' – ' + N(m.as) : '×') + ' ' + esc(m.a) + '</div><div class="xs">' + (m.state === 'in' ? '● مباشر ' + esc(N(m.clk)) : esc(N(m.when))) + '</div>';
-    if (t === 'news') return '<h5>' + ic('news', 22, 1.8) + ' الأخبار</h5>' + (news(d, 2).map(function (n) { return '<div class="xs">' + esc(n.t) + '</div>'; }).join('') || '<div class="xs">الأخبار تطلع هنا أول ما يتصل الإنترنت</div>');
+    if (t === 'news') return '<h5>' + ic('news', 22, 1.8) + ' الأخبار</h5>' + (news(d, 2).map(function (n) { return '<div class="xs">' + esc(n.t) + '</div>'; }).join('') || '<div class="xs">تظهر الأخبار هنا عند الاتصال بالإنترنت</div>');
     if (t === 'verse') return '<h5>' + ic('book', 22, 1.8) + ' ' + esc(d.wisdomTitle) + '</h5><div class="xs">' + vq(v) + '</div>';
     if (t === 'occ') return '<h5>' + ic('star', 22, 1.8) + ' المناسبات</h5>' + occ(d, 2).map(function (o) { return '<div class="xs">' + esc(o.name) + ' · ' + esc(o.left) + '</div>'; }).join('');
+    if (t === 'health') return window.__hwBody ? window.__hwBody(ic) : '';
     if (t === 'quran') {
       var q = qNow();
-      return '<h5>' + ic('book', 22, 1.8) + ' القرآن الكريم</h5><div class="xq"><img src="' + esc(q.img || 'quran/mushaf.jpg') + '" alt="" data-qi><div><div class="xqn" data-qn>' + esc(q.name || 'اختار سورة واستمع') + '</div><div class="xs" data-qr>' + esc(q.reciter || '') + '</div></div></div>' +
+      return '<h5>' + ic('book', 22, 1.8) + ' القرآن الكريم</h5><div class="xq"><img src="' + esc(q.img || 'quran/mushaf.jpg') + '" alt="" data-qi><div><div class="xqn" data-qn>' + esc(q.name || 'اختر سورة واستمع') + '</div><div class="xs" data-qr>' + esc(q.reciter || '') + '</div></div></div>' +
         '<div class="xqb"><i data-qp style="transform:scaleX(' + (q.dur ? Math.min(1, q.pos / q.dur) : 0) + ')"></i></div><div class="xqt"><span data-q1>' + fmtT(q.pos) + '</span><span data-q2>' + fmtT(q.dur) + '</span></div>';
     }
     return '<h5>' + ic('bead', 22, 1.8) + ' المسبحة</h5><div class="xt">' + N(d.tasbih.n) + '</div><div class="xs">' + esc(d.tasbih.list[d.tasbih.i][0]) + '</div>';
@@ -557,7 +559,7 @@
     var bars = root.querySelectorAll('[data-qp]'); if (!bars.length) return;
     var q = qNow(), i, set = function (sel, v) { var e = root.querySelectorAll(sel); for (var j = 0; j < e.length; j++) if (e[j].textContent !== v) e[j].textContent = v; };
     for (i = 0; i < bars.length; i++) bars[i].style.transform = 'scaleX(' + (q.dur ? Math.min(1, q.pos / q.dur) : 0) + ')';
-    set('[data-q1]', fmtT(q.pos)); set('[data-q2]', fmtT(q.dur)); set('[data-qn]', q.name || 'اختار سورة واستمع'); set('[data-qr]', q.reciter || '');
+    set('[data-q1]', fmtT(q.pos)); set('[data-q2]', fmtT(q.dur)); set('[data-qn]', q.name || 'اختر سورة واستمع'); set('[data-qr]', q.reciter || '');
     var im = root.querySelectorAll('[data-qi]'); for (i = 0; i < im.length; i++) if (q.img && im[i].getAttribute('src') !== q.img) im[i].setAttribute('src', q.img);
   }, 1000);
   function xHtml(d) {
@@ -577,7 +579,7 @@
   }
   function edHint() {
     var h = document.getElementById('nxEdH'); if (!h) return;
-    h.textContent = menu ? 'اختار: تحريك أو إخفاء/إظهار · رجوع للإلغاء' : grab ? (/^app:/.test(grab) ? 'حرّك التطبيق بالأسهم ◀ ▶ ثم OK للتثبيت' : 'حرّك العنصر بالأسهم ثم OK للتثبيت') : 'OK على أي عنصر: تحريك أو إخفاء/إظهار · رجوع: خروج';
+    h.textContent = menu ? 'اختر: تحريك أو إخفاء/إظهار' : grab ? (/^app:/.test(grab) ? 'حرّك التطبيق بالأسهم ◀ ▶ ثم OK للتثبيت' : 'حرّك العنصر بالأسهم ثم OK للتثبيت') : 'OK على أي عنصر: تحريك أو إخفاء/إظهار';
   }
   function curEl() { return root.querySelector('.nxi.nxf'); }
   function savePos(el) {
@@ -632,7 +634,7 @@
     if (menu) { menuKey(k); return; }
     if (k === 'hide') { if (grab) drop(); if (cur) toggleHid(cur); return; }
     if (k === 'back') { if (grab) { drop(); return; } NX.edit(false); return; }
-    if (k === 'reset') { var P = posAll(), x; for (x in P) if (x.indexOf(skinId + '|') === 0) delete P[x]; C.setPos(P); var X = C.extra() || {}; X[skinId] = []; C.setX(X); var H = C.hid() || {}; H[skinId] = []; C.setHid(H); grab = ''; render(true); edHint(); C.toast('رجعت أماكن هذي الواجهة وكل عناصرها ظاهرة'); return; }
+    if (k === 'reset') { var P = posAll(), x; for (x in P) if (x.indexOf(skinId + '|') === 0) delete P[x]; C.setPos(P); var X = C.extra() || {}; X[skinId] = []; C.setX(X); var H = C.hid() || {}; H[skinId] = []; C.setHid(H); grab = ''; render(true); edHint(); C.toast('أُعيدت أماكن هذه الواجهة وأُظهرت كل عناصرها'); return; }
     if (k === 'del') { if (cur && cur.getAttribute('data-x')) { var X2 = C.extra() || {}, id = cur.getAttribute('data-x'); X2[skinId] = (X2[skinId] || []).filter(function (x) { return '' + x.id !== id; }); C.setX(X2); grab = ''; render(true); focusEl(firstApp(), true); } else C.toast('الحذف للودجتات المضافة فقط'); return; }
     if (k === 'ok') {
       if (grab) { drop(); return; }

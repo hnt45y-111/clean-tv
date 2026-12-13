@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- what the screen shows the instant the app starts, before the page is drawn: the «clean tv» mark on its brown -->
+<!-- what the screen shows the instant the app starts, before the page is drawn: only the brown of the boot screen,
+     so the «مدير الشاشات» mark appears once, in the centre, when the page draws it (no logo jumping from a corner) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><color android:color="#1C120B"/></item>
-    <item><bitmap android:gravity="center" android:src="@drawable/boot_logo"/></item>
 </layer-list>

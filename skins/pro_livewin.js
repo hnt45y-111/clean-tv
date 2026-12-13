@@ -48,7 +48,7 @@ var PRO = (function () {
     var s = (c.hero && c.hero.s) || '';
     if (s === '@pray') return d.next && d.next.n ? esc(d.next.n) + ' بعد ' + B('left') + ' · ' + esc(d.city) + ' ' + B('temp') : esc(d.city) + ' ' + B('temp');
     if (s === '@date') return B('day') + ' · ' + B('greg');
-    if (s === '@match') { var m = H.match(d); return m.none ? 'ماكو مباريات قريبة' : esc(m.h) + ' × ' + esc(m.a) + ' · ' + (m.state === 'in' ? esc(m.hs) + ' - ' + esc(m.as) + ' مباشر' : esc(m.when)); }
+    if (s === '@match') { var m = H.match(d); return m.none ? 'لا توجد مباريات قريبة' : esc(m.h) + ' × ' + esc(m.a) + ' · ' + (m.state === 'in' ? esc(m.hs) + ' - ' + esc(m.as) + ' مباشر' : esc(m.when)); }
     return esc(s);
   }
   function cta(c) {
@@ -67,7 +67,7 @@ var PRO = (function () {
       return '<div class="pr-wx">' +
         F('w:wx', 'pr-w', '<b>' + B('temp') + '</b><small>' + esc(d.wx ? d.wx.d : 'الطقس') + ' · ' + esc(d.city) + '</small>') +
         F('w:pray', 'pr-w pr-wa', '<b>' + esc(d.next.n || 'الصلاة') + '</b><small>بعد ' + B('left') + '</small>') +
-        F('w:match', 'pr-w', '<b>' + (m.none ? '—' : m.state === 'in' ? esc(m.hs) + ' - ' + esc(m.as) : esc(m.when)) + '</b><small>' + (m.none ? 'ماكو مباريات قريبة' : esc(m.h) + ' × ' + esc(m.a)) + '</small>') + '</div>';
+        F('w:match', 'pr-w', '<b>' + (m.none ? '—' : m.state === 'in' ? esc(m.hs) + ' - ' + esc(m.as) : esc(m.when)) + '</b><small>' + (m.none ? 'لا توجد مباريات قريبة' : esc(m.h) + ' × ' + esc(m.a)) + '</small>') + '</div>';
     }
     return '';
   }

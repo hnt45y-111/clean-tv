@@ -424,7 +424,7 @@ public class SiteActivity extends Activity {
 
     private void toolOk() {
         switch (toolSel) {
-            case 0: setTool(false); if (web.canGoBack()) web.goBack(); else say("ما في صفحة قبل هذي"); break;
+            case 0: setTool(false); if (web.canGoBack()) web.goBack(); else say("لا توجد صفحة سابقة"); break;
             case 1: setTool(false); web.reload(); break;
             case 2: setTool(false); web.loadUrl(startUrl); break;
             case 3: web.zoomIn(); break;
@@ -437,7 +437,7 @@ public class SiteActivity extends Activity {
 
     /* ---------------------------------------------------------------- save dialog */
     private void openSave() {
-        if (found.isEmpty()) { say("ما لقيت بث بعد. شغّل قناة بالموقع (OK عليها) وبعدين ارجع هنا"); return; }
+        if (found.isEmpty()) { say("لم يُعثر على بث بعد. شغّل قناة في الموقع ثم عُد إلى هنا"); return; }
         setTool(false);
         dlgOn = true; dRow = 3; dOnCancel = false; dFolder = 0;
         // the stream to keep: the first one of the newest burst (the main playlist is asked for before its qualities)

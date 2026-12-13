@@ -133,9 +133,9 @@
       var list = parseDay(h, d), teams = cfg().teams || [];
       list.forEach(function (e, i) { e._f = follows(e, teams); e._o = i; });
       list.sort(function (a, b) { return (b._f - a._f) || (a._o - b._o); });
-      if (!list.length && !/matchCard|noLiveMatch/.test(h)) st.err = 'ما گدرت أقرا صفحة المباريات، جرّب بعد شوية';
+      if (!list.length && !/matchCard|noLiveMatch/.test(h)) st.err = 'تعذّرت قراءة صفحة المباريات، حاول بعد قليل';
       st.ev = list; st.t = Date.now(); st.busy = false; build(); draw();
-    }, function () { st.busy = false; st.err = 'ما گدرت أجيب المباريات، تأكد من الإنترنت'; draw(); });
+    }, function () { st.busy = false; st.err = 'تعذّر جلب المباريات، تحقّق من الإنترنت'; draw(); });
   }
   var detT = null;
   function details(e, full) {
@@ -186,7 +186,7 @@
       var e = R.e, sub = e.ch ? (e.state === 'live' ? '<b class="lv">● ' + esc(e.status || 'مباشر') + '</b>  ·  ' : e.state === 'post' ? 'انتهت  ·  ' : '') + '📺 ' + esc(e.ch) : '';
       h += '<div class="mt-r' + (k === st.i && st.z === 'list' ? ' focus' : '') + (e.state === 'live' ? ' live' : '') + (sub ? ' hs' : '') + '"><div class="mt-tm">' + logo(e.a) + '<b>' + esc(e.a.n) + '</b></div><div class="mt-mid">' + mid(e) + '</div><div class="mt-tm aw"><b>' + esc(e.b.n) + '</b>' + logo(e.b) + '</div>' + (sub ? '<div class="mt-sub">' + sub + '</div>' : '') + '</div>';
     }
-    if (!st.rows.length) h = '<div class="mt-empty">' + (st.busy ? 'جاري جلب المباريات…' : st.err || 'ماكو مباريات بهذا اليوم') + '</div>';
+    if (!st.rows.length) h = '<div class="mt-empty">' + (st.busy ? 'جارٍ جلب المباريات…' : st.err || 'لا توجد مباريات في هذا اليوم') + '</div>';
     $('mtList').innerHTML = h;
     drawDet();
   }
@@ -225,9 +225,9 @@
   }
   function tableHtml(e) {
     var T = e.stUrl && st.tb[e.stUrl];
-    if (!e.stUrl) return '<div class="mt-wait">هاي البطولة ما إلها جدول ترتيب</div>';
+    if (!e.stUrl) return '<div class="mt-wait">لا يوجد جدول ترتيب لهذه البطولة</div>';
     if (!T || !T.rows) return '<div class="mt-wait">جاري جلب جدول الترتيب…</div>';
-    if (!T.rows.length) return '<div class="mt-wait">ما گدرت أقرا جدول الترتيب</div>';
+    if (!T.rows.length) return '<div class="mt-wait">تعذّرت قراءة جدول الترتيب</div>';
     var na = nk(e.a.n), nb = nk(e.b.n);
     return '<div class="mt-tb"><p class="hd"><i>#</i><b>الفريق</b><span>لعب</span><span>فاز</span><span>تعادل</span><span>خسر</span><span>له</span><span>عليه</span><span>نقاط</span></p>' +
       T.rows.map(function (r) { var me = nk(r.n), on = me && (me === na || me === nb || na.indexOf(me) >= 0 || nb.indexOf(me) >= 0);
@@ -242,7 +242,7 @@
     else {
       h += '<div class="mt-tabs">' + TABS.map(function (t, i) { return '<span class="' + (i === st.tab ? 'on' : '') + '">' + t + '</span>'; }).join('') + '</div><div class="mt-pane" id="mtPane">' +
         (st.tab === 0 ? summary(e, D) : st.tab === 1 ? statsHtml(D) : st.tab === 2 ? squadHtml(e, D) : tableHtml(e)) + '</div>' +
-        '<div class="mt-hint">يمين ويسار بين الأقسام · فوق وجوه للتمرير · رجوع للقائمة</div>';
+        '<div class="mt-hint">يمين ويسار بين الأقسام · أعلى وأسفل للتمرير</div>';
     }
     if (el._h !== h) { el._h = h; el.innerHTML = h; }
     var pn = $('mtPane'); if (pn) {
@@ -267,7 +267,7 @@
       if (st.ev.some(function (e) { return e.state === 'live'; }) && Date.now() - st.t > 30000) load(); else draw();
     }, 5000);
   }
-  function close() { st.on = false; clearInterval(tick); var m = $('mtModal'); if (m) m.classList.remove('on', 'mt-full'); if (window.__closeHub) window.__closeHub(); }
+  function close() { st.on = false; clearInterval(tick); var m = $('mtModal'); if (m) { m.classList.remove('mt-full'); if (window.moClose) moClose(m); else m.classList.remove('on'); } if (window.__closeHub) window.__closeHub(); }
   function setDay(d) { st.day = d; st.ev = []; st.rows = []; st.i = 0; st.o = 0; load(); }
   function key(k) {
     if (st.z === 'det') {

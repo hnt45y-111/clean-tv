@@ -94,13 +94,13 @@
       var l = TW.convo(st.cur);
       if (st.mi >= l.length) st.mi = Math.max(0, l.length - 1);
       var cc = TW.findContact(st.cur) || {}, sub = TW.isTyping(st.cur) ? 'يكتب…' : (TW.seenLabel(cc) || cc.status || '');
-      C = '<div class="ch-head"><i class="av">' + avHtml(cc) + '</i><b>' + esc(TW.contactName(st.cur)) + (cc.muted ? ' 🔕' : '') + '</b><small>' + esc(sub ? ar(sub) + ' · ' : '') + TW.fmtCode(st.cur) + '</small></div><div id="chMsgs"><div class="ch-note">الرسائل تنحذف حسب مدة المحادثة (' + esc(TW.ttlName(TW.ttlOf(st.cur))) + ' للي ترسله أنت). الأشخاص يبقون.</div>' + (l.length ? l.map(bubble).join('') : '<div class="ch-empty">ماكو رسائل بعد.</div>') + '</div>' +
+      C = '<div class="ch-head"><i class="av">' + avHtml(cc) + '</i><b>' + esc(TW.contactName(st.cur)) + (cc.muted ? ' 🔕' : '') + '</b><small>' + esc(sub ? ar(sub) + ' · ' : '') + TW.fmtCode(st.cur) + '</small></div><div id="chMsgs"><div class="ch-note">الرسائل تنحذف حسب مدة المحادثة (' + esc(TW.ttlName(TW.ttlOf(st.cur))) + ' للي ترسله أنت). الأشخاص يبقون.</div>' + (l.length ? l.map(bubble).join('') : '<div class="ch-empty">لا توجد رسائل بعد.</div>') + '</div>' +
         (st.reply ? '<div class="ch-rbar">↩ رد على: ' + esc((st.reply.n ? st.reply.n + ': ' : '') + st.reply.t) + ' <small>(OK على «إلغاء الرد» بالأسفل)</small></div>' : '') +
         (st.f === 'msgmenu' ? '<div class="ch-menu">' + st.menu.map(function (x, i) { return '<div class="ch-b' + (i === st.xi ? ' ch-f' : '') + '">' + esc(x[1]) + '</div>'; }).join('') + '</div>' : '') +
         (st.f === 'quick' ? '<div class="ch-menu">' + QUICK.map(function (x, i) { return '<div class="ch-b' + (i === st.qi ? ' ch-f' : '') + '">' + esc(x) + '</div>'; }).join('') + '</div>' : '') +
         '<div id="chBar">' + BAR.map(function (b, i) { var t = b[1]; if (b[0] === 'rec' && st.rec) t = '⏹ إيقاف وإرسال · ' + ar(Math.floor(st.recT / 60) + ':' + ('0' + (st.recT % 60)).slice(-2)); if (b[0] === 'stt' && st.listen) t = '👂 جاري الاستماع…'; return '<div class="ch-b' + (st.f === 'bar' && i === st.bi ? ' ch-f' : '') + (b[0] === 'rec' && st.rec ? ' rec' : '') + '">' + t + '</div>'; }).join('') + (st.rec ? '<div class="ch-b' + (st.f === 'bar' && st.bi === BAR.length ? ' ch-f' : '') + '">✕ إلغاء</div>' : '') + (st.reply ? '<div class="ch-b' + (st.f === 'bar' && st.bi === BAR.length + (st.rec ? 1 : 0) ? ' ch-f' : '') + '">✕ إلغاء الرد</div>' : '') + '</div>';
     } else {
-      C = '<div class="ch-welcome"><div class="code">' + TW.fmtCode(TW.S.code) + '</div><div class="ch-qr">' + TW.qrSvg(TW.qrAdd(), 300) + '</div><p>هذا رمز شاشتك. اكتبه بتطبيق «تواصل» بالموبايل (إضافة شخص)، أو امسح الـQR، حتى تبدأ المحادثة.</p><p>أو أضف شخص من هنا برمزه.</p></div>';
+      C = '<div class="ch-welcome"><div class="code">' + TW.fmtCode(TW.S.code) + '</div><div class="ch-qr">' + TW.qrSvg(TW.qrAdd(), 300) + '</div><p>هذا رمز شاشتك. اكتبه في تطبيق «تواصل» على الهاتف (إضافة شخص)، أو امسح رمز QR لبدء المحادثة.</p><p>أو أضف شخصاً من هنا برمزه.</p></div>';
     }
     $('chMain').innerHTML = '<div class="ch-side"><div class="ch-me"><small>رمز شاشتك</small><b>' + TW.fmtCode(TW.S.code) + '</b></div>' + L + '</div><div class="ch-conv">' + C + (st.status ? '<div class="ch-status">' + esc(st.status) + '</div>' : '') + '</div>';
     focusScroll();
@@ -126,7 +126,7 @@
     b.blur(); b.classList.remove('on'); st.mode = ''; b.value = '';
     if (!commit || !v) { draw(); return; }
     if (mode === 'send') { var ro = st.reply ? { reply: st.reply } : null; st.reply = null; TW.sendText(st.cur, v, function (e) { if (e) toast(ERR[e.error] || 'تعذّر الإرسال'); }, ro); }
-    else if (mode === 'add') { say('جاري البحث…'); TW.addContact(v, function (e, c) { st.status = ''; if (e) { toast(ERR[e.error] || 'تعذّر'); return draw(); } toast('انضاف: ' + TW.contactName(c.code)); openChat(c.code); }); }
+    else if (mode === 'add') { say('جاري البحث…'); TW.addContact(v, function (e, c) { st.status = ''; if (e) { toast(ERR[e.error] || 'تعذّر'); return draw(); } toast('تمت إضافة: ' + TW.contactName(c.code)); openChat(c.code); }); }
     else if (mode === 'name') { TW.rename(v); toast('انحفظ الاسم'); draw(); }
     else if (mode === 'status') { TW.setProfile({ status: v }); toast('انحفظت حالتك'); draw(); }
     draw();
@@ -138,15 +138,15 @@
     TW.sendFile(st.cur, blob, kind, name, mime, kind === 'image' || kind === 'audio' ? URL.createObjectURL(blob) : '', function (e) { if (e) toast(ERR[e.error] || 'تعذّر الإرسال'); }, ro);
   }
   window.__twPicked = function (name, mime, b64) {
-    if (!b64) { if (name === '' && mime === '') toast('ما انختار شي، أو الملف أكبر من ١٢ ميجا'); return; }
+    if (!b64) { if (name === '' && mime === '') toast('لم يُختر ملف، أو الملف أكبر من ١٢ ميغابايت'); return; }
     sendBlob(b64blob(b64, mime), /^image\//.test(mime) ? 'image' : /^audio\//.test(mime) ? 'audio' : 'file', name, mime);
   };
-  window.__twMic = function (ok) { toast(ok ? 'تمام، اضغط مرة ثانية للتسجيل' : 'بدون إذن المايك ما أكدر أسجل'); };
+  window.__twMic = function (ok) { toast(ok ? 'تمام، اضغط مرة ثانية للتسجيل' : 'لا يمكن التسجيل دون إذن الميكروفون'); };
   window.__twStt = function (text, err) {
     st.listen = false;
     if (err === 'ready') { st.listen = true; draw(); return; }
-    if (err) { say(''); toast(err === 'none' ? 'شاشتك ما فيها خدمة تحويل الصوت لنص. اكتب بالكيبورد' : err === 'perm' ? 'اسمح بالمايك وجرّب' : 'ما سمعت شي، جرّب مرة ثانية'); draw(); return; }
-    draw(); if (text) startInput('send', 'عدّل الكلام إذا تحتاج واضغط OK للإرسال', text); else toast('ما سمعت شي');
+    if (err) { say(''); toast(err === 'none' ? 'شاشتك ما فيها خدمة تحويل الصوت لنص. اكتب بالكيبورد' : err === 'perm' ? 'اسمح بالمايك وجرّب' : 'لم يُلتقط صوت، حاول مرة أخرى'); draw(); return; }
+    draw(); if (text) startInput('send', 'عدّل الكلام إذا تحتاج واضغط OK للإرسال', text); else toast('لم يُلتقط صوت');
   };
   function recStart() {
     var ok = false; try { ok = A.twRecStart(); } catch (e) {}
@@ -159,12 +159,12 @@
     clearInterval(st.recTimer); st.rec = false;
     var b64 = ''; try { b64 = send ? A.twRecStop() : (A.twRecCancel(), ''); } catch (e) {}
     st.bi = 1; draw();
-    if (send && b64) sendBlob(b64blob(b64, 'audio/mp4'), 'audio', 'voice-' + Date.now() + '.m4a', 'audio/mp4'); else if (send) toast('ما انسجّل شي');
+    if (send && b64) sendBlob(b64blob(b64, 'audio/mp4'), 'audio', 'voice-' + Date.now() + '.m4a', 'audio/mp4'); else if (send) toast('لم يُسجَّل شيء');
   }
   function playAudio(m) {
     if (audio) { try { audio.pause(); } catch (e) {} audio = null; }
     if (st.playing === m.id) { st.playing = ''; draw(); return; }
-    if (!m.url) return toast('الملف الصوتي مو متوفر');
+    if (!m.url) return toast('الملف الصوتي غير متوفر');
     audio = new Audio(m.url); st.playing = m.id;
     audio.onended = audio.onerror = function () { st.playing = ''; draw(); };
     audio.play().catch(function () { st.playing = ''; draw(); toast('تعذّر التشغيل'); }); draw();
@@ -216,15 +216,15 @@
   }
 
   /* the list in «خيارات تواصل» (the first five rows keep their old places) */
-  function onOff(b) { return b ? 'شغّال' : 'متوقف'; }
+  function onOff(b) { return b ? 'مفعّل' : 'متوقف'; }
   function optList() {
     var auto = false; try { auto = A.twAutoOn ? A.twAutoOn() : true; } catch (e) {}
     var alertsOk = true; try { alertsOk = A.twAlertsOk ? A.twAlertsOk() : true; } catch (e) {}
     var cc = st.cur ? TW.findContact(st.cur) : null;
     return ['فتح الرسائل مباشرة عند وصولها: ' + onOff(auto), 'اسم شاشتك عند الآخرين: ' + (TW.S.name || '—'), 'حذف الشخص المحدد ومحادثته', 'حذف حسابي من السيرفر (يحتاج OK مرتين)', 'السماح بظهور الرسائل فوق التطبيقات: ' + (alertsOk ? 'مسموح ✓' : 'غير مسموح — اضغط OK للسماح'),
       'تشغيل الرسائل الصوتية تلقائياً: ' + onOff(TW.pref('autoPlay', false)), 'ساعات الهدوء (بدون صوت ولا فتح تلقائي): ' + onOff(TW.pref('quietOn', false)), 'بداية ساعات الهدوء: ' + TW.pref('quietFrom', '23:00') + ' (OK يزيد ساعة)', 'نهاية ساعات الهدوء: ' + TW.pref('quietTo', '07:00') + ' (OK يزيد ساعة)',
-      'كتم المحادثة المحددة: ' + (cc ? (cc.muted ? 'مكتومة' : 'غير مكتومة') : 'اختر شخص من القائمة أول'), 'مدة حذف رسائلي بالمحادثة المحددة: ' + (cc ? TW.ttlName(TW.ttlOf(st.cur)) : 'اختر شخص أول'),
-      'السماح لأشخاصي بطلب لقطة لما تعرضه الشاشة: ' + (TW.pref('snapOn', false) ? 'مسموح' : 'ممنوع'), 'عرض QR لرمز شاشتك', 'حالتي (يشوفها الآخرون): ' + (TW.S.prof.status || '—')];
+      'كتم المحادثة المحددة: ' + (cc ? (cc.muted ? 'مكتومة' : 'غير مكتومة') : 'اختر شخصاً من القائمة أولاً'), 'مدة حذف رسائلي بالمحادثة المحددة: ' + (cc ? TW.ttlName(TW.ttlOf(st.cur)) : 'اختر شخصاً أولاً'),
+      'السماح لأشخاصي بطلب لقطة لما تعرضه الشاشة: ' + (TW.pref('snapOn', false) ? 'مسموح' : 'ممنوع'), 'عرض QR لرمز شاشتك', 'حالتي (تظهر للآخرين): ' + (TW.S.prof.status || '—')];
   }
   function bumpHour(k) { var p = String(TW.pref(k, k === 'quietFrom' ? '23:00' : '07:00')).split(':'); var h = ((+p[0] || 0) + 1) % 24; TW.setPref(k, ('0' + h).slice(-2) + ':' + (p[1] || '00')); }
 
@@ -293,14 +293,14 @@
       else if (k === 'ok') {
         if (st.oi === 0) { var a = true; try { a = A.twAutoOn(); A.twAuto(!a); } catch (e) {} }
         else if (st.oi === 1) { startInput('name', 'اسم شاشتك عند الآخرين', TW.S.name); return; }
-        else if (st.oi === 2) { if (st.cur) { TW.removeContact(st.cur); st.cur = ''; st.f = 'list'; toast('انحذف'); } else toast('اختر شخص من القائمة أول'); }
+        else if (st.oi === 2) { if (st.cur) { TW.removeContact(st.cur); st.cur = ''; st.f = 'list'; toast('انحذف'); } else toast('اختر شخصاً من القائمة أولاً'); }
         else if (st.oi === 4) { try { A.openOverlaySettings(); } catch (e) { toast('يحتاج الشاشة نفسها'); } }
         else if (st.oi === 5) TW.setPref('autoPlay', !TW.pref('autoPlay', false));
         else if (st.oi === 6) TW.setPref('quietOn', !TW.pref('quietOn', false));
         else if (st.oi === 7) bumpHour('quietFrom');
         else if (st.oi === 8) bumpHour('quietTo');
-        else if (st.oi === 9) { if (st.cur) { var cm = TW.findContact(st.cur); TW.setMute(st.cur, !(cm && cm.muted)); } else toast('اختر شخص من القائمة أول'); }
-        else if (st.oi === 10) { if (st.cur) { var ts = TW.TTLS.map(function (x) { return x[0]; }), ix = ts.indexOf(TW.ttlOf(st.cur)); TW.setTtl(st.cur, ts[(ix + 1) % ts.length]); } else toast('اختر شخص من القائمة أول'); }
+        else if (st.oi === 9) { if (st.cur) { var cm = TW.findContact(st.cur); TW.setMute(st.cur, !(cm && cm.muted)); } else toast('اختر شخصاً من القائمة أولاً'); }
+        else if (st.oi === 10) { if (st.cur) { var ts = TW.TTLS.map(function (x) { return x[0]; }), ix = ts.indexOf(TW.ttlOf(st.cur)); TW.setTtl(st.cur, ts[(ix + 1) % ts.length]); } else toast('اختر شخصاً من القائمة أولاً'); }
         else if (st.oi === 11) TW.setPref('snapOn', !TW.pref('snapOn', false));
         else if (st.oi === 12) { st.f = 'qr'; }
         else if (st.oi === 13) { startInput('status', 'حالتك (مثلاً: بالدوام)', TW.S.prof.status); return; }

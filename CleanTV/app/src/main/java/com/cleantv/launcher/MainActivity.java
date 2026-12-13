@@ -283,7 +283,7 @@ public class MainActivity extends Activity {
     static boolean installFromPhone(final File apk) {
         final MainActivity m = self;
         if (m == null) return false;
-        m.runOnUiThread(() -> { try { lastApk = apk; m.installApk(apk); } catch (Throwable t) { m.callJs("window.toastMsg && window.toastMsg('ما گدرت أنصب التطبيق')"); } });
+        m.runOnUiThread(() -> { try { lastApk = apk; m.installApk(apk); } catch (Throwable t) { m.callJs("window.toastMsg && window.toastMsg('تعذّر تثبيت التطبيق')"); } });
         return true;
     }
 
@@ -321,7 +321,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         if (preview != null) preview.stop();
         foreground = false;
-        if (Updater.running && Updater.pct >= 0) Overlay.showProgress(this, Updater.pct, "تحديث واجهة مدير الشاشات · " + Updater.pct + "%");
+        if (Updater.running && Updater.pct >= 0 && !Updater.quiet) Overlay.showProgress(this, Updater.pct, "تحديث واجهة مدير الشاشات · " + Updater.pct + "%");
         super.onPause();
     }
 
@@ -1045,6 +1045,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void installUpdate(final String url) { Updater.start(MainActivity.this, url); }
 
+        @JavascriptInterface
+        public void installUpdateQuiet(final String url) { Updater.start(MainActivity.this, url, true); }
+
         /** v26: the download state for the page: -1 nothing, 0..99 downloading, 100 ready to install */
         @JavascriptInterface
         public int updateState() { return Updater.ready(MainActivity.this) ? 100 : Updater.running ? Math.max(0, Updater.pct) : -1; }
@@ -1055,7 +1058,7 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     File f = Updater.file(MainActivity.this);
                     lastApk = f;
-                    try { installApk(f); } catch (Throwable t) { if (!Updater.openSystem(MainActivity.this)) callJs("window.onUpdateStatus && window.onUpdateStatus('fail','ما گدرت أفتح التثبيت')"); }
+                    try { installApk(f); } catch (Throwable t) { if (!Updater.openSystem(MainActivity.this)) callJs("window.onUpdateStatus && window.onUpdateStatus('fail','تعذّر فتح التثبيت')"); }
                 }
             });
         }
@@ -1147,6 +1150,25 @@ public class MainActivity extends Activity {
                 return (int) Math.max(0, (b.availMem - a.availMem) / 1048576L);
             } catch (Throwable t) { return -1; }
         }
+
+        /* «صحة الجهاز» */
+        @JavascriptInterface
+        public String health() { return Health.info(MainActivity.this); }
+
+        @JavascriptInterface
+        public String bigApps(int max) { return Health.bigApps(MainActivity.this, max); }
+
+        @JavascriptInterface
+        public void speedTest() { Health.speed(MainActivity.this); }
+
+        @JavascriptInterface
+        public boolean openOokla() { return Health.openOokla(MainActivity.this); }
+
+        @JavascriptInterface
+        public void openStorage() { Health.openStorageSettings(MainActivity.this); }
+
+        @JavascriptInterface
+        public void openUsageAccess() { Health.openUsageAccess(MainActivity.this); }
 
         @JavascriptInterface
         public String getMode() { return Media.prefs(MainActivity.this).getString("mode", "tv"); }
@@ -1496,7 +1518,7 @@ public class MainActivity extends Activity {
                             con.disconnect();
                             break;
                         }
-                    } catch (java.net.UnknownHostException e) { res = "ERR:ما لگيت عنوان الخادم"; }
+                    } catch (java.net.UnknownHostException e) { res = "ERR:لم يُعثر على عنوان الخادم"; }
                     catch (java.net.SocketTimeoutException e) { res = "ERR:الخادم تأخر بالرد"; }
                     catch (Throwable t) { res = "ERR:" + t.getClass().getSimpleName(); }
                     callJs("window.__cb(" + JSONObject.quote(cbId) + "," + JSONObject.quote(res) + ")");

@@ -3,6 +3,6 @@
     <style name="Boot" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <item name="android:windowBackground">@drawable/boot_bg</item>
         <item name="android:windowSplashScreenBackground">#1C120B</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/blank</item>
     </style>
 </resources>

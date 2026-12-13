@@ -30,6 +30,7 @@
     while (rows[ri] && rows[ri].head && ri < rows.length - 1) ri++;
     $('xsTitle').textContent = c.t; $('xsDesc').textContent = c.sub || '';
     $('xsRows').innerHTML = rows.map(function (r, i) {
+      if (r.card) return '<div class="xs-card">' + r.card + '</div>';
       if (r.head) return '<div class="xs-h">' + esc(r.label) + '</div>';
       var v = r.value == null ? '' : String(r.value);
       return '<div class="xs-row' + (i === ri && col === 'row' ? ' f' : '') + (/^✓/.test(v) ? ' sel' : '') + '"><div class="xs-l"><span>' + esc(r.label) + '</span>' + (r.desc ? '<small>' + esc(r.desc) + '</small>' : '') + '</div>' +
@@ -40,6 +41,9 @@
   function scroll() {
     var box = $('xsRows'), f = box.querySelector('.xs-row.f') || box.children[ri];
     var y = f ? Math.max(0, f.offsetTop - 300) : 0;
+    /* the first row that can take focus keeps the cards and headings above it on screen */
+    var first = true; for (var k = 0; k < ri && rows && k < rows.length; k++) if (!rows[k].head && !rows[k].card) { first = false; break; }
+    if (first && f && f.offsetTop < 700) y = 0;
     box.style.transform = 'translateY(' + (-y) + 'px)';
   }
   function head() {
@@ -73,7 +77,8 @@
   function enterCat(i) {
     if (i === ci) return;
     if (cats[ci] && cats[ci].leave) cats[ci].leave();
-    ci = i; ri = 0; drawRail(); drawRows(); snap();
+    var from = ci; ci = i; ri = 0; drawRail(); drawRows(); snap();
+    if (window.moPlay) { moPlay($('xsTitle'), i > from ? 'mo-b' : 'mo-t', 450); moPlay($('xsRows'), 'mo-stag', 900); }
   }
   function act(k) {
     var r = rows[ri]; if (!r || r.head || !r.act) return;
@@ -90,7 +95,7 @@
   function hide() {
     sh = null; var shEl = $('xsSheet'); if (shEl) { shEl.className = ''; shEl.innerHTML = ''; }
     open = false; clearInterval(clockT);
-    if (el) el.classList.remove('on');
+    if (el) { if (window.moClose) moClose(el); else el.classList.remove('on'); }
     var pv = $('xsPv'); if (pv) pv.innerHTML = '';   /* the copy of the home screen is dropped (memory, and no second set of ids) */
     document.body.classList.remove('nxs-on');
     if (cats[ci] && cats[ci].leave) cats[ci].leave();
@@ -169,6 +174,7 @@
       if (cat) for (var i = 0; i < cats.length; i++) if (cats[i].id === cat) { ci = i; col = 'row'; }
       open = true; C.setLayer('nxs'); el.classList.add('on'); document.body.classList.add('nxs-on');
       head(); drawRail(); drawRows(); snap();
+      if (window.moPlay) moPlay($('xsRows'), 'mo-stag', 900);
       clearInterval(clockT); clockT = setInterval(snap, 15000);
     },
     close: function () { if (!open) return; hide(); if (C.getLayer() === 'nxs') C.setLayer('main'); C.refreshNav(); if (window.NX && NX.on()) NX.refresh(true); },

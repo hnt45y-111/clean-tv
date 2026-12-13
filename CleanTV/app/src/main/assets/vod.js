@@ -65,7 +65,7 @@
   /* a very big account: the whole list at once is too much for the TV, so each category is fetched when it is opened */
   function lazy(cats) { return { lazy: true, done: {}, busy: {}, cats: cats.map(function (o) { return { id: String(o.category_id), n: o.category_name || 'بدون تصنيف' }; }), items: [] }; }
   function lazyLoad(tab, src, cid) {
-    var x = xt(); if (!x || src.busy[cid]) return; src.busy[cid] = 1; st.msg = 'جاري تحميل القسم…';
+    var x = xt(); if (!x || src.busy[cid]) return; src.busy[cid] = 1; st.msg = 'جارٍ تحميل القسم…';
     xtJson(x, tab === 'm' ? 'get_vod_streams' : 'get_series', '&category_id=' + encodeURIComponent(cid)).then(function (arr) {
       src.busy[cid] = 0; src.done[cid] = 1; st.msg = (arr && arr.length) ? '' : 'القسم فاضي أو السيرفر ما رد' + (D.err ? ': ' + D.err : '');
       (arr || []).forEach(function (o) { var it = (tab === 'm' ? mkM : mkS)(o); it.c = cid; src.items.push(it); });
@@ -105,7 +105,7 @@
   /* mode: 0 = quiet check in the background, 1 = first load (a message while it comes), 2 = the user pressed «تحديث» */
   function fetchXt(x, key, mode) {
     if (D.busy) return D.busyP || Promise.resolve(); D.busy = true; D.err = '';
-    if (mode === 1) { st.msg = 'جاري تحميل الأفلام والمسلسلات من حسابك…'; draw(); }
+    if (mode === 1) { st.msg = 'جارٍ تحميل الأفلام والمسلسلات من حسابك…'; draw(); }
     var oldM = D.k === key ? D.m : null, oldS = D.k === key ? D.s : null;
     var done = function () { D.busy = false; D.busyP = null; };
     return D.busyP = Promise.all([xtJson(x, 'get_vod_categories'), xtJson(x, 'get_vod_streams'), xtJson(x, 'get_series_categories'), xtJson(x, 'get_series'), pullLinks()]).then(function (r) {
@@ -121,7 +121,7 @@
       if (mode === 0 && oldM && !lz && !nm && !ns && m.items.length === oldM.items.length && s.items.length === (oldS ? oldS.items.length : 0)) { D.t = Date.now(); writeCache({ k: key, t: D.t, m: D.m, s: D.s }); return; }
       D.k = key; D.m = m; D.s = s; D.t = Date.now();
       if (n) writeCache({ k: key, t: D.t, m: m, s: s });
-      if (mode === 2) toast(lz ? 'الحساب كبير: الأقسام تنزل وحدة وحدة لما تفتحها' : !n ? 'تعذّر التحديث' + (D.err ? ': ' + D.err : '') : oldM ? (nm || ns ? 'جديد: ' + nm + ' فيلم · ' + ns + ' مسلسل' : 'ماكو شي جديد') : 'تم: ' + m.items.length + ' فيلم · ' + s.items.length + ' مسلسل');
+      if (mode === 2) toast(lz ? 'الحساب كبير: تُحمَّل الأقسام عند فتحها' : !n ? 'تعذّر التحديث' + (D.err ? ': ' + D.err : '') : oldM ? (nm || ns ? 'جديد: ' + nm + ' فيلم · ' + ns + ' مسلسل' : 'لا يوجد جديد') : 'تم: ' + m.items.length + ' فيلم · ' + s.items.length + ' مسلسل');
       st.msg = ''; st.key = ''; draw();
     }, function () { done(); st.msg = ''; draw(); });
   }
@@ -159,10 +159,10 @@
   function emptyMsg() {
     if (st.msg) return st.msg;
     if (!xt() && !links().length) return 'هذا التطبيق يعرض أفلام ومسلسلات حساب IPTV أو رابط قائمة من مزوّدك فقط.\nأضف الحساب من تطبيق مدير الشاشة ← قنواتي الخاصة ← حساب IPTV';
-    if (TABS[st.tab].id === 'fav') return 'ماكو شي بالمفضلة. فعّل «➕ إضافة للمفضلة» واضغط OK على أي فيلم أو مسلسل';
-    if (st.q) return 'ماكو نتيجة لـ «' + st.q + '»';
+    if (TABS[st.tab].id === 'fav') return 'المفضلة فارغة. فعّل «➕ إضافة للمفضلة» واضغط OK على أي فيلم أو مسلسل';
+    if (st.q) return 'لا توجد نتيجة لـ «' + st.q + '»';
     if (D.err) return 'تعذّر جلب المحتوى من الحساب (' + D.err + ')\nتأكد من بيانات الحساب ثم اضغط «🔄 تحديث»';
-    return 'الحساب ما بيه محتوى بهذا القسم';
+    return 'لا يوجد محتوى في هذا القسم';
   }
   /* menu rows are built once, afterwards only their classes change (same trick as قنواتي) */
   function row(el, items) {
@@ -199,7 +199,7 @@
     g.style.transform = 'translateY(' + (-st.off) + 'px)';
     $('vdSub').textContent = st.sub ? st.sub.title : st.q ? 'نتائج البحث' : '';
     $('vdCount').textContent = n ? (st.gi + 1) + ' / ' + n : '';
-    $('vdHint').textContent = st.favm ? 'وضع المفضلة: OK يضيف العنصر أو يشيله · اطفيه من «➕ إضافة للمفضلة»' : 'الأسهم للتنقل · OK تشغيل · داخل الفيلم: يمين/يسار تقديم وتأخير، OK إيقاف مؤقت · رجوع للخروج';
+    $('vdHint').textContent = st.favm ? 'وضع المفضلة: OK يضيف العنصر أو يشيله · اطفيه من «➕ إضافة للمفضلة»' : 'الأسهم للتنقل · OK تشغيل · داخل الفيلم: يمين/يسار تقديم وتأخير، OK إيقاف مؤقت';
   }
 
   /* ---------------------------------------------------------------- playing */
@@ -223,18 +223,18 @@
     if (cinemaOn()) playCinema(go); else go();
   }
   function play(it) {
-    if (st.favm && it.t !== 'xe') { var on = toggleFav(it); st.key = ''; toast(on ? '⭐ انضاف للمفضلة: ' + it.n : 'انشال من المفضلة: ' + it.n); return draw(); }
+    if (st.favm && it.t !== 'xe') { var on = toggleFav(it); st.key = ''; toast(on ? '⭐ أُضيف إلى المفضلة: ' + it.n : 'أُزيل من المفضلة: ' + it.n); return draw(); }
     if (it.t === 'ml') return toPlayer({ n: it.n, u: it.u });
     var x = xt(); if (!x) return toast('أضف حساب IPTV من مدير الشاشة');
     var base = x.host + '/', cred = encodeURIComponent(x.user) + '/' + encodeURIComponent(x.pass) + '/', ua = xtUa(x);
     if (it.t === 'xm') return toPlayer({ n: it.n, ua: ua, u: base + 'movie/' + cred + it.id + '.' + (it.ext || 'mp4') });
     if (it.t === 'xe') return toPlayer({ n: it.n, ua: ua, u: base + 'series/' + cred + it.id + '.' + (it.ext || 'mp4') });
     if (it.t === 'xs') {
-      toast('جاري تحميل الحلقات…');
+      toast('جارٍ تحميل الحلقات…');
       xtJson(x, 'get_series_info', '&series_id=' + it.id).then(function (j) {
         var eps = [], seasons = (j && j.episodes) || {};
         Object.keys(seasons).sort(function (a, b) { return a - b; }).forEach(function (sn) { (seasons[sn] || []).forEach(function (e) { eps.push({ t: 'xe', id: e.id, ext: e.container_extension || 'mp4', img: (e.info && e.info.movie_image) || it.img, n: 'م' + sn + ' · ح' + (e.episode_num || '') + (e.title ? ' · ' + e.title : '') }); }); });
-        if (!eps.length) return toast('ماكو حلقات لهذا المسلسل');
+        if (!eps.length) return toast('لا توجد حلقات لهذا المسلسل');
         st.sub = { title: it.n, back: { list: st.list, gi: st.gi, ci: st.ci } }; st.list = eps; st.gi = 0; st.off = 0; st.key = ''; st.f = 'grid'; draw();
       });
     }
@@ -262,9 +262,9 @@
       else if (k === 'ok') {
         var id = TABS[st.ti].id;
         if (id === 'search') return startSearch();
-        if (id === 'favm') { st.favm = !st.favm; toast(st.favm ? 'اضغط OK على أي فيلم أو مسلسل حتى ينضاف للمفضلة' : 'انطفى وضع المفضلة'); }
-        else if (id === 'cinema') { var on = !cinemaOn(); try { localStorage.setItem('vodCinema', on ? '1' : '0'); } catch (e) {} toast(on ? '🎭 وضع السينما شغّال: ستارة وعدّ تنازلي قبل كل فيلم' : 'وضع السينما انطفى'); }
-          else if (id === 'refresh') { toast('جاري التحديث…'); reset(); return pull(true); }
+        if (id === 'favm') { st.favm = !st.favm; toast(st.favm ? 'اضغط OK على أي فيلم أو مسلسل لإضافته إلى المفضلة' : 'انطفى وضع المفضلة'); }
+        else if (id === 'cinema') { var on = !cinemaOn(); try { localStorage.setItem('vodCinema', on ? '1' : '0'); } catch (e) {} toast(on ? '🎭 وضع السينما مفعّل: ستارة وعدّ تنازلي قبل كل فيلم' : 'وضع السينما انطفى'); }
+          else if (id === 'refresh') { toast('جارٍ التحديث…'); reset(); return pull(true); }
         else { st.tab = st.ti; st.ci = 0; endSearch(true); reset(); }
       }
       return draw();

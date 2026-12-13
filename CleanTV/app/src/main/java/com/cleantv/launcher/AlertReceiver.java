@@ -67,7 +67,7 @@ public class AlertReceiver extends BroadcastReceiver {
                 } catch (Throwable ignored) { }
                 break;
             case "sleep":
-                Overlay.showBanner(c, "الشاشة تنطفي بعد دقيقة", "حسب جدول التشغيل اللي حددته · اضغط أي زر حتى تلغيه", 55000);
+                Overlay.showBanner(c, "ستنطفئ الشاشة بعد دقيقة", "حسب جدول التشغيل · اضغط أي زر للإلغاء", 55000);
                 PowerService.lastInput = 0;
                 new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
                     @Override public void run() {
