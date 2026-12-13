@@ -100,7 +100,7 @@ final class MatchLive {
                 JSONArray ev = new JSONObject(get(API + "sport/football/events/live")).optJSONArray("events");
                 for (int i = 0; ev != null && i < ev.length() && id == null; i++) { JSONObject e = ev.getJSONObject(i); if (follows(k, e)) id = e.optString("id"); }
             } catch (Throwable ignored) { }
-            if (id == null) { hideSoon(); nap(60000); continue; }
+            if (id == null) { hideSoon(); tStart = 0; nap(20000); continue; }
             // the match is on: score + events every 5 seconds
             long until = System.currentTimeMillis() + 4 * 3600000L, lastList = System.currentTimeMillis();
             while (my == gen && System.currentTimeMillis() < until) {
@@ -118,6 +118,10 @@ final class MatchLive {
                     if (code != lastCode) { lastCode = code; lastMin = -1; }
                     if (m >= 0) { if (m < lastMin) m = lastMin; lastMin = m; }
                     clock = clockText(e, code, m);
+                    /* the running half: the overlay's clock then ticks every second on its own, between two reads of the score */
+                    JSONObject tt = e.optJSONObject("time"); long ps = tt == null ? 0 : tt.optLong("currentPeriodStartTimestamp", 0);
+                    int base = code == 6 ? 0 : code == 7 ? 45 : code == 41 ? 90 : code == 42 ? 105 : -1;
+                    if (ps > 0 && base >= 0 && !"finished".equals(type)) { tStart = ps; tBase = base; tEnd = code == 6 ? 45 : code == 7 ? 90 : code == 41 ? 105 : 120; } else tStart = 0;
                     if ("finished".equals(type)) { clock = k.lang.equals("en") ? "FT" : "انتهت"; ended = true; }
                     String lg = e.optJSONObject("tournament") != null ? e.getJSONObject("tournament").optString("name") : "";
                     final Cfg kk = k; final String hn = name(ht, k), an = name(at, k), ha = abbr(ht), aa = abbr(at), c2 = clock, lg2 = lg, hs2 = hs, as2 = as;
@@ -134,8 +138,8 @@ final class MatchLive {
                         incident(k, x, hn, an, hs, as);
                     }
                 } catch (Throwable ignored) { }
-                if (ended) { nap(60000); H.post(new Runnable() { public void run() { hideAll(); } }); cur = null; break; }
-                nap(5000);
+                if (ended) { tStart = 0; nap(60000); H.post(new Runnable() { public void run() { hideAll(); } }); cur = null; break; }
+                nap(3000);
                 if (System.currentTimeMillis() - lastList > 15 * 60000L) break;    // look again which match is on (a later match of another team)
             }
         }
@@ -227,6 +231,19 @@ final class MatchLive {
     private static TextView tv(float sp, int color, Typeface f) { TextView t = new TextView(app); t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp); t.setTextColor(color); t.setTypeface(f); t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END); return t; }
 
     private static String lastShown = "";
+    /* the ticking clock: minute and second of the half, counted on the screen from the half's start time */
+    private static volatile long tStart = 0; private static volatile int tBase = 0, tEnd = 45; private static String tMain = "";
+    private static String tickText() {
+        long sec = Math.max(0, System.currentTimeMillis() / 1000 - tStart);
+        int m = tBase + (int) (sec / 60), s = (int) (sec % 60);
+        String ss = (s < 10 ? "0" : "") + s;
+        return m >= tEnd ? tEnd + "+" + (m - tEnd) + ":" + ss : m + ":" + ss;
+    }
+    private static final Runnable TICK = new Runnable() { public void run() {
+        if (box == null || boxText == null || tStart <= 0) return;
+        try { boxText.setText("⁧" + tMain + "⁩  ·  " + tickText()); } catch (Throwable ignored) { }
+        H.postDelayed(this, 1000);
+    } };
     static void show(Cfg k, String hn, String an, String ha, String aa, String hs, String as, String clock, String lg) {
         if (app == null || !Overlay.allowed(app)) return;
         boolean icon = !"details".equals(k.mode);
@@ -235,8 +252,9 @@ final class MatchLive {
         if (box != null && sig.equals(lastShown)) return;
         try {
             if (box == null || !(k.pos + k.shape + k.font + k.mode).equals(boxStyle)) { removeBox(); build(k); }
-            lastShown = sig;
-            boxText.setText("⁧" + main + "⁩  ·  " + clock);
+            lastShown = sig; tMain = main;
+            boxText.setText("⁧" + main + "⁩  ·  " + (tStart > 0 ? tickText() : clock));
+            H.removeCallbacks(TICK); if (tStart > 0) H.postDelayed(TICK, 1000);
             boxSub.setText(lg); boxSub.setVisibility(icon || lg.length() == 0 ? View.GONE : View.VISIBLE);
         } catch (Throwable ignored) { }
     }
@@ -253,7 +271,7 @@ final class MatchLive {
         wm().addView(box, lp(grav(k.pos), false));
         boxStyle = k.pos + k.shape + k.font + k.mode;
     }
-    private static void removeBox() { if (box != null) { try { wm().removeView(box); } catch (Throwable ignored) { } box = null; lastShown = ""; } }
+    private static void removeBox() { H.removeCallbacks(TICK); if (box != null) { try { wm().removeView(box); } catch (Throwable ignored) { } box = null; lastShown = ""; } }
     private static void restyle() { if (box != null) { lastShown = ""; boxStyle = ""; } if (app != null && !cfg(app).on) hideAll(); }
     private static void hideSoon() { H.post(new Runnable() { public void run() { if (cur != null) { cur = null; hideAll(); } } }); }
     static void hideAll() { removeBox(); removeAlert(); }

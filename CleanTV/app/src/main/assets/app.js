@@ -1956,11 +1956,18 @@
 
   /* ---------- «المباريات»: set only from here (الإعدادات ← المباريات); the score over the screen is drawn natively (MatchLive.java) ---------- */
   var MT_POS = { tl: 'أعلى اليسار', tr: 'أعلى اليمين', tc: 'أعلى الوسط', bl: 'أسفل اليسار', br: 'أسفل اليمين', bc: 'أسفل الوسط' };
-  var MT_TEAMS = [['iraq', 'منتخب العراق'], ['al shorta', 'الشرطة'], ['al zawraa', 'الزوراء'], ['al quwa al jawiya', 'القوة الجوية'], ['al talaba', 'الطلبة'],
-    ['real madrid', 'ريال مدريد'], ['barcelona', 'برشلونة'], ['atletico madrid', 'أتلتيكو مدريد'], ['liverpool', 'ليفربول'], ['manchester city', 'مانشستر سيتي'], ['manchester united', 'مانشستر يونايتد'],
-    ['arsenal', 'آرسنال'], ['chelsea', 'تشيلسي'], ['tottenham', 'توتنهام'], ['bayern', 'بايرن ميونخ'], ['dortmund', 'دورتموند'], ['paris saint germain', 'باريس سان جيرمان'], ['juventus', 'يوفنتوس'],
-    ['inter', 'إنتر'], ['milan', 'ميلان'], ['napoli', 'نابولي'], ['al hilal', 'الهلال'], ['al nassr', 'النصر'], ['al ittihad', 'الاتحاد'], ['al ahli', 'الأهلي السعودي'], ['al ahly', 'الأهلي المصري'], ['zamalek', 'الزمالك'],
-    ['saudi arabia', 'منتخب السعودية'], ['egypt', 'منتخب مصر'], ['morocco', 'منتخب المغرب'], ['argentina', 'منتخب الأرجنتين'], ['brazil', 'منتخب البرازيل']];
+  /* the teams to choose from, by league; the key is matched against the English names of the live-score source */
+  var MT_GROUPS = [
+    ['المنتخبات', [['iraq', 'العراق'], ['saudi arabia', 'السعودية'], ['egypt', 'مصر'], ['morocco', 'المغرب'], ['algeria', 'الجزائر'], ['tunisia', 'تونس'], ['jordan', 'الأردن'], ['qatar', 'قطر'], ['united arab emirates', 'الإمارات'], ['syria', 'سوريا'], ['palestine', 'فلسطين'], ['lebanon', 'لبنان'], ['kuwait', 'الكويت'], ['oman', 'عُمان'], ['bahrain', 'البحرين'], ['iran', 'إيران'], ['argentina', 'الأرجنتين'], ['brazil', 'البرازيل'], ['france', 'فرنسا'], ['spain', 'إسبانيا'], ['germany', 'ألمانيا'], ['england', 'إنجلترا'], ['portugal', 'البرتغال'], ['italy', 'إيطاليا'], ['netherlands', 'هولندا']]],
+    ['الدوري العراقي', [['al shorta', 'الشرطة'], ['al zawraa', 'الزوراء'], ['al quwa al jawiya', 'القوة الجوية'], ['al talaba', 'الطلبة'], ['naft al wasat', 'نفط الوسط'], ['al karkh', 'الكرخ'], ['erbil', 'أربيل'], ['duhok', 'دهوك'], ['al najaf', 'النجف'], ['al kahrabaa', 'الكهرباء']]],
+    ['الدوري السعودي', [['al hilal', 'الهلال'], ['al nassr', 'النصر'], ['al ittihad', 'الاتحاد'], ['al ahli', 'الأهلي'], ['al shabab', 'الشباب'], ['al qadsiah', 'القادسية'], ['al ettifaq', 'الاتفاق'], ['al taawoun', 'التعاون']]],
+    ['الدوري المصري', [['al ahly', 'الأهلي'], ['zamalek', 'الزمالك'], ['pyramids', 'بيراميدز'], ['al masry', 'المصري']]],
+    ['الدوري الإنجليزي', [['liverpool', 'ليفربول'], ['manchester city', 'مانشستر سيتي'], ['manchester united', 'مانشستر يونايتد'], ['arsenal', 'آرسنال'], ['chelsea', 'تشيلسي'], ['tottenham', 'توتنهام'], ['newcastle', 'نيوكاسل'], ['aston villa', 'أستون فيلا']]],
+    ['الدوري الإسباني', [['real madrid', 'ريال مدريد'], ['barcelona', 'برشلونة'], ['atletico madrid', 'أتلتيكو مدريد'], ['sevilla', 'إشبيلية'], ['real sociedad', 'ريال سوسيداد'], ['villarreal', 'فياريال']]],
+    ['الدوري الإيطالي', [['juventus', 'يوفنتوس'], ['inter', 'إنتر'], ['milan', 'ميلان'], ['napoli', 'نابولي'], ['roma', 'روما'], ['lazio', 'لاتسيو']]],
+    ['الدوري الألماني والفرنسي', [['bayern', 'بايرن ميونخ'], ['dortmund', 'دورتموند'], ['leverkusen', 'ليفركوزن'], ['paris saint germain', 'باريس سان جيرمان'], ['marseille', 'مرسيليا']]]
+  ];
+  var MT_TEAMS = []; MT_GROUPS.forEach(function (g) { g[1].forEach(function (t) { MT_TEAMS.push(t); }); });
   function mtCfg() { return settings.mt || {}; }
   function mtPush() { if (HAS_ANDROID && A.matchCfg) try { A.matchCfg(JSON.stringify(mtCfg())); } catch (e) {} }
   function mtHome(v) {
@@ -2124,10 +2131,14 @@
           r.push({ label: 'تنبيه: ' + a[1], value: onOff(on), act: function () { var x = Object.assign({}, mtCfg().al || {}); x[a[0]] = !on; set({ al: x }); } });
         });
         r.push({ label: 'تجربة الشكل الآن', desc: '', value: '›', act: function () { mtPush(); if (HAS_ANDROID && A.matchDemo) A.matchDemo(); else toast('تعمل التجربة على الشاشة نفسها فقط'); } });
-        r.push({ head: true, label: 'فرقك' });
-        MT_TEAMS.forEach(function (t) {
-          var l = M.teams || [], on = l.indexOf(t[0]) >= 0;
-          r.push({ label: t[1], value: on ? '✓ متابع' : '', act: function () { var x = (mtCfg().teams || []).slice(), i = x.indexOf(t[0]); if (i >= 0) x.splice(i, 1); else x.push(t[0]); set({ teams: x }); } });
+        var chosen = M.teams || [];
+        r.push({ head: true, label: 'فرقك · تظهر النتيجة لمبارياتها فقط' + (chosen.length ? ' (' + chosen.length + ')' : '') });
+        MT_GROUPS.forEach(function (g) {
+          r.push({ head: true, label: g[0] });
+          g[1].forEach(function (t) {
+            var on = (mtCfg().teams || []).indexOf(t[0]) >= 0;
+            r.push({ label: t[1], value: on ? '✓ مختار' : '', act: function () { var x = (mtCfg().teams || []).slice(), i = x.indexOf(t[0]); if (i >= 0) x.splice(i, 1); else x.push(t[0]); set({ teams: x }); } });
+          });
         });
         r.push({ label: 'فريق آخر (اكتب اسمه بالإنجليزية)', value: '＋', act: function () { NXS.close(); askText('اكتب اسم الفريق بالإنجليزية مثل Al Zawraa', '', function (v) { v = String(v || '').trim().toLowerCase(); if (!v) return; var x = (mtCfg().teams || []).slice(); if (x.indexOf(v) < 0) x.push(v); set({ teams: x }); toast('أُضيف: ' + v); }); return false; } });
         (M.teams || []).filter(function (t) { return !MT_TEAMS.some(function (x) { return x[0] === t; }); }).forEach(function (t) {

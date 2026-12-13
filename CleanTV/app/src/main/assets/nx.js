@@ -424,6 +424,13 @@
       else if (vert && pcs.display !== 'grid' && (k === 'ArrowUp' || k === 'ArrowDown')) step = k === 'ArrowDown' ? 1 : -1;
       if (step) { var sj = Array.prototype.indexOf.call(par.children, cur) + step, sib = par.children[sj]; while (sib && !editing && sib.classList.contains('nx-hid')) { sj += step; sib = par.children[sj]; } if (sib && sib.classList.contains('nxi')) { focusEl(sib); return; } }
     }
+    /* the new interfaces (v4): Left / Right go on from the last tile into the apps row under the design, and back */
+    var vr = root.querySelector('.v4s .nx-rail');
+    if (vr && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+      var fwd = (k === 'ArrowLeft') === (window.getComputedStyle(root).direction === 'rtl'), inRow = vr.contains(cur);
+      if (!inRow && fwd && cur.getAttribute('data-a') === 'h:set' && vr.firstElementChild) { root.__v4back = 'h:set'; focusEl(vr.firstElementChild); return; }
+      if (inRow && !fwd && cur === vr.firstElementChild) { var back = root.querySelector('[data-a="' + (root.__v4back || 'h:set') + '"]'); if (back) { focusEl(back); return; } }
+    }
     var c = rect(cur), cx = c.left + c.width / 2, cy = c.top + c.height / 2, best = null, bs = 1e9;
     var all = root.querySelectorAll('.nxi');
     for (var i = 0; i < all.length; i++) {

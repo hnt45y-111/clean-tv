@@ -9,7 +9,8 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function two(n) { return (n < 10 ? '0' : '') + n; }
-  function hm(t) { var d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function h12(h, m) { return ((h % 12) || 12) + ':' + two(m) + (h < 12 ? ' ص' : ' م'); }   /* the 12-hour clock: 9:30 م */
+  function hm(t) { var d = new Date(t); return h12(d.getHours(), d.getMinutes()); }
   function fetchText(u) {
     var p = window.__fetchText ? window.__fetchText(u) : fetch(u).then(function (r) { return r.text(); });
     return p.then(function (t) { t = String(t || ''); if (t.indexOf('ERR:') === 0) throw new Error(t); return t; });
@@ -174,7 +175,7 @@
   function draw() {
     if (!st.on) return;
     var dd = ['أمس', 'اليوم', 'بكرة', 'بعد بكرة'], d0 = new Date();
-    $('mtHm').textContent = two(d0.getHours()) + ':' + two(d0.getMinutes());
+    $('mtHm').textContent = h12(d0.getHours(), d0.getMinutes());
     var th = ''; [-1, 0, 1, 2].forEach(function (d) { th += '<span class="mt-day' + (d === st.day ? ' on' : '') + (st.z === 'day' && d === st.day ? ' focus' : '') + '">' + dd[d + 1] + '</span>'; });
     $('mtDays').innerHTML = th;
     $('mtModal').classList.toggle('mt-full', st.z === 'det');
