@@ -648,6 +648,9 @@
   /* «مدير الملفات»: files of the screen, USB drives and the paired phones (files.js) */
   var FILES_PKG = '__files';
   var FILES_APP = { pkg: FILES_PKG, label: 'مدير الملفات', color: '#1E2A3C', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M12 28a8 8 0 0 1 8-8h20l8 9h32a8 8 0 0 1 8 8v39a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z' fill='#22D3EE'/><path d='M12 40h76v36a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z' fill='#0EA5C6'/><path d='M50 48v22M41 61l9 9 9-9' stroke='#EAFBFF' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>") };
+  /* «القرآن الكريم» as an app of its own, so every interface shows it with the apps */
+  var QURAN_PKG = '__quran';
+  var QURAN_APP = { pkg: QURAN_PKG, label: 'القرآن الكريم', color: '#1F5E4B', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 30C41 23 28 21 14 23v50c14-2 27 0 36 7 9-7 22-9 36-7V23c-14-2-27 0-36 7z' fill='#EFE7D4'/><path d='M50 30v50' stroke='#1F5E4B' stroke-width='3'/><path d='M22 33c9-1 18 1 24 5M22 43c9-1 18 1 24 5M22 53c9-1 18 1 24 5M54 38c6-4 15-6 24-5M54 48c6-4 15-6 24-5M54 58c6-4 15-6 24-5' stroke='#C9A24B' stroke-width='2.6' fill='none' stroke-linecap='round'/></svg>") };
   function sortApps(list) {
     var ord = order || DEFAULT_ORDER;
     if (!list.some(function (a) { return a.pkg === LIVE_PKG; })) list.push(LIVE_APP);
@@ -657,8 +660,10 @@
     if (!list.some(function (a) { return a.pkg === CHAT_PKG; })) list.push(CHAT_APP);
     if (HAS_ANDROID && window.FS && !list.some(function (a) { return a.pkg === FILES_PKG; })) list.push(FILES_APP);
     if (!list.some(function (a) { return a.pkg === UI_PKG; })) list.push(UI_APP);
+    if (settings && settings.religious === false) list = list.filter(function (a) { return a.pkg !== QURAN_PKG; });
+    else if (!list.some(function (a) { return a.pkg === QURAN_PKG; })) list.push(QURAN_APP);
     if (HAS_ANDROID && A.openBrowser && !list.some(function (a) { return a.pkg === WEB_PKG; })) list.push(WEB_APP);
-    function rank(p) { var i = ord.indexOf(p); return i < 0 ? (p === LIVE_PKG ? -3 : p === VOD_PKG ? -2 : p === CHAT_PKG ? -1 : p === UI_PKG ? 1000 : 999) : i; }
+    function rank(p) { var i = ord.indexOf(p); return i < 0 ? (p === LIVE_PKG ? -3 : p === VOD_PKG ? -2 : p === CHAT_PKG ? -1 : p === QURAN_PKG ? -0.8 : p === UI_PKG ? 1000 : 999) : i; }
     var cI = ord.indexOf(CHAT_PKG), uiR = cI >= 0 ? cI + .5 : -.5;
     return list.sort(function (a, b) { return (a.pkg === UI_PKG ? uiR : rank(a.pkg)) - (b.pkg === UI_PKG ? uiR : rank(b.pkg)) || a.label.localeCompare(b.label, 'ar'); });
   }
@@ -721,6 +726,7 @@
     if (pkg === VOD_PKG) { if (window.Vod) window.Vod.open(); return; }
     if (pkg === CHAT_PKG) { if (window.Chat) window.Chat.open(); return; }
     if (pkg === FILES_PKG) { if (window.Files) window.Files.open(); return; }
+    if (pkg === QURAN_PKG) { openQuran(); return; }
     if (pkg === UI_PKG) { if (window.NXS) NXS.open(); return; }
     if (pkg === WEB_PKG) { if (HAS_ANDROID && A.openBrowser) A.openBrowser(''); return; }
     if (!kidsBeforeLaunch()) return;
@@ -1373,6 +1379,36 @@
     try { window.focus(); } catch (e) {}
   }
 
+  // ---------- «شاشة توقف القرآن» (qsaver.js): the reciter's own screen while a surah plays ----------
+  /* after settings.qSaverMin minutes (1 by default) with no key, on the home screen or in the Quran, and only while a surah is
+     playing. It follows the surah (and the reciter) as they change and goes away when the recitation stops or a key is pressed.
+     A reciter without a screen of his own (RECITERS[i][5]) gets none. */
+  var qsOn = false, qsMiss = 0;
+  function qsInfo(st) {
+    var R = window.RECITERS || [], p = String(st.title || '').split(' · '), ri = -1, sn = '';
+    if (p.length >= 2) { for (var i = 0; i < R.length; i++) if (R[i][0] === p[p.length - 1]) ri = i; sn = p[0]; }
+    if (ri < 0) { ri = qm.playRec >= 0 ? qm.playRec : qRecIdx(); if (qm.playing >= 0) sn = 'سورة ' + window.SURAHS[qm.playing]; }
+    var r = R[ri]; return r ? { id: r[5] || '', name: r[0], surah: sn } : null;
+  }
+  function stopQSaver() { qsOn = false; qsMiss = 0; if (window.QSaver) QSaver.hide(); }
+  function qsaverTick() {
+    if (!window.QSaver || PREVIEW || !HAS_ANDROID) return;
+    var st = qStatus(), inf;
+    if (qsOn) {
+      /* between two surahs the player says «loading» or «ended» for a moment: only a real stop closes it */
+      if (st.state === 'playing' || st.state === 'loading') { qsMiss = 0; inf = qsInfo(st); if (inf) QSaver.update(inf.id, inf.name, inf.surah); if (!QSaver.isOn()) qsOn = false; }
+      else if (++qsMiss >= 3) stopQSaver();
+      return;
+    }
+    if (settings.qSaver === false || saverOn || st.state !== 'playing') return;
+    if ((layer !== 'main' && layer !== 'quran') || document.visibilityState === 'hidden') return;
+    if (window.Mushaf && Mushaf.isOpen()) return;   /* reading along in the mushaf: leave it */
+    if (Date.now() - lastInput < (settings.qSaverMin || 1) * 60000) return;
+    inf = qsInfo(st);
+    if (inf && QSaver.has(inf.id) && QSaver.show(inf.id, inf.name, inf.surah)) qsOn = true;
+  }
+  setInterval(qsaverTick, 1000);
+
   // ================= v4 modules =================
 
   // ---------- Hijri day map (shared) ----------
@@ -1568,7 +1604,7 @@
     } catch (e) {}
   }
   window.remoteCmd = function (c) {
-    lastInput = Date.now(); if (saverOn) stopSaver();
+    lastInput = Date.now(); if (saverOn) stopSaver(); if (qsOn) stopQSaver();
     try {
       if (c.type === 'skin' && window.NX && !NX.has(c.value) && NX.store.entry(c.value)) { toast('جارٍ تنزيل الواجهة…'); NX.store.get(c.value, function (ok) { if (!ok) return toast('تعذّر تنزيل الواجهة، تأكد من الإنترنت'); if (window.NXS && NXS.isOpen()) NXS.close(); settings.skin = c.value; saveSettings(); toast('الواجهة: ' + nxApi.skinName()); publishState(); }); }
       else if (c.type === 'skin') { var okId = (window.NX && NX.has(c.value)) || OS_NAMES.some(function (x) { return x[0] === c.value; }); if (okId) { if (window.NXS && NXS.isOpen()) NXS.close(); settings.skin = c.value; saveSettings(); toast('الواجهة: ' + nxApi.skinName()); } }
@@ -1599,7 +1635,7 @@
   };
   var pairTimer = null;
   window.showPair = function (code, url) {
-    try { if (saverOn) stopSaver(); } catch (e) {}
+    try { if (saverOn) stopSaver(); if (qsOn) stopQSaver(); } catch (e) {}
     $('pairCode').textContent = code; $('pairSub').textContent = 'صوّر الباركود بكاميرا الموبايل، أو افتح ' + (url || '') + ' واكتب الرمز · أي زر للإغلاق';
     var q = $('pairQr'); q.innerHTML = '';
     clearTimeout(pairTimer); pairTimer = setTimeout(window.hidePair, 3 * 60000);
@@ -1943,6 +1979,8 @@
       { label: 'تنبيهات المباريات والنتيجة المباشرة', value: settings.matchAlerts ? 'مفعّلة' : 'متوقفة', act: function () { settings.matchAlerts = !settings.matchAlerts; saveSettings(); scheduleAll(); } },
       { label: 'قارئ القرآن', value: window.RECITERS[settings.reciter || 0][0], act: function (k) { settings.reciter = (settings.reciter + (k === 'ArrowRight' ? -1 : 1) + window.RECITERS.length) % window.RECITERS.length; saveSettings(); } },
       { label: 'تشغيل السورة التالية تلقائياً', value: settings.autoNext ? 'نعم' : 'لا', act: function () { settings.autoNext = !settings.autoNext; saveSettings(); } },
+      { label: 'شاشة توقف القرآن (صورة القارئ أثناء التلاوة)', value: settings.qSaver !== false ? 'مفعّلة' : 'متوقفة', act: function () { settings.qSaver = settings.qSaver === false; saveSettings(); if (settings.qSaver === false) stopQSaver(); } },
+      { label: 'شاشة توقف القرآن تظهر بعد', value: nf.format(settings.qSaverMin || 1) + ' دقيقة', act: function (k) { settings.qSaverMin = cycle([1, 2, 3, 5, 10, 15, 30], settings.qSaverMin || 1, k === 'ArrowRight' ? -1 : 1); saveSettings(); } },
       { label: 'المصحف مع التلاوة (القرآن)', value: !(window.Mushaf && Mushaf.ready()) ? 'غير محمّل' : settings.mushafAuto !== false ? 'يُفتح مع السورة' : 'من زر «المصحف» فقط', act: function () { if (!(window.Mushaf && Mushaf.ready())) { closeModal(); openQuran(); Mushaf.open(); return false; } settings.mushafAuto = settings.mushafAuto === false; saveSettings(); } },
       { label: 'حذف المصحف من الجهاز (القرآن)', value: window.Mushaf && Mushaf.ready() ? '✕' : '—', act: function () { if (window.Mushaf && Mushaf.ready()) Mushaf.remove(); } },
       { head: true, label: 'وضع الأطفال' },
@@ -3107,6 +3145,7 @@
   }
   function handleKey(k) {
     lastInput = Date.now();
+    if (qsOn) { stopQSaver(); return; }
     if (layer === 'ask') return askKey(k);
     if (layer === 'upd') { if (k === 'ok' && Date.now() < okBlock) return; clickSound(); return updKey(k); }
     if (layer === 'wiz') return wizKey(k);
@@ -3174,7 +3213,7 @@
     if (typing && k === 'back' && e.key === 'Backspace') { lastInput = Date.now(); return; }
     if (!k && !typing && layer === 'hub' && !saverOn) { var xk = extKey(e); if (xk) { e.preventDefault(); lastInput = Date.now(); window.Hub.key(xk); return; } }
     if (!k && !typing && layer === 'files' && !saverOn) { var fk = extKey(e); if (fk) { e.preventDefault(); lastInput = Date.now(); window.Files.key(fk); return; } }
-    if (!k) { lastInput = Date.now(); if (saverOn) stopSaver(); return; }
+    if (!k) { lastInput = Date.now(); if (saverOn) stopSaver(); if (qsOn) stopQSaver(); return; }
     e.preventDefault();
     /* one press = one move: a remote that sends the same arrow twice in a blink, or a held key repeating faster than the screen can draw, is not two presses */
     if (k.indexOf('Arrow') === 0) { var nt = Date.now(); if (nt - lastArrowT < (e.repeat ? 130 : 55)) return; lastArrowT = nt; }
@@ -3199,6 +3238,7 @@
   function tapAt(t) {
     function up(sel) { var e = t; while (e && e !== document.body && e.nodeType === 1) { if (e.matches && e.matches(sel)) return e; e = e.parentNode; } return null; }
     lastInput = Date.now();
+    if (qsOn) { stopQSaver(); return true; }
     if (saverOn) { stopSaver(); return true; }
     if (layer === 'nxs') return window.NXS.tap(t);
     var el;
@@ -3231,7 +3271,7 @@
   window.onBackKey = function () { handleKey('back'); };
   window.__okBlock = function (ms) { okBlock = Date.now() + ms; };
   window.onHomePressed = function () {
-    lastInput = Date.now(); if (saverOn) stopSaver();
+    lastInput = Date.now(); if (saverOn) stopSaver(); if (qsOn) stopQSaver();
     try { if (window.Hub && window.Hub.on && window.Hub.on()) window.Hub.close(); } catch (e) {}
     document.body.classList.remove('hub-on');
     /* Home: no channel keeps playing over the home screen */
@@ -3244,7 +3284,7 @@
     if (window.NX && NX.on()) NX.home();
   };
   window.onAppResume = function () {
-    lastInput = Date.now(); if (saverOn) stopSaver();
+    lastInput = Date.now(); if (saverOn) stopSaver(); if (qsOn) stopQSaver();
     var us = updState(); if (us === 100 && layer === 'main') setTimeout(askInstall, 600); else if (us >= 0) updBar(us);
     kidsOnResume(); renderApps();
     tick(); renderAdhan(); renderWisdom(); loadApps(false); refreshMatches(false); refreshDaily(); refreshWeather(false); renderNowPlaying();
@@ -3505,7 +3545,7 @@
   var lastDay = dayKey(new Date());
   setInterval(function () {
     tick(); renderAdhan(); renderWisdom(); showBg();
-    if (!PREVIEW && settings.saverOn !== false && !saverOn && layer === 'main' && Date.now() - lastInput > (settings.saverMin || 10) * 60000 && document.visibilityState !== 'hidden') startSaver();
+    if (!PREVIEW && settings.saverOn !== false && !saverOn && !qsOn && layer === 'main' && Date.now() - lastInput > (settings.saverMin || 10) * 60000 && document.visibilityState !== 'hidden') startSaver();
     var dk = dayKey(new Date());
     if (dk !== lastDay) { lastDay = dk; applyTheme(); renderOccasions(); renderBigCount(); renderActs(); buildBgList(); refreshDaily(); scheduleAll(); }
   }, 10000);
