@@ -108,15 +108,15 @@ window.SURAHS = ['الفاتحة','البقرة','آل عمران','النساء
 // المنشاوي يبقى أول واحد حتى إعداد القارئ القديم (0) يضل نفسه
 // [5] = شاشة توقف القرآن الخاصة بالقارئ (quran/ss/<id>.jpg، qsaver.js)؛ قارئ بدونها ما تطلع له شاشة
 window.RECITERS = [
-  ['محمد صديق المنشاوي', 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/', null, 'مصر · مرتّل', 'quran/mushaf.jpg', 'minshawi'],
+  ['محمد صديق المنشاوي', 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/', null, 'مصر · مرتّل', 'quran/minshawi.jpg', 'minshawi'],
   ['ميثم التمار', 'https://archive.org/download/MoshafHajMaythamAlTammar/', null, 'العراق · مرتّل · ختمة كاملة', 'quran/tammar.jpg', 'tammar'],
-  ['عبدالرحمن مسعد', 'https://archive.org/download/010_20221110/', [10, 19, 23, 29, 32, 49, 73, 78, 87, 88, 100, 107], 'مصر · تلاوات مختارة', 'quran/mushaf.jpg', 'masad'],
-  ['إسلام صبحي', 'https://cdn.mp3quran.net/audio/islam-sobhi/r1/', { miss: [37, 39, 40, 45, 65] }, 'مصر · مرتّل', 'quran/mushaf.jpg', 'islam'],
+  ['عبدالرحمن مسعد', 'https://archive.org/download/010_20221110/', [10, 19, 23, 29, 32, 49, 73, 78, 87, 88, 100, 107], 'مصر · تلاوات مختارة', 'quran/masad.jpg', 'masad'],
+  ['إسلام صبحي', 'https://cdn.mp3quran.net/audio/islam-sobhi/r1/', { miss: [37, 39, 40, 45, 65] }, 'مصر · مرتّل', 'quran/islam.jpg', 'islam'],
   ['الحاج عامر الكاظمي', 'https://archive.org/download/AmerAl-Kazemi/', null, 'العراق · مرتّل', 'quran/kazemi.jpg', 'amer'],
   ['حيدر محسن البزوني', 'https://archive.org/download/haider-al-bazouni/', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 33, 34, 35, 36, 37, 39, 41, 42, 44, 45, 47, 48, 49, 50, 51, 52, 53, 54, 56, 57, 59, 61, 62, 66, 67, 68, 70, 71, 73, 75, 76, 77, 78, 82, 84, 85, 87, 88, 91, 93, 94, 95, 96, 99, 103, 108, 110, 114], 'العراق · مرتّل', 'quran/bazouni.jpg', 'haidar'],
   ['كريم منصوري', 'https://archive.org/download/karim-al-mansouri/', null, 'إيران · مرتّل', 'quran/mansouri.jpg', 'karim'],
   ['الحاج مصطفى الصراف', 'https://archive.org/download/mustafa-al-sarraf/', null, 'العراق · مرتّل', 'quran/sarraf.jpg', 'mustafa'],
-  ['شهريار پرهيزگار', 'https://archive.org/download/ShahriarParhizgar/', null, 'إيران · مرتّل', 'quran/mushaf.jpg', 'shahriyar']
+  ['شهريار پرهيزگار', 'https://archive.org/download/ShahriarParhizgar/', null, 'إيران · مرتّل', 'quran/shahriyar.jpg', 'shahriyar']
 ]
 // هل السورة (رقمها 1..114) متوفرة بصوت هذا القارئ؟
 window.reciterHas = function (r, n) {

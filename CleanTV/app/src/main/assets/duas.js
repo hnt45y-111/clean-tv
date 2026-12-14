@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var H = null, root = null, built = false;
-  var TABS = [['dua', 'الأدعية'], ['ziyara', 'الزيارات'], ['ramadan', 'شهر رمضان']];
+  var TABS = [['dua', 'الأدعية'], ['ziyara', 'الزيارات'], ['munajat', 'المناجاة'], ['taqib', 'التعقيبات'], ['ramadan', 'شهر رمضان'], ['hajj', 'الحج']];
   var st = { z: 'stage', tab: 0, idx: 0, rc: 0, btn: 1, list: [], cards: [], playing: null, timer: null, last: null };
   var rd = {};      // اختيار القارئ لكل دعاء (يُحفظ)
   var bars = [], barPos = -1;
@@ -18,7 +18,7 @@
   function readers() { return window.DUA_READERS || []; }
   function rname(id) { var r = readers(); for (var i = 0; i < r.length; i++) if (r[i][0] === id) return r[i][1]; return ''; }
   function short(name) { return name.replace(/^الشيخ\s+/, ''); }
-  function url(t) { if (t[0] === 'RAW') return 'https://raw.githubusercontent.com/hnt45y-111/clean-tv/main/duaaudio/' + t[1]; return 'https://archive.org/download/' + t[0] + '/' + encodeURIComponent(t[1]); }
+  function url(t) { if (t[0] === 'SV') return 'https://shiavoice.com/stream-' + t[1]; if (t[0] === 'RAW') return 'https://raw.githubusercontent.com/hnt45y-111/clean-tv/main/duaaudio/' + t[1]; return 'https://archive.org/download/' + t[0] + '/' + encodeURIComponent(t[1]); }
   function dua(id) { var l = window.DUAS || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i]; return null; }
   function avail(d) { var o = [], r = readers(); for (var i = 0; i < r.length; i++) if (d[5][r[i][0]]) o.push(r[i][0]); return o; }
   function pick(d) { var a = avail(d), c = rd[d[0]]; return a.indexOf(c) >= 0 ? c : (a.indexOf(d[4]) >= 0 ? d[4] : a[0]); }
@@ -90,19 +90,19 @@
     var w = '';
     for (var i = 0; i < 64; i++) { var v = 5 + Math.abs(Math.sin(i * 0.7) * Math.cos(i * 0.23)) * 34; w += '<i style="height:' + Math.round(v) + 'px"></i>'; }
     root.innerHTML =
-      '<svg class="dx-pat" viewBox="0 0 200 200"><g fill="none" stroke="#d8b45a" stroke-width=".4"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="76"/><circle cx="100" cy="100" r="52"/><rect x="38" y="38" width="124" height="124"/><rect x="38" y="38" width="124" height="124" transform="rotate(45 100 100)"/></g></svg>' +
+      '<svg class="dx-pat" viewBox="0 0 200 200"><g fill="none" stroke="#d8b45a" stroke-opacity=".1" stroke-width=".4"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="76"/><circle cx="100" cy="100" r="52"/><rect x="38" y="38" width="124" height="124"/><rect x="38" y="38" width="124" height="124" transform="rotate(45 100 100)"/></g></svg>' +
       '<div class="dx-top"><div class="dx-ttl"><i></i>الأدعية والزيارات</div><div class="dx-clk" id="dxClk"></div></div>' +
       '<div class="dx-tabs" id="dxTabs"></div><div class="dx-stage" id="dxStage"></div><div class="dx-dots" id="dxDots"></div><div class="dx-rcs" id="dxRcs"></div>' +
       '<div class="dx-bar"><div class="dx-b" data-z="bar" data-i="0"></div><div class="dx-b big" data-z="bar" data-i="1"></div><div class="dx-b" data-z="bar" data-i="2"></div><div class="dx-b" data-z="bar" data-i="3"></div>' +
       '<div class="dx-mid"><div class="dx-mt" id="dxMt">اختر دعاءً واستمع</div><div class="dx-row"><span id="dxT1">٠:٠٠</span><div class="dx-wv" id="dxWv">' + w + '</div><span id="dxT2">٠:٠٠</span></div></div></div>';
-    document.body.appendChild(root);
+    (document.getElementById('stage') || document.body).appendChild(root);
     bars = root.querySelectorAll('#dxWv i');
   }
   function tabList(t) { var l = window.DUAS || [], k = TABS[t][0], o = []; for (var i = 0; i < l.length; i++) if (l[i][2] === k) o.push(l[i]); return o; }
   function clock() {
     var d = new Date(), h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'م' : 'ص';
     h = h % 12 || 12; var days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-    $('dxClk').innerHTML = '<b>' + ar(h + ':' + ('0' + m).slice(-2)) + ' ' + ap + '</b>' + days[d.getDay()];
+    $('dxClk').innerHTML = '<b><span style="direction:ltr;unicode-bidi:bidi-override;display:inline-block">' + ar(h + ':' + ('0' + m).slice(-2)) + '</span> ' + ap + '</b>' + days[d.getDay()];
   }
   function drawTabs() {
     $('dxTabs').innerHTML = TABS.map(function (t, i) { return '<div class="dx-tab' + (i === st.tab ? ' on' : '') + '" data-z="tab" data-i="' + i + '">' + t[1] + ' · ' + ar(tabList(i).length) + '</div>'; }).join('');
@@ -119,7 +119,15 @@
     if (st.idx >= st.list.length) st.idx = Math.max(0, st.list.length - 1);
     $('dxStage').innerHTML = st.list.length ? st.list.map(function (d, i) { return '<div class="dx-c" data-z="stage" data-i="' + i + '">' + cardHtml(d) + '</div>'; }).join('') : '<div class="dx-empty">لا توجد أصوات في هذا القسم بعد</div>';
     st.cards = $('dxStage').querySelectorAll('.dx-c'); st.pos = [];
-    layoutCards(); drawDots(); drawReaders();
+    layoutCards(); fitNames(); drawDots(); drawReaders();
+  }
+  /* long names (زيارة الإمامين الكاظمين…) shrink until they fit the card */
+  function fitNames() {
+    for (var i = 0; i < st.cards.length; i++) {
+      var n = st.cards[i].querySelector('.n'); if (!n) continue;
+      var fs = 104; n.style.fontSize = fs + 'px';
+      while (n.scrollWidth > n.clientWidth + 2 && fs > 40) { fs -= 6; n.style.fontSize = fs + 'px'; }
+    }
   }
   function layoutCards() {
     for (var i = 0; i < st.cards.length; i++) {

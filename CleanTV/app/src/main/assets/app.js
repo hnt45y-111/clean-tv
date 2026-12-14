@@ -653,7 +653,7 @@
   var QURAN_APP = { pkg: QURAN_PKG, label: 'القرآن الكريم', color: '#1F5E4B', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 30C41 23 28 21 14 23v50c14-2 27 0 36 7 9-7 22-9 36-7V23c-14-2-27 0-36 7z' fill='#EFE7D4'/><path d='M50 30v50' stroke='#1F5E4B' stroke-width='3'/><path d='M22 33c9-1 18 1 24 5M22 43c9-1 18 1 24 5M22 53c9-1 18 1 24 5M54 38c6-4 15-6 24-5M54 48c6-4 15-6 24-5M54 58c6-4 15-6 24-5' stroke='#C9A24B' stroke-width='2.6' fill='none' stroke-linecap='round'/></svg>") };
   /* «الأدعية والزيارات» (duas.js): an app of its own, next to the Quran, in every interface */
   var DUAS_PKG = '__duas';
-  var DUAS_APP = { pkg: DUAS_PKG, label: 'الأدعية والزيارات', color: '#7A5A1E', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 22l5 9 10 2-7 8 1 10-9-5-9 5 1-10-7-8 10-2z' fill='#F6DC94'/><path d='M22 78c0-14 6-24 16-30 4 6 8 10 12 14 4-4 8-8 12-14 10 6 16 16 16 30-9-4-19-6-28-6s-19 2-28 6z' fill='#EFE7D4'/><path d='M50 62v16' stroke='#7A5A1E' stroke-width='3'/></svg>") };
+  var DUAS_APP = { pkg: DUAS_PKG, label: 'الأدعية والزيارات', color: '#7A5A1E', icon: 'duas/icon.jpg', banner: 'duas/banner.jpg' };
   function sortApps(list) {
     var ord = order || DEFAULT_ORDER;
     if (!list.some(function (a) { return a.pkg === LIVE_PKG; })) list.push(LIVE_APP);
