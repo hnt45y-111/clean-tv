@@ -18,7 +18,7 @@
   function readers() { return window.DUA_READERS || []; }
   function rname(id) { var r = readers(); for (var i = 0; i < r.length; i++) if (r[i][0] === id) return r[i][1]; return ''; }
   function short(name) { return name.replace(/^الشيخ\s+/, ''); }
-  function url(t) { return 'https://archive.org/download/' + t[0] + '/' + encodeURIComponent(t[1]); }
+  function url(t) { if (t[0] === 'RAW') return 'https://raw.githubusercontent.com/hnt45y-111/clean-tv/main/duaaudio/' + t[1]; return 'https://archive.org/download/' + t[0] + '/' + encodeURIComponent(t[1]); }
   function dua(id) { var l = window.DUAS || []; for (var i = 0; i < l.length; i++) if (l[i][0] === id) return l[i]; return null; }
   function avail(d) { var o = [], r = readers(); for (var i = 0; i < r.length; i++) if (d[5][r[i][0]]) o.push(r[i][0]); return o; }
   function pick(d) { var a = avail(d), c = rd[d[0]]; return a.indexOf(c) >= 0 ? c : (a.indexOf(d[4]) >= 0 ? d[4] : a[0]); }
