@@ -55,7 +55,7 @@
   function ic(n, s, w) { return '<svg class="g" width="' + (s || 32) + '" height="' + (s || 32) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.8) + '" stroke-linecap="round" stroke-linejoin="round">' + (P[n] || P.grid) + '</svg>'; }
   function glyph(a) {
     var p = a.pkg || '', s = (p + ' ' + (a.label || '')).toLowerCase();
-    if (p === '__live') return 'tv'; if (p === '__vod') return 'film'; if (p === '__chat') return 'chat'; if (p === '__ui') return 'sliders';
+    if (p === '__live') return 'tv'; if (p === '__vod') return 'film'; if (p === '__chat') return 'chat'; if (p === '__ui') return 'sliders'; if (p === '__duas') return 'moon';
     if (/youtube|يوتيوب|smarttube|سمارت تيوب|twitch/.test(s)) return 'play';
     if (/quran|قرآن|قران/.test(s)) return 'book';
     if (/kids|أطفال|spacetoon|سبيستون/.test(s)) return 'kid';

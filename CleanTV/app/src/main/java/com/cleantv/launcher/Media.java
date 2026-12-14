@@ -6,6 +6,7 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
+import android.media.audiofx.Visualizer;
 import android.os.Build;
 
 /** Adhan playback (with audio focus so other apps pause or duck) and Quran streaming. */
@@ -81,6 +82,7 @@ public class Media {
 
     // ---------------- Quran ----------------
     private static MediaPlayer quran;
+    private static Visualizer quranViz;   // reads the sound's level for the screensaver's waveform (needs the microphone permission; without it the waveform moves at random)
     static volatile String quranTitle = "";
     static volatile String quranState = "stopped"; // stopped | loading | playing | paused | ended | error
     static Runnable onQuranEnd;
@@ -97,18 +99,19 @@ public class Media {
             mp.setDataSource(url);
             mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override
-                public void onPrepared(MediaPlayer m) { m.start(); quranState = "playing"; }
+                public void onPrepared(MediaPlayer m) { m.start(); quranState = "playing"; quranVizStart(m); }
             });
             mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 @Override
                 public void onCompletion(MediaPlayer m) {
                     quranState = "ended";
+                    quranVizStop();
                     if (onQuranEnd != null) onQuranEnd.run();
                 }
             });
             mp.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 @Override
-                public boolean onError(MediaPlayer m, int what, int extra) { quranState = "error"; return true; }
+                public boolean onError(MediaPlayer m, int what, int extra) { quranState = "error"; quranVizStop(); return true; }
             });
             mp.prepareAsync();
             quran = mp;
@@ -137,7 +140,40 @@ public class Media {
         } catch (Throwable ignored) { }
     }
 
+    private static void quranVizStart(MediaPlayer m) {
+        quranVizStop();
+        try {
+            Visualizer v = new Visualizer(m.getAudioSessionId());
+            v.setCaptureSize(Visualizer.getCaptureSizeRange()[0]);
+            v.setEnabled(true);
+            quranViz = v;
+        } catch (Throwable t) { quranViz = null; }
+    }
+
+    private static void quranVizStop() {
+        Visualizer v = quranViz;
+        quranViz = null;
+        if (v == null) return;
+        try { v.setEnabled(false); } catch (Throwable ignored) { }
+        try { v.release(); } catch (Throwable ignored) { }
+    }
+
+    /** 0..100 — how loud the recitation is right now, or -1 when this device cannot tell */
+    static int quranLevel() {
+        Visualizer v = quranViz;
+        if (v == null || !"playing".equals(quranState)) return -1;
+        try {
+            byte[] b = new byte[v.getCaptureSize()];
+            if (v.getWaveForm(b) != Visualizer.SUCCESS) return -1;
+            long sum = 0;
+            for (int i = 0; i < b.length; i++) { int d = (b[i] & 0xff) - 128; sum += (long) d * d; }
+            double rms = Math.sqrt(sum / (double) b.length);
+            return (int) Math.min(100, Math.round(rms * 100 / 48));
+        } catch (Throwable t) { return -1; }
+    }
+
     static void quranStop() {
+        quranVizStop();
         if (quran != null) {
             try { quran.stop(); } catch (Throwable ignored) { }
             try { quran.release(); } catch (Throwable ignored) { }
