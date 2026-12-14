@@ -109,6 +109,7 @@ window.SURAHS = ['الفاتحة','البقرة','آل عمران','النساء
 // [5] = شاشة توقف القرآن الخاصة بالقارئ (quran/ss/<id>.jpg، qsaver.js)؛ قارئ بدونها ما تطلع له شاشة
 window.RECITERS = [
   ['محمد صديق المنشاوي', 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/', null, 'مصر · مرتّل', 'quran/mushaf.jpg', 'minshawi'],
+  ['ميثم التمار', 'https://archive.org/download/MoshafHajMaythamAlTammar/', null, 'العراق · مرتّل · ختمة كاملة', 'quran/tammar.jpg', 'tammar'],
   ['عبدالرحمن مسعد', 'https://archive.org/download/010_20221110/', [10, 19, 23, 29, 32, 49, 73, 78, 87, 88, 100, 107], 'مصر · تلاوات مختارة', 'quran/mushaf.jpg', 'masad'],
   ['إسلام صبحي', 'https://cdn.mp3quran.net/audio/islam-sobhi/r1/', { miss: [37, 39, 40, 45, 65] }, 'مصر · مرتّل', 'quran/mushaf.jpg', 'islam'],
   ['الحاج عامر الكاظمي', 'https://archive.org/download/AmerAl-Kazemi/', null, 'العراق · مرتّل', 'quran/kazemi.jpg', 'amer'],

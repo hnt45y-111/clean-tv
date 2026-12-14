@@ -651,6 +651,9 @@
   /* «القرآن الكريم» as an app of its own, so every interface shows it with the apps */
   var QURAN_PKG = '__quran';
   var QURAN_APP = { pkg: QURAN_PKG, label: 'القرآن الكريم', color: '#1F5E4B', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 30C41 23 28 21 14 23v50c14-2 27 0 36 7 9-7 22-9 36-7V23c-14-2-27 0-36 7z' fill='#EFE7D4'/><path d='M50 30v50' stroke='#1F5E4B' stroke-width='3'/><path d='M22 33c9-1 18 1 24 5M22 43c9-1 18 1 24 5M22 53c9-1 18 1 24 5M54 38c6-4 15-6 24-5M54 48c6-4 15-6 24-5M54 58c6-4 15-6 24-5' stroke='#C9A24B' stroke-width='2.6' fill='none' stroke-linecap='round'/></svg>") };
+  /* «الأدعية والزيارات» (duas.js): an app of its own, next to the Quran, in every interface */
+  var DUAS_PKG = '__duas';
+  var DUAS_APP = { pkg: DUAS_PKG, label: 'الأدعية والزيارات', color: '#7A5A1E', icon: 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 22l5 9 10 2-7 8 1 10-9-5-9 5 1-10-7-8 10-2z' fill='#F6DC94'/><path d='M22 78c0-14 6-24 16-30 4 6 8 10 12 14 4-4 8-8 12-14 10 6 16 16 16 30-9-4-19-6-28-6s-19 2-28 6z' fill='#EFE7D4'/><path d='M50 62v16' stroke='#7A5A1E' stroke-width='3'/></svg>") };
   function sortApps(list) {
     var ord = order || DEFAULT_ORDER;
     if (!list.some(function (a) { return a.pkg === LIVE_PKG; })) list.push(LIVE_APP);
@@ -660,10 +663,13 @@
     if (!list.some(function (a) { return a.pkg === CHAT_PKG; })) list.push(CHAT_APP);
     if (HAS_ANDROID && window.FS && !list.some(function (a) { return a.pkg === FILES_PKG; })) list.push(FILES_APP);
     if (!list.some(function (a) { return a.pkg === UI_PKG; })) list.push(UI_APP);
-    if (settings && settings.religious === false) list = list.filter(function (a) { return a.pkg !== QURAN_PKG; });
-    else if (!list.some(function (a) { return a.pkg === QURAN_PKG; })) list.push(QURAN_APP);
+    if (settings && settings.religious === false) list = list.filter(function (a) { return a.pkg !== QURAN_PKG && a.pkg !== DUAS_PKG; });
+    else {
+      if (!list.some(function (a) { return a.pkg === QURAN_PKG; })) list.push(QURAN_APP);
+      if (window.Duas && Duas.has() && !list.some(function (a) { return a.pkg === DUAS_PKG; })) list.push(DUAS_APP);
+    }
     if (HAS_ANDROID && A.openBrowser && !list.some(function (a) { return a.pkg === WEB_PKG; })) list.push(WEB_APP);
-    function rank(p) { var i = ord.indexOf(p); return i < 0 ? (p === LIVE_PKG ? -3 : p === VOD_PKG ? -2 : p === CHAT_PKG ? -1 : p === QURAN_PKG ? -0.8 : p === UI_PKG ? 1000 : 999) : i; }
+    function rank(p) { var i = ord.indexOf(p); return i < 0 ? (p === LIVE_PKG ? -3 : p === VOD_PKG ? -2 : p === CHAT_PKG ? -1 : p === QURAN_PKG ? -0.8 : p === DUAS_PKG ? -0.7 : p === UI_PKG ? 1000 : 999) : i; }
     var cI = ord.indexOf(CHAT_PKG), uiR = cI >= 0 ? cI + .5 : -.5;
     return list.sort(function (a, b) { return (a.pkg === UI_PKG ? uiR : rank(a.pkg)) - (b.pkg === UI_PKG ? uiR : rank(b.pkg)) || a.label.localeCompare(b.label, 'ar'); });
   }
@@ -727,6 +733,7 @@
     if (pkg === CHAT_PKG) { if (window.Chat) window.Chat.open(); return; }
     if (pkg === FILES_PKG) { if (window.Files) window.Files.open(); return; }
     if (pkg === QURAN_PKG) { openQuran(); return; }
+    if (pkg === DUAS_PKG) { openDuas(); return; }
     if (pkg === UI_PKG) { if (window.NXS) NXS.open(); return; }
     if (pkg === WEB_PKG) { if (HAS_ANDROID && A.openBrowser) A.openBrowser(''); return; }
     if (!kidsBeforeLaunch()) return;
@@ -947,7 +954,7 @@
       ['تحديث', function () { toast('جارٍ التحديث…'); loadApps(true); showBg(); }]
     ];
     rows.splice(1, 0, ['تطبيق زر «مباشر»', function () { pickLiveApp(false); }], ['شريط النتائج المباشرة: ' + (settings.ticker === false ? 'متوقف' : 'مفعّل'), function () { settings.ticker = settings.ticker === false; saveSettings(); renderTicker(); toast(settings.ticker === false ? 'وقف شريط النتائج' : 'تم تشغيل شريط النتائج'); }]);
-    if (settings.religious !== false) rows.splice(7, 0, ['القرآن الكريم', function () { openQuran(); }]);
+    if (settings.religious !== false) rows.splice(7, 0, ['القرآن الكريم', function () { openQuran(); }], ['الأدعية والزيارات', function () { openDuas(); }]);
     openList('القائمة', 'اختر واضغط OK', function () {
       return rows.map(function (r) { return { label: r[0], value: '', act: function (k) { if (k !== 'ok') return; closeModal(); r[1](); return false; } }; });
     });
@@ -1379,35 +1386,61 @@
     try { window.focus(); } catch (e) {}
   }
 
-  // ---------- «شاشة توقف القرآن» (qsaver.js): the reciter's own screen while a surah plays ----------
-  /* after settings.qSaverMin minutes (1 by default) with no key, on the home screen or in the Quran, and only while a surah is
-     playing. It follows the surah (and the reciter) as they change and goes away when the recitation stops or a key is pressed.
-     A reciter without a screen of his own (RECITERS[i][5]) gets none. */
-  var qsOn = false, qsMiss = 0;
+  // ---------- «شاشة توقف القرآن والأدعية» (qsaver.js · dsaver.js): the reciter's own screen while something plays ----------
+  /* after settings.qSaverSec seconds (15 by default) with no key, on the home screen, in the Quran or in the duas, and only while
+     a surah or a dua is playing. It follows what plays (and the reciter) as they change and goes away when the recitation stops
+     or a key is pressed. A Quran reciter without a screen of his own (RECITERS[i][5]) gets none. */
+  var qsOn = false, qsMiss = 0, qsKind = '';
+  var QS_STEPS = [15, 30, 60, 120, 180, 300, 600, 900, 1800];
+  function qsSec() { return settings.qSaverSec != null ? settings.qSaverSec : (settings.qSaverMin ? settings.qSaverMin * 60 : 15); }
+  function qsSecText(v) { return v < 60 ? nf.format(v) + ' ثانية' : nf.format(v / 60) + ' دقيقة'; }
+  /* the sound's level (0..1) from the device when it can tell it: the waveform follows the voice, otherwise it moves at random */
+  function qsLevel() { try { if (HAS_ANDROID && A.quranLevel) { var v = +A.quranLevel(); return v >= 0 ? v / 100 : -1; } } catch (e) {} return -1; }
+  if (window.QSaver && QSaver.setLevelFn) QSaver.setLevelFn(qsLevel);
+  if (window.DSaver && DSaver.setLevelFn) DSaver.setLevelFn(qsLevel);
   function qsInfo(st) {
     var R = window.RECITERS || [], p = String(st.title || '').split(' · '), ri = -1, sn = '';
+    /* a dua's title is «اسم الدعاء · القارئ» (a surah's is «سورة … · القارئ») */
+    if (p.length >= 2 && p[0].indexOf('سورة ') !== 0) return { kind: 'd', name: p[0], reader: p[p.length - 1] };
     if (p.length >= 2) { for (var i = 0; i < R.length; i++) if (R[i][0] === p[p.length - 1]) ri = i; sn = p[0]; }
     if (ri < 0) { ri = qm.playRec >= 0 ? qm.playRec : qRecIdx(); if (qm.playing >= 0) sn = 'سورة ' + window.SURAHS[qm.playing]; }
-    var r = R[ri]; return r ? { id: r[5] || '', name: r[0], surah: sn } : null;
+    var r = R[ri]; return r ? { kind: 'q', id: r[5] || '', name: r[0], surah: sn } : null;
   }
-  function stopQSaver() { qsOn = false; qsMiss = 0; if (window.QSaver) QSaver.hide(); }
+  function stopQSaver() { qsOn = false; qsMiss = 0; qsKind = ''; if (window.QSaver) QSaver.hide(); if (window.DSaver) DSaver.hide(); }
+  function qsShow(inf) {
+    if (inf.kind === 'd') { if (!window.DSaver) return false; return DSaver.show(inf.reader, inf.name); }
+    return !!(window.QSaver && QSaver.has(inf.id) && QSaver.show(inf.id, inf.name, inf.surah));
+  }
   function qsaverTick() {
     if (!window.QSaver || PREVIEW || !HAS_ANDROID) return;
     var st = qStatus(), inf;
     if (qsOn) {
       /* between two surahs the player says «loading» or «ended» for a moment: only a real stop closes it */
-      if (st.state === 'playing' || st.state === 'loading') { qsMiss = 0; inf = qsInfo(st); if (inf) QSaver.update(inf.id, inf.name, inf.surah); if (!QSaver.isOn()) qsOn = false; }
-      else if (++qsMiss >= 3) stopQSaver();
+      if (st.state === 'playing' || st.state === 'loading') {
+        qsMiss = 0; inf = qsInfo(st);
+        if (inf && inf.kind !== qsKind) { if (qsKind === 'd') DSaver.hide(); else QSaver.hide(); if (qsShow(inf)) qsKind = inf.kind; else stopQSaver(); return; }
+        if (inf && inf.kind === 'd') { DSaver.update(inf.reader, inf.name); if (!DSaver.isOn()) stopQSaver(); }
+        else if (inf) { QSaver.update(inf.id, inf.name, inf.surah); if (!QSaver.isOn()) stopQSaver(); }
+      } else if (++qsMiss >= 3) stopQSaver();
       return;
     }
     if (settings.qSaver === false || saverOn || st.state !== 'playing') return;
-    if ((layer !== 'main' && layer !== 'quran') || document.visibilityState === 'hidden') return;
-    if (window.Mushaf && Mushaf.isOpen()) return;   /* reading along in the mushaf: leave it */
-    if (Date.now() - lastInput < (settings.qSaverMin || 1) * 60000) return;
-    inf = qsInfo(st);
-    if (inf && QSaver.has(inf.id) && QSaver.show(inf.id, inf.name, inf.surah)) qsOn = true;
+    if ((layer !== 'main' && layer !== 'quran' && layer !== 'duas') || document.visibilityState === 'hidden') return;
+    if (Date.now() - lastInput < qsSec() * 1000) return;
+    inf = qsInfo(st); if (!inf) return;
+    if (inf.kind === 'q' && window.Mushaf && Mushaf.isOpen()) return;   /* reading along in the mushaf: leave it */
+    if (qsShow(inf)) { qsOn = true; qsKind = inf.kind; }
   }
   setInterval(qsaverTick, 1000);
+
+  // ---------- «الأدعية والزيارات» (duas.js) ----------
+  function openDuas() { if (window.Duas) Duas.open(); }
+  if (window.Duas) Duas.setup({
+    A: HAS_ANDROID ? A : null, has: HAS_ANDROID, toast: toast, save: save, load: load, close: function () { closeModal(); },
+    status: qStatus, setLayer: function (l) { layer = l; },
+    /* a dua is playing, not a surah: the Quran side must not step to a «next surah» when it ends */
+    onPlay: function () { qm.playing = -1; qm.playRec = -1; }
+  });
 
   // ================= v4 modules =================
 
@@ -1480,6 +1513,8 @@
     theme: 'default', clickSound: false, saverApps: true, saverMin: 10, bgSources: null, bgInterval: 300,
     ownerName: '', kidsBedtime: false, liveTint: true, netLabel: true };
   var settings = load('settings', {});
+  /* Maytham al-Tammar was put second in the reciters: whoever had chosen the second or later keeps the same reciter */
+  if (settings.recRev !== 2) { if (settings.reciter >= 1) settings.reciter++; settings.recRev = 2; try { save('settings', settings); } catch (e) {} }
   Object.keys(SETTINGS_DEFAULT).forEach(function (k) { if (settings[k] === undefined) settings[k] = SETTINGS_DEFAULT[k]; });
   /* the ten identities were withdrawn: anyone who had picked one goes back to the original look */
   if (/^br:/.test(settings.theme) || settings.theme === 'classic') settings.theme = 'default';
@@ -1979,8 +2014,8 @@
       { label: 'تنبيهات المباريات والنتيجة المباشرة', value: settings.matchAlerts ? 'مفعّلة' : 'متوقفة', act: function () { settings.matchAlerts = !settings.matchAlerts; saveSettings(); scheduleAll(); } },
       { label: 'قارئ القرآن', value: window.RECITERS[settings.reciter || 0][0], act: function (k) { settings.reciter = (settings.reciter + (k === 'ArrowRight' ? -1 : 1) + window.RECITERS.length) % window.RECITERS.length; saveSettings(); } },
       { label: 'تشغيل السورة التالية تلقائياً', value: settings.autoNext ? 'نعم' : 'لا', act: function () { settings.autoNext = !settings.autoNext; saveSettings(); } },
-      { label: 'شاشة توقف القرآن (صورة القارئ أثناء التلاوة)', value: settings.qSaver !== false ? 'مفعّلة' : 'متوقفة', act: function () { settings.qSaver = settings.qSaver === false; saveSettings(); if (settings.qSaver === false) stopQSaver(); } },
-      { label: 'شاشة توقف القرآن تظهر بعد', value: nf.format(settings.qSaverMin || 1) + ' دقيقة', act: function (k) { settings.qSaverMin = cycle([1, 2, 3, 5, 10, 15, 30], settings.qSaverMin || 1, k === 'ArrowRight' ? -1 : 1); saveSettings(); } },
+      { label: 'شاشة توقف القرآن والأدعية (صورة القارئ أثناء التلاوة)', value: settings.qSaver !== false ? 'مفعّلة' : 'متوقفة', act: function () { settings.qSaver = settings.qSaver === false; saveSettings(); if (settings.qSaver === false) stopQSaver(); } },
+      { label: 'شاشة توقف القرآن والأدعية تظهر بعد', value: qsSecText(qsSec()), act: function (k) { var c = qsSec(); if (QS_STEPS.indexOf(c) < 0) c = 15; settings.qSaverSec = cycle(QS_STEPS, c, k === 'ArrowRight' ? -1 : 1); saveSettings(); } },
       { label: 'المصحف مع التلاوة (القرآن)', value: !(window.Mushaf && Mushaf.ready()) ? 'غير محمّل' : settings.mushafAuto !== false ? 'يُفتح مع السورة' : 'من زر «المصحف» فقط', act: function () { if (!(window.Mushaf && Mushaf.ready())) { closeModal(); openQuran(); Mushaf.open(); return false; } settings.mushafAuto = settings.mushafAuto === false; saveSettings(); } },
       { label: 'حذف المصحف من الجهاز (القرآن)', value: window.Mushaf && Mushaf.ready() ? '✕' : '—', act: function () { if (window.Mushaf && Mushaf.ready()) Mushaf.remove(); } },
       { head: true, label: 'وضع الأطفال' },
@@ -2201,7 +2236,7 @@
         return r;
       } },
       { id: 'quran', t: 'القرآن الكريم', ic: 'book', sub: 'القارئ والتشغيل', rows: function () {
-        return [{ label: 'فتح القرآن الكريم', value: '›', act: function () { NXS.close(); openQuran(); return false; } }].concat(pickRows(function (l) { return /القرآن|السورة التالية/.test(l); }));
+        return [{ label: 'فتح القرآن الكريم', value: '›', act: function () { NXS.close(); openQuran(); return false; } }, { label: 'فتح الأدعية والزيارات', value: '›', act: function () { NXS.close(); openDuas(); return false; } }].concat(pickRows(function (l) { return /القرآن|السورة التالية/.test(l); }));
       } },
       { id: 'saver', t: 'شاشة التوقف', ic: 'moon', sub: 'متى تعمل', rows: function () {
         var r = [{ label: 'شاشة التوقف', value: onOff(settings.saverOn !== false), act: function () { settings.saverOn = settings.saverOn === false; saveSettings(); renderTopbar(); } }];
@@ -2548,7 +2583,7 @@
       computeOccasions().forEach(function (o) { if (has(o.name)) out.push({ label: '🕌 ' + o.name, value: daysLeftText(o.left), run: function () { nav.goId('row-occasions'); } }); });
       matches.forEach(function (m) { if (has(m.home.name) || has(m.away.name) || has(m.league)) out.push({ label: '⚽ ' + m.home.name + ' × ' + m.away.name, value: fmtDay.format(new Date(m.date)), run: function () { nav.goId('row-matches'); } }); });
       (window.WISDOM || []).forEach(function (w) { if (has(w[0]) || has(w[1])) out.push({ label: (w[2] === 'ayah' ? '۞ ' : '« ') + w[0].slice(0, 60), value: w[1], run: function () { toast(w[0], 8000); } }); });
-      [['الخلفيات', openPicker], ['الثيمات', openThemes], ['مصادر الخلفيات', openBgSources], ['إعدادات الواجهة', openSettings], ['القرآن الكريم', openQuran], ['تعديل الشاشة', openEdit], ['الطاقة', openPower], ['حذف الواجهة القديمة والتطبيقات', openAppClean], ['الواي فاي', function () { if (HAS_ANDROID) A.openWifi(); }], ['إعدادات الجهاز', function () { if (HAS_ANDROID) A.openSettings(); }]]
+      [['الخلفيات', openPicker], ['الثيمات', openThemes], ['مصادر الخلفيات', openBgSources], ['إعدادات الواجهة', openSettings], ['القرآن الكريم', openQuran], ['الأدعية والزيارات', openDuas], ['تعديل الشاشة', openEdit], ['الطاقة', openPower], ['حذف الواجهة القديمة والتطبيقات', openAppClean], ['الواي فاي', function () { if (HAS_ANDROID) A.openWifi(); }], ['إعدادات الجهاز', function () { if (HAS_ANDROID) A.openSettings(); }]]
         .forEach(function (t) { if (has(t[0])) out.push({ label: '⚙ ' + t[0], value: 'فتح', run: t[1] }); });
       out.push({ label: '🛒 ابحث في متجر Google Play عن «' + q + '»', value: 'المتجر', run: function () { if (HAS_ANDROID) A.openMarketSearch(q); } });
     }
@@ -3170,6 +3205,7 @@
     if (layer === 'list') return listKey(k);
     if (layer === 'search') return searchKey(k);
     if (layer === 'quran') return quranKey(k);
+    if (layer === 'duas') return window.Duas.key(k);
     if (layer === 'pin') return pinKey(k);
     if (layer === 'nxs') return window.NXS.key(k);
     /* editing the screen but the keys went to a layer that is not showing (nothing open over the home): give them back to the editor */
@@ -3250,6 +3286,7 @@
       return false;
     }
     if (layer === 'list') { el = up('#lmInner .lrow'); if (el && !el.classList.contains('head')) { lm.idx = qa('#lmInner .lrow').indexOf(el); renderList(); listKey('ok'); } return !!el; }
+    if (layer === 'duas') { el = up('#duasModal [data-z]'); return el ? window.Duas.tap(el) : false; }
     if (layer === 'quran' && window.Mushaf && Mushaf.isOpen()) return Mushaf.tap(t);
     if (layer === 'quran') { el = up('#quranModal [data-z]'); if (el) { var zi = +el.getAttribute('data-i') || 0; qm.z = el.getAttribute('data-z'); if (qm.z === 'rec') qm.rec = zi; else if (qm.z === 'bar') qm.btn = zi; else qm.idx = zi; quranFocus(); quranKey('ok'); } return !!el; }
     if (layer === 'bg') { el = up('#bgGridInner .mitem'); if (el) { picker.idx = +el.getAttribute('data-i') || 0; pickerFocus(); pickerKey('ok'); } return !!el; }

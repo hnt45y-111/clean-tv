@@ -1003,6 +1003,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void quranToggle() { Media.quranToggle(); }
+        @JavascriptInterface public int quranLevel() { return Media.quranLevel(); }
 
         @JavascriptInterface
         public void quranStop() { Media.quranStop(); }

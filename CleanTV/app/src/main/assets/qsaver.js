@@ -15,9 +15,10 @@
     minshawi: { tx: 830, ry: 412, sy: 510, mw: 400, wv: ['l', 290, 1010, 708, 14, []] },
     masad: { tx: 888, ry: 392, sy: 510, mw: 440, wv: ['b', 0, 1344, 756, 80, [620, 720]] },
     islam: { tx: 880, ry: 368, sy: 476, mw: 440, wv: ['c', 380, 1000, 691, 60, [690]] },
-    amer: { tx: 870, ry: 392, sy: 508, mw: 420, wv: ['c', 420, 920, 710, 55, [670]] }
+    amer: { tx: 870, ry: 392, sy: 508, mw: 420, wv: ['c', 420, 920, 710, 55, [670]] },
+    tammar: { tx: 962, ry: 303, sy: 467, mw: 440, wv: ['c', 667, 1278, 633, 56, [890, 1037, 1150]] }
   };
-  var root = null, box, bg, rEl, sEl, cv, cx, cur = '', on = false, timer = null, t0 = 0, wv = null, cvY = 0;
+  var root = null, box, bg, rEl, sEl, cv, cx, cur = '', on = false, timer = null, t0 = 0, wv = null, cvY = 0, lvlFn = null, lvl = 0;
 
   function css() {
     var s = document.createElement('style');
@@ -86,7 +87,9 @@
   }
   function draw() {
     if (!on || !wv) return;
-    var T = (Date.now() - t0) / 1000, m = wv[0], x0 = wv[1], x1 = wv[2], yc = wv[3] - cvY, Hh = wv[4];
+    var T = (Date.now() - t0) / 1000, m = wv[0], x0 = wv[1], x1 = wv[2], yc = wv[3] - cvY, Hh = wv[4], amp = 1;
+    /* follows the sound when the device tells its level (A.quranLevel), otherwise moves at random */
+    if (lvlFn) { var lv = lvlFn(); if (typeof lv === 'number' && lv >= 0) { lvl += (lv - lvl) * 0.5; amp = 0.15 + 0.85 * Math.min(1, lvl) * 1.3; if (amp > 1) amp = 1; } }
     cx.clearRect(0, 0, cv.width, cv.height);
     var g = cx.createLinearGradient(0, yc - Hh, 0, yc + Hh);
     g.addColorStop(0, '#fff0b8'); g.addColorStop(0.5, '#e2b655'); g.addColorStop(1, '#9a6a1e');
@@ -101,7 +104,7 @@
       cx.stroke(); return;
     }
     for (var xb = x0 + 2; xb < x1; xb += 6) {
-      var h = Math.max(2, Hh * env(xb) * (0.35 + 0.65 * Math.abs(Math.sin(xb * 0.19 + T * 5) * Math.sin(xb * 0.057 - T * 3.1))));
+      var h = Math.max(2, Hh * amp * env(xb) * (0.35 + 0.65 * Math.abs(Math.sin(xb * 0.19 + T * 5) * Math.sin(xb * 0.057 - T * 3.1))));
       if (m === 'b') cx.fillRect(xb, yc - h, 2.5, h); else cx.fillRect(xb, yc - h, 2.5, 2 * h);
     }
   }
@@ -109,6 +112,7 @@
   window.QSaver = {
     has: function (id) { return !!(id && L[id]); },
     isOn: function () { return on; },
+    setLevelFn: function (f) { lvlFn = f; },
     show: function (id, reciter, surah) {
       if (!L[id]) return false;
       build();
