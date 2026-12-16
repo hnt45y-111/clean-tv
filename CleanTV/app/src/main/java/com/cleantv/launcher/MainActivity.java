@@ -1474,6 +1474,18 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** «بيتي»: يبحث عن سيرفر البيت على نفس الشبكة ويرجع عنوانه (أو "") */
+        @JavascriptInterface
+        public void baytiScan(final String cbId) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String res = BaytiScan.find();
+                    callJs("window.__cb(" + JSONObject.quote(cbId) + "," + JSONObject.quote(res) + ")");
+                }
+            }).start();
+        }
+
         /** A channel list (M3U): keeps the line breaks, follows redirects (also http to https), and looks like a player to the server. */
         @JavascriptInterface
         public void fetchList(final String url, final String cbId) {

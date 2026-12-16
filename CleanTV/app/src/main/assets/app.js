@@ -2984,6 +2984,7 @@
   window.__appsList = function (t, re) { openAppsList(t, re); };
   window.__closeFiles = function () { layer = 'main'; if (typeof nav !== 'undefined') nav.refresh(); };
   window.__getSettings = function () { return settings; };
+  window.__bridgeAsync = function (m) { return HAS_ANDROID && A[m] ? bridgeAsync.apply(null, arguments) : Promise.resolve(''); };
   window.__fetchText = function (u) {
     var t0 = Date.now();
     return ((HAS_ANDROID && A.fetchList) ? bridgeAsync('fetchList', u) : getTextAny(u)).then(function (t) { noteNet(Date.now() - t0, String(t || '').indexOf('ERR:') !== 0); return t; });

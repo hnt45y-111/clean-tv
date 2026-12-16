@@ -41,7 +41,7 @@
   /* ================================================================ state */
   var TABS = [{ id: 'home', n: 'الرئيسية', ic: 'home' }, { id: 'm', n: 'أفلام', ic: 'film' }, { id: 's', n: 'مسلسلات', ic: 'tv' }, { id: 'live', n: 'بث مباشر', ic: 'live' }, { id: 'my', n: 'قائمتي', ic: 'heart' }];
   /* the gold live screen has its own top bar: the logo (back to الرئيسية), then these */
-  var LTOP = [{ id: 'logo' }, { id: 'guide', n: 'دليل البرامج', ic: 'cal' }, { id: 'live', n: 'البث المباشر', ic: 'live' }, { id: 'm', n: 'الأفلام', ic: 'film' }, { id: 's', n: 'المسلسلات', ic: 'tv' }, { id: 'my', n: 'قائمتي', ic: 'heart' }, { id: 'set' }];
+  var LTOP = [{ id: 'logo' }, { id: 'guide', n: 'دليل البرامج', ic: 'cal' }, { id: 'live', n: 'البث المباشر', ic: 'live' }, { id: 'm', n: 'الأفلام', ic: 'film' }, { id: 's', n: 'المسلسلات', ic: 'tv' }, { id: 'b', n: 'بيتي', ic: 'home' }, { id: 'my', n: 'قائمتي', ic: 'heart' }, { id: 'set' }];
   var RAIL = [{ id: 'search', ic: 'search' }, { id: 'home', ic: 'home' }, { id: 'm', ic: 'film' }, { id: 's', ic: 'tv' }, { id: 'live', ic: 'live' }, { id: 'my', ic: 'heart' }, { id: 'set', ic: 'gear' }];
   var st = { tab: 'live', z: 'ch', ti: 1, ri: 0, hb: 0, r: 0, rc: [], fi: 0, chi: 0, fo: 0, co: 0, mv: false, q: '', sub: null, pop: null, pi: 0, si: 0, pane: true, vchip: 'all', set: null };
   /* the settings of «قنواتي» itself (the screen with the gear): kept in one small object */
@@ -234,13 +234,74 @@
   function pct(p) { return Math.max(0, Math.min(100, Math.round((Date.now() - p.s) * 100 / Math.max(1, p.e - p.s)))); }
 
   /* ================================================================ films and series */
-  function vsrc(t) { var a = V(); if (!a) return null; var d = a.data(); return t === 'm' ? d.m : d.s; }
+  /* ================================================================ «بيتي»: فيديوهات سيرفر البيت (HomeServer) بنفس شاشة الأفلام والمسلسلات */
+  var BY = { k: '', cats: [], items: [], busy: false, err: '', at: 0 }, BYS = { scanning: false, msg: '' };
+  function bySrv() { try { return localStorage.getItem('baytiSrv') || ''; } catch (e) { return ''; } }
+  function bySetSrv(u) { try { if (u) localStorage.setItem('baytiSrv', u); else localStorage.removeItem('baytiSrv'); } catch (e) {} }
+  function byEnc(p) { return String(p).split('/').map(encodeURIComponent).join('/'); }
+  function byGet(u) { return window.__fetchText ? window.__fetchText(u) : Promise.resolve('ERR:no'); }
+  function byCatName(id) { for (var i = 0; i < BY.cats.length; i++) if (BY.cats[i].id === id) return BY.cats[i].n; return ''; }
+  function byLoad(force) {
+    var base = bySrv(); if (!base || BY.busy) return;
+    if (!force && BY.items.length && Date.now() - BY.at < 10 * 60000) return;
+    BY.busy = true; BY.err = ''; gvKey0 = ''; redraw(true);
+    var items = [], cats = [], seen = {}, q = [''], n = 0;
+    function done() {
+      BY.busy = false;
+      if (!BY.err) { BY.cats = cats; BY.items = items; BY.at = Date.now(); BY.byCat = null; BY._new = null; }
+      BY.k = String(Date.now()); rowsDirty(); gvKey0 = ''; redraw(true);
+    }
+    function next() {
+      if (!q.length || n > 400) return done();
+      var f = q.shift(); n++;
+      byGet(base + '/api/videos?folder=' + encodeURIComponent(f)).then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) {}
+        if (!j) { if (f === '') { BY.err = 'تعذّر الاتصال بسيرفر بيتي · تأكد أنه شغّال'; return done(); } return next(); }
+        (j.folders || []).forEach(function (d) { q.push(d.path); });
+        var cid = f || '_root';
+        (j.videos || []).forEach(function (v) {
+          if (!seen[cid]) { seen[cid] = 1; cats.push({ id: cid, n: f ? f.replace(/\//g, ' / ') : 'فيديوهات' }); }
+          items.push({ t: 'hb', id: v.path, n: String(v.name || v.path).replace(/\.[^.]+$/, ''), img: base + '/api/thumb?p=' + encodeURIComponent(v.path), u: base + '/v/' + byEnc(v.path), c: cid, a: v.mtime || 0 });
+        });
+        next();
+      }, function () { if (f === '') BY.err = 'تعذّر الاتصال بسيرفر بيتي'; next(); });
+    }
+    next();
+  }
+  /* أول مرة: نافذة الربط (بحث تلقائي أو كتابة العنوان)؛ بعدها يبقى العنوان محفوظاً */
+  function byEnter() { if (!bySrv()) { openPop('bayti'); byScan(); } else byLoad(false); }
+  function byConnected(u) { bySetSrv(u); BY.items = []; BY.cats = []; BY.at = 0; BYS.msg = ''; st.pop = null; toast('تم الربط بسيرفر بيتي ✓'); byLoad(true); redraw(true); }
+  function byScan() {
+    if (!A() || !A().baytiScan || !window.__bridgeAsync) { BYS.msg = 'البحث التلقائي يحتاج الشاشة نفسها · أدخل العنوان'; return redraw(); }
+    BYS.scanning = true; BYS.msg = ''; redraw();
+    window.__bridgeAsync('baytiScan').then(function (r) {
+      BYS.scanning = false;
+      if (r && String(r).indexOf('http') === 0) return byConnected(String(r));
+      BYS.msg = 'ما لقيت السيرفر · تأكد أن برنامج بيتي شغّال وعلى نفس الشبكة، أو أدخل العنوان'; redraw();
+    });
+  }
+  function byTry(v) {
+    v = String(v || '').replace(/^\s+|\s+$/g, ''); if (!v) return openPop('bayti');
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    v = v.replace(/^(https?:\/\/[^\/?#]+).*$/i, '$1');
+    toast('جارٍ الاتصال بـ ' + v.replace(/^https?:\/\//, '') + '…');
+    byGet(v + '/api/app-info').then(function (t) {
+      if (String(t).indexOf('"HomeServer"') >= 0) return byConnected(v);
+      BYS.msg = 'ما لقيت سيرفر بيتي على العنوان ' + v.replace(/^https?:\/\//, ''); openPop('bayti');
+    });
+  }
+  function byEdit() {
+    var b = $('hbSearch'); st.pop = null; st.byEdit = true; b.disabled = false; b.value = bySrv().replace(/^https?:\/\//, ''); b.classList.add('on'); st.typing = true; pvStop();
+    toast('اكتب عنوان السيرفر (مثل 10.116.1.127) ثم OK');
+    setTimeout(function () { try { b.focus(); } catch (e) {} }, 30); redraw();
+  }
+  function vsrc(t) { if (t === 'b') return BY; var a = V(); if (!a) return null; var d = a.data(); return t === 'm' ? d.m : d.s; }
   function newest(t, n) { var s = vsrc(t); if (!s || !s.items.length) return []; if (!s._new || s._newN !== s.items.length) { s._newN = s.items.length; s._new = null; } if (!s._new) s._new = s.items.slice().sort(function (a, b) { return (b.a || 0) - (a.a || 0); }); return s._new.slice(0, n); }
   function vfk(it) { return it.t + ':' + it.id; }
   function cont() { return jget(pk('hubCont'), []); }
   function noteCont(it) { var k = vfk(it), l = cont().filter(function (o) { return vfk(o) !== k; }); l.unshift({ t: it.t, n: it.n, id: it.id, ext: it.ext, img: it.img, u: it.u, ep: it.ep || '', at: Date.now() }); jset(pk('hubCont'), l.slice(0, 20)); }
   function progOf(it) {
-    try { var u = V().urlOf(it.t === 'xs' && it.last ? it.last : it); if (!u || !A() || !A().vodPos) return null; var r = String(A().vodPos(u.u) || '').split(','), p = +r[0], d = +r[1]; return d > 0 ? { p: Math.min(100, Math.round(p * 100 / d)), left: Math.max(0, d - p) } : null; } catch (e) { return null; }
+    try { var u = it.t === 'hb' ? { u: it.u } : V().urlOf(it.t === 'xs' && it.last ? it.last : it); if (!u || !A() || !A().vodPos) return null; var r = String(A().vodPos(u.u) || '').split(','), p = +r[0], d = +r[1]; return d > 0 ? { p: Math.min(100, Math.round(p * 100 / d)), left: Math.max(0, d - p) } : null; } catch (e) { return null; }
   }
   /* details of the film / series under the focus (plot, year, genre, length), asked once and kept */
   var INFO = {};
@@ -290,8 +351,8 @@
     var a = V(); if (!a) return;
     if (!A() || !A().playLive) return toast('التشغيل يحتاج الشاشة نفسها');
     list = list || [it]; idx = idx || 0;
-    var items = list.map(function (e) { var u = a.urlOf(e) || {}; return { n: e.n, u: u.u || '', ua: u.ua || '', img: e.img || '' }; }).filter(function (e) { return e.u; });
-    if (!items.length) return toast('أضف حساب IPTV من مدير الشاشة');
+    var items = list.map(function (e) { var u = e.t === 'hb' ? { u: e.u } : (a.urlOf(e) || {}); return { n: e.n, u: u.u || '', ua: u.ua || '', img: e.img || '' }; }).filter(function (e) { return e.u; });
+    if (!items.length) return toast(it.t === 'hb' ? 'تعذّر تشغيل الفيديو من سيرفر بيتي' : 'أضف حساب IPTV من مدير الشاشة');
     if (series) noteCont({ t: 'xs', n: series.n, id: series.id, img: series.img, ep: it.n, last: it }); else noteCont(it);
     if (window.__logWatch) window.__logWatch('vod', it.n);
     /* the details shown when the film is paused (OK) */
@@ -382,7 +443,8 @@
   function subItems() {
     var l = [];
     if (st.tab === 'live') [['free', 'القنوات المجانية'], ['iptv', 'قنوات IPTV'], ['all', 'جميع القنوات']].forEach(function (x) { l.push({ id: 'src:' + x[0], n: x[1], on: src() === x[0] }); });
-    else if (st.tab === 'm' || st.tab === 's') [['all', 'الكل'], ['new', 'المضاف حديثاً']].forEach(function (x) { l.push({ id: 'vc:' + x[0], n: x[1], on: st.vchip === x[0] }); });
+    else if (st.tab === 'm' || st.tab === 's' || st.tab === 'b') [['all', 'الكل'], ['new', 'المضاف حديثاً']].forEach(function (x) { l.push({ id: 'vc:' + x[0], n: x[1], on: st.vchip === x[0] }); });
+    if (st.tab === 'b') l.push({ id: 'bysrv', n: 'السيرفر' });
     l.push({ id: 'refresh', n: 'تحديث', rf: 1 });
     return l;
   }
@@ -404,6 +466,7 @@
       else { st.vf = 0; st.vi = 0; st.vo = 0; if (gvPaneOn()) { st.pane = true; } st.z = 'fold'; }
       return redraw(true);
     }
+    if (x.id === 'bysrv') { openPop('bayti'); return; }
     if (x.id === 'refresh') return refresh();
   }
   function subKey(k) {
@@ -550,7 +613,7 @@
     var a = V(), d = a ? a.data() : {}, f = '', c = '';
     try { f = localStorage.getItem(pk('vodFav')) || ''; c = localStorage.getItem(pk('hubCont')) || ''; } catch (e) {}
     var n = function (x) { return x ? x.items.length + '.' + x.cats.length + (x.lazy ? 'z' + Object.keys(x.done).length : '') : '-'; };
-    return st.tab + '|' + (st.sub ? (st.sub.it && st.sub.it.id) + ':' + st.sub.rows.length : '') + '|' + d.k + '|' + n(d.m) + '|' + n(d.s) + '|' + f.length + ':' + f.slice(0, 40) + '|' + c.length + ':' + c.slice(0, 60);
+    return st.tab + '|' + (st.tab === 'b' ? 'B' + BY.k + (BY.busy ? 'b' : '') + BY.items.length : '') + '|' + (st.sub ? (st.sub.it && st.sub.it.id) + ':' + st.sub.rows.length : '') + '|' + d.k + '|' + n(d.m) + '|' + n(d.s) + '|' + f.length + ':' + f.slice(0, 40) + '|' + c.length + ':' + c.slice(0, 60);
   }
   function gvFolders() { var k = gvSig(); if (gvMemo.k !== k) { gvMemo.k = k; gvMemo.v = gvFolders0(); } return gvMemo.v; }
   function byCatOf(sv) {
@@ -561,7 +624,7 @@
   function gvFolders0() {
     if (st.sub) return st.sub.rows.map(function (R) { return { id: 'sn' + R.season, n: R.n, l: R.l, season: R.season }; });
     var out = [], a = V(), t = st.tab;
-    var cn = cont().filter(function (o) { return t === 'my' || (t === 'm' ? o.t !== 'xs' : o.t === 'xs'); });
+    var cn = cont().filter(function (o) { return t === 'my' || (t === 'b' ? o.t === 'hb' : t === 'm' ? o.t !== 'xs' && o.t !== 'hb' : o.t === 'xs'); });
     var fv = a ? a.favs() : [];
     if (t === 'my') {
       out.push({ id: 'fm', n: 'أفلامي', l: fv.filter(function (f) { return f.t !== 'xs'; }) });
@@ -570,7 +633,7 @@
       return out;
     }
     if (cn.length) out.push({ id: 'cont', n: 'متابعة المشاهدة', l: cn, cont: 1 });
-    var f2 = fv.filter(function (f) { return t === 'm' ? f.t !== 'xs' : f.t === 'xs'; });
+    var f2 = fv.filter(function (f) { return t === 'b' ? f.t === 'hb' : t === 'm' ? f.t !== 'xs' && f.t !== 'hb' : f.t === 'xs'; });
     if (f2.length) out.push({ id: 'fav', n: 'المفضلة', l: f2 });
     var sv = vsrc(t); if (!sv) return out;
     out.push({ id: 'new', n: 'الأحدث', l: newest(t, 80) });
@@ -671,7 +734,7 @@
         fillCard(cells[j], it2, it2 ? vfk(it2) + (it2.ep || '') : '', ix, FV, false, st.z === 'ch' && ix === st.vi);
       }
     }
-    if (!fs.length) fh += '<div class="lt-empty">' + (st.sub ? 'جارٍ جلب الحلقات…' : hasVod() ? 'جارٍ التحميل…' : 'أضف حساب IPTV من مدير الشاشة') + '</div>';
+    if (!fs.length) fh += '<div class="lt-empty">' + (st.sub ? 'جارٍ جلب الحلقات…' : st.tab === 'b' ? (BY.err || (BY.busy ? 'جارٍ جلب الفيديوهات من بيتي…' : bySrv() ? 'لا توجد فيديوهات بعد' : 'اربط سيرفر بيتي من زر «السيرفر»')) : hasVod() ? 'جارٍ التحميل…' : 'أضف حساب IPTV من مدير الشاشة') + '</div>';
     var fe = $('ltFolds'); if (fe._h !== fh) { fe._h = fh; fe.innerHTML = fh; if (mode === 'pane' && fitFolds('p', fe)) return drawGv(); }
     var em = $('ltEmpty');
     if (!list.length && (!rm || mode === 'f')) {
@@ -695,13 +758,13 @@
     po.parentNode.firstChild.textContent = String(main.n).replace(/^ال/, '').slice(0, 2);
     if (pimg) { if (po.getAttribute('src') !== pimg) { po.parentNode.classList.remove('im'); po.src = pimg; } } else { po.parentNode.classList.remove('im'); po.removeAttribute('src'); }
     $('lvPvName').textContent = main.n;
-    var meta = [main.t === 'xs' ? 'مسلسل' : 'فيلم'];
+    var meta = [main.t === 'hb' ? 'فيديو' : main.t === 'xs' ? 'مسلسل' : 'فيلم'];
     var y = yrOf(main) || String(ii.releasedate || ii.releaseDate || '').slice(0, 4); if (y) meta.push(ltr(y));
     if (main.t === 'xs' && st.sub && st.sub.rows.length) meta.push(st.sub.rows.length + ' مواسم');
     if (ii.genre) meta.push(esc(ii.genre)); if (ii.duration && main.t !== 'xs') meta.push(esc(ii.duration));
     var r = +(main.r || ii.rating || 0); if (r) meta.push('<i class="gv-r">★ ' + ltr(r.toFixed(1)) + '</i>');
     $('lvPvTime').innerHTML = meta.join(' · ');
-    $('lvPvDesc').textContent = ii.plot || ii.description || (inf && inf.busy ? 'جارٍ جلب التفاصيل…' : '');
+    $('lvPvDesc').textContent = main.t === 'hb' ? 'من «بيتي» · ' + (byCatName(main.c) || 'فيديوهات') : ii.plot || ii.description || (inf && inf.busy ? 'جارٍ جلب التفاصيل…' : '');
     var pg = isCont || it.t === 'xe' ? progOf(it) : null, b1, cont = '';
     if (it.t === 'xe') { b1 = pg && pg.left && pg.p < 92 ? 'متابعة الحلقة ' + (it.e || '') : 'تشغيل الحلقة ' + (it.e || ''); if (pg && pg.p < 92) cont = 'متابعة: ' + esc(it.n) + ' · باقي ' + Math.max(1, Math.round(pg.left / 60000)) + ' دقيقة'; }
     else if (it.t === 'xs') b1 = isCont && it.last ? 'متابعة ' + esc(it.ep || '') : 'المواسم والحلقات';
@@ -987,6 +1050,12 @@
 
   /* ---------------------------------------------------------------- small windows: settings (source, order, refresh) and the guide */
   function popItems() {
+    if (st.pop === 'bayti') {
+      if (BYS.scanning) return [{ n: 'جارٍ البحث عن سيرفر بيتي على شبكة البيت…', d: 'قد يأخذ بضع ثوانٍ' }];
+      var bl = [{ id: 'by:scan', n: 'بحث تلقائي عن السيرفر', d: BYS.msg || 'يبحث عن برنامج «بيتي» على نفس الواي فاي' }, { id: 'by:ip', n: 'إدخال عنوان السيرفر', d: 'مثل 10.116.1.127' }];
+      if (bySrv()) bl.push({ id: 'by:off', n: 'فصل السيرفر الحالي', d: bySrv().replace(/^https?:\/\//, '') });
+      return bl;
+    }
     if (st.pop === 'set') {
       var l = [];
       if (hasXt()) [['free', 'القنوات المجانية فقط'], ['iptv', 'قنوات IPTV فقط'], ['all', 'المجانية و IPTV معاً']].forEach(function (s) { l.push({ id: 'src:' + s[0], n: s[1], on: src() === s[0], grp: 'مصدر القنوات' }); });
@@ -1009,7 +1078,7 @@
     if (!st.pop) { if (el._h) { el._h = ''; el.innerHTML = ''; el.className = ''; } return; }
     var l = popItems(), c = liveList()[st.chi];
     if (st.pi >= l.length) st.pi = Math.max(0, l.length - 1);
-    var h = '<div class="pp-box"><h3>' + (st.pop === 'set' ? 'الإعدادات' : 'دليل البرامج' + (c ? ' - ' + esc(c.n) : '')) + '</h3>', g = '';
+    var h = '<div class="pp-box"><h3>' + (st.pop === 'bayti' ? 'ربط سيرفر بيتي' : st.pop === 'set' ? 'الإعدادات' : 'دليل البرامج' + (c ? ' - ' + esc(c.n) : '')) + '</h3>', g = '';
     l.forEach(function (x, i) {
       if (x.grp && x.grp !== g) { g = x.grp; h += '<h4>' + esc(g) + '</h4>'; }
       h += '<div class="pp-i' + (i === st.pi ? ' focus' : '') + (x.on ? ' on' : '') + '">' + (x.t ? '<small>' + ltr(x.t) + '</small>' : '') + '<b>' + esc(x.n) + '</b>' + (x.d ? '<p>' + esc(String(x.d).slice(0, 140)) + '</p>' : '') + (x.id && x.id.indexOf('src:') === 0 ? '<i class="pp-r"></i>' : '') + '</div>';
@@ -1029,6 +1098,9 @@
       if (x.id.indexOf('src:') === 0) { setSrc(x.id.slice(4)); rowsDirty(); }
       else if (x.id === 'order') { st.pop = null; if (st.tab !== 'live') { st.tab = 'live'; } st.mv = !st.mv; st.z = 'fold'; toast(st.mv ? 'اختر المجلد أو القناة وحرّكها بـ ▲▼ ثم OK' : 'تم حفظ الترتيب'); return redraw(true); }
       else if (x.id === 'refresh') { st.pop = null; refresh(); return redraw(); }
+      else if (x.id === 'by:scan') { byScan(); return; }
+      else if (x.id === 'by:ip') { byEdit(); return; }
+      else if (x.id === 'by:off') { bySetSrv(''); BY.items = []; BY.cats = []; BY.k = String(Date.now()); st.pop = null; toast('تم فصل السيرفر'); rowsDirty(); return redraw(true); }
     }
     redraw();
   }
@@ -1133,6 +1205,7 @@
     var it = gvList()[st.vi]; if (it) toggleFavV(it);
   }
   function refresh() {
+    if (st.tab === 'b') { if (!bySrv()) { openPop('bayti'); return byScan(); } toast('جارٍ تحديث فيديوهات بيتي…'); return byLoad(true); }
     var a = L(), v = V(); toast('جارٍ تحديث القنوات والأفلام…');
     if (a) a.pull(true); if (v && hasVod()) v.pull(true); EPG = {}; INFO = {};
     setTimeout(function () { memo.ver = (memo.ver || 0) + 1; rowsDirty(); redraw(true); }, 3000);
@@ -1167,6 +1240,7 @@
     st.tab = id; st.q = ''; st.sub = null; st.mv = false; st.pane = true; st.vchip = 'all'; st.si = 0; st.r = 0; st.rc = []; st.hb = 0; st.vf = 0; st.vi = 0; st.vo = 0; st.vfo = 0;
     if (id !== 'live') pvStop(); else pvKey = '';
     if (id !== 'live' && V() && hasVod()) V().pull();
+    if (id === 'b') setTimeout(byEnter, 0);
     /* the gold bar and the red bar list their tabs in different orders: the focus follows the tab that was picked, never the old index */
     if (!/^(top|fold|ch|search)$/.test(st.z)) st.z = 'top';
     var ti = LTOP.map(function (t) { return t.id; }).indexOf(id);
@@ -1181,6 +1255,10 @@
         if (k !== 'back') { uiSet('pname', nv.slice(0, 20)); toast(nv ? 'تم حفظ الاسم' : 'أُعيد الاسم الافتراضي'); }
         $('hbSearch').value = ''; endSearch(); redraw(true);
       }
+      return;
+    }
+    if (st.typing && st.byEdit) {
+      if (k === 'ok' || k === 'back' || k === 'ArrowDown' || k === 'ArrowUp') { var bv = $('hbSearch').value; st.byEdit = false; $('hbSearch').value = ''; endSearch(); if (k !== 'back' && bv) byTry(bv); else openPop('bayti'); }
       return;
     }
     if (st.typing) {
@@ -1311,6 +1389,7 @@
     try { localStorage.setItem('lvSeenSig', String(Date.now())); } catch (e) {}
     clearInterval(tick); tick = setInterval(function () { if (!on()) { clearInterval(tick); return; } var c = clockStr(); if ($('ltHm')) $('ltHm').textContent = c.hm; if (st.tab === 'live') { liveRows(true); livePv(true); } }, 30000);
     draw(true);
+    if (st.tab === 'b') setTimeout(byEnter, 0);
     /* lists that arrive later (the account, a slow link) redraw the screen: only a cheap signature is compared */
     clearInterval(watch); var n = 0, s0 = sig(), v0 = V() ? V().data().k + (vsrc('m') ? vsrc('m').items.length : 0) : '';
     watch = setInterval(function () {
@@ -1327,8 +1406,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     var b = $('hbSearch');
     if (b) b.disabled = true;
-    if (b) b.addEventListener('blur', function () { if (st.typing) setTimeout(function () { if (st.typing && document.activeElement !== b) { endSearch(); redraw(true); } }, 300); });
-    if (b) b.addEventListener('input', function () { if (st.nameEdit) return; st.q = b.value.replace(/^\s+|\s+$/g, ''); st.chi = 0; st.co = 0; st.r = 0; st.rc = []; rowsDirty(); redraw(true); });
+    if (b) b.addEventListener('blur', function () { if (st.typing) setTimeout(function () { if (st.typing && document.activeElement !== b) { if (st.byEdit) { var bv = b.value; st.byEdit = false; b.value = ''; endSearch(); if (bv) byTry(bv); else openPop('bayti'); return; } endSearch(); redraw(true); } }, 300); });
+    if (b) b.addEventListener('input', function () { if (st.nameEdit || st.byEdit) return; st.q = b.value.replace(/^\s+|\s+$/g, ''); st.chi = 0; st.co = 0; st.r = 0; st.rc = []; rowsDirty(); redraw(true); });
   });
   /* back from the full player: the preview starts again on the same channel */
   /* app.js (loaded after this file) calls this from its own onAppResume */
