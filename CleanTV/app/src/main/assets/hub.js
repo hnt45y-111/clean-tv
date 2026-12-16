@@ -239,6 +239,17 @@
   function bySrv() { try { return localStorage.getItem('baytiSrv') || ''; } catch (e) { return ''; } }
   function bySetSrv(u) { try { if (u) localStorage.setItem('baytiSrv', u); else localStorage.removeItem('baytiSrv'); } catch (e) {} }
   function byEnc(p) { return String(p).split('/').map(encodeURIComponent).join('/'); }
+  /* الحساب المختار: اسمه ورمز دخوله (كلمة المرور لا تُحفظ) */
+  function byUser() { try { return localStorage.getItem('baytiUser') || ''; } catch (e) { return ''; } }
+  function byTok() { try { return localStorage.getItem('baytiTok') || ''; } catch (e) { return ''; } }
+  function bySetUser(n, t) { try { if (t) { localStorage.setItem('baytiUser', n); localStorage.setItem('baytiTok', t); } else { localStorage.removeItem('baytiUser'); localStorage.removeItem('baytiTok'); } } catch (e) {} }
+  function byK(sep) { var t = byTok(); return t ? sep + 'k=' + t : ''; }
+  function byClear() { BY.items = []; BY.cats = []; BY.byCat = null; BY._new = null; BY.at = 0; BY.err = ''; BY.k = String(Date.now()); st.vf = 0; st.vi = 0; st.vo = 0; rowsDirty(); gvKey0 = ''; }
+  /* المفضلة والمتابعة: يظهر فقط ما يقدر الحساب الحالي يشوفه، وبروابطه الحالية */
+  function byMine(list) {
+    var map = {}; BY.items.forEach(function (i) { map[i.id] = i; });
+    return list.map(function (o) { return o.t === 'hb' ? map[o.id] || null : o; }).filter(function (o) { return o; });
+  }
   function byGet(u) { return window.__fetchText ? window.__fetchText(u) : Promise.resolve('ERR:no'); }
   function byCatName(id) { for (var i = 0; i < BY.cats.length; i++) if (BY.cats[i].id === id) return BY.cats[i].n; return ''; }
   function byLoad(force) {
@@ -254,14 +265,14 @@
     function next() {
       if (!q.length || n > 400) return done();
       var f = q.shift(); n++;
-      byGet(base + '/api/videos?folder=' + encodeURIComponent(f)).then(function (t) {
+      byGet(base + '/api/videos?folder=' + encodeURIComponent(f) + byK('&')).then(function (t) {
         var j = null; try { j = JSON.parse(t); } catch (e) {}
         if (!j) { if (f === '') { BY.err = 'تعذّر الاتصال بسيرفر بيتي · تأكد أنه شغّال'; return done(); } return next(); }
         (j.folders || []).forEach(function (d) { q.push(d.path); });
         var cid = f || '_root';
         (j.videos || []).forEach(function (v) {
           if (!seen[cid]) { seen[cid] = 1; cats.push({ id: cid, n: f ? f.replace(/\//g, ' / ') : 'فيديوهات' }); }
-          items.push({ t: 'hb', id: v.path, n: String(v.name || v.path).replace(/\.[^.]+$/, ''), img: base + '/api/thumb?p=' + encodeURIComponent(v.path), u: base + '/v/' + byEnc(v.path), c: cid, a: v.mtime || 0 });
+          items.push({ t: 'hb', id: v.path, n: String(v.name || v.path).replace(/\.[^.]+$/, ''), img: base + '/api/thumb?p=' + encodeURIComponent(v.path) + byK('&'), u: base + '/v/' + byEnc(v.path) + byK('?'), c: cid, a: v.mtime || 0 });
         });
         next();
       }, function () { if (f === '') BY.err = 'تعذّر الاتصال بسيرفر بيتي'; next(); });
@@ -269,8 +280,43 @@
     next();
   }
   /* أول مرة: نافذة الربط (بحث تلقائي أو كتابة العنوان)؛ بعدها يبقى العنوان محفوظاً */
-  function byEnter() { if (!bySrv()) { openPop('bayti'); byScan(); } else byLoad(false); }
-  function byConnected(u) { bySetSrv(u); BY.items = []; BY.cats = []; BY.at = 0; BYS.msg = ''; st.pop = null; toast('تم الربط بسيرفر بيتي ✓'); byLoad(true); redraw(true); }
+  function byEnter() {
+    if (!bySrv()) { openPop('bayti'); return byScan(); }
+    if (!byTok()) return byUsers();
+    byGet(bySrv() + '/api/me' + byK('?')).then(function (t) {
+      var j = null; try { j = JSON.parse(t); } catch (e) {}
+      if (j && !j.user) { bySetUser('', ''); byClear(); redraw(true); return byUsers(); } /* انتهى الدخول */
+      byLoad(false);
+    });
+  }
+  function byConnected(u) { bySetSrv(u); bySetUser('', ''); byClear(); BYS.msg = ''; st.pop = null; toast('تم الربط بسيرفر بيتي ✓'); redraw(true); byUsers(); }
+  /* قائمة الحسابات؛ إذا ماكو حسابات على السيرفر تظهر الفيديوهات مباشرة */
+  function byUsers() {
+    byGet(bySrv() + '/api/accounts').then(function (t) {
+      var j = null; try { j = JSON.parse(t); } catch (e) {}
+      var l = j && j.accounts || [];
+      if (!l.length) return byLoad(true);
+      BYS.users = l.map(function (a) { return a.name; });
+      if (st.tab === 'b') { openPop('byu'); st.pi = Math.max(0, BYS.users.indexOf(byUser())); redraw(); }
+    });
+  }
+  function byPassword(name) {
+    var b = $('hbSearch'); st.pop = null; st.byPass = name; b.disabled = false; b.type = 'password'; b.value = ''; b.classList.add('on'); st.typing = true; pvStop();
+    toast('اكتب كلمة مرور ' + name + ' ثم OK');
+    setTimeout(function () { try { b.focus(); } catch (e) {} }, 30); redraw();
+  }
+  function byPassDone(ok) {
+    var b = $('hbSearch'), name = st.byPass, pass = b.value;
+    st.byPass = null; b.value = ''; b.type = 'text'; endSearch();
+    if (!ok || !pass) { openPop('byu'); return; }
+    if (!A() || !A().baytiLogin || !window.__bridgeAsync) { toast('تسجيل الدخول يحتاج الشاشة نفسها'); return redraw(true); }
+    window.__bridgeAsync('baytiLogin', bySrv(), name, pass).then(function (r) {
+      var j = null; try { j = JSON.parse(r); } catch (e) {}
+      if (!j || !j.token) { toast(j && j.error || 'تعذّر الاتصال بسيرفر بيتي'); openPop('byu'); return; }
+      bySetUser(name, j.token); byClear(); toast('أهلاً ' + name + ' ✓'); byLoad(true); redraw(true);
+    });
+    redraw(true);
+  }
   function byScan() {
     if (!A() || !A().baytiScan || !window.__bridgeAsync) { BYS.msg = 'البحث التلقائي يحتاج الشاشة نفسها · أدخل العنوان'; return redraw(); }
     BYS.scanning = true; BYS.msg = ''; redraw();
@@ -445,6 +491,7 @@
     if (st.tab === 'live') [['free', 'القنوات المجانية'], ['iptv', 'قنوات IPTV'], ['all', 'جميع القنوات']].forEach(function (x) { l.push({ id: 'src:' + x[0], n: x[1], on: src() === x[0] }); });
     else if (st.tab === 'm' || st.tab === 's' || st.tab === 'b') [['all', 'الكل'], ['new', 'المضاف حديثاً']].forEach(function (x) { l.push({ id: 'vc:' + x[0], n: x[1], on: st.vchip === x[0] }); });
     if (st.tab === 'b') l.push({ id: 'bysrv', n: 'السيرفر' });
+    if (st.tab === 'b' && bySrv()) l.push({ id: 'byuser', n: 'تغيير المستخدم' });
     l.push({ id: 'refresh', n: 'تحديث', rf: 1 });
     return l;
   }
@@ -467,6 +514,7 @@
       return redraw(true);
     }
     if (x.id === 'bysrv') { openPop('bayti'); return; }
+    if (x.id === 'byuser') { byUsers(); return; }
     if (x.id === 'refresh') return refresh();
   }
   function subKey(k) {
@@ -625,7 +673,8 @@
     if (st.sub) return st.sub.rows.map(function (R) { return { id: 'sn' + R.season, n: R.n, l: R.l, season: R.season }; });
     var out = [], a = V(), t = st.tab;
     var cn = cont().filter(function (o) { return t === 'my' || (t === 'b' ? o.t === 'hb' : t === 'm' ? o.t !== 'xs' && o.t !== 'hb' : o.t === 'xs'); });
-    var fv = a ? a.favs() : [];
+    var fv = byMine(a ? a.favs() : []);
+    cn = byMine(cn);
     if (t === 'my') {
       out.push({ id: 'fm', n: 'أفلامي', l: fv.filter(function (f) { return f.t !== 'xs'; }) });
       out.push({ id: 'fs', n: 'مسلسلاتي', l: fv.filter(function (f) { return f.t === 'xs'; }) });
@@ -1050,6 +1099,7 @@
 
   /* ---------------------------------------------------------------- small windows: settings (source, order, refresh) and the guide */
   function popItems() {
+    if (st.pop === 'byu') return (BYS.users || []).map(function (n, i) { return { id: 'by:u:' + i, n: n, on: n === byUser() }; });
     if (st.pop === 'bayti') {
       if (BYS.scanning) return [{ n: 'جارٍ البحث عن سيرفر بيتي على شبكة البيت…', d: 'قد يأخذ بضع ثوانٍ' }];
       var bl = [{ id: 'by:scan', n: 'بحث تلقائي عن السيرفر', d: BYS.msg || 'يبحث عن برنامج «بيتي» على نفس الواي فاي' }, { id: 'by:ip', n: 'إدخال عنوان السيرفر', d: 'مثل 10.116.1.127' }];
@@ -1078,7 +1128,7 @@
     if (!st.pop) { if (el._h) { el._h = ''; el.innerHTML = ''; el.className = ''; } return; }
     var l = popItems(), c = liveList()[st.chi];
     if (st.pi >= l.length) st.pi = Math.max(0, l.length - 1);
-    var h = '<div class="pp-box"><h3>' + (st.pop === 'bayti' ? 'ربط سيرفر بيتي' : st.pop === 'set' ? 'الإعدادات' : 'دليل البرامج' + (c ? ' - ' + esc(c.n) : '')) + '</h3>', g = '';
+    var h = '<div class="pp-box"><h3>' + (st.pop === 'bayti' ? 'ربط سيرفر بيتي' : st.pop === 'byu' ? 'اختر الحساب' : st.pop === 'set' ? 'الإعدادات' : 'دليل البرامج' + (c ? ' - ' + esc(c.n) : '')) + '</h3>', g = '';
     l.forEach(function (x, i) {
       if (x.grp && x.grp !== g) { g = x.grp; h += '<h4>' + esc(g) + '</h4>'; }
       h += '<div class="pp-i' + (i === st.pi ? ' focus' : '') + (x.on ? ' on' : '') + '">' + (x.t ? '<small>' + ltr(x.t) + '</small>' : '') + '<b>' + esc(x.n) + '</b>' + (x.d ? '<p>' + esc(String(x.d).slice(0, 140)) + '</p>' : '') + (x.id && x.id.indexOf('src:') === 0 ? '<i class="pp-r"></i>' : '') + '</div>';
@@ -1100,7 +1150,8 @@
       else if (x.id === 'refresh') { st.pop = null; refresh(); return redraw(); }
       else if (x.id === 'by:scan') { byScan(); return; }
       else if (x.id === 'by:ip') { byEdit(); return; }
-      else if (x.id === 'by:off') { bySetSrv(''); BY.items = []; BY.cats = []; BY.k = String(Date.now()); st.pop = null; toast('تم فصل السيرفر'); rowsDirty(); return redraw(true); }
+      else if (x.id.indexOf('by:u:') === 0) { byPassword(BYS.users[+x.id.slice(5)]); return; }
+      else if (x.id === 'by:off') { bySetUser('', ''); bySetSrv(''); BY.items = []; BY.cats = []; BY.k = String(Date.now()); st.pop = null; toast('تم فصل السيرفر'); rowsDirty(); return redraw(true); }
     }
     redraw();
   }
@@ -1257,6 +1308,10 @@
       }
       return;
     }
+    if (st.typing && st.byPass) {
+      if (k === 'ok' || k === 'back' || k === 'ArrowDown' || k === 'ArrowUp') byPassDone(k !== 'back');
+      return;
+    }
     if (st.typing && st.byEdit) {
       if (k === 'ok' || k === 'back' || k === 'ArrowDown' || k === 'ArrowUp') { var bv = $('hbSearch').value; st.byEdit = false; $('hbSearch').value = ''; endSearch(); if (k !== 'back' && bv) byTry(bv); else openPop('bayti'); }
       return;
@@ -1390,6 +1445,7 @@
     clearInterval(tick); tick = setInterval(function () { if (!on()) { clearInterval(tick); return; } var c = clockStr(); if ($('ltHm')) $('ltHm').textContent = c.hm; if (st.tab === 'live') { liveRows(true); livePv(true); } }, 30000);
     draw(true);
     if (st.tab === 'b') setTimeout(byEnter, 0);
+    else if (st.tab === 'my' && bySrv()) setTimeout(function () { byLoad(false); }, 0);
     /* lists that arrive later (the account, a slow link) redraw the screen: only a cheap signature is compared */
     clearInterval(watch); var n = 0, s0 = sig(), v0 = V() ? V().data().k + (vsrc('m') ? vsrc('m').items.length : 0) : '';
     watch = setInterval(function () {
@@ -1406,7 +1462,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     var b = $('hbSearch');
     if (b) b.disabled = true;
-    if (b) b.addEventListener('blur', function () { if (st.typing) setTimeout(function () { if (st.typing && document.activeElement !== b) { if (st.byEdit) { var bv = b.value; st.byEdit = false; b.value = ''; endSearch(); if (bv) byTry(bv); else openPop('bayti'); return; } endSearch(); redraw(true); } }, 300); });
+    if (b) b.addEventListener('blur', function () { if (st.typing) setTimeout(function () { if (st.typing && document.activeElement !== b) { if (st.byPass) return byPassDone(true); if (st.byEdit) { var bv = b.value; st.byEdit = false; b.value = ''; endSearch(); if (bv) byTry(bv); else openPop('bayti'); return; } endSearch(); redraw(true); } }, 300); });
     if (b) b.addEventListener('input', function () { if (st.nameEdit || st.byEdit) return; st.q = b.value.replace(/^\s+|\s+$/g, ''); st.chi = 0; st.co = 0; st.r = 0; st.rc = []; rowsDirty(); redraw(true); });
   });
   /* back from the full player: the preview starts again on the same channel */

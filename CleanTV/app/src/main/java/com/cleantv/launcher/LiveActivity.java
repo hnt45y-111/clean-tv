@@ -310,7 +310,7 @@ public class LiveActivity extends Activity {
         if (vod) { h.removeCallbacks(vodPosTick); h.postDelayed(vodPosTick, 5000); h.removeCallbacks(vodTick); h.post(vodTick); }
     }
 
-    private String vodKey(String url) { return "vodPos|" + url.hashCode(); }
+    private String vodKey(String url) { return "vodPos|" + BaytiScan.stable(url).hashCode(); }
     /** every film/episode remembers exactly where it stopped, so the next open picks up there — even after the TV was off for hours */
     private void saveVodPos() {
         try {

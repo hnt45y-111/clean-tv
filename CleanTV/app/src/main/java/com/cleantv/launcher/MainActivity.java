@@ -698,7 +698,7 @@ public class MainActivity extends Activity {
         /** how far a film / episode was watched ("position,duration" in ms), for the progress line on «متابعة المشاهدة» */
         @JavascriptInterface
         public String vodPos(String url) {
-            try { android.content.SharedPreferences p = Media.prefs(MainActivity.this); int k = String.valueOf(url).hashCode(); return p.getLong("vodPos|" + k, 0) + "," + p.getLong("vodDur|" + k, 0); } catch (Throwable t) { return "0,0"; }
+            try { android.content.SharedPreferences p = Media.prefs(MainActivity.this); int k = BaytiScan.stable(String.valueOf(url)).hashCode(); return p.getLong("vodPos|" + k, 0) + "," + p.getLong("vodDur|" + k, 0); } catch (Throwable t) { return "0,0"; }
         }
 
         /** «قنواتي» ← مواقع: the in-app browser that finds the stream of the channel you open and saves it */
@@ -1481,6 +1481,18 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     String res = BaytiScan.find();
+                    callJs("window.__cb(" + JSONObject.quote(cbId) + "," + JSONObject.quote(res) + ")");
+                }
+            }).start();
+        }
+
+        /** «بيتي»: تسجيل دخول الحساب المختار؛ يرجع {"token":...} أو {"error":...} */
+        @JavascriptInterface
+        public void baytiLogin(final String base, final String name, final String pass, final String cbId) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String res = BaytiScan.login(base, name, pass);
                     callJs("window.__cb(" + JSONObject.quote(cbId) + "," + JSONObject.quote(res) + ")");
                 }
             }).start();

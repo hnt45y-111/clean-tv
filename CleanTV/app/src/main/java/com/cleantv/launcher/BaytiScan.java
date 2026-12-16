@@ -33,6 +33,33 @@ final class BaytiScan {
         }
     }
 
+    /** الرابط بدون رمز الدخول، حتى يبقى موضع المشاهدة محفوظاً بعد تسجيل دخول جديد */
+    static String stable(String url) { return url.replaceFirst("[?&]k=[0-9a-f]+$", ""); }
+
+    static String login(String base, String name, String pass) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(base + "/api/login").openConnection();
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(10000);
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            byte[] body = new org.json.JSONObject().put("name", name).put("password", pass).put("wantToken", true).toString().getBytes("UTF-8");
+            c.getOutputStream().write(body);
+            InputStream in = c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream();
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[2048];
+            int n;
+            while ((n = in.read(b)) > 0 && o.size() < 8192) o.write(b, 0, n);
+            return o.toString("UTF-8");
+        } catch (Throwable t) {
+            return "";
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     /** يرجع عنوان السيرفر أو "" إذا ما لقاه (أقصى انتظار 20 ثانية). */
     static String find() {
         String ip = RemoteServer.ip();
