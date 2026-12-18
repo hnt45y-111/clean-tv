@@ -6,6 +6,13 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import {loadFont} from "@remotion/fonts";
+import {staticFile} from "remotion";
+
+const fontFamily = "Cairo";
+
+loadFont({family: fontFamily, url: staticFile("Cairo-Regular.ttf"), weight: "400"});
+loadFont({family: fontFamily, url: staticFile("Cairo-ExtraBold.ttf"), weight: "800"});
 
 export type Props = {};
 
@@ -15,11 +22,13 @@ export const MyComponent: React.FC<Props> = () => {
 
   return (
     <AbsoluteFill
+      dir="rtl"
+      lang="ar"
       style={{
         backgroundColor: "#0b1020",
         justifyContent: "center",
         alignItems: "center",
-        fontFamily: "sans-serif",
+        fontFamily,
         opacity: interpolate(
           frame,
           [durationInFrames - 1 * fps, durationInFrames],
@@ -50,7 +59,6 @@ export const MyComponent: React.FC<Props> = () => {
           color: "#ffffff",
           fontSize: 200,
           fontWeight: 800,
-          letterSpacing: 4,
           opacity: interpolate(frame, [0, 1 * fps], [0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
@@ -62,7 +70,7 @@ export const MyComponent: React.FC<Props> = () => {
           }),
         }}
       >
-        Clean TV
+        كلين تي في
       </Interactive.Div>
       <Interactive.Div
         name="Accent line"
@@ -96,7 +104,7 @@ export const MyComponent: React.FC<Props> = () => {
           }),
         }}
       >
-        My first video
+        أول فيديو لي
       </Interactive.Div>
     </AbsoluteFill>
   );
