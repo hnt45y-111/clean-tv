@@ -1559,6 +1559,10 @@
   function applySkin() {
     document.body.classList.toggle('lite', liteOn());
     var b = document.body, sk = effSkin(), st = b.style; applySkin.last = sk;
+    /* «الواجهات الجديدة» (nv.js) draw the whole home themselves */
+    var nvId = window.NV && NV.has(sk) ? sk : null;
+    if (window.NV) { if (nvId) { if (!NV.use(nvId)) NV.load(function () { applySkin(); }); } else NV.use(null); }
+    if (nvId) sk = 'classic';
     var nxId = window.NX && NX.has(sk) ? sk : null;
     /* an interface of the online library that is not on this box yet: it is fetched, then drawn */
     if (!nxId && window.NX && NX.store.entry(sk) && !NX.store.busy[sk]) NX.store.get(sk, function (ok) { if (ok) applySkin(); });
@@ -2058,7 +2062,7 @@
       NX.refresh(true);
     } else if (v === 'widget') toast('في هذه الواجهة تظهر المباريات في صفها');
   }
-  function openSettings(cat) { if (window.NXS) NXS.open(cat); }
+  function openSettings(cat) { if (!cat && window.NV && NV.on() && window.NVS) return NVS.open(); if (window.NXS) NXS.open(cat); }
 
   // ---------- v26: the sections of «إعدادات الواجهة» (nxs.js draws them) ----------
   var V26_BASE = 134;   /* the first TV build of v26 → «26.0.0»; every build after it adds one: 26.0.1, 26.0.2… */
@@ -2075,6 +2079,40 @@
   function onOff(v) { return v ? 'مفعّل' : 'متوقف'; }
   function nxsCats() {
     var nxOn = !!(window.NX && NX.has(settings.skin));
+    function homeAll() {
+    var r = [{ head: true, label: 'أزرار الاختصار' }], cur = settings.topTools && settings.topTools.length ? settings.topTools.slice() : (nxOn ? ['search', 'msgs', 'wifi', 'power'] : topToolList());
+    Object.keys(TOP_TOOLS).forEach(function (id) {
+      if (TOP_TOOLS[id][2] && !IS_TV && !PREVIEW) return;
+      if (id === 'cast' && !castOk()) return;
+      r.push({ label: TOP_TOOLS[id][0], value: cur.indexOf(id) >= 0 ? '✓ ظاهر' : 'مخفي', act: function () {
+        var l = settings.topTools && settings.topTools.length ? settings.topTools.slice() : cur.slice(), k = l.indexOf(id);
+        if (k >= 0) l.splice(k, 1); else l.push(id); settings.topTools = l; saveSettings(); renderTopbar(); nav.refresh(); if (window.NX) NX.refresh(true);
+      } });
+    });
+    r.push({ head: true, label: 'اسمك وصورتك (أعلى الشاشة)' });
+    r.push({ label: 'الاسم في أعلى الشاشة', desc: '', value: ownerName() || 'اسم الواجهة', act: function () { NXS.close(); askText('اكتب الاسم الذي يظهر أعلى الشاشة', ownerName(), function (v) { settings.owner = v; saveSettings(); applySkin(); if (window.NX && NX.on()) NX.refresh(true); try { renderOs(); } catch (e) {} toast(v ? 'أصبح الاسم: ' + v : 'أُعيد اسم الواجهة'); publishState(); }); return false; } });
+    r.push({ label: 'صورتك (دائرية، يمين الاسم)', desc: '', value: ownerPic() ? 'صورة مختارة ›' : '›', act: function () { NXS.close(); openPicker('__me'); return false; } });
+    if (customIcons.__me) r.push({ label: 'إزالة صورتك', value: '✕', act: function () { delete customIcons.__me; save('customIcons', customIcons); if (window.NX && NX.on()) NX.refresh(true); try { renderOs(); } catch (e) {} toast('أُزيلت الصورة'); } });
+    r.push({ head: true, label: 'العناصر' });
+    var n = settings.news || {};
+    r.push({ label: 'الأخبار', value: onOff(newsOn()), act: function () { settings.news = Object.assign({}, settings.news || {}, { on: !newsOn() }); saveSettings(); refreshNews(true); } });
+    r.push({ label: 'مصدر الأخبار', value: { auto: 'تلقائي', arabic: 'بي بي سي عربي', club: 'أخبار فريقك' }[n.src || 'auto'], act: function (k) { settings.news = Object.assign({}, settings.news || {}, { src: cycle(['auto', 'arabic', 'club'], n.src || 'auto', k === 'ArrowRight' ? -1 : 1) }); saveSettings(); refreshNews(true); } });
+    r.push({ label: 'نوع الأخبار', desc: '', value: NEWS_CATS[n.cat || 'all'][0], act: function (k) { settings.news = Object.assign({}, settings.news || {}, { cat: cycle(['all', 'general', 'politics', 'sport', 'economy'], n.cat || 'all', k === 'ArrowRight' ? -1 : 1) }); saveSettings(); refreshNews(true); } });
+    r.push({ label: 'تبديل الآية والحديث', desc: '', value: 'كل ' + intervalText(+(settings.wisdomSec || 60)), act: function (k) { settings.wisdomSec = cycle([30, 60, 120, 300, 600], +(settings.wisdomSec || 60), k === 'ArrowRight' ? -1 : 1); saveSettings(); renderWisdom(); if (window.NX && NX.on()) NX.refresh(); } });
+    r.push({ label: 'إظهار حالة الإنترنت', value: onOff(settings.netLabel !== false), act: function () { settings.netLabel = settings.netLabel === false; saveSettings(); renderNetQuality(); } });
+    if (window.NX && NX.on()) {
+      r.push({ head: true, label: 'الودجت والتطبيقات (أماكنها)' });
+      r.push({ label: 'تعديل أماكن الودجت والتطبيقات', desc: '', value: '›', act: function () { NXS.close(); NX.edit(true); return false; } });
+      Object.keys(NX.types).forEach(function (t) { r.push({ label: 'إضافة ودجت: ' + NX.types[t][0], desc: '', value: '＋', act: function () { NXS.close(); NX.addX(t); return false; } }); });
+      NX.extras().forEach(function (x) { r.push({ label: 'حذف الودجت المضاف: ' + NX.types[x.t][0], value: '✕', act: function () { NX.delX(x.id); toast('حُذف الودجت'); NXS.refresh && NXS.refresh(); } }); });
+      r.push({ label: 'إرجاع أماكن هذه الواجهة', desc: '', value: '↺', act: function () { NX.resetPos(); toast('أُعيدت الأماكن الأصلية'); } });
+    } else r.push({ label: 'تعديل أماكن العناصر وأحجامها', desc: '', value: '›', act: function () { NXS.close(); openEdit(); return false; } });
+    r.push({ head: true, label: 'الشكل والتفاعل' });
+    r.push({ label: 'الحركات', value: onOff(settings.motion !== false), act: function () { settings.motion = settings.motion === false; saveSettings(); } });
+    return r.concat(pickRows(function (l) { return /صوت النقر|أيقونات الأعلى|زر المداخل|الوضع الخفيف/.test(l); }));
+    }
+    /* the rows of «الشاشة الرئيسية» under the listed headings: each part of the screen is its own folder */
+    function homePart(heads) { var all = homeAll(), out = [], on = false; all.forEach(function (r) { if (r.head) on = heads.indexOf(r.label) >= 0; if (on) out.push(r); }); return out; }
     return [
       { id: 'skin', t: 'الواجهة', ic: 'tv', sub: 'اختر شكل الشاشة الرئيسية', rows: function () {
         var cur = skinSaved !== null ? skinSaved : (settings.skin || 'classic'), rows = [];
@@ -2098,7 +2136,7 @@
               if (cloud && NX.store.installed().indexOf(id) >= 0) meta[1][1] = 'منزّلة · تُحدَّث تلقائياً';
               NXS.sheet({ title: name, desc: desc, imgs: NX.store.pvAll(id), meta: meta, sw: [(en && en.bg) || v.bg, (en && en.acc) || v.acc].filter(Boolean), yes: cloud ? 'تنزيل وتطبيق' : 'تطبيق', go: function () { use(id, name, cloud); } });
             } }); }
-        var FOLD = [['pro', 'الواجهات الاحترافية', 'تصاميم جديدة بقائمة الأقسام والمتابعة والجديد'], ['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'ألوان داكنة هادئة'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
+        var FOLD = [['nv', 'الواجهات الجديدة', 'زمردي، أزرق ليلي، ورقي، سينمائي، لافندر · كل وحدة بإعداداتها الخاصة'], ['pro', 'الواجهات الاحترافية', 'تصاميم جديدة بقائمة الأقسام والمتابعة والجديد'], ['f56', 'شاشة ٥٦', 'الواجهة الافتراضية وعشر واجهات معها'], ['rel', 'الواجهات الدينية', 'العتبات المقدسة والمحراب والمصحف والمسبحة وغيرها'], ['gen', 'واجهات عامة', 'خمس عشرة واجهة بأفكار مختلفة'], ['spo', 'الرياضة', 'الأندية واللاعبون بشعاراتهم وصورهم'], ['nat', 'الطبيعة', 'ألوان مريحة للعين'], ['nit', 'الليلية', 'ألوان داكنة هادئة'], ['os', 'الكلاسيكية وواجهات الشركات', 'الشكل الأصلي وشكل الشاشات المعروفة']];
         var inF = { pro: ['pro'], f56: ['new'], rel: ['faith', 'f2', 'f3'], gen: ['n2'], spo: ['c3', 'p3'], nat: ['n3'], nit: ['t3'] };
         /* folders the site declares in skins/index.json (folders:[{id,n,d,k:[kinds]}]) and a catch-all, so a new kind of interface shows up without an app update */
         (NX.store.folders || []).forEach(function (f) { if (f && f.id && !inF[f.id]) { FOLD.splice(1, 0, [f.id, f.n || f.id, f.d || '']); inF[f.id] = f.k && f.k.length ? f.k : [f.id]; } });
@@ -2106,8 +2144,8 @@
         var etc = []; NX.store.remote().forEach(function (x) { if (kAll.indexOf(x.k) < 0 && etc.indexOf(x.k) < 0) etc.push(x.k); });
         if (etc.length) { FOLD.splice(FOLD.length - 1, 0, ['etc', 'واجهات إضافية', 'نزلت على الموقع بعد هذا الإصدار']); inF.etc = etc; }
         var fresh = NX.store.remote().filter(function (x) { return NX.store.fresh(x.id); });
-        function folderOf(id) { if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); var ce = NX.store.entry(id); if (ce) kk = ce.k; for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
-        function inFolder(f) { var l = NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); NX.store.remote().forEach(function (x) { if (inF[f] && inF[f].indexOf(x.k) >= 0) l.push([x.id, x.n, x.d, x.k, 1]); }); return l; }
+        function folderOf(id) { if (window.NV && NV.has(id)) return 'nv'; if (OS_NAMES.some(function (x) { return x[0] === id; })) return 'os'; var kk = ''; NX.list.forEach(function (x) { if (x[0] === id) kk = x[3]; }); var ce = NX.store.entry(id); if (ce) kk = ce.k; for (var f in inF) if (inF[f].indexOf(kk) >= 0) return f; return 'f56'; }
+        function inFolder(f) { if (f === 'nv') return window.NV ? NV.order.map(function (id) { return [id, NV.name(id), 'الواجهات الجديدة · إعداداتها خاصة بيها', 'nv', 0]; }) : []; var l = NX.list.filter(function (x) { return inF[f] && inF[f].indexOf(x[3]) >= 0; }); NX.store.remote().forEach(function (x) { if (inF[f] && inF[f].indexOf(x.k) >= 0) l.push([x.id, x.n, x.d, x.k, 1]); }); return l; }
         if (skinFolder === undefined) skinFolder = folderOf(cur);
         if (skinFolder === 'new' && !fresh.length) skinFolder = null;
         if (!skinFolder) {
@@ -2132,7 +2170,7 @@
         r.push({ label: 'لون السماء والمطر حسب الوقت والطقس', value: onOff(settings.liveTint !== false), act: function () { settings.liveTint = settings.liveTint === false; saveSettings(); applyTimeTint(); } });
         return r;
       } },
-      { id: 'apps', t: 'التطبيقات', ic: 'grid', sub: 'OK للإخفاء والإظهار · ← → لتغيير المكان', rows: function () {
+      { id: 'apps', t: 'شريط التطبيقات', ic: 'grid', sub: 'OK للإخفاء والإظهار · ← → لتغيير المكان', rows: function () {
         var r = [];
         r.push({ label: 'شكل أيقونات التطبيقات', desc: '', value: settings.iconMode === 'app' ? 'أيقونة التطبيق نفسه' : 'رسمة الواجهة',
           act: function () { settings.iconMode = settings.iconMode === 'app' ? 'skin' : 'app'; saveSettings(); renderApps(); if (window.NX && NX.on()) NX.refresh(true); } });
@@ -2155,38 +2193,9 @@
         apps.forEach(function (a) { r.push({ label: appName(a), value: customIcons[a.pkg] ? 'صورة خاصة' : 'أيقونة الواجهة', act: function () { NXS.close(); openPicker(a.pkg); return false; } }); });
         return r;
       } },
-      { id: 'home', t: 'الشاشة الرئيسية', ic: 'sliders', sub: 'الأزرار والعناصر وأماكنها', rows: function () {
-        var r = [{ head: true, label: 'أزرار الاختصار' }], cur = settings.topTools && settings.topTools.length ? settings.topTools.slice() : (nxOn ? ['search', 'msgs', 'wifi', 'power'] : topToolList());
-        Object.keys(TOP_TOOLS).forEach(function (id) {
-          if (TOP_TOOLS[id][2] && !IS_TV && !PREVIEW) return;
-          if (id === 'cast' && !castOk()) return;
-          r.push({ label: TOP_TOOLS[id][0], value: cur.indexOf(id) >= 0 ? '✓ ظاهر' : 'مخفي', act: function () {
-            var l = settings.topTools && settings.topTools.length ? settings.topTools.slice() : cur.slice(), k = l.indexOf(id);
-            if (k >= 0) l.splice(k, 1); else l.push(id); settings.topTools = l; saveSettings(); renderTopbar(); nav.refresh(); if (window.NX) NX.refresh(true);
-          } });
-        });
-        r.push({ head: true, label: 'اسمك وصورتك (أعلى الشاشة)' });
-        r.push({ label: 'الاسم في أعلى الشاشة', desc: '', value: ownerName() || 'اسم الواجهة', act: function () { NXS.close(); askText('اكتب الاسم الذي يظهر أعلى الشاشة', ownerName(), function (v) { settings.owner = v; saveSettings(); applySkin(); if (window.NX && NX.on()) NX.refresh(true); try { renderOs(); } catch (e) {} toast(v ? 'أصبح الاسم: ' + v : 'أُعيد اسم الواجهة'); publishState(); }); return false; } });
-        r.push({ label: 'صورتك (دائرية، يمين الاسم)', desc: '', value: ownerPic() ? 'صورة مختارة ›' : '›', act: function () { NXS.close(); openPicker('__me'); return false; } });
-        if (customIcons.__me) r.push({ label: 'إزالة صورتك', value: '✕', act: function () { delete customIcons.__me; save('customIcons', customIcons); if (window.NX && NX.on()) NX.refresh(true); try { renderOs(); } catch (e) {} toast('أُزيلت الصورة'); } });
-        r.push({ head: true, label: 'العناصر' });
-        var n = settings.news || {};
-        r.push({ label: 'الأخبار', value: onOff(newsOn()), act: function () { settings.news = Object.assign({}, settings.news || {}, { on: !newsOn() }); saveSettings(); refreshNews(true); } });
-        r.push({ label: 'مصدر الأخبار', value: { auto: 'تلقائي', arabic: 'بي بي سي عربي', club: 'أخبار فريقك' }[n.src || 'auto'], act: function (k) { settings.news = Object.assign({}, settings.news || {}, { src: cycle(['auto', 'arabic', 'club'], n.src || 'auto', k === 'ArrowRight' ? -1 : 1) }); saveSettings(); refreshNews(true); } });
-        r.push({ label: 'نوع الأخبار', desc: '', value: NEWS_CATS[n.cat || 'all'][0], act: function (k) { settings.news = Object.assign({}, settings.news || {}, { cat: cycle(['all', 'general', 'politics', 'sport', 'economy'], n.cat || 'all', k === 'ArrowRight' ? -1 : 1) }); saveSettings(); refreshNews(true); } });
-        r.push({ label: 'تبديل الآية والحديث', desc: '', value: 'كل ' + intervalText(+(settings.wisdomSec || 60)), act: function (k) { settings.wisdomSec = cycle([30, 60, 120, 300, 600], +(settings.wisdomSec || 60), k === 'ArrowRight' ? -1 : 1); saveSettings(); renderWisdom(); if (window.NX && NX.on()) NX.refresh(); } });
-        r.push({ label: 'إظهار حالة الإنترنت', value: onOff(settings.netLabel !== false), act: function () { settings.netLabel = settings.netLabel === false; saveSettings(); renderNetQuality(); } });
-        if (window.NX && NX.on()) {
-          r.push({ head: true, label: 'الودجت والتطبيقات (أماكنها)' });
-          r.push({ label: 'تعديل أماكن الودجت والتطبيقات', desc: '', value: '›', act: function () { NXS.close(); NX.edit(true); return false; } });
-          Object.keys(NX.types).forEach(function (t) { r.push({ label: 'إضافة ودجت: ' + NX.types[t][0], desc: '', value: '＋', act: function () { NXS.close(); NX.addX(t); return false; } }); });
-          NX.extras().forEach(function (x) { r.push({ label: 'حذف الودجت المضاف: ' + NX.types[x.t][0], value: '✕', act: function () { NX.delX(x.id); toast('حُذف الودجت'); NXS.refresh && NXS.refresh(); } }); });
-          r.push({ label: 'إرجاع أماكن هذه الواجهة', desc: '', value: '↺', act: function () { NX.resetPos(); toast('أُعيدت الأماكن الأصلية'); } });
-        } else r.push({ label: 'تعديل أماكن العناصر وأحجامها', desc: '', value: '›', act: function () { NXS.close(); openEdit(); return false; } });
-        r.push({ head: true, label: 'الشكل والتفاعل' });
-        r.push({ label: 'الحركات', value: onOff(settings.motion !== false), act: function () { settings.motion = settings.motion === false; saveSettings(); } });
-        return r.concat(pickRows(function (l) { return /صوت النقر|أيقونات الأعلى|زر المداخل|الوضع الخفيف/.test(l); }));
-      } },
+      { id: 'widgets', t: 'الويدجت', ic: 'sliders', sub: 'العناصر بالشاشة الرئيسية وأماكنها وإضافتها', rows: function () { return homePart(['العناصر', 'الودجت والتطبيقات (أماكنها)']); } },
+      { id: 'toolbar', t: 'شريط الأدوات', ic: 'grid', sub: 'أزرار الأعلى وشكلها واسمك وصورتك', rows: function () { return homePart(['أزرار الاختصار', 'اسمك وصورتك (أعلى الشاشة)']).concat([{ head: true, label: 'شكل الشريط' }]).concat(pickRows(function (l) { return /أيقونات الأعلى|زر المداخل/.test(l); })); } },
+      { id: 'look', t: 'الشكل والحركة', ic: 'star', sub: 'الحركات وصوت النقر والوضع الخفيف', rows: function () { return [{ head: true, label: 'الشكل والتفاعل' }].concat(homePart(['الشكل والتفاعل']).filter(function (r) { return !r.head && !/أيقونات الأعلى|زر المداخل/.test(r.label); })); } },
       { id: 'matches', t: 'المباريات', ic: 'ball', sub: 'المواعيد والفرق والنتيجة', rows: function () {
         var M = mtCfg(), r = [];
         var set = function (o) { settings.mt = Object.assign({}, mtCfg(), o); saveSettings(); mtPush(); };
@@ -2259,6 +2268,7 @@
       { id: 'system', t: 'النظام وحول', ic: 'gear', sub: 'الإصدار والتحديث والأذونات', rows: function () {
         var r = [{ label: 'الإصدار', value: appVersion(), act: function () {} }];
         r = r.concat(pickRows(function (l) { return /الظهور فوق|تحديث التطبيق/.test(l); }).map(function (x) { if (/تحديث التطبيق/.test(x.label)) x.value = update.available ? 'إصدار جديد متوفر!' : appVersion(); return x; }));
+        r.push({ label: 'شاشة «مدير الشاشات» عند التشغيل', desc: 'الاسم اللي يظهر ببداية التشغيل أو بعد زر الهوم', value: onOff(!settings.bootOff), act: function () { settings.bootOff = !settings.bootOff; saveSettings(); toast(settings.bootOff ? 'لن تظهر شاشة «مدير الشاشات» بعد الآن' : 'ستظهر شاشة «مدير الشاشات» عند التشغيل'); } });
         r.push({ label: 'التحديث الليلي', value: onOff(settings.nightUpd !== false), act: function () { settings.nightUpd = settings.nightUpd === false; saveSettings(); } });
         if (settings.nightUpd !== false) {
           r.push({ label: 'يبدأ الساعة', value: hourName(nuFrom()), act: function (k) { settings.nuFrom = (nuFrom() + (k === 'ArrowRight' ? -1 : 1) + 24) % 24; saveSettings(); } });
@@ -3209,8 +3219,10 @@
     if (layer === 'duas') return window.Duas.key(k);
     if (layer === 'pin') return pinKey(k);
     if (layer === 'nxs') return window.NXS.key(k);
+    if (layer === 'nvs') return window.NVS.key(k);
     /* editing the screen but the keys went to a layer that is not showing (nothing open over the home): give them back to the editor */
     if (window.NX && NX.editing && NX.editing() && layer !== 'main' && !document.querySelector('.modal.on') && !(window.NXS && NXS.isOpen && NXS.isOpen()) && !document.body.classList.contains('side-open') && !document.body.classList.contains('hub-on')) { layer = 'main'; }
+    if (window.NV && NV.on() && layer === 'main' && mode === 'normal') { NV.key(k); return; }
     if (window.NX && NX.on() && layer === 'main' && mode === 'normal') {
       /* Right that finds nothing further right (the edge of the screen) opens the side bar */
       var nf0 = k === 'ArrowRight' && window.Side && !NX.editing() ? document.querySelector('#nx .nxi.nxf') : null;
@@ -3278,8 +3290,10 @@
     if (qsOn) { stopQSaver(); return true; }
     if (saverOn) { stopSaver(); return true; }
     if (layer === 'nxs') return window.NXS.tap(t);
+    if (layer === 'nvs') return window.NVS.tap(t);
     var el;
     if (layer === 'main') {
+      if (window.NV && NV.on() && mode === 'normal') return NV.tap(t);
       if (window.NX && NX.on() && mode === 'normal') return NX.tap(t);
       el = up('#content .item'); if (!el) return false;
       var rows = qa('#content .row');
@@ -3523,7 +3537,7 @@
   var nxApi = {
     data: nxData, launch: function (pkg) { launchApp(pkg); }, top: topAct, widget: nxWidget,
     cats: nxsCats, setLayer: function (l) { layer = l; }, getLayer: function () { return layer; }, version: function () { return appVersion(); },
-    skinName: function () { var k = settings.skin || 'classic'; if (window.NX && NX.has(k)) return NX.names[k]; for (var i = 0; i < OS_NAMES.length; i++) if (OS_NAMES[i][0] === k) return OS_NAMES[i][1]; return 'الكلاسيكية'; },
+    skinName: function () { var k = settings.skin || 'classic'; if (window.NV && NV.has(k)) return NV.name(k); if (window.NX && NX.has(k)) return NX.names[k]; for (var i = 0; i < OS_NAMES.length; i++) if (OS_NAMES[i][0] === k) return OS_NAMES[i][1]; return 'الكلاسيكية'; },
     restoreSkin: restoreSkin, refreshNav: function () { nav.refresh(); },
     pos: function () { return settings.nxPos || {}; }, setPos: function (p) { settings.nxPos = p; saveSettings(); },
     extra: function () { return JSON.parse(JSON.stringify(settings.nxExtra || {})); }, setX: function (x) {
@@ -3549,6 +3563,16 @@
       save('appOrder', order); apps = sortApps(apps); renderApps();
     }
   };
+  if (window.NV) NV.init({
+    data: nxData, launch: function (pkg) { launchApp(pkg); }, top: topAct,
+    health: function () { return Date.now() - hw.t > 60000 ? hwRead() : hw.i; },
+    photos: function () { return mine; }, wisdomSec: function () { return settings.wisdomSec; },
+    cfg: function () { return settings.nv || {}; }, setCfg: function (c) { settings.nv = c; saveSettings(); },
+    skin: function () { return settings.skin; }, setSkin: function (id) { settings.skin = id; saveSettings(); applySkin(); publishState(); },
+    all: function (cat) { if (window.NXS) NXS.open(cat); }, toast: function (t) { toast(t); }, setLayer: function (l) { layer = l; }, getLayer: function () { return layer; },
+    refreshNav: function () { nav.refresh(); }, hijri: function (k) { var r = pickRows(function (l) { return /التاريخ الهجري/.test(l); })[0]; if (r && k) r.act(k); r = pickRows(function (l) { return /التاريخ الهجري/.test(l); })[0]; return r ? r.value : ''; },
+    openPhotos: function () { closeModal(); openBgSources(); }, appsOrder: function () { if (window.NXS) NXS.open('apps'); }
+  });
   if (window.NXS) NXS.init(nxApi);
   if (window.NX) { NX.init(nxApi); applySkin(); }
   /* the online library: the catalogue is refreshed in the background, and what is downloaded is kept up to date */

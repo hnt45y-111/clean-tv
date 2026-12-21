@@ -143,3 +143,20 @@ body.touch #nx .nxi, body.touch #nxs .xs-cat, body.touch #nxs .xs-row { cursor: 
 #nxs .hw-gi span { display: block; font-size: 19px; color: var(--s-ink2); margin-top: 8px; line-height: 1.5; }
 #nxs .hw-sd.run .hw-gg .v { animation: hwPulse 1.2s ease-in-out infinite; }
 @keyframes hwPulse { 50% { opacity: .55; } }
+
+/* folders: the first page of the settings */
+#nxs .xs-grid { display: none; }
+#nxs.root .xs-body { display: none; }
+#nxs.root .xs-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; padding: 40px 64px 0; }
+#nxs .xs-fold { height: 196px; border-radius: var(--s-r, 22px); background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.08); padding: 24px 26px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; position: relative; overflow: hidden; transition: transform .18s ease, background-color .18s ease; }
+body.s-light #nxs .xs-fold { background: rgba(0,0,0,.05); border-color: rgba(0,0,0,.08); }
+#nxs .xs-fold .xs-fi { position: absolute; top: 22px; right: 24px; width: 72px; height: 72px; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.08); color: var(--s-acc); }
+#nxs .xs-fold b { font-size: 30px; color: var(--s-ink); }
+#nxs .xs-fold small { font-size: 18px; color: var(--s-ink2); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nxs .xs-fold.f { background: var(--s-ink); border-color: var(--s-ink); transform: scale(1.04); }
+#nxs .xs-fold.f b, #nxs .xs-fold.f small { color: var(--s-bg); }
+#nxs .xs-fold.f .xs-fi { background: var(--s-acc); color: var(--s-on-acc, #fff); }
+/* inside a folder: only its options (and the live picture); «رجوع» goes back to the folders */
+#nxs .xs-body { grid-template-columns: 820px 1fr; }
+#nxs .xs-rail { display: none; }
+#nxs.nopv .xs-body { grid-template-columns: 1100px; }
