@@ -91,11 +91,13 @@
   }
   function srcText(w) {
     if (w.kind === 'ayah') return String(w.src).replace(/\s*-\s*الآية\s*/, ' • ');
-    return String(w.src).replace(/\s*\(ع\)/g, ' عليه السلام').replace(/\s*\(ص\)/g, ' صلى الله عليه وآله').replace(/^أمير المؤمنين\s+/, '');
+    return String(w.src).replace(/\s*\(ع\)/g, ' ' + peace(String(w.src))).replace(/\s*\(ص\)/g, ' صلى الله عليه وآله').replace(/^أمير المؤمنين\s+/, '');
   }
+  /* «عليها السلام» for the ladies of the household */
+  function peace(name) { return /السيدة|فاطمة|الزهراء|زينب|خديجة|المعصومة|أم البنين|نرجس/.test(name) && !/الإمام|النبي/.test(name) ? 'عليها السلام' : 'عليه السلام'; }
   function splitOcc(name) {
     var m = /^(.*?)\s*\((ع|عج|ص)\)\s*$/.exec(name); if (!m) return [name, ''];
-    return [m[1], m[2] === 'ص' ? 'صلى الله عليه وآله' : m[2] === 'عج' ? 'عجّل الله فرجه' : 'عليه السلام'];
+    return [m[1], m[2] === 'ص' ? 'صلى الله عليه وآله' : m[2] === 'عج' ? 'عجّل الله فرجه' : peace(m[1])];
   }
   function fill() {
     if (!svg || !api) return;
@@ -124,7 +126,7 @@
       setT('odate', arNum(o0.date)); setT('oname', sp[0]); setT('osub', sp[1]);
       setT('olabel', /^اليوم/.test(o0.left || '') ? 'مناسبة اليوم' : 'المناسبة القادمة');
       var dm = arNum(o0.date).split(' '); setT('oday', dm[0] || ''); setT('omon', dm.slice(1).join(' '));
-      for (var j = 0; j < 3; j++) { var oj = oc[j]; setT('od' + j, oj ? arNum(oj.date) : ''); setT('on' + j, oj ? oj.name.replace(/\s*\(ع\)/, ' عليه السلام') : ''); }
+      for (var j = 0; j < 3; j++) { var oj = oc[j]; setT('od' + j, oj ? arNum(oj.date) : ''); setT('on' + j, oj ? oj.name.replace(/\s*\(ع\)/, ' ' + peace(oj.name)) : ''); }
       var mon = arNum(o0.date).split(' ').slice(1).join(' '); setT('otitle', mon ? 'مناسبات ' + mon : 'المناسبات');
     }
     photos(c);
@@ -179,7 +181,7 @@
       row.sig = sig; row.n = list.length;
       appsEl.innerHTML = '<i class="nvdiv"></i>' + list.map(function (a) {
         var ic = a.custom || a.icon;
-        return '<div class="nva" data-pkg="' + esc(a.pkg) + '" style="top:' + (m.apps.y * K - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px"><div class="nvz"><div class="nvi" style="height:' + sz.toFixed(1) + 'px' + (ic ? '' : ';background:' + esc(a.color || '#445')) + '">' +
+        return '<div class="nva" data-pkg="' + esc(a.pkg) + '" style="top:' + (m.apps.y * K - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px"><div class="nvz"><div class="nvi" style="height:' + sz.toFixed(1) + 'px' + (ic && !/^__/.test(a.pkg) ? '' : ';background:' + esc(a.color || '#445')) + '">' +
           (ic ? '<img src="' + esc(ic) + '" alt="">' : '<b>' + esc((a.label || '?').charAt(0)) + '</b>') + '</div>' +
           (c.names ? '<span style="color:' + m.lbl.fill + ';font-size:' + (m.lbl.fs * K).toFixed(1) + 'px;width:' + (100 * K).toFixed(1) + 'px;margin-right:' + ((sz - 100 * K) / 2).toFixed(1) + 'px">' + esc(a.label) + '</span>' : '') + '</div></div>';
       }).join('');
