@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Familya.Orange" parent="Theme.Familya">
+        <item name="android:windowBackground">@drawable/splash_orange</item>
+        <item name="android:windowSplashScreenBackground">#F3813C</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_name</item>
+    </style>
+    <style name="Theme.Familya.Blue" parent="Theme.Familya">
+        <item name="android:windowBackground">@drawable/splash_blue</item>
+        <item name="android:windowSplashScreenBackground">#4B93F4</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_name</item>
+    </style>
+    <style name="Theme.Familya.Pink" parent="Theme.Familya">
+        <item name="android:windowBackground">@drawable/splash_pink</item>
+        <item name="android:windowSplashScreenBackground">#F36DA7</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/splash_name</item>
+    </style>
+</resources>

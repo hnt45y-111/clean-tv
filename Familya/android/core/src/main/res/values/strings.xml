@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="back">رجوع</string>
+    <string name="am">صباحاً</string>
+    <string name="pm">مساءً</string>
+    <string name="and">%1$s و%2$s</string>
+    <string name="just_now">الآن</string>
+    <string name="ago">قبل %s</string>
+    <string name="today">اليوم</string>
+    <string name="yesterday">أمس</string>
+    <plurals name="minutes" tools:ignore="ImpliedQuantity">
+        <item quantity="zero">%s دقيقة</item>
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%s دقائق</item>
+        <item quantity="many">%s دقيقة</item>
+        <item quantity="other">%s دقيقة</item>
+    </plurals>
+    <plurals name="hours" tools:ignore="ImpliedQuantity">
+        <item quantity="zero">%s ساعة</item>
+        <item quantity="one">ساعة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">%s ساعات</item>
+        <item quantity="many">%s ساعة</item>
+        <item quantity="other">%s ساعة</item>
+    </plurals>
+    <plurals name="days" tools:ignore="ImpliedQuantity">
+        <item quantity="zero">%s يوم</item>
+        <item quantity="one">يوم</item>
+        <item quantity="two">يومين</item>
+        <item quantity="few">%s أيام</item>
+        <item quantity="many">%s يوماً</item>
+        <item quantity="other">%s يوم</item>
+    </plurals>
+    <plurals name="left" tools:ignore="ImpliedQuantity">
+        <item quantity="zero">دقيقة باقية اليوم</item>
+        <item quantity="one">دقيقة باقية اليوم</item>
+        <item quantity="two">دقيقتان باقيتان اليوم</item>
+        <item quantity="few">دقائق باقية اليوم</item>
+        <item quantity="many">دقيقة باقية اليوم</item>
+        <item quantity="other">دقيقة باقية اليوم</item>
+    </plurals>
+    <string-array name="weekdays">
+        <item>الأحد</item>
+        <item>الاثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+        <item>السبت</item>
+    </string-array>
+    <string-array name="weekdays_short">
+        <item>ح</item>
+        <item>ن</item>
+        <item>ث</item>
+        <item>ر</item>
+        <item>خ</item>
+        <item>ج</item>
+        <item>س</item>
+    </string-array>
+    <string name="axis_h">%s س</string>
+    <string name="axis_m">%s د</string>
+    <string name="err_net">لا يوجد اتصال بالإنترنت. حاول مرة ثانية.</string>
+    <string name="err_server">حدث خطأ. حاول بعد قليل.</string>
+    <string name="err_wrong">البريد أو كلمة المرور غير صحيحة.</string>
+    <string name="err_oldpass">كلمة المرور غير صحيحة.</string>
+    <string name="err_taken">هذا البريد مسجّل من قبل.</string>
+    <string name="err_email">اكتب البريد الإلكتروني كاملاً.</string>
+    <string name="err_password">كلمة المرور 8 أحرف أو أكثر.</string>
+    <string name="err_code">الرمز غير صحيح أو انتهت مدته.</string>
+    <string name="err_slow">محاولات كثيرة. انتظر ربع ساعة ثم حاول.</string>
+    <string name="err_full">وصلت إلى العدد الأقصى.</string>
+    <string name="err_missing">املأ الحقول المطلوبة.</string>
+    <string name="err_owner">هذا الأمر لصاحب العائلة فقط.</string>
+    <string name="err_signin">انتهى الدخول من هذا الجهاز. ادخل مرة ثانية.</string>
+</resources>

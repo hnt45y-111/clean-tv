@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="am">am</string>
+    <string name="pm">pm</string>
+    <string name="and">%1$s %2$s</string>
+    <string name="just_now">now</string>
+    <string name="ago">%s ago</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <plurals name="minutes">
+        <item quantity="one">%s minute</item>
+        <item quantity="other">%s minutes</item>
+    </plurals>
+    <plurals name="hours">
+        <item quantity="one">%s hour</item>
+        <item quantity="other">%s hours</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%s day</item>
+        <item quantity="other">%s days</item>
+    </plurals>
+    <plurals name="left">
+        <item quantity="one">minute left today</item>
+        <item quantity="other">minutes left today</item>
+    </plurals>
+    <string-array name="weekdays">
+        <item>Sunday</item>
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+    </string-array>
+    <string-array name="weekdays_short">
+        <item>Sun</item>
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+    </string-array>
+    <string name="axis_h">%s h</string>
+    <string name="axis_m">%s min</string>
+    <string name="err_net">No internet connection. Try again.</string>
+    <string name="err_server">Something went wrong. Try again soon.</string>
+    <string name="err_wrong">The email or the password is wrong.</string>
+    <string name="err_oldpass">The password is not correct.</string>
+    <string name="err_taken">This email is already registered.</string>
+    <string name="err_email">Enter the full email address.</string>
+    <string name="err_password">The password needs 8 characters or more.</string>
+    <string name="err_code">The code is wrong or no longer valid.</string>
+    <string name="err_slow">Too many tries. Wait 15 minutes.</string>
+    <string name="err_full">You have reached the maximum number.</string>
+    <string name="err_missing">Fill in the required fields.</string>
+    <string name="err_owner">Only the owner of the family can do this.</string>
+    <string name="err_signin">This phone is signed out. Sign in again.</string>
+</resources>

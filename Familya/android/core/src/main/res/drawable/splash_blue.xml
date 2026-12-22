@@ -1,0 +1,9 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:angle="315" android:startColor="#6CB8FF" android:endColor="#2A6FEA" />
+        </shape>
+    </item>
+    <item android:bottom="110dp" android:drawable="@drawable/splash_mark" android:gravity="center" />
+    <item android:top="170dp" android:drawable="@drawable/splash_name" android:gravity="center" />
+</layer-list>

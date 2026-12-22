@@ -148,6 +148,11 @@ test("pairing: code works once, only for its child, a new phone replaces the old
   const f = await family();
   assertEquals([f.state.name, f.state.gender, f.state.tz], ["يوسف", "boy", "Asia/Baghdad"]);
   assert(f.state.live.topic.startsWith("familya-") && f.state.live.url.startsWith("ws://"));
+  await call("sync", { base: true, apps: [{ pkg: "com.one", label: "One" }, { pkg: "com.two", label: "Two" }] }, f.kid);
+  await call("app-set", { child: f.child, pkg: "com.one", mode: "no", study: false }, f.admin);
+  await call("sync", { apps: [{ pkg: "com.new", label: "New" }] }, f.kid);
+  const since = (await call("state", {}, f.admin)).children[0].phone.since;
+  assert(Math.abs(since - Date.now()) < 60_000);
   const a = await call("pair-code", { child: f.child }, f.admin), b = await call("pair-code", { child: f.child }, f.admin);
   assertEquals((await call("pair", { code: a.code })).error, "code", "a newer code replaces the older one");
   const arabic = b.code.replace(/\d/g, (d: string) => String.fromCharCode(0x660 + Number(d)));
@@ -156,6 +161,12 @@ test("pairing: code works once, only for its child, a new phone replaces the old
   assertEquals((await call("pair", { code: b.code })).error, "code");
   assertEquals((await call("sync", {}, f.kid)).error, "gone");
   assertEquals((await call("sync", {}, again.token)).http, 200);
+  // the new phone starts with its own apps; an app chosen before keeps its rule when it is there again
+  const s = await call("state", {}, f.admin);
+  assert(s.children[0].phone.since > since && s.requests.length === 0);
+  assertEquals((await call("apps", { child: f.child }, f.admin)).apps, []);
+  assertEquals((await call("sync", { base: true, apps: [{ pkg: "com.one", label: "One" }] }, again.token)).apps.no, ["com.one"]);
+  assertEquals((await call("apps", { child: f.child }, f.admin)).apps.map((x: Any) => x.pkg), ["com.one"]);
   for (let i = 0; i < 12; i++) await call("pair", { code: "1111111" + (i % 10) });
   assertEquals((await call("pair", { code: "22222222" })).error, "slow");
 });
@@ -282,6 +293,17 @@ test("places: asked for, stored, limited to real coordinates", async () => {
   assertEquals(p.length, 1);
   assertEquals([p[0].lat, p[0].lon, p[0].acc, Math.abs(p[0].at - now) < 2], [33.31, 44.36, 12, true]);
   assertEquals((await call("state", {}, f.admin)).children[0].place.lat, 33.31);
+});
+
+test("the supervisor's code on the phone: minutes given there and the lock opened there reach the server", async () => {
+  const f = await family(), id = crypto.randomUUID(), now = Date.now();
+  await call("lock", { child: f.child, on: true }, f.admin);
+  const at = (await call("sync", {}, f.kid)).lock.at;
+  assert((await call("sync", { unlock: at - 1 }, f.kid)).lock, "an older lock says nothing about this one");
+  const s = await call("sync", { unlock: at, grants: [{ id, min: 30, at: now }, { id, min: 30, at: now }, { id: "x", min: 5, at: now }, { id: crypto.randomUUID(), min: 5000, at: now }] }, f.kid);
+  assertEquals([s.lock, s.grants.map((g: Any) => g.min)], [null, [30]]);
+  await call("sync", { grants: [{ id, min: 30, at: now }] }, f.kid);
+  assertEquals((await call("state", {}, f.admin)).children[0].grants.length, 1);
 });
 
 test("status and log from the phone: only known values are kept", async () => {

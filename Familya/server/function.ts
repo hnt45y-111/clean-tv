@@ -226,11 +226,12 @@ async function adminState(me: Row, since = 0) {
     sql`select tz from familya_families where id = ${f}`,
     sql`select id, name, email, owner from familya_admins where family_id = ${f} order by created_at`,
     sql`select c.id, c.name, c.gender, c.policy, c.lock, c.want, c.secret, c.status, (extract(epoch from c.status_at) * 1000)::float8 as "statusAt",
-        case when d.id is null then null else jsonb_build_object('model', d.model, 'android', d.android, 'app', d.app, 'seen', (extract(epoch from d.last_seen) * 1000)::float8) end as phone,
+        case when d.id is null then null else jsonb_build_object('model', d.model, 'android', d.android, 'app', d.app, 'since', (extract(epoch from d.created_at) * 1000)::float8, 'seen', (extract(epoch from d.last_seen) * 1000)::float8) end as phone,
         (select jsonb_build_object('at', (extract(epoch from p.at) * 1000)::float8, 'lat', p.lat, 'lon', p.lon, 'acc', p.acc) from familya_places p where p.child_id = c.id order by p.at desc limit 1) as place,
         coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'min', g.minutes, 'at', (extract(epoch from g.at) * 1000)::float8) order by g.at) from familya_grants g where g.child_id = c.id and g.at > now() - interval '2 days'), '[]') as grants
       from familya_children c left join familya_devices d on d.child_id = c.id where c.family_id = ${f} order by c.created_at`,
-    sql`select r.id, r.child_id as child, r.kind, r.minutes as min, r.pkg, r.label, r.note, (extract(epoch from r.created_at) * 1000)::float8 as at
+    sql`select r.id, r.child_id as child, r.kind, r.minutes as min, r.pkg, r.label, r.note, (extract(epoch from r.created_at) * 1000)::float8 as at,
+        (select a.mode = 'wait' from familya_apps a where a.child_id = r.child_id and a.pkg = r.pkg) as fresh
       from familya_requests r where r.family_id = ${f} and r.state = 'wait' order by r.created_at desc limit 50`,
     sql`select id::float8 as id, child_id as child, (extract(epoch from at) * 1000)::float8 as at, kind, data from familya_events where family_id = ${f} and id > ${since} order by id desc limit 60`,
     sql`select coalesce(max(id), 0)::float8 as id from familya_events where family_id = ${f}`,
@@ -339,6 +340,10 @@ const open: Record<string, Handler> = {
       await t`delete from familya_devices where child_id = ${c.child_id}`;
       const token = await newPhone(t, c.family_id, { child: c.child_id }, d);
       await t`update familya_children set status = null, status_at = null, want = '{}' where id = ${c.child_id}`;
+      // the new phone sends its own list of apps; what was chosen for an app stays
+      await t`update familya_apps set gone = true where child_id = ${c.child_id}`;
+      await t`delete from familya_apps where child_id = ${c.child_id} and mode = 'wait'`;
+      await t`delete from familya_requests where child_id = ${c.child_id} and state = 'wait'`;
       await event(t, c.family_id, c.child_id, "paired", { model: d.model });
       return { token, family: c.family_id, child: c.child_id };
     });
@@ -559,9 +564,9 @@ const supervisor: Record<string, Act> = {
 
 // ---- actions of a child's phone -----------------------------------------------------------------
 // what a phone may write to the log
-const FROM_PHONE = new Set(["up", "off", "on", "code", "clock", "guard", "app-del"]);
+const FROM_PHONE = new Set(["up", "off", "on", "code", "clock", "guard", "app-del", "soon"]);
 // these are shown to the supervisor at once
-const LOUD = new Set(["off", "on", "code", "clock"]);
+const LOUD = new Set(["off", "on", "code", "clock", "soon"]);
 
 function status(v: unknown): Row {
   const s = (v && typeof v === "object" ? v : {}) as Row, num = (x: unknown, hi: number) => (typeof x === "number" && x >= 0 && x <= hi ? Math.round(x) : null);
@@ -585,8 +590,10 @@ const kid: Record<string, Act> = {
     const places = list(b.places, 60).filter((p) => typeof p.lat === "number" && Math.abs(p.lat) <= 90 && typeof p.lon === "number" && Math.abs(p.lon) <= 180 && typeof p.at === "number" && p.at > now - 7 * 864e5 && p.at < now + 6e5);
     const events = list(b.events, 40).filter((e) => FROM_PHONE.has(e.kind) && typeof e.at === "number" && e.at > now - 7 * 864e5 && e.at < now + 6e5);
     const apps = list(b.apps, 60).filter((a) => isPkg(a.pkg) && typeof a.label === "string");
+    // minutes a supervisor gave on the phone itself, with their code
+    const grants = list(b.grants, 20).filter((g) => typeof g.id === "string" && UUID.test(g.id) && Number.isInteger(g.min) && g.min >= 1 && g.min <= 600 && typeof g.at === "number" && g.at > now - 2 * 864e5 && g.at < now + 6e5);
     const gone = (Array.isArray(b.gone) ? b.gone : []).filter(isPkg).slice(0, 200);
-    let loud = b.tell === true || events.some((e) => LOUD.has(e.kind));
+    let loud = b.tell === true || grants.length > 0 || events.some((e) => LOUD.has(e.kind));
     await sql.begin(async (t) => {
       if (b.status) await t`update familya_children set status = ${t.json(status(b.status))}, status_at = now() where id = ${me.id}`;
       if (b.phone) {
@@ -599,6 +606,9 @@ const kid: Record<string, Act> = {
         await t`insert into familya_usage ${t(rows)} on conflict (child_id, day, pkg) do update set sec = greatest(familya_usage.sec, excluded.sec)`;
       }
       if (places.length) await t`insert into familya_places ${t(places.map((p) => ({ child_id: me.id, at: new Date(p.at), lat: p.lat, lon: p.lon, acc: typeof p.acc === "number" && p.acc >= 0 ? Math.min(p.acc, 1e5) : null })))}`;
+      for (const g of grants) await t`insert into familya_grants (id, child_id, minutes, at) values (${g.id}, ${me.id}, ${g.min}, ${new Date(g.at)}) on conflict do nothing`;
+      // the lock was opened on the phone with the code; a newer lock stays
+      if (typeof b.unlock === "number") await t`update familya_children set lock = null where id = ${me.id} and (lock->>'at')::float8 <= ${b.unlock}`;
       for (const e of events) {
         const d = (e.data && typeof e.data === "object" ? e.data : {}) as Row, data: Row = {};
         for (const k of ["what", "label", "use"]) if (typeof d[k] === "string") data[k] = text(d[k], 60, 0);

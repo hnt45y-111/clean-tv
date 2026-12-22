@@ -1,0 +1,32 @@
+plugins {
+    alias(libs.plugins.library)
+    alias(libs.plugins.kotlin)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.serialization)
+}
+android {
+    namespace = "com.familya.core"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
+    defaultConfig { minSdk = 26 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    testOptions { unitTests.isIncludeAndroidResources = true }
+}
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+dependencies {
+    api(platform(libs.compose.bom))
+    api(libs.compose.ui)
+    api(libs.compose.foundation)
+    api(libs.activity)
+    api(libs.core)
+    api(libs.lifecycle)
+    api(libs.coroutines)
+    api(libs.serialization)
+    api(libs.okhttp)
+    testImplementation(libs.junit)
+    testImplementation(libs.okhttp.server)
+}
