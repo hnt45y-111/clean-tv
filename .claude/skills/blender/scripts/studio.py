@@ -125,6 +125,11 @@ def text(body, mat, font, size=1.0, depth=0.15, bevel=0.02, location=(0, 0, 0)):
     for contour in path.contours:
         pts = []  # [point, left handle, right handle]
         for verb, p in contour.segments:
+            if p and p[-1] is None:  # a contour of curves only (an "o"): it starts half way between two control points
+                (a, b), (d, e) = p[0], p[-2]
+                p = [*p[:-1], ((a + d) / 2, (b + e) / 2)]
+                verb = "qCurveTo"
+                pts = [[Vector((p[-1][0] - off, p[-1][1], 0))] * 3]
             p = [Vector((a - off, b, 0)) for a, b in p]
             if verb == "moveTo":
                 pts.append([p[0], p[0], p[0]])
