@@ -509,6 +509,7 @@ const supervisor: Record<string, Act> = {
   async me(me, b) {
     const name = text(b.name ?? me.name, 30);
     await sql`update familya_admins set name = ${name} where id = ${me.id}`;
+    me.name = name;
     if (b.tz !== undefined) await sql`update familya_families set tz = ${zone(b.tz)} where id = ${me.family_id}`;
     const kids = b.tz === undefined ? [] : await sql`select topic from familya_devices where family_id = ${me.family_id} and child_id is not null`;
     after(wake(kids), wakeAdmins(me.family_id, me.device));
@@ -525,6 +526,18 @@ const supervisor: Record<string, Act> = {
       await t`update familya_admins set pass_hash = ${hash} where id = ${me.id}`;
       await t`delete from familya_devices where admin_id = ${me.id} and id <> ${me.device}`;
     });
+  },
+  // the recovery code is shown only once; whoever lost it gets a new one with the password
+  async recovery(me, b) {
+    const tries: Try[] = [["pass:" + me.id, 10]];
+    await guard(tries);
+    if (!await checkPass(digits(String(b.password ?? "").normalize("NFC")), me.pass_hash)) {
+      await missed(tries);
+      throw new Fail("wrong", 403);
+    }
+    const recovery = newRecovery();
+    await sql`update familya_admins set recovery_hash = ${await recoveryHash(recovery)} where id = ${me.id}`;
+    return { recovery };
   },
   async logout(me) {
     await sql`delete from familya_devices where id = ${me.device}`;
@@ -647,10 +660,15 @@ const kid: Record<string, Act> = {
 };
 
 // ---- entry --------------------------------------------------------------------------------------
+const ASKS = new Set(["state", "places", "apps", "icons", "report", "log", "pair-code", "locate", "invite", "password", "recovery", "logout", "account-delete"]);
 const LOST = /CONNECTION_|CONNECT_TIMEOUT|ECONNRESET|EPIPE/;
 async function run(req: Request, act: string, b: Row, ip: string) {
   if (Object.hasOwn(open, act)) return open[act](req, b, ip);
-  if (Object.hasOwn(supervisor, act)) return supervisor[act](await admin(req), b);
+  if (Object.hasOwn(supervisor, act)) {
+    const me = await admin(req), r = await supervisor[act](me, b) as Row | undefined;
+    // an action that changes something answers with the new state, so the app does not have to ask again
+    return ASKS.has(act) ? r : { ok: true, ...r, state: await adminState(me, typeof b.since === "number" ? b.since : 0) };
+  }
   if (Object.hasOwn(kid, act)) return kid[act](await child(req), b);
   throw new Fail("missing", 404);
 }

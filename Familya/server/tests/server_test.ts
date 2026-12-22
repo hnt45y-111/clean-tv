@@ -34,8 +34,10 @@ globalThis.addEventListener("unload", () => {
   } catch { /* already stopped */ }
 });
 
+// other addresses in every run, so the limits on guessing do not remember the run before
+const NET = `10.${crypto.getRandomValues(new Uint8Array(2)).join(".")}`;
 let ip = 1;
-async function call(act: string, body: Any = {}, token = "", from = `10.0.0.${ip}`): Promise<Any> {
+async function call(act: string, body: Any = {}, token = "", from = `${NET}.${ip}`): Promise<Any> {
   const r = await fetch(URL_ + act, { method: "POST", headers: { "x-token": token, "x-forwarded-for": from }, body: typeof body === "string" ? body : JSON.stringify(body) });
   return { ...(await r.json()), http: r.status };
 }
@@ -90,7 +92,7 @@ test("account: guessing is slowed down, other addresses still work", async () =>
   await call("signup", { email, password: "password-1", name: "x" });
   for (let i = 0; i < 8; i++) assertEquals((await call("login", { email, password: "wrong" + i })).error, "wrong");
   assertEquals((await call("login", { email, password: "password-1" })).error, "slow");
-  assertEquals((await call("login", { email, password: "password-1" }, "", "10.9.9.9")).http, 200);
+  assertEquals((await call("login", { email, password: "password-1" }, "", `${NET}.250`)).http, 200);
 });
 
 test("account: recovery code works once and signs the other phones out", async () => {
@@ -101,7 +103,11 @@ test("account: recovery code works once and signs the other phones out", async (
   assertEquals((await call("state", {}, f.admin)).http, 401);
   assertEquals((await call("state", {}, r.token)).children.length, 1);
   assertEquals((await call("recover", { email: f.email, code: f.recovery, password: "password-3" })).error, "code");
-  assertEquals((await call("login", { email: f.email, password: "password-2" })).http, 200);
+  assertEquals((await call("recovery", { password: "password-9" }, r.token)).error, "wrong");
+  const again = await call("recovery", { password: "password-2" }, r.token);
+  assertEquals((await call("recover", { email: f.email, code: r.recovery, password: "password-3" })).error, "code", "a new code replaces the old one");
+  assert((await call("recover", { email: f.email, code: again.recovery, password: "password-3" })).token);
+  assertEquals((await call("login", { email: f.email, password: "password-3" })).http, 200);
 });
 
 test("account: change password, sign out, delete", async () => {
@@ -175,8 +181,9 @@ test("rules: saved, checked, logged, and the child is woken", async () => {
   p.limit.min = [60, 60, 60, 60, 60, 90, 1440];
   p.sleep.days[5] = null;
   p.web.block = ["example.com", "example.com"];
-  const { topics } = await wakes(() => call("rules", { child: f.child, policy: p }, f.admin));
+  const { r, topics } = await wakes(() => call("rules", { child: f.child, policy: p }, f.admin));
   assert(topics.includes(f.state.live.topic));
+  assertEquals(r.state.children[0].policy.limit.min[6], 1440, "the answer carries the new state");
   const s = await call("sync", {}, f.kid);
   assertEquals([s.policy.limit.min[6], s.policy.sleep.days[5], s.policy.web.block], [1440, null, ["example.com"]]);
   const log = (await call("log", {}, f.admin)).events;
@@ -320,7 +327,8 @@ test("limits and broken input", async () => {
   assertEquals((await call("lock", { child: "' or 1=1", on: true }, f.admin)).error, "invalid");
   assertEquals((await call("sync", "x".repeat(1_000_000), f.kid)).http, 413);
   assertEquals((await call("me", { tz: "Nowhere/None" }, f.admin)).error, "invalid");
-  await call("me", { name: "سارة", tz: "Europe/London" }, f.admin);
+  const renamed = await call("me", { name: "سارة", tz: "Europe/London" }, f.admin);
+  assertEquals([renamed.state.me.name, renamed.state.tz], ["سارة", "Europe/London"]);
   assertEquals((await call("sync", {}, f.kid)).tz, "Europe/London");
 });
 
