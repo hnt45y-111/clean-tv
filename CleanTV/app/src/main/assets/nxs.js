@@ -82,7 +82,8 @@
       var kids = $('stage').children;
       for (var i = 0; i < kids.length; i++) {
         var k = kids[i]; if (SKIP[k.id] || (k.classList && k.classList.contains('modal'))) continue;
-        var cl = k.cloneNode(true); frag.appendChild(cl);
+        var cl; if (k.id === 'nv' && window.NV) { cl = k.cloneNode(false); cl.innerHTML = NV.snapshot(); } else cl = k.cloneNode(true);
+        frag.appendChild(cl);
       }
       box.innerHTML = ''; box.appendChild(frag);
     }, 140);

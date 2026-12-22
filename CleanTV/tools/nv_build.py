@@ -116,7 +116,9 @@ for ph in sorted(used_photos | {'emerald', 'ivory', 'flower', 'balloon'}):
     b = kit['images'][ph]; fn = OUT + 'img/%s.jpg' % ph; open(fn, 'wb').write(base64.b64decode(b.split(',', 1)[1]))
     try:
         from PIL import Image
-        Image.open(fn).convert('RGB').save(fn, quality=84, optimize=True, progressive=True)
+        im = Image.open(fn).convert('RGB')
+        if ph not in used_photos: im.thumbnail((900, 500), Image.LANCZOS)   # only a card of the gallery: no bigger than it is shown
+        im.save(fn, quality=84, optimize=True)   # baseline: quicker to open on a TV than progressive
     except Exception as e: print('kept original', ph, e)
 js = '/* الواجهات الجديدة: قوالب الشاشات الخمس من ملف الطبقات (TV-Studio). يبنيها tools/nv_build.py ولا تُعدَّل يدوياً. */\n'
 js += 'window.NV_SVG = ' + json.dumps(out, ensure_ascii=False) + ';\nwindow.NV_META = ' + json.dumps(meta, ensure_ascii=False) + ';\n'

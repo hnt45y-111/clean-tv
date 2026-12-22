@@ -34,8 +34,10 @@
   function cyc(list, v, dir) { var i = 0; for (var j = 0; j < list.length; j++) if (list[j][0] === v) i = j; i = (i + dir + list.length) % list.length; return list[i][0]; }
   function nameOf(list, v) { for (var j = 0; j < list.length; j++) if (list[j][0] === v) return list[j][1]; return list[0][1]; }
   function onOff(v) { return v ? 'مفعّل' : 'متوقف'; }
-  function set(k, v) { W[k] = v; NV.setTemp(W); }
-  function setIn(o, k, v) { var x = {}; for (var a in W[o]) x[a] = W[o][a]; x[k] = v; W[o] = x; NV.setTemp(W); }
+  /* the change shows on the home at once; when this page hides the home it waits for the page to close */
+  function live() { NV.setTemp(W, layout === 'tabs'); }
+  function set(k, v) { W[k] = v; live(); }
+  function setIn(o, k, v) { var x = {}; for (var a in W[o]) x[a] = W[o][a]; x[k] = v; W[o] = x; live(); }
   /* ---------- the options (one place for every setting; all three layouts read these) ---------- */
   function sections() {
     var A = api();
@@ -97,20 +99,53 @@
     }).join('') + '</div>';
   }
   function strip() {
-    var d = api().data(), l = (d.apps || []).slice(0, 7 + Math.max(0, W.extraN));
+    var d = NV.data(), l = (d.apps || []).slice(0, 7 + Math.max(0, W.extraN));
     return '<div class="vprev"><div class="vpl">' + ic('eye', 26) + ' معاينة</div><div class="vstrip">' + l.map(function (a, i) {
       var ex = i >= 7, img = a.custom || a.icon;
       return (i === 7 && W.divider !== false ? '<i class="vdv"></i>' : '') + '<div class="vsa' + (ex ? ' ex' : '') + '" style="' + (ex ? 'opacity:' + W.extraOp / 100 : '') + '">' + (img ? '<img src="' + esc(img) + '" alt="">' : '<b>' + esc((a.label || '?').charAt(0)) + '</b>') + (W.names !== false ? '<span>' + esc(a.label) + '</span>' : '') + '</div>';
     }).join('') + '</div></div>';
   }
+  /* what the page is made of: while it stays the same, a key only moves the highlight or rewrites the rows that changed */
+  function shape() { return [layout, st.tab, st.sec, !!st.fontOnly, NV.cur()].join('|'); }
+  function vals() { return JSON.stringify(W) + '|' + api().hijri(); }
+  function mark() {
+    var it = (st.items || [])[st.ri], R = st.z === 'row', on = {
+      'data-i': R ? st.ri : -1, 'data-tab': st.z === 'tab' ? st.tab : -1, 'data-ft': st.z === 'ft' ? st.fz : -1,
+      'data-g': st.z === 'gal' || (R && it && it.gallery) ? st.gi : -1, 'data-sec': R ? st.ri : -1, 'data-tile': R ? st.ri - 1 : -1 };
+    for (var a in on) { var l = el.querySelectorAll('[' + a + ']'); for (var i = 0; i < l.length; i++) l[i].classList.toggle('f', +l[i].getAttribute(a) === on[a]); }
+  }
+  function patch() {
+    var s = sections()[layout === 'tabs' ? st.tab : st.sec]; if (!s) return;
+    var rows = s.rows.filter(function (r) { return r.k !== 'strip' && !(r.k && layout === 'preview') && !(st.fontOnly && r.t !== 'حجم الخط'); });
+    st.items = rows.map(function (r) { return r.k === 'gallery' ? { gallery: 1 } : r; });
+    rows.forEach(function (r, i) { var e = el.querySelector('[data-i="' + i + '"]'); if (!e || r.k) return; var t = document.createElement('div'); t.innerHTML = rowHtml(r, i, false); e.innerHTML = t.firstChild.innerHTML; });
+    var pv = el.querySelector('.vprev'); if (pv) pv.outerHTML = strip();
+    if (layout === 'preview') shotSoon();
+  }
+  var tbT = null;
+  function update() {
+    var sh = shape(), v = vals();
+    clearTimeout(tbT);
+    if (sh !== st.sh) {
+      /* running along the tabs: the tab lights up at once, its page is drawn when the remote rests on it */
+      if (layout === 'tabs' && st.z === 'tab') {
+        var l = el.querySelectorAll('[data-tab]'); for (var i = 0; i < l.length; i++) l[i].classList.toggle('on', i === st.tab);
+        mark(); tbT = setTimeout(function () { if (open) draw(); }, 130); return;
+      }
+      return draw();
+    }
+    if (v !== st.v) { st.v = v; patch(); }
+    mark();
+  }
   function draw() {
+    st.sh = shape(); st.v = vals();
     var secs = sections(), P = PAL[NV.theme(thId).t];
     el.className = 'on v-' + layout + ' vp-' + NV.theme(thId).t;
     ['bg', 'ink', 'ink2', 'card', 'line', 'acc', 'on', 'sel', 'selInk'].forEach(function (k) { el.style.setProperty('--v-' + k, P[k]); });
     if (layout === 'tabs') drawTabs(secs); else if (layout === 'preview') drawPreview(secs); else drawPanel(secs);
   }
   function head(title, backIc) {
-    var d = api().data(), t = d.time || {}, h = +String(t.hm || '').split(':')[0] || 12;
+    var d = NV.data(), t = d.time || {}, h = +String(t.hm || '').split(':')[0] || 12;
     return '<div class="vh"><div class="vh-r">' + ic(backIc || 'back', 34) + '<h1>' + esc(title) + '</h1></div><div class="vh-l"><b>' + (h < 10 ? '0' + h : h) + ':' + (t.mm || '00') + '</b>' + ic('wifi', 30) + '</div></div>';
   }
   function foot(fz) {
@@ -150,8 +185,10 @@
     var gi = st.z === 'gal' ? st.gi : -1;
     el.innerHTML = '<div class="vwrap">' + h + '<div class="vpv-body"><div class="vpv-r">' + right + '</div><div class="vpv-l"><div class="vpv-t">' + ic('eye', 40) + ' معاينة الواجهة</div><div class="vpv-f"><div id="vpvShot"></div></div>' +
       '<div class="vpv-t2">اختر المظهر</div>' + gallery(gi) + '</div></div></div>' + foot(st.fz);
-    shot();
+    shotSoon();
   }
+  var shT = null;
+  function shotSoon() { clearTimeout(shT); shT = setTimeout(function () { if (open) shot(); }, 160); }
   function shot() { var b = $('vpvShot'); if (b) { b.className = 'nvh'; b.style.setProperty('--nv-acc', W.acc || NV.theme().acc); b.innerHTML = NV.snapshot().replace(/ id="nvApps"/, ''); } }
   /* «panel»: «تخصيص الواجهة» over the home, a tile opens its own panel */
   function drawPanel(secs) {
@@ -198,14 +235,14 @@
   }
   function pickLook(id) {
     if (!id || id === NV.cur()) return;
-    NV.use(id); NV.setTemp(W);
+    NV.use(id); live();
     st.gi = LOOK_ORDER.indexOf(id);
   }
   function key(k) {
     if (k === 'back') {
-      if (st.z === 'ft') { st.z = 'row'; return draw(); }
-      if (layout !== 'tabs' && st.sec >= 0) { st.sec = -1; st.ri = 0; st.fontOnly = false; return draw(); }
-      if (layout === 'tabs' && st.z === 'row') { st.z = 'tab'; return draw(); }
+      if (st.z === 'ft') { st.z = 'row'; { if (open) update(); return; } }
+      if (layout !== 'tabs' && st.sec >= 0) { st.sec = -1; st.ri = 0; st.fontOnly = false; { if (open) update(); return; } }
+      if (layout === 'tabs' && st.z === 'row') { st.z = 'tab'; { if (open) update(); return; } }
       return close(false);
     }
     var n = (st.items || []).length;
@@ -213,13 +250,13 @@
       if (k === 'ArrowLeft') st.tab = Math.min(sections().length - 1, st.tab + 1);
       else if (k === 'ArrowRight') st.tab = Math.max(0, st.tab - 1);
       else if (k === 'ArrowDown' || k === 'ok') { st.z = 'row'; st.ri = 0; st.gi = Math.max(0, LOOK_ORDER.indexOf(NV.cur())); }
-      return draw();
+      { if (open) update(); return; }
     }
     if (st.z === 'ft') {
       if (k === 'ArrowLeft') st.fz = 1; else if (k === 'ArrowRight') st.fz = 0;
       else if (k === 'ArrowUp') st.z = layout === 'preview' && st.sec < 0 ? 'gal' : 'row';
       else if (k === 'ok') { if (st.fz === 0) return save(); defaults(); }
-      return draw();
+      { if (open) update(); return; }
     }
     if (st.z === 'gal') {
       if (k === 'ArrowLeft') st.gi = Math.min(LOOK_ORDER.length - 1, st.gi + 1);
@@ -227,7 +264,7 @@
       else if (k === 'ok') pickLook(LOOK_ORDER[st.gi]);
       else if (k === 'ArrowUp') { st.z = 'row'; st.ri = Math.max(0, n - 1); }
       else if (k === 'ArrowDown') st.z = 'ft';
-      return draw();
+      { if (open) update(); return; }
     }
     /* rows */
     var grid = layout === 'panel' && st.sec < 0, two = layout === 'tabs' && sections()[st.tab].id !== 'look';
@@ -242,17 +279,17 @@
     } else if (grid && (k === 'ArrowLeft' || k === 'ArrowRight') && st.ri > 0) {
       if (k === 'ArrowLeft' && st.ri % 2 === 1 && st.ri + 1 < n) st.ri++; else if (k === 'ArrowRight' && st.ri % 2 === 0) st.ri--;
     } else rowAct(k);
-    draw();
+    if (open) update();
   }
   function tap(t) {
     while (t && t !== el && t.nodeType === 1) {
       var a = t.getAttribute;
       if (a.call(t, 'data-ft') !== null) { st.z = 'ft'; st.fz = +a.call(t, 'data-ft'); key('ok'); return true; }
-      if (a.call(t, 'data-tab') !== null) { st.tab = +a.call(t, 'data-tab'); st.z = 'row'; st.ri = 0; draw(); return true; }
-      if (a.call(t, 'data-g') !== null) { pickLook(LOOK_ORDER[+a.call(t, 'data-g')]); draw(); return true; }
-      if (a.call(t, 'data-sec') !== null) { st.sec = +a.call(t, 'data-sec'); st.ri = 0; st.fontOnly = false; draw(); return true; }
-      if (a.call(t, 'data-tile') !== null) { st.z = 'row'; st.ri = +a.call(t, 'data-tile') + 1; rowAct('ok'); draw(); return true; }
-      if (a.call(t, 'data-i') !== null) { st.z = 'row'; st.ri = +a.call(t, 'data-i'); rowAct('ok'); draw(); return true; }
+      if (a.call(t, 'data-tab') !== null) { st.tab = +a.call(t, 'data-tab'); st.z = 'row'; st.ri = 0; if (open) update(); return true; }
+      if (a.call(t, 'data-g') !== null) { pickLook(LOOK_ORDER[+a.call(t, 'data-g')]); if (open) update(); return true; }
+      if (a.call(t, 'data-sec') !== null) { st.sec = +a.call(t, 'data-sec'); st.ri = 0; st.fontOnly = false; if (open) update(); return true; }
+      if (a.call(t, 'data-tile') !== null) { st.z = 'row'; st.ri = +a.call(t, 'data-tile') + 1; rowAct('ok'); if (open) update(); return true; }
+      if (a.call(t, 'data-i') !== null) { st.z = 'row'; st.ri = +a.call(t, 'data-i'); rowAct('ok'); if (open) update(); return true; }
       if (t.classList && t.classList.contains('vx')) { key('back'); return true; }
       t = t.parentNode;
     }
@@ -266,11 +303,12 @@
     origSkin = NV.cur(); orig = copy(c);
     A.toast('تم حفظ التغييرات'); close(true);
   }
-  function defaults() { W = copy(NV.def); W.w = copy(NV.def.w); W.sc = copy(NV.def.sc); NV.setTemp(W); api().toast('رجعت القيم الافتراضية · اضغط «حفظ التغييرات» لتثبيتها'); }
+  function defaults() { W = copy(NV.def); W.w = copy(NV.def.w); W.sc = copy(NV.def.sc); live(); api().toast('رجعت القيم الافتراضية · اضغط «حفظ التغييرات» لتثبيتها'); }
   function close(keep) {
     if (!open) return; open = false;
     if (!keep) { NV.setTemp(null); if (NV.cur() !== origSkin) NV.use(origSkin); }
     else NV.setTemp(null);
+    clearTimeout(shT); clearTimeout(tbT); document.body.classList.remove('nvs-full');
     if (el) { el.className = ''; el.innerHTML = ''; }
     var A = api(); if (A.getLayer() === 'nvs') A.setLayer('main'); A.refreshNav();
   }
@@ -281,9 +319,10 @@
       thId = NV.cur(); origSkin = thId; layout = NV.theme(thId).set;
       orig = NV.cfg(); W = copy(orig);
       st = { z: layout === 'tabs' ? 'tab' : 'row', tab: 0, ri: 0, gi: Math.max(0, LOOK_ORDER.indexOf(thId)), fz: 0, sec: -1, items: [] };
-      open = true; api().setLayer('nvs'); NV.setTemp(W); draw();
+      open = true; api().setLayer('nvs'); document.body.classList.toggle('nvs-full', layout !== 'panel'); live(); draw();
     },
     isOpen: function () { return open; },
+    redraw: function () { if (open) draw(); },
     key: function (k) { if (open) key(k); },
     tap: function (t) { return open ? tap(t) : false; },
     close: function () { close(false); }
