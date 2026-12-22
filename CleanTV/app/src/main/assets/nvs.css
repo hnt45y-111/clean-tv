@@ -109,3 +109,6 @@
 #nvs .vpn-rows .vgal { flex-wrap: wrap; gap: 14px; } #nvs .vpn-rows .vg { flex: 0 0 calc(33.3% - 10px); height: 150px; } #nvs .vpn-rows .vg b { font-size: 28px; bottom: 12px; right: 14px; }
 #nvs.v-panel .vft { right: 40px; left: 40px; bottom: 30px; } #nvs.v-panel .vkeys { display: none; }
 #nvs .vpn-keys { position: absolute; left: 60px; bottom: 50px; display: flex; gap: 40px; color: #fff; font-size: 28px; }
+#nvs .vbtn { white-space: nowrap; flex: none; }
+#nvs.v-preview .vft { gap: 14px; } #nvs.v-preview .vbtn { padding: 0 30px; font-size: 30px; } #nvs.v-preview .vbtn .vi { width: 24px; height: 24px; }
+#nvs.v-panel .vft { gap: 16px; } #nvs.v-panel .vbtn { padding: 0 24px; font-size: 30px; }

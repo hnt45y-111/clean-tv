@@ -4,15 +4,21 @@
 body.nv-on #bgA, body.nv-on #bgB, body.nv-on #timeTint, body.nv-on #rainFx, body.nv-on #clubBg, body.nv-on #nxArt, body.nv-on #osGlow,
 body.nv-on #content, body.nv-on #nx, body.nv-on #credit, body.nv-on #brandStrip { display: none !important; }
 .nvh #nvApps, .nvh .nvapps { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; pointer-events: none; }
-.nvh .nva { position: absolute; text-align: center; pointer-events: auto; transition: transform .16s ease; }
+.nvh > svg { will-change: transform; }   /* a layer of its own: painted once, then only where a text changes */
+body.nvs-full #stage > #nv, body.nxs-on #stage > #nv { visibility: hidden; }   /* covered completely by a settings page */
+body.nvs-full #stage > #nv defs, body.nxs-on #stage > #nv defs { visibility: visible; }   /* the small picture in the settings borrows its shapes and colours */
+.nvh .nvscs { position: absolute; top: 0; left: 0; }
+.nvh .nvsc { position: absolute; overflow: visible; transition: transform .14s ease; transform-origin: 50% 40%; }
+.nvh .nvsc.f { transform: scale(1.16); }
+.nvh .nvsc.f circle, .nvh .nvsc.f rect { stroke: var(--nv-acc) !important; stroke-width: 4px; }
+.nvh .nva { position: absolute; left: 0; text-align: center; pointer-events: auto; transition: transform .2s ease, opacity .2s ease; }
+.nvh .nvz { transition: transform .14s ease; }
 .nvh .nvi { width: 100%; border-radius: 22%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.92); box-shadow: 0 6px 16px rgba(0,0,0,.28); position: relative; }
 .nvh .nvi img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .nvh .nvi b { font: 700 46px 'Noto Sans Arabic', sans-serif; color: #fff; }
 .nvh .nva span { display: block; margin-top: 12px; font-family: 'DM Sans', 'Noto Sans Arabic', sans-serif; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nvh .nva.f { transform: scale(1.08); z-index: 2; }
+.nvh .nva.f { z-index: 2; }
+.nvh .nva.f .nvz { transform: scale(1.08); }
 .nvh .nva.f .nvi { box-shadow: 0 0 0 4px var(--nv-acc), 0 10px 26px rgba(0,0,0,.4); }
-.nvh .nva.ex.f { opacity: 1 !important; }
 .nvh .nvdiv { position: absolute; border-radius: 3px; }
-.nvh [data-sc] [data-in] { transition: transform .16s ease; }
-.nvh [data-sc].nvf [data-in] { transform: scale(1.16); }
-.nvh [data-sc].nvf circle, .nvh [data-sc].nvf rect { stroke: var(--nv-acc) !important; stroke-width: 4px; }
+body.lite .nvh .nva, body.lite .nvh .nvz, body.lite .nvh .nvsc { transition: none; }

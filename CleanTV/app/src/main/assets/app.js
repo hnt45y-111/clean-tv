@@ -763,6 +763,7 @@
       : kids.on ? (kids.limit ? 'باقي ' + nf.format(kidsRemaining()) + ' دقيقة مشاهدة اليوم' : '') : '';
     renderOs();
     nav.refresh();
+    if (window.NV) NV.appsChanged();
     if (window.NX && NX.on()) NX.refresh();
   }
   function saveOrder() { order = apps.map(function (a) { return a.pkg; }); save('appOrder', order); }
@@ -2445,9 +2446,18 @@
   function updEl() {
     if (upd.el) return upd.el;
     var el = document.createElement('div'); el.id = 'upd';
-    el.innerHTML = '<div class="upd-wrap"><div class="upd-medal"><svg class="upd-ring" viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="54"/><circle class="pg" id="updPg" cx="60" cy="60" r="54"/></svg><div class="upd-ic" id="updIc"></div><b class="upd-pc" id="updPc"></b></div><div class="upd-card">' +
-      '<div class="upd-k" id="updK"></div><div class="upd-v" id="updV"></div><div class="upd-s" id="updS"></div><div class="upd-notes" id="updN"></div><div class="upd-btns" id="updB"></div></div></div>';
+    el.innerHTML = '<div class="upd-fit"><div class="upd-wrap"><div class="upd-medal"><svg class="upd-ring" viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="54"/><circle class="pg" id="updPg" cx="60" cy="60" r="54"/></svg><div class="upd-ic" id="updIc"></div><b class="upd-pc" id="updPc"></b></div><div class="upd-card">' +
+      '<div class="upd-k" id="updK"></div><div class="upd-v" id="updV"></div><div class="upd-s" id="updS"></div><div class="upd-notes" id="updN"></div><div class="upd-btns" id="updB"></div></div></div></div>';
     document.body.appendChild(el); upd.el = el; return el;
+  }
+  /* the card is 30% smaller than it was and stands a little higher; whatever the screen, all of it stays inside.
+     (On a page as wide as 1920 it was already small, so there it keeps its size to stay readable.) */
+  function updFit() {
+    var w = upd.el && upd.el.querySelector('.upd-fit'); if (!w) return;   /* a box of its own: the entrance animation owns the inner one */
+    w.style.transform = 'none';
+    var vw = window.innerWidth || 960, vh = window.innerHeight || 540, h = w.offsetHeight + 40, s = Math.min(1, Math.max(0.7, vw / 1920), vh * 0.88 / h);
+    var up = Math.min(vh * 0.05, Math.max(0, (vh - h * s) / 2 - vh * 0.03));
+    w.style.transform = 'translateY(' + (-up).toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
   }
   function updRing(p) { var c = 2 * Math.PI * 54, pg = $('updPg'); if (pg) { pg.style.strokeDasharray = c; pg.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(1, p))); } }
   function updShow(st, o) {
@@ -2459,7 +2469,7 @@
     $('updK').textContent = o.k || ''; $('updV').textContent = o.v || ''; $('updS').innerHTML = o.s || '';
     $('updN').innerHTML = o.notes || ''; $('updN').scrollTop = 0;
     upd.btns = o.btns || [];
-    updBtns(); updRing(st === 'dl' ? upd.p / 100 : st === 'check' ? 0.28 : 1);
+    updBtns(); updFit(); updRing(st === 'dl' ? upd.p / 100 : st === 'check' ? 0.28 : 1);
     $('updPc').textContent = st === 'dl' ? fmtPct(upd.p) : '';
   }
   function fmtPct(p) { return nf.format(Math.round(p)) + '٪'; }
@@ -3570,7 +3580,7 @@
     cfg: function () { return settings.nv || {}; }, setCfg: function (c) { settings.nv = c; saveSettings(); },
     skin: function () { return settings.skin; }, setSkin: function (id) { settings.skin = id; saveSettings(); applySkin(); publishState(); },
     all: function (cat) { if (window.NXS) NXS.open(cat); }, toast: function (t) { toast(t); }, setLayer: function (l) { layer = l; }, getLayer: function () { return layer; },
-    refreshNav: function () { nav.refresh(); }, hijri: function (k) { var r = pickRows(function (l) { return /التاريخ الهجري/.test(l); })[0]; if (r && k) r.act(k); r = pickRows(function (l) { return /التاريخ الهجري/.test(l); })[0]; return r ? r.value : ''; },
+    refreshNav: function () { nav.refresh(); }, hijri: function (k) { if (k) { var r = pickRows(function (l) { return /التاريخ الهجري/.test(l); })[0]; if (r) r.act(k); } return (hijriOffset > 0 ? '+' : '') + nf.format(hijriOffset) + ' يوم'; },
     openPhotos: function () { closeModal(); openBgSources(); }, appsOrder: function () { if (window.NXS) NXS.open('apps'); }
   });
   if (window.NXS) NXS.init(nxApi);
