@@ -206,7 +206,7 @@ fun ChildApp(kids: Kids, page: String? = null, nav: Nav = rememberSaveable(saver
         when (page) {
             "ask" -> if (brain.keep.ready) stage.show { AskSheet() }
             "code" -> nav.go(P.Code)
-            "steps" -> nav.go(P.Steps)
+            "steps" -> if (brain.keep.ready) nav.go(P.Steps) // before that they are open anyway
         }
         onPage()
     }

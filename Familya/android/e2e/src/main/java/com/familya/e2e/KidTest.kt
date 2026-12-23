@@ -94,7 +94,7 @@ class KidTest {
             service("restricted")
             tap(id("button1", "button2", "button3"))
             ours()
-            step("افتح معلومات التطبيق", "Open the app info")
+            step("فتح معلومات التطبيق", "pen the app info")
             shot("restricted-2")
             tap(t("معلومات التطبيق", "App info"))
             nap(1500)
@@ -103,7 +103,6 @@ class KidTest {
             tap(By.text(java.util.regex.Pattern.compile("Allow restricted settings|السماح بالإعدادات المحظورة|السماح بالإعدادات المقيّدة")))
             nap(800)
             ours()
-            step("يعرف أي تطبيق مفتوح", "Knows which app is open")
         }
         reader()
         // the app comes back by itself as soon as the service runs
@@ -129,7 +128,7 @@ class KidTest {
             tap(t("متابعة", "Continue"))
             nap(1200)
             shot("place-always")
-            if (sdk == 29) tap(id("permission_allow_always_button")) else {
+            if (sdk == 29) tap(id("permission_allow_always_button", "permission_allow_button")) else {
                 tap(id("allow_always_radio_button"))
                 ours()
             }
@@ -458,7 +457,7 @@ class KidTest {
             type(Parent.code)
             see(t("إعدادات الهاتف", "Phone settings"), 5_000)
         }
-        tap(t("فتح", "Open"))
+        tap(t("فتح", "Unlock"))
         until("the server knows", 10_000) { Parent.kid["lock"] !is JsonObject }
         tap(t("إغلاق القسم", "Close the section"))
         home()

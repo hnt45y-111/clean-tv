@@ -99,16 +99,17 @@ fun seek(why: String, turns: Int = 9, get: () -> UiObject2?): UiObject2 {
     }
     throw AssertionError("nowhere: $why")
 }
-private fun UiObject2.press() {
-    runCatching { click() }.onFailure {
-        // the page moved in this moment
+/** A page that moves in this moment gives a stale object, so it is looked for again. */
+fun press(why: String, get: () -> UiObject2?) {
+    for (i in 0..3) {
+        if (runCatching { seek(why, get = get).click() }.onFailure { if (it is AssertionError) throw it }.isSuccess) break
         nap(400)
-        click()
     }
     nap(350)
 }
-fun tap(text: String) = seek("“$text”") { find(text) }.press()
-fun tap(s: BySelector) = seek("$s") { ui.findObject(s) }.press()
+fun tap(text: String) = press("“$text”") { find(text) }
+fun tap(s: BySelector) = press("$s") { ui.findObject(s) }
+fun tapLast(text: String) = press("last “$text”") { ui.findObjects(By.text(text)).lastOrNull() }
 fun type(text: String, field: Int = 0) {
     seek("field $field") { ui.findObjects(By.clazz("android.widget.EditText")).getOrNull(field) }.text = text
     nap(300)

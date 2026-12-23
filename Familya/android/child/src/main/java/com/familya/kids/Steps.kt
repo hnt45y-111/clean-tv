@@ -35,7 +35,7 @@ import com.familya.core.*
 import com.familya.core.Size as Letter
 
 /** One right the app needs: why, how, and the button that leads to it. */
-private class Step(val key: String, val icon: Ico, val title: String, val done: Boolean, val text: String, val button: String, val go: () -> Unit)
+private class Step(val key: String, val icon: Ico, val title: String, val done: Boolean, val text: String, val button: String, val other: Pair<String, () -> Unit>? = null, val go: () -> Unit)
 
 private fun Context.open(vararg ways: Intent) {
     // makers move their settings around; the first page that exists is taken
@@ -48,6 +48,7 @@ private fun Context.itself(action: String) = Intent(action, Uri.fromParts("packa
 fun StepsPage(k: Kid, onBack: (() -> Unit)?) {
     val kids = LocalKids.current
     val stage = LocalStage.current
+    val nav = LocalNav.current
     val c = LocalContext.current
     var round by remember { mutableIntStateOf(0) }
     val now by rememberNow(1_500) // most of these switches are in another app
@@ -61,6 +62,7 @@ fun StepsPage(k: Kid, onBack: (() -> Unit)?) {
     val next = steps.firstOrNull { it.key == chosen && !it.done } ?: steps.firstOrNull { !it.done }
     fun finish() {
         kids.brain.ready()
+        nav.home()
         Keeper.look(c)
     }
     Page(s(R.string.steps), onBack, action = { Txt(s(R.string.steps_done, "$done", "${steps.size}"), Letter.Card, LocalHue.current.text) }, foot = if (onBack != null) null else ({
@@ -81,6 +83,10 @@ fun StepsPage(k: Kid, onBack: (() -> Unit)?) {
             Txt(next.text, line = 1.5f)
             Gap(3)
             Btn(next.button, Modifier.fillMaxWidth(), onClick = next.go)
+            next.other?.let { (text, go) ->
+                Gap(2)
+                Btn(text, Modifier.fillMaxWidth(), kind = Kind.Soft, onClick = go)
+            }
         }
         Lines {
             steps.forEachIndexed { i, t ->
@@ -114,6 +120,7 @@ private fun steps(k: Kid, look: Long, again: () -> Unit): List<Step> {
 
     // a question that was refused twice is not shown any more; then only the page of the app helps
     var asked by remember { mutableStateOf("") }
+    var tried by rememberSaveable { mutableStateOf(false) }
     val rights = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         again()
         if (r[asked] == false && c.page()?.shouldShowRequestPermissionRationale(asked) == false) info()
@@ -139,18 +146,22 @@ private fun steps(k: Kid, look: Long, again: () -> Unit): List<Step> {
                 val state = remember(look) { device.restricted() }
                 // Android names the closed switch in its own words; the same words are used here so that they can be found
                 val allow = remember { device.phrase("app_restricted_settings_lockscreen_title") }
-                if (state == AppOpsManager.MODE_IGNORED && !done) Step(x.key, x.ico, s(R.string.g_reader), false, s(R.string.s_closed_2, words.name(allow ?: s(R.string.s_allow))), s(R.string.app_info), info)
+                if (state == AppOpsManager.MODE_IGNORED && !done) Step(x.key, x.ico, s(R.string.g_reader), false, s(R.string.s_closed_2, words.name(allow ?: s(R.string.s_allow))), s(R.string.app_info), go = info)
                 else {
                     val list = remember { device.phrase("user_installed_services_category_title") }
+                    val turnOn = {
+                        val name = ComponentName(c, Guard::class.java).flattenToString()
+                        c.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", name).putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", name) }), Intent(Settings.ACTION_SETTINGS))
+                        tried = true
+                    }
+                    // back again without success: either the message came, or the switch was not touched
+                    if (state == null && tried && !done) return Step(x.key, x.ico, s(R.string.g_reader), false, s(R.string.s_closed_3, words.name(allow ?: s(R.string.s_allow))), s(R.string.app_info), on to turnOn, info)
                     val how = when {
                         state != AppOpsManager.MODE_ALLOWED -> s(R.string.s_closed_1, app) // newer versions only decide when the switch is touched
                         list != null -> s(R.string.s_reader_in, words.name(list), app)
                         else -> s(R.string.s_reader_how, app)
                     }
-                    Step(x.key, x.ico, s(R.string.g_reader), done, s(R.string.s_reader) + "\n" + how, on) {
-                        val name = ComponentName(c, Guard::class.java).flattenToString()
-                        c.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", name).putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", name) }), Intent(Settings.ACTION_SETTINGS))
-                    }
+                    Step(x.key, x.ico, s(R.string.g_reader), done, s(R.string.s_reader) + "\n" + how, on, go = turnOn)
                 }
             }
             Shield.Admin -> {

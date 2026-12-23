@@ -120,7 +120,7 @@ class KidScreens : Shots<New>(New::class.java) {
         rule.mainClock.advanceTimeBy(3_000)
         rest()
         shot("57-section")
-        tap(t("فتح", "Open"))
+        tap(t("فتح", "Unlock"))
         tap(t("إضافة", "Add"))
         assertEquals(listOf(15), app.fake.grants.map { it.min })
         tap(t("فصل الهاتف", "Disconnect"))

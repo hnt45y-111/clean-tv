@@ -41,9 +41,13 @@ class SupervisorTest {
         see(t("حفظت الرمز", "I saved the code"), 20_000)
         shot("sup-recovery")
         tap(t("حفظت الرمز", "I saved the code"))
-        nap(1500)
-        if (has(id("permission_allow_button"))) tap(id("permission_allow_button"))
         see(t("أجهزة العائلة", "Family devices"))
+        if (sdk >= 33) {
+            shot("sup-notes-off")
+            tap(t("تفعيل", "Turn on"))
+            tap(id("permission_allow_button"))
+            until("the card is gone", 6_000) { !has(By.text(t("تفعيل", "Turn on"))) }
+        }
         shot("sup-empty")
     }
 
@@ -79,7 +83,7 @@ class SupervisorTest {
         tap(t("قفل", "Lock"))
         nap(900)
         shot("sup-lock")
-        seek("the red button") { ui.findObjects(By.text(t("قفل", "Lock"))).lastOrNull() }.click()
+        tapLast(t("قفل", "Lock"))
         until("the child's phone hears of it", 10_000) { child.call("sync") { put("status", buildJsonObject { putJsonArray("off") {} }) }["lock"] is JsonObject }
         see(t("الجهاز مقفل", "Phone is locked"))
         shot("sup-locked")

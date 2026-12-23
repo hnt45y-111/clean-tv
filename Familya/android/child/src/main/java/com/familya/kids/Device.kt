@@ -141,9 +141,12 @@ open class Device(private val c: Context) : Phone {
     fun needed(r: Rules): List<Shield> = Shield.entries.filter { when (it) { Shield.Web -> r.web.on; Shield.Dns -> r.web.on && !works(it); Shield.Place -> r.place.on; else -> true } }
     fun missing(): List<Shield> = brain.kid?.let { k -> needed(k.policy).filterNot(::works) }.orEmpty()
 
-    /** Android keeps some rights closed for an app that did not come from a store, until they are allowed once on the app's own page. */
-    open fun restricted(): Int = if (Build.VERSION.SDK_INT < 33) AppOpsManager.MODE_ALLOWED
-    else runCatching { c.getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow("android:access_restricted_settings", Process.myUid(), c.packageName) }.getOrDefault(AppOpsManager.MODE_DEFAULT)
+    /**
+     * Android keeps some rights closed for an app that did not come from a store, until they are allowed once on the app's own page.
+     * Null: this phone does not tell; most versions keep it to themselves.
+     */
+    open fun restricted(): Int? = if (Build.VERSION.SDK_INT < 33) AppOpsManager.MODE_ALLOWED
+    else runCatching { c.getSystemService(AppOpsManager::class.java).unsafeCheckOpNoThrow("android:access_restricted_settings", Process.myUid(), c.packageName) }.getOrNull()
 
     /** A name out of the phone's own settings, in the language of the phone. */
     fun phrase(name: String): String? {

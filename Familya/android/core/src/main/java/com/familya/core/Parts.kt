@@ -72,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as Area
@@ -255,7 +256,7 @@ fun Modifier.column(): Modifier = this.fillMaxWidth().widthIn(max = 84.mm)
 fun Page(
     title: String, onBack: (() -> Unit)? = null, back: Color = LocalHue.current.tint, action: (@Composable RowScope.() -> Unit)? = null, bar: (@Composable () -> Unit)? = null,
     scroll: Boolean = true, foot: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
-) = Column(Modifier.fillMaxSize().background(back).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+) = Column(Modifier.fillMaxSize().background(back).then(if (scroll && bar == null && foot == null) Modifier.behindButtons(back) else Modifier).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     Row(Modifier.column().padding(start = 4.mm, end = 4.mm, top = top + 3.mm, bottom = 4.mm).heightIn(min = 8.mm), Arrangement.spacedBy(2.mm), Alignment.CenterVertically) {
         if (onBack != null) RoundBtn(Ico.Back, androidx.compose.ui.res.stringResource(R.string.back), back = Tone.white, front = LocalHue.current.deep, onClick = onBack)
@@ -269,6 +270,16 @@ fun Page(
     )
     if (foot != null) Column(Modifier.column().padding(horizontal = 4.mm).padding(top = 2.mm, bottom = 4.mm).navigationBarsPadding(), Arrangement.spacedBy(2.mm), content = foot)
     bar?.invoke()
+}
+
+/** A page scrolls under the thin line of new phones; under three buttons its content would be hard to read, so it fades there. */
+@Composable
+private fun Modifier.behindButtons(back: Color): Modifier {
+    val high = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return if (high < 40.dp) this else drawWithContent {
+        drawContent()
+        drawRect(back.copy(alpha = .94f), Offset(0f, size.height - high.toPx()), Area(size.width, high.toPx()))
+    }
 }
 
 /** The bottom bar: 14 mm, a 12 × 10 mm pill marks the open page. */
