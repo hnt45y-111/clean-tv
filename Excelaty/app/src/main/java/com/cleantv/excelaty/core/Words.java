@@ -37,6 +37,12 @@ final class Words {
     static boolean known(String w) { if (KNOWN.contains(w)) return true; for (String p : new String[]{"ال", "لل", "وال", "بال", "و", "ب", "ل"}) if (w.startsWith(p) && w.length() > p.length() + 2 && KNOWN.contains(w.substring(p.length()))) return true; return false; }
     static boolean name(String w) { return NAMES.contains(w); }
     static List<String> same(String w) { List<String> l = BONE.get(bone(w)); return l == null ? new ArrayList<>() : l; }
+    /** two known words whose gap the reader did not see: they are put apart again. «عبدالله» and «نورالدين» stay as they were typed */
+    static String apart(String w) {
+        if (w.length() < 6 || known(w) || w.startsWith("عبد")) return w; String best = w; int most = 0;
+        for (int i = 3; i <= w.length() - 3; i++) { String a = w.substring(0, i), b = w.substring(i); if (!KNOWN.contains(a) || !known(b) || b.startsWith("ال") && "اأإآدذرزوؤةى".indexOf(a.charAt(i - 1)) >= 0) continue; int m = Math.min(i, w.length() - i); if (m > most) { most = m; best = a + " " + b; } }
+        return best;
+    }
     /** does this word end with alef maqsura when it is written correctly? */
     static boolean maq(String w) { if (MAQ.contains(w)) return true; for (String p : new String[]{"ال", "وال", "بال", "و", "ب", "ل", "ف"}) if (w.startsWith(p) && w.length() > p.length() + 2 && MAQ.contains(w.substring(p.length()))) return true; return false; }
 }

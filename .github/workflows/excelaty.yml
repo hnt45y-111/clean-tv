@@ -1,0 +1,49 @@
+name: Build Excelaty App
+on:
+  push:
+    paths:
+      - 'Excelaty/**'
+      - '.github/workflows/excelaty.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ImageMagick
+        run: command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+      - name: Fonts (the launcher's own tool)
+        working-directory: CleanTV
+        run: python3 tools/fetch_assets.py
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Version 26.0.x
+        working-directory: Excelaty
+        run: bash ../tools/v26.sh 1 app/build.gradle
+      - name: Build
+        working-directory: Excelaty
+        run: gradle assembleDebug --no-daemon -PbuildNum=${{ github.run_number }}
+      - name: The app must ask for no permission at all
+        working-directory: Excelaty
+        run: |
+          P=$("$ANDROID_HOME"/build-tools/34.0.0/aapt2 dump permissions app/build/outputs/apk/debug/app-debug.apk)
+          echo "$P"; ! echo "$P" | grep -q "uses-permission"
+      - name: Rename
+        working-directory: Excelaty
+        run: cp app/build/outputs/apk/debug/app-debug.apk excelaty.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Excelaty-apk
+          path: Excelaty/excelaty.apk
+      - name: Publish release
+        working-directory: Excelaty
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "excelaty-${{ github.run_number }}" excelaty.apk --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "اكسلاتي ${{ env.V26 }} · ${{ github.run_number }}" --notes "صورة جدول الإكسل تصير جدول حقيقي بنفس الشكل والألوان، وتطلع ملف إكسل أو وورد. يشتغل بدون نت" --latest=false

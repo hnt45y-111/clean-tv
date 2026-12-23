@@ -19,6 +19,9 @@ public final class Page {
 
     public static void read(Grid g, Look l, Reader rd, Step s) throws Exception { Page p = new Page(g, l, rd); p.split(); p.look(s); p.settle(); }
 
+    /** for the checks: a mistake in the code must show, instead of leaving one cell to the user */
+    static boolean strict = Boolean.getBoolean("strict");
+
     // ---------- lines of writing inside a cell ----------
     private void split() {
         List<Double> hs = new ArrayList<>(); for (Look.Cell c : l.cells) if (c.box != null) hs.add((double) c.box[3] - c.box[1]); double one = Math.max(g.em, Px.median(hs));
@@ -39,9 +42,9 @@ public final class Page {
     private static final double[][] SHOT = {{0, .15, 0}, {0, .3, 1}, {.7, .2, 0}}, PHOTO = {{1, .3, 0}, {1, .15, 1}, {1.8, .15, 0}, {0, .3, 1}, {2.6, .3, 0}, {2.6, .15, 1}};
 
     private void look(Step s) throws Exception {
-        AtomicInteger done = new AtomicInteger(), next = new AtomicInteger(); final Exception[] bad = new Exception[1]; int n = all.size(); if (s != null) s.at(0, n); Thread[] t = new Thread[Math.max(1, Math.min(Px.cores, n))];
-        for (int i = 0; i < t.length; i++) { t[i] = new Thread(() -> { for (int q; bad[0] == null && (q = next.getAndIncrement()) < n; ) { try { one(all.get(q)); } catch (Exception e) { bad[0] = e; } int d = done.incrementAndGet(); if (s != null) synchronized (done) { s.at(d, n); } } }); t[i].start(); }
-        for (Thread q : t) q.join(); if (bad[0] != null) throw bad[0];
+        AtomicInteger done = new AtomicInteger(), next = new AtomicInteger(); final Throwable[] bad = new Throwable[1]; int n = all.size(); if (s != null) s.at(0, n); Thread[] t = new Thread[Math.max(1, Math.min(Px.cores, n))];
+        for (int i = 0; i < t.length; i++) { t[i] = new Thread(() -> { for (int q; bad[0] == null && (q = next.getAndIncrement()) < n; ) try { one(all.get(q)); int d = done.incrementAndGet(); if (s != null) synchronized (done) { s.at(d, n); } } catch (Throwable e) { bad[0] = e; } }); t[i].start(); }
+        for (Thread q : t) q.join(); if (bad[0] instanceof Error) throw (Error) bad[0]; if (bad[0] != null) throw (Exception) bad[0];
     }
     private void one(Line n) throws Exception {
         double[][] ways = g.photo ? PHOTO : SHOT; Look.Cell c = n.c; int h = n.y1 - n.y0;
@@ -64,7 +67,7 @@ public final class Page {
         }
         int cols = g.xs.length - 1; boolean[] number = new boolean[cols], person = new boolean[cols];
         for (int k = 0; k < cols; k++) { int num = 0, txt = 0, per = 0, two = 0; for (Line n : all) if (n.c.c == k && n.c.cs == 1 && n.text.length() > 0) { int d = 0, e = 0; for (char q : n.text.toCharArray()) if (Arabic.digit(q)) d++; else if (Character.isLetter(q)) e++; if (d > 0 && e == 0) num++; else txt++; String[] w = Arabic.typed(n.text).split(" "); if (w.length >= 2 && Arabic.any(n.text)) { two++; for (String q : w) if (Words.name(q)) { per++; break; } } } number[k] = num >= 3 && num >= .75 * (num + txt); person[k] = two >= 3 && per >= .5 * two; }
-        for (int i = 0; i < all.size(); i++) { Line n = all.get(i); if (votes.get(i).isEmpty()) continue; choose(n, votes.get(i), often, n.c.cs == 1 && number[n.c.c], n.c.cs == 1 && person[n.c.c]); }
+        for (int i = 0; i < all.size(); i++) { Line n = all.get(i); if (votes.get(i).isEmpty()) continue; try { choose(n, votes.get(i), often, n.c.cs == 1 && number[n.c.c], n.c.cs == 1 && person[n.c.c]); } catch (RuntimeException e) { if (strict) throw e; n.text = Arabic.norm(Arabic.typed(votes.get(i).get(0).s)); n.sure = .3; } }
         numbers(number); count(cols, votes); Map<Look.Cell, StringBuilder> t = new HashMap<>(); for (Line n : all) { StringBuilder b = t.get(n.c); if (b == null) { t.put(n.c, b = new StringBuilder()); n.c.sure = 1; } if (n.text.isEmpty()) continue; if (b.length() > 0) b.append('\n'); b.append(n.text); n.c.sure = Math.min(n.c.sure, n.sure); }
         for (Map.Entry<Look.Cell, StringBuilder> e : t.entrySet()) { Look.Cell c = e.getKey(); c.text = e.getValue().toString(); if (c.text.isEmpty()) c.sure = 0; c.doubt = c.sure < (g.photo ? .6 : .5); }
     }
@@ -86,13 +89,13 @@ public final class Page {
             boolean ok = Words.known(pick) || often.getOrDefault(pick, 0) > 1; double least = 1; for (int k = 0; k < len; k++) { char x = pick.charAt(len - 1 - k); if (x == c[k] && !(k == 0 && (x == 'ي' || x == 'ى'))) least = Math.min(least, p(f, idx[k], x)); } if (!ok) low = Math.min(low, least);
             b.append(new StringBuilder(pick).reverse());
         }
-        n.text = Arabic.norm(Arabic.typed(b.toString())); if (low < .5) n.sure = Math.min(n.sure, low + .15);
+        n.text = Arabic.norm(Arabic.typed(b.toString())); StringBuilder gaps = new StringBuilder(); for (String x : n.text.split(" ")) gaps.append(gaps.length() > 0 ? " " : "").append(Arabic.any(x) ? Words.apart(x) : x); if (gaps.length() > n.text.length()) { n.text = gaps.toString(); n.sure = Math.min(n.sure, .7); } if (low < .5) n.sure = Math.min(n.sure, low + .15);
     }
     /** tries the reader's other ideas for its unsure letters until a known word comes out */
     private static void find(Reader.Seen f, int[] idx, char[] q, char[] was, int k, double z, int changed, Map<String, Integer> often, String[] best, double[] bs, int[] left) {
         int len = q.length; if (left[0]-- < 0 || z < .004) return; if (k == len) { if (changed == 0) return; String w = new String(q); int o = often.getOrDefault(w, 0); if ((Words.known(w) || o > 1) && z * (1 + Math.min(3, o)) > bs[0]) { bs[0] = z * (1 + Math.min(3, o)); best[0] = w; } return; }
         find(f, idx, q, was, k + 1, z, changed, often, best, bs, left); int i = idx[len - 1 - k]; if (i < 0 || changed > 2) return; double t = p(f, i, was[k]); if (t > .93) return;
-        for (int e = 0; e < f.alt[i].length; e++) { int x = f.alt[i][e]; if (x == was[k] || x > 0xFFFF || !Arabic.letter(x) || f.altp[i][e] < .012) continue; q[k] = Arabic.norm(String.valueOf((char) x)).charAt(0); find(f, idx, q, was, k + 1, z * f.altp[i][e] / Math.max(.02, t), changed + 1, often, best, bs, left); q[k] = was[k]; }
+        for (int e = 0; e < f.alt[i].length; e++) { int x = f.alt[i][e]; if (x == was[k] || x > 0xFFFF || !Arabic.letter(x) || f.altp[i][e] < .012) continue; String y = Arabic.norm(String.valueOf((char) x)); if (y.length() != 1) continue; q[k] = y.charAt(0); find(f, idx, q, was, k + 1, z * f.altp[i][e] / Math.max(.02, t), changed + 1, often, best, bs, left); q[k] = was[k]; }
     }
     private static boolean digits(String s) { boolean any = false; for (char c : s.toCharArray()) { if (Arabic.digit(c)) any = true; else if (Character.isLetter(c)) return false; } return any; }
     private static String plain(Reader.Seen s) { return s.text(); }

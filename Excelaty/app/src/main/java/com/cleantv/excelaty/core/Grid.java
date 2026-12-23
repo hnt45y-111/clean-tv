@@ -30,6 +30,8 @@ public final class Grid {
     private Lines e, p;               // evidence for lines of the working canvas · for pale lines, made only when needed
 
     public final boolean photo;       // taken by a camera, not a screenshot
+    /** the straightened table has at most about this many pixels; less on phones with little memory */
+    public static volatile double room = 3.0e6;
 
     private Grid(Im src, boolean photo) { this.src = src; this.photo = photo; }
 
@@ -51,7 +53,7 @@ public final class Grid {
     }
 
     private void straighten(double[][] q, boolean auto) {
-        double w = (Geo.dist(q[0], q[1]) + Geo.dist(q[3], q[2])) / 2, h = (Geo.dist(q[0], q[3]) + Geo.dist(q[1], q[2])) / 2, s = Math.min(2.4, 1700 / w); s = Math.min(s, Math.sqrt(3.0e6 / (w * h)));
+        double w = (Geo.dist(q[0], q[1]) + Geo.dist(q[3], q[2])) / 2, h = (Geo.dist(q[0], q[3]) + Geo.dist(q[1], q[2])) / 2, s = Math.min(2.4, 1700 / w); s = Math.min(s, Math.sqrt(room / (w * h)));
         W = Math.max(60, (int) (w * s)); H = Math.max(40, (int) (h * s));
         mx = auto ? (int) Math.min(Math.max(.2 * W, 60), 320) : 26; my = auto ? (int) Math.min(Math.max(.3 * H, 150), 380) : 26;
         final double[] m = Geo.persp(new double[][]{{mx, my}, {mx + W, my}, {mx + W, my + H}, {mx, my + H}}, q);
@@ -59,7 +61,7 @@ public final class Grid {
         canvas = Px.warp(src, map, W + 2 * mx, H + 2 * my); look();
     }
 
-    private void look() { e = new Lines(canvas, Math.max(15, Math.min(W, H) / 40) | 1); p = null; }
+    private void look() { e = p = null; e = new Lines(canvas, Math.max(15, Math.min(W, H) / 40) | 1); }
     private Lines pale() { if (p == null) p = Lines.pale(canvas, 7); return p; }
     private float[] lev() { return faint ? pale().lev : e.dark; }
     private float[] upr() { return faint ? pale().upr : e.dark; }
@@ -100,7 +102,7 @@ public final class Grid {
             double tx = (x - mx - W / 2.0) / (W / 2.0), ty = (y - my - H / 2.0) / (H / 2.0); double[] v = mix(dy, (x - mx) / W), u = mix(dx, (y - my) / H); tx = Math.max(-1.3, Math.min(1.3, tx)); ty = Math.max(-1.3, Math.min(1.3, ty));
             was.at(x + u[0] + u[1] * tx, y + v[0] + v[1] * ty, o);
         };
-        canvas = Px.warp(src, map, W + 2 * mx, H + 2 * my); look();
+        canvas = null; e = p = null; canvas = Px.warp(src, map, W + 2 * mx, H + 2 * my); look();
     }
 
     private static double[] mix(double[][] d, double t) {
@@ -511,10 +513,10 @@ public final class Grid {
     /** keeps only some rows and columns and draws them again, larger, straight from the source picture */
     private void zoom(int r0, int r1, int c0, int c1) {
         final double x0 = xs[c0], y0 = ys[r0], w = xs[c1 + 1] - x0, h = ys[r1 + 1] - y0; double[] a = new double[2], b = new double[2]; map.at(x0, y0 + h / 2, a); map.at(x0 + w, y0 + h / 2, b);
-        double real = Geo.dist(a, b) / w, k = Math.min(Math.min(2.4 * real, 1700 / w), Math.sqrt(3.0e6 / (w * h))); if (k < 1.1) k = 1; final double z = k; final int M = 26; final Px.Map2 was = map;
+        double real = Geo.dist(a, b) / w, k = Math.min(Math.min(2.4 * real, 1700 / w), Math.sqrt(room / (w * h))); if (k < 1.1) k = 1; final double z = k; final int M = 26; final Px.Map2 was = map;
         map = (x, y, o) -> was.at(x0 + (x - M) / z, y0 + (y - M) / z, o); mx = my = M; W = (int) Math.round(w * z); H = (int) Math.round(h * z);
         int[] nx = new int[c1 - c0 + 2], ny = new int[r1 - r0 + 2]; for (int i = 0; i < nx.length; i++) nx[i] = M + (int) Math.round((xs[c0 + i] - x0) * z); for (int i = 0; i < ny.length; i++) ny[i] = M + (int) Math.round((ys[r0 + i] - y0) * z);
-        canvas = Px.warp(src, map, W + 2 * M, H + 2 * M); look(); xs = nx; ys = ny; settle(true, (int) Math.ceil(1.5 * z)); settle(false, (int) Math.ceil(1.5 * z)); words();
+        canvas = null; e = p = null; canvas = Px.warp(src, map, W + 2 * M, H + 2 * M); look(); xs = nx; ys = ny; settle(true, (int) Math.ceil(1.5 * z)); settle(false, (int) Math.ceil(1.5 * z)); words();
     }
 
     /** moves every line to the sharpest place a few pixels around it */
@@ -585,8 +587,8 @@ public final class Grid {
     // ==================== the result ====================
     private void finish() {
         merge(); int dx = xs[0] - PAD, dy = ys[0] - PAD, w = xs[xs.length - 1] - xs[0] + 2 * PAD, h = ys[ys.length - 1] - ys[0] + 2 * PAD; final Px.Map2 was = map;
-        map = (x, y, o) -> was.at(x + dx, y + dy, o); flat = canvas.crop(dx, dy, dx + w, dy + h); lines = e.crop(dx, dy, w, h); for (int i = 0; i < xs.length; i++) xs[i] -= dx; for (int i = 0; i < ys.length; i++) ys[i] -= dy;
-        canvas = flat; e = lines;
+        map = (x, y, o) -> was.at(x + dx, y + dy, o); flat = canvas.crop(dx, dy, dx + w, dy + h); canvas = flat; p = null; lines = e.take(dx, dy, w, h); for (int i = 0; i < xs.length; i++) xs[i] -= dx; for (int i = 0; i < ys.length; i++) ys[i] -= dy;
+        e = lines;
     }
 
     /** neighbours with no border between them are one merged cell; where a border could not be seen anyway, the writing decides */

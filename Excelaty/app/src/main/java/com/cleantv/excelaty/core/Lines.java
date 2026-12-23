@@ -10,20 +10,37 @@ final class Lines {
 
     /** @param k strokes are thinner than this */
     Lines(Im im, int k) {
-        this(im.w, im.h); int n = w * h; dark = new float[n]; light = new float[n]; lev = new float[n]; upr = new float[n];
-        float[] g = im.gray(); final float[] q = noise(im) > 1.2 ? Px.blur(g, w, h, 1) : g; int hw = (w + 1) / 2, hh = (h + 1) / 2, hk = (k / 2) | 1;
+        this(im.w, im.h); int n = w * h, hw = (w + 1) / 2, hh = (h + 1) / 2, hk = (k / 2) | 1; final float[] q = noise(im) > 1.2 ? Px.blur(im.gray(), w, h, 1) : im.gray();
         final float[] cl = Px.close(Px.half(q, w, h, 1), hw, hh, hk), op = Px.open(Px.half(q, w, h, -1), hw, hh, hk);
-        final float[][] f = new float[3][]; for (int c = 0; c < 3; c++) f[c] = Px.soft(im.ch(c), w, h);
+        dark = new float[n]; light = new float[n]; lev = new float[n]; upr = new float[n];
         Px.rows(h, (a, b) -> {
-            for (int y = a; y < b; y++) for (int x = 0; x < w; x++) {
-                int i = y * w + x, j = (y >> 1) * hw + (x >> 1); float sy = 0, sx = 0, z = cl[j] + 12, d = Math.max(0, (cl[j] - q[i]) / Math.max(70, z)), p = Math.max(0, (q[i] - op[j]) / Math.max(100, z)), top = 12;   // in black areas a little noise is not writing
-                for (int c = 0; c < 3; c++) {
-                    float[] t = f[c]; if (y > 1 && y < h - 2) { float u = t[i - 2 * w], v = t[i + 2 * w]; sy = Math.max(sy, Math.abs(v - u)); top = Math.max(top, 12 + Math.max(u, v)); }
-                    if (x > 1 && x < w - 2) { float u = t[i - 2], v = t[i + 2]; sx = Math.max(sx, Math.abs(v - u)); top = Math.max(top, 12 + Math.max(u, v)); }
+            Soft[] f = {new Soft(im, 0), new Soft(im, 1), new Soft(im, 2)};
+            for (int y = a; y < b; y++) {
+                boolean in = y > 1 && y < h - 2; float[][] up = new float[3][], me = new float[3][], down = new float[3][]; for (int c = 0; c < 3; c++) { me[c] = f[c].row(y); if (in) { up[c] = f[c].row(y - 2); down[c] = f[c].row(y + 2); } }
+                for (int x = 0; x < w; x++) {
+                    int i = y * w + x, j = (y >> 1) * hw + (x >> 1); float sy = 0, sx = 0, z = cl[j] + 12, d = Math.max(0, (cl[j] - q[i]) / Math.max(70, z)), p = Math.max(0, (q[i] - op[j]) / Math.max(100, z)), top = 12;   // in black areas a little noise is not writing
+                    for (int c = 0; c < 3; c++) {
+                        if (in) { float u = up[c][x], v = down[c][x]; sy = Math.max(sy, Math.abs(v - u)); top = Math.max(top, 12 + Math.max(u, v)); }
+                        if (x > 1 && x < w - 2) { float u = me[c][x - 2], v = me[c][x + 2]; sx = Math.max(sx, Math.abs(v - u)); top = Math.max(top, 12 + Math.max(u, v)); }
+                    }
+                    dark[i] = d; light[i] = p; float m = Math.max(d, p); lev[i] = Math.max(m, sy / top); upr[i] = Math.max(m, sx / top);
                 }
-                dark[i] = d; light[i] = p; float m = Math.max(d, p); lev[i] = Math.max(m, sy / top); upr[i] = Math.max(m, sx / top);
             }
         });
+    }
+
+    /** one colour of a picture under a light 3 x 3 blur; its rows are made when they are asked for and soon forgotten, so a big photo fits in a small phone */
+    private static final class Soft {
+        final Im im; final int sh; final float[][] t = new float[8][], o = new float[8][]; final int[] tr = new int[8], or = new int[8];
+        Soft(Im im, int c) { this.im = im; sh = 16 - 8 * c; }
+        private float[] level(int y) {
+            int k = y & 7, w = im.w, q = y * w; if (tr[k] == y + 1) return t[k]; if (t[k] == null) t[k] = new float[w]; float[] r = t[k]; int[] p = im.p; r[0] = (p[q] >> sh) & 255; r[w - 1] = (p[q + w - 1] >> sh) & 255;
+            for (int x = 1; x < w - 1; x++) r[x] = .27f * (((p[q + x - 1] >> sh) & 255) + ((p[q + x + 1] >> sh) & 255)) + .46f * ((p[q + x] >> sh) & 255); tr[k] = y + 1; return r;
+        }
+        float[] row(int y) {
+            int k = y & 7; if (or[k] == y + 1) return o[k]; if (o[k] == null) o[k] = new float[im.w]; float[] r = o[k], u = level(Math.max(0, y - 1)), m = level(y), d = level(Math.min(im.h - 1, y + 1));
+            for (int x = 0; x < r.length; x++) r[x] = .27f * (u[x] + d[x]) + .46f * m[x]; or[k] = y + 1; return r;
+        }
     }
 
     /**
@@ -33,35 +50,38 @@ final class Lines {
     static Lines pale(Im im, int along) { Lines o = new Lines(im.w, im.h); o.lev = faint(im, along, false); o.upr = faint(im, along, true); return o; }
 
     private static float[] faint(Im im, int along, boolean turned) {
-        final int w = turned ? im.h : im.w, h = turned ? im.w : im.h, iw = im.w, K = 9; final float[][] c = new float[3][w * h]; final float[] q = new float[w * h], e = new float[w * h];
-        Px.rows(h, (a, b) -> {
-            float[] s = new float[w + 1];
-            for (int y = a; y < b; y++) {
-                int d = y * w;
-                for (int k = 0; k < 3; k++) {
-                    int sh = 16 - 8 * k; s[0] = 0; for (int x = 0; x < w; x++) s[x + 1] = s[x] + ((im.p[turned ? x * iw + y : d + x] >> sh) & 255);
-                    float[] t = c[k]; for (int x = 0; x < w; x++) { int l = Math.max(0, x - along), r = Math.min(w, x + along + 1); t[d + x] = (s[r] - s[l]) / (r - l); }
+        final int w = turned ? im.h : im.w, h = turned ? im.w : im.h, iw = im.w, K = 9, BAND = 240, EDGE = 14; final float[] out = new float[w * h];
+        for (int from = 0; from < h; from += BAND) {                       // in bands, to need little memory; every band sees enough of its neighbours
+            final int f0 = from, f1 = Math.min(h, from + BAND), y0 = Math.max(0, f0 - EDGE), n = Math.min(h, f1 + EDGE) - y0; final float[][] c = new float[3][w * n]; final float[] q = new float[w * n];
+            Px.rows(n, (a, b) -> {
+                float[] s = new float[w + 1];
+                for (int y = a; y < b; y++) {
+                    int d = y * w, r0 = y + y0;
+                    for (int k = 0; k < 3; k++) {
+                        int sh = 16 - 8 * k; s[0] = 0; for (int x = 0; x < w; x++) s[x + 1] = s[x] + ((im.p[turned ? x * iw + r0 : r0 * iw + x] >> sh) & 255);
+                        float[] t = c[k]; for (int x = 0; x < w; x++) { int l = Math.max(0, x - along), r = Math.min(w, x + along + 1); t[d + x] = (s[r] - s[l]) / (r - l); }
+                    }
+                    for (int x = d; x < d + w; x++) q[x] = .299f * c[0][x] + .587f * c[1][x] + .114f * c[2][x];
                 }
-                for (int x = d; x < d + w; x++) q[x] = .299f * c[0][x] + .587f * c[1][x] + .114f * c[2][x];
-            }
-        });
-        final float[] cl = Px.extV(Px.extV(q, w, h, K, 1), w, h, K, -1), op = Px.extV(Px.extV(q, w, h, K, -1), w, h, K, 1);
-        Px.rows(h, (a, b) -> {
-            for (int y = a; y < b; y++) for (int x = 0; x < w; x++) {
-                int i = y * w + x; float z = cl[i] + 12, v = Math.max((cl[i] - q[i]) / z, (q[i] - op[i]) / z);
-                if (y > 3 && y < h - 4) for (int k = 0; k < 3; k++) {
-                    float[] t = c[k]; float u2 = t[i - 2 * w], u4 = t[i - 4 * w], d2 = t[i + 2 * w], d4 = t[i + 4 * w], st = Math.abs(d2 + d4 - u2 - u4) / 2;
-                    if (Math.max(Math.abs(d2 - d4), Math.abs(u2 - u4)) < .5f * st) v = Math.max(v, st / (12 + Math.max(Math.max(d2, d4), Math.max(u2, u4))));
+            });
+            final float[] cl = Px.extV(Px.extV(q, w, n, K, 1), w, n, K, -1), op = Px.extV(Px.extV(q, w, n, K, -1), w, n, K, 1);
+            Px.rows(f1 - f0, (a, b) -> {
+                for (int r0 = f0 + a; r0 < f0 + b; r0++) for (int x = 0; x < w; x++) {
+                    int i = (r0 - y0) * w + x; float z = cl[i] + 12, v = Math.max((cl[i] - q[i]) / z, (q[i] - op[i]) / z);
+                    if (r0 > 3 && r0 < h - 4) for (int k = 0; k < 3; k++) {
+                        float[] t = c[k]; float u2 = t[i - 2 * w], u4 = t[i - 4 * w], d2 = t[i + 2 * w], d4 = t[i + 4 * w], st = Math.abs(d2 + d4 - u2 - u4) / 2;
+                        if (Math.max(Math.abs(d2 - d4), Math.abs(u2 - u4)) < .5f * st) v = Math.max(v, st / (12 + Math.max(Math.max(d2, d4), Math.max(u2, u4))));
+                    }
+                    out[turned ? x * iw + r0 : r0 * iw + x] = v;
                 }
-                e[i] = v;
-            }
-        });
-        if (!turned) return e;
-        final float[] o = q; Px.rows(iw, (a, b) -> { for (int x = a; x < b; x++) for (int y = 0; y < w; y++) o[y * iw + x] = e[x * w + y]; }); return o;
+            });
+        }
+        return out;
     }
 
-    Lines crop(int x0, int y0, int nw, int nh) {
-        Lines o = new Lines(nw, nh); o.dark = cut(dark, x0, y0, nw, nh); o.light = cut(light, x0, y0, nw, nh); o.lev = cut(lev, x0, y0, nw, nh); o.upr = cut(upr, x0, y0, nw, nh); return o;
+    /** a piece of this one, which is empty afterwards */
+    Lines take(int x0, int y0, int nw, int nh) {
+        Lines o = new Lines(nw, nh); o.dark = cut(dark, x0, y0, nw, nh); dark = null; o.light = cut(light, x0, y0, nw, nh); light = null; o.lev = cut(lev, x0, y0, nw, nh); lev = null; o.upr = cut(upr, x0, y0, nw, nh); upr = null; return o;
     }
     private float[] cut(float[] s, int x0, int y0, int nw, int nh) {
         if (s == null) return null; float[] o = new float[nw * nh];

@@ -44,7 +44,7 @@ public final class Style {
             if (c.box != null) { double top = c.box[1] - c.y0, bot = c.y1 - c.box[3], h = c.y1 - c.y0, th = c.box[3] - c.box[1]; if (h > 2.1 * th && Math.abs(top - bot) > .35 * h) o.val = top < bot ? 't' : 'b'; }
             for (int s = 0; s < 4; s++) o.line[s] = pale ? 0 : 1; t.cells.add(o);
         }
-        if (!pale) edges(g, t, base, ref); return t;
+        t.sheet = pale; if (!pale) edges(g, t, base, ref); return t;
     }
 
     /** the usual stroke of a table: the thinner of two clear groups, or all of them; 0 when nothing was written in dark */

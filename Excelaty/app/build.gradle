@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.cleantv.excelaty'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.cleantv.excelaty'
+        minSdk 24
+        targetSdk 34
+        versionCode(project.hasProperty('buildNum') ? project.property('buildNum').toString().toInteger() : 1)
+        versionName '26.0.0'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+    signingConfigs {
+        fixed {
+            storeFile file('excelaty.keystore')
+            storePassword 'cleantv123'
+            keyAlias 'cleantv'
+            keyPassword 'cleantv123'
+        }
+    }
+    buildTypes { debug { signingConfig signingConfigs.fixed } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // smaller download: the reader's native library is packed
+    packagingOptions { jniLibs { useLegacyPackaging = true } }
+    // the fonts are the TV launcher's own: shared, never duplicated in the repository
+    sourceSets.main.assets.srcDirs += layout.buildDirectory.dir('shared-assets').get().asFile
+}
+tasks.register('copyShared', Copy) {
+    from('../../CleanTV/app/src/main/assets') { include 'fonts/Tajawal-Regular.ttf', 'fonts/Tajawal-Medium.ttf', 'fonts/Tajawal-Bold.ttf' }
+    into layout.buildDirectory.dir('shared-assets')
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn 'copyShared' }
+dependencies {
+    // runs the reading model on the phone. 1.22.0 on purpose: later versions ask for the internet and send statistics
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
+}

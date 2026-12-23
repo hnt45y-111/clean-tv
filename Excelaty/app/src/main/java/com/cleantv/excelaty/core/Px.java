@@ -32,7 +32,7 @@ public final class Px {
             f.add(pool().submit(() -> { inside.set(true); try { r.run(x, y); } finally { inside.set(false); } }));
         }
         try { for (Future<?> q : f) q.get(); }
-        catch (java.util.concurrent.ExecutionException e) { throw e.getCause() instanceof RuntimeException ? (RuntimeException) e.getCause() : new RuntimeException(e.getCause()); }
+        catch (java.util.concurrent.ExecutionException e) { Throwable c = e.getCause(); if (c instanceof Error) throw (Error) c; throw c instanceof RuntimeException ? (RuntimeException) c : new RuntimeException(c); }
         catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new RuntimeException(e); }
     }
 
