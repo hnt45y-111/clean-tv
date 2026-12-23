@@ -3,6 +3,7 @@ package com.familya.e2e
 import android.app.UiAutomation
 import android.graphics.Rect
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
@@ -169,8 +170,8 @@ fun overs(): List<Over> = runCatching {
 }.getOrDefault(emptyList())
 fun cover(): Over? = overs().firstOrNull { it.big }
 fun covered(text: String, ms: Long = 10_000) = until("cover “$text”", ms) { cover()?.says(text) == true }
-/** A line that lets touches through is no window for a reader, but the system knows its name. */
-fun line(text: String) = ui.executeShellCommand("dumpsys window windows").lines().any { "Window #" in it && text in it }
+/** A line that lets touches through is no window for a reader, but the system knows its name. The library would cut the answer into pieces and break an Arabic letter that lies on a cut. */
+fun line(text: String) = ParcelFileDescriptor.AutoCloseInputStream(inst.getUiAutomation(FLAGS).executeShellCommand("dumpsys window windows")).use { it.readBytes() }.decodeToString().lines().any { "Window #" in it && text in it }
 fun banner(text: String, ms: Long = 10_000) = until("banner “$text”", ms) { line(text) }
 fun free(ms: Long = 10_000) = until("no cover", ms) { cover() == null }
 

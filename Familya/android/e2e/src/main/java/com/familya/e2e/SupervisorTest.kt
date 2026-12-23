@@ -19,6 +19,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import java.util.UUID
 import java.util.regex.Pattern
+import kotlin.math.abs
 
 /** The supervisor's app on a real Android with the real server; the child's phone is played by the test. */
 @RunWith(AndroidJUnit4::class)
@@ -124,6 +125,7 @@ class SupervisorTest {
         shot("sup-notification")
         val allow = Pattern.compile(t("سماح", "Allow"), Pattern.CASE_INSENSITIVE)
         if (!has(By.text(allow))) ui.findObject(part(name))?.let { val p: Point = it.visibleCenter; ui.swipe(p.x, p.y, p.x, p.y + 400, 20); nap(800) }
+        if (sdk >= 28 && !has(By.text(allow))) ui.findObject(part(name))?.visibleCenter?.let { p -> ui.findObjects(id("expand_button")).minByOrNull { abs(it.visibleCenter.y - p.y) }?.click(); nap(800) }
         if (sdk < 28 && !has(By.text(allow))) {
             // this version shows the buttons but does not name them to a reader; the first one lies 97 dp below the header
             val r = ui.findObject(id("expand_button")).visibleBounds

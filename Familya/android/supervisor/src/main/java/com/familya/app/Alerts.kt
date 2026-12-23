@@ -94,6 +94,7 @@ object Alerts {
         post(
             c, r.id,
             NotificationCompat.Builder(c, ASK).setSmallIcon(R.drawable.ic_note).setColor(hueOf(k.gender).deep.toArgb()).setContentTitle(title).setContentText(note)
+                .setGroup(r.id) // on its own: the system would put it behind another line of this app, and its buttons with it
                 .setWhen(r.at).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_MESSAGE).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(c, "home"))
                 .addAction(0, c.getString(R.string.allow), answer(true)).addAction(0, c.getString(R.string.deny), answer(false)).build(),
         )

@@ -112,7 +112,7 @@ object Notes {
         val k = base.kids.brain.kid ?: return
         if (!m.areNotificationsEnabled()) return
         runCatching {
-            m.notify(id, NotificationCompat.Builder(c, WORD).setSmallIcon(R.drawable.ic_note).setColor(hueOf(k.gender).deep.toArgb()).setContentTitle(title).setAutoCancel(true).setTimeoutAfter(3 * 3_600_000L).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(c, "home")).build())
+            m.notify(id, NotificationCompat.Builder(c, WORD).setSmallIcon(R.drawable.ic_note).setColor(hueOf(k.gender).deep.toArgb()).setContentTitle(title).setGroup("word$id").setAutoCancel(true).setTimeoutAfter(3 * 3_600_000L).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(c, "home")).build())
         }
     }
 }
