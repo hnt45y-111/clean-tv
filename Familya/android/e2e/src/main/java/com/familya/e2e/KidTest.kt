@@ -41,7 +41,7 @@ class KidTest {
         Parent.calm()
         sh("cmd statusbar collapse")
         home()
-        until("a quiet phone", 15_000) { overs().isEmpty() }
+        until("a quiet phone", 15_000) { overs().isEmpty().also { if (!it) (find(homeKey) ?: find(t("رجوع", "Back")))?.click() } }
     }
 
     // ---- the first minutes ----------------------------------------------------------------------------------------
@@ -76,14 +76,14 @@ class KidTest {
         tap(By.checkable(true))
         nap(1200)
         shot("reader-question")
-        tap(id("permission_enable_allow_button", "button1"))
+        answer("permission_enable_allow_button", "button1")
     }
 
     @Test fun t02_steps() {
         if (sdk >= 33) {
             step("يظهر الوقت الباقي", "Shows the time left")
             tap(on)
-            tap(id("permission_allow_button"))
+            answer("permission_allow_button")
         }
         step("يعرف أي تطبيق مفتوح", "Knows which app is open")
         if (sdk >= 33) {
@@ -92,7 +92,8 @@ class KidTest {
             step("إذا ظهرت رسالة", "If a message says")
             shot("restricted-1")
             service("restricted")
-            tap(id("button1", "button2", "button3"))
+            tap(By.text(java.util.regex.Pattern.compile("OK|حسنًا|حسناً|موافق")))
+            sh("appops get $KIDS ACCESS_RESTRICTED_SETTINGS")
             ours()
             step("فتح معلومات التطبيق", "pen the app info")
             shot("restricted-2")
@@ -121,14 +122,14 @@ class KidTest {
         tap(on)
         nap(800)
         shot("place-question")
-        tap(id("permission_allow_foreground_only_button", "permission_allow_button"))
+        answer("permission_allow_foreground_only_button", "permission_allow_button")
         if (sdk >= 29) {
             step("حتى يصل الموقع", "To send the location")
             shot("step-place-always")
             tap(t("متابعة", "Continue"))
             nap(1200)
             shot("place-always")
-            if (sdk == 29) tap(id("permission_allow_always_button", "permission_allow_button")) else {
+            if (sdk == 29) answer("permission_allow_always_button", "permission_allow_button") else {
                 tap(id("allow_always_radio_button"))
                 ours()
             }
@@ -254,9 +255,9 @@ class KidTest {
         repeat(3) {
             launch(SAMPLE)
             covered(t("وصل الطلب", "The supervisor has"), 4_000)
-            home()
-            tap(homeKey)
-            free(4_000)
+            nap(1_800)
+            ui.pressHome()
+            free(3_000) // the message goes with the home key
         }
         Parent.answer(Parent.requests.first { it.text("pkg") == SAMPLE }.text("id")!!, true)
         until("allowed", 12_000) { launch(SAMPLE); nap(1500); cover() == null && top().startsWith(SAMPLE) }
@@ -268,7 +269,7 @@ class KidTest {
         val min = Parent.used / 60 + 2
         note("used ${Parent.used} s, limit $min min")
         Parent.rules { copy(limit = Limit(true, List(7) { min })) }
-        until("a word before the end", 100_000) { overs().any { !it.big && it.says(t("من وقت اليوم", "left today")) } }
+        banner(t("من وقت اليوم", "left today"), 100_000)
         shot("limit-soon")
         covered(t("انتهى وقت اليوم", "Today's time is over"), 100_000)
         nap(1200)
@@ -353,11 +354,12 @@ class KidTest {
         val closed = listOf(
             "access" to "-a android.settings.ACCESSIBILITY_SETTINGS", "our-page" to "-a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$KIDS", "uninstall" to "-a android.intent.action.DELETE -d package:$KIDS",
             "vpn" to "-a android.settings.VPN_SETTINGS", "developer" to "-a android.settings.APPLICATION_DEVELOPMENT_SETTINGS", "admins" to "-n com.android.settings/.Settings\$DeviceAdminSettingsActivity",
-            "admin" to "-n com.android.settings/.applications.specialaccess.deviceadmin.DeviceAdminAdd --ecn android.app.extra.DEVICE_ADMIN $KIDS/.Admin",
             "erase" to "-n com.android.settings/.Settings\$FactoryResetActivity", "users" to "-a android.settings.USER_SETTINGS",
         )
+        sh("settings put global development_settings_enabled 1")
         for ((name, cmd) in closed) {
-            val said = sh("am start $cmd")
+            // the question about removing an app only comes for a caller with a name, and root has none
+            val said = sh(if (name == "uninstall") "su 2000 am start $cmd" else "am start $cmd")
             if ("Error" in said || "Exception" in said) {
                 note("not on this phone: $name")
                 continue

@@ -86,7 +86,8 @@ class Pane(private val service: AccessibilityService, private val onBack: () -> 
     })
 
     /** A line at the top that lets every touch through. */
-    fun line() = put(base(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+    fun line(name: String) = put(base(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+        title = name
         gravity = Gravity.TOP
         flags = flags or LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE
         format = PixelFormat.TRANSLUCENT

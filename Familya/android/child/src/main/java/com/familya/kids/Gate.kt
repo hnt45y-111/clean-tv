@@ -33,6 +33,9 @@ class Scene(
     private val rest = verdict.mode == Mode.LOCK || verdict.mode == Mode.SLEEP || verdict.mode == Mode.LIMIT
     private val big = seen.filter { it.whole && !it.pip }
 
+    /** Something that is never closed is in front: this app itself, a call or the alarm. */
+    val free: Boolean get() = big.firstOrNull()?.pkg in lifeline
+
     fun stop(pkg: String?): Stop? = when {
         pkg == null -> if (rest) stopFor("", verdict, lists) else null
         pkg in lifeline -> null

@@ -324,7 +324,10 @@ class Boot : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val b = c.kids.brain
         if (!b.paired) return
-        if (i.action == Intent.ACTION_BOOT_COMPLETED) b.note("up")
+        if (i.action == Intent.ACTION_BOOT_COMPLETED) {
+            b.close() // the supervisor's section ends with the screen, and so with the power
+            b.note("up")
+        }
         Keeper.follow(c)
         b.hurry()
     }

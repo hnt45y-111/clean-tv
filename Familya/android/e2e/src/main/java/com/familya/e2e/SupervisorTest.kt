@@ -45,7 +45,7 @@ class SupervisorTest {
         if (sdk >= 33) {
             shot("sup-notes-off")
             tap(t("تفعيل", "Turn on"))
-            tap(id("permission_allow_button"))
+            answer("permission_allow_button")
             until("the card is gone", 6_000) { !has(By.text(t("تفعيل", "Turn on"))) }
         }
         shot("sup-empty")

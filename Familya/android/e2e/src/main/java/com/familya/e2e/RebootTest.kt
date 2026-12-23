@@ -29,6 +29,8 @@ class RebootTest {
         launch(KIDS)
         tap(By.desc(t("قواعد اليوم", "Today's rules")))
         tap(t("قسم المشرف", "Supervisor section"))
+        nap(800)
+        assertFalse("the section is closed after a restart", has(By.text(t("إعدادات الهاتف", "Phone settings"))))
         val code = Parent.code
         type(code)
         if (runCatching { see(t("إعدادات الهاتف", "Phone settings"), 5_000) }.isFailure) {

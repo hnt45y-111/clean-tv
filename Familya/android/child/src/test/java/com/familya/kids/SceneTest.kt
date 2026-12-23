@@ -59,6 +59,12 @@ class SceneTest {
         assertEquals("the reason follows the lists", Cover.App("game", Stop.WAITING), Scene(listOf(app("home")), Verdict(Mode.FREE), AppLists(wait = setOf("game")), known, life, setOf("home")).cover(c))
     }
 
+    @Test fun theAppItselfAndCallsAreFree() {
+        for (p in life) assertTrue(p, scene(Mode.FREE, app(p), app("settings", 2)).free)
+        for (p in listOf("home", "settings", null)) assertFalse("$p", scene(Mode.FREE, app(p), app("me", 2)).free)
+        assertFalse(scene(Mode.FREE).free)
+    }
+
     @Test fun aRestThatEndsOpensThePhone() {
         for (m in rests) assertNull(scene(Mode.FREE, app("home")).cover(Cover.Rest(m)))
         assertEquals(Cover.Rest(Mode.SLEEP), scene(Mode.SLEEP, app("home")).cover(Cover.App("game", Stop.BLOCKED)))

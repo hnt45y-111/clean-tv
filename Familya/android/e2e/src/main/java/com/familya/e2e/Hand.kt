@@ -109,6 +109,14 @@ fun press(why: String, get: () -> UiObject2?) {
 }
 fun tap(text: String) = press("“$text”") { find(text) }
 fun tap(s: BySelector) = press("$s") { ui.findObject(s) }
+/** A question of the system does not listen in its first moment. */
+fun answer(vararg names: String) {
+    for (i in 0..3) {
+        tap(id(*names))
+        nap(700)
+        if (!has(id(*names))) return
+    }
+}
 fun tapLast(text: String) = press("last “$text”") { ui.findObjects(By.text(text)).lastOrNull() }
 fun type(text: String, field: Int = 0) {
     seek("field $field") { ui.findObjects(By.clazz("android.widget.EditText")).getOrNull(field) }.text = text
@@ -138,7 +146,9 @@ fun overs(): List<Over> = runCatching {
 }.getOrDefault(emptyList())
 fun cover(): Over? = overs().firstOrNull { it.big }
 fun covered(text: String, ms: Long = 10_000) = until("cover “$text”", ms) { cover()?.says(text) == true }
-fun banner(text: String, ms: Long = 10_000) = until("banner “$text”", ms) { overs().any { !it.big && it.says(text) } }
+/** A line that lets touches through is no window for a reader, but the system knows its name. */
+fun line(text: String) = ui.executeShellCommand("dumpsys window windows").lines().any { "Window #" in it && text in it }
+fun banner(text: String, ms: Long = 10_000) = until("banner “$text”", ms) { line(text) }
 fun free(ms: Long = 10_000) = until("no cover", ms) { cover() == null }
 
 /** The machine the emulator runs on can let the phone ring and move it to another place. */

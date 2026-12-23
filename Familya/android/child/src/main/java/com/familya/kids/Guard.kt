@@ -57,6 +57,11 @@ class Guard : AccessibilityService() {
     private val onChange = { look() }
     private val ear = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
+            if (i.action == HOME_KEY) {
+                // the child goes home on its own, so the message about the closed app goes too
+                if (SystemClock.elapsedRealtime() - homeAt > 1_500) dismiss()
+                return
+            }
             if (i.action == Intent.ACTION_SCREEN_OFF) {
                 // the supervisor's section does not stay open in the child's hands
                 brain.close()
@@ -70,7 +75,7 @@ class Guard : AccessibilityService() {
         me = this
         clear()
         far.post { Watch.of(this).let { w -> main.post { watch = w } } }
-        ContextCompat.registerReceiver(this, ear, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, ear, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT); addAction(HOME_KEY) }, ContextCompat.RECEIVER_NOT_EXPORTED)
         brain.watchers += onChange
         Keeper.look(this)
         tick.run()
@@ -214,7 +219,8 @@ class Guard : AccessibilityService() {
         settings.forEach { read(it, watch!!) }
         if (leaving && list.none { it.id == bad }) left()
         val next = scene.cover(cover.takeIf { it != Cover.Page })
-        if (cover != Cover.Page || next is Cover.Rest || calling || guarded) put(next)
+        // the message about a closed page stays until it was read, or until its buttons have led to the supervisor's section or to a call
+        if (cover != Cover.Page || scene.free || next is Cover.Rest || calling || guarded) put(next)
         if (scene.away) home()
         smaller(scene, list, bounds)
         if (cover == null && !guarded) brain.count(scene.open, dt, scene.counts)
@@ -390,7 +396,10 @@ class Guard : AccessibilityService() {
             0, 1, 2 -> performGlobalAction(GLOBAL_ACTION_BACK)
             // the page came back every time: the settings start again from their first page
             3 -> launch(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-            else -> performGlobalAction(GLOBAL_ACTION_HOME)
+            else -> {
+                homeAt = t
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            }
         }
         main.postDelayed({ look() }, 500)
     }
@@ -414,7 +423,7 @@ class Guard : AccessibilityService() {
         line = Line(icon, sign, text)
         // it has to lie above a cover, so it is put on the screen again
         bannerPane.hide()
-        bannerPane.line()
+        bannerPane.line(text)
         main.removeCallbacks(quiet)
         main.postDelayed(quiet, 5_000)
         return true
@@ -446,6 +455,9 @@ class Guard : AccessibilityService() {
 
     companion object {
         private val STEPS = listOf(1, 5, 15)
+
+        /** The phone tells this whenever its home or recents key is used. */
+        @Suppress("DEPRECATION") private const val HOME_KEY = Intent.ACTION_CLOSE_SYSTEM_DIALOGS
 
         /** The running service, or null while it is switched off. */
         var me: Guard? = null
