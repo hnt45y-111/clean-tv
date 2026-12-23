@@ -76,14 +76,14 @@ class KidTest {
         tap(By.checkable(true))
         nap(1200)
         shot("reader-question")
-        answer("permission_enable_allow_button", "button1")
+        agree("permission_enable_allow_button", "button1")
     }
 
     @Test fun t02_steps() {
         if (sdk >= 33) {
             step("يظهر الوقت الباقي", "Shows the time left")
             tap(on)
-            answer("permission_allow_button")
+            agree("permission_allow_button")
         }
         step("يعرف أي تطبيق مفتوح", "Knows which app is open")
         if (sdk >= 33) {
@@ -98,11 +98,19 @@ class KidTest {
             step("فتح معلومات التطبيق", "pen the app info")
             shot("restricted-2")
             tap(t("معلومات التطبيق", "App info"))
-            nap(1500)
-            tap(By.desc(java.util.regex.Pattern.compile("More options|خيارات أخرى|خيارات إضافية|المزيد من الخيارات|مزيد من الخيارات|خيارات أكثر")))
+            nap(2500)
             shot("restricted-3")
-            tap(By.text(java.util.regex.Pattern.compile("Allow restricted settings|السماح بالإعدادات المحظورة|السماح بالإعدادات المقيّدة")))
-            nap(800)
+            val more = By.desc(java.util.regex.Pattern.compile("More options|خيارات أخرى|خيارات إضافية|المزيد من الخيارات|مزيد من الخيارات|خيارات أكثر"))
+            if (has(more)) {
+                tap(more)
+                shot("restricted-4")
+                tap(By.text(java.util.regex.Pattern.compile("Allow restricted settings|السماح بالإعدادات المحظورة|السماح بالإعدادات المقيّدة")))
+                nap(800)
+            } else {
+                note("this system has no menu for it")
+                sh("appops get $KIDS ACCESS_RESTRICTED_SETTINGS")
+                sh("appops set $KIDS ACCESS_RESTRICTED_SETTINGS allow")
+            }
             ours()
         }
         reader()
@@ -122,14 +130,14 @@ class KidTest {
         tap(on)
         nap(800)
         shot("place-question")
-        answer("permission_allow_foreground_only_button", "permission_allow_button")
+        agree("permission_allow_foreground_only_button", "permission_allow_button")
         if (sdk >= 29) {
             step("حتى يصل الموقع", "To send the location")
             shot("step-place-always")
             tap(t("متابعة", "Continue"))
             nap(1200)
             shot("place-always")
-            if (sdk == 29) answer("permission_allow_always_button", "permission_allow_button") else {
+            if (sdk == 29) agree("permission_allow_always_button", "permission_allow_button") else {
                 tap(id("allow_always_radio_button"))
                 ours()
             }
@@ -267,11 +275,12 @@ class KidTest {
         launch(SAMPLE)
         until("the phone reports its time", 60_000) { Parent.used > 0 }
         val min = Parent.used / 60 + 2
+        val left = (min * 60 - Parent.used + 20) * 1000L
         note("used ${Parent.used} s, limit $min min")
         Parent.rules { copy(limit = Limit(true, List(7) { min })) }
-        banner(t("من وقت اليوم", "left today"), 100_000)
+        banner(t("من وقت اليوم", "left today"), 20_000)
         shot("limit-soon")
-        covered(t("انتهى وقت اليوم", "Today's time is over"), 100_000)
+        covered(t("انتهى وقت اليوم", "Today's time is over"), left)
         nap(1200)
         shot("limit")
         assertFalse(top().startsWith(SAMPLE))
@@ -367,7 +376,11 @@ class KidTest {
             val ms = runCatching { covered(page, 6_000) }.getOrNull()
             nap(1600)
             shot("guard-$name")
-            if (ms == null) wrong += "open: $name ${top()}" else note("guard $name after $ms ms, now ${top()}")
+            if (ms == null) {
+                note(ui.executeShellCommand("logcat -d -t 400").lines().filter { "ActivityTaskManager" in it || "ActivityManager" in it }.takeLast(6).joinToString("\n"))
+                // the older versions know this page under another name, so there it is opened by hand, see below
+                if (name == "erase" && sdk <= 29 && "launcher" in top()) note("not on this phone: $name") else wrong += "open: $name ${top()}"
+            } else note("guard $name after $ms ms, now ${top()}")
             find(t("رجوع", "Back"))?.click()
             nap(1200)
             if (cover() != null) {
@@ -386,8 +399,19 @@ class KidTest {
     @Test fun t17_settingsByHand() {
         sh("am start -a android.settings.SETTINGS")
         nap(1500)
-        val name = java.util.regex.Pattern.compile("Accessibility|إمكانية الوصول|إمكانية الدخول|تسهيل الاستخدام|تسهيلات")
+        val name = java.util.regex.Pattern.compile("Accessibility|إمكانية الوصول|إمكانية الدخول|تسهيل الاستخدام|تسهيلات|سهولة الاستخدام|سهولة الوصول")
         tap(By.text(name))
+        covered(page, 6_000)
+        nap(1200)
+        tap(t("رجوع", "Back"))
+        // the way to erasing the phone
+        sh("am start -a android.settings.SETTINGS --activity-clear-task")
+        nap(1500)
+        tap(By.text(java.util.regex.Pattern.compile("System|النظام")))
+        nap(1000)
+        find(t("خيارات متقدمة", "Advanced"))?.click() ?: find(t("إعدادات متقدمة", "Advanced"))?.click()
+        shot("system")
+        tap(By.text(java.util.regex.Pattern.compile("Reset options|خيارات إعادة الضبط|خيارات إعادة التعيين|خيارات إعادة ضبط.*")))
         covered(page, 6_000)
         nap(1500)
         shot("guard-by-hand")
@@ -419,7 +443,8 @@ class KidTest {
         Parent.rules { copy(web = Web(on = false)) }
         until("without the filter everything opens", 20_000) { nap(1500); !lookup("nudity.testcategory.com").isNullOrEmpty() }
         Parent.rules { copy(web = Web()) }
-        until("and with it no more", 20_000) { nap(1500); lookup("nudity2.testcategory.com") == null && Parent.off?.isEmpty() == true }
+        // Java keeps an address for two seconds
+        until("and with it no more", 25_000) { nap(2500); lookup("nudity.testcategory.com") == null && Parent.off?.isEmpty() == true }
     }
 
     @Test fun t19_place() {

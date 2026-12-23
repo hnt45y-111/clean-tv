@@ -1,6 +1,7 @@
 package com.familya.kids
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -8,16 +9,21 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Constraints
 import androidx.test.core.app.ApplicationProvider
 import com.familya.core.AppLists
+import com.familya.core.Blue
 import com.familya.core.Ico
 import com.familya.core.Lang
 import com.familya.core.LockInfo
+import com.familya.core.Look
 import com.familya.core.Mode
 import com.familya.core.Rules
 import com.familya.core.Sign
+import com.familya.core.Size as Letter
 import com.familya.core.Stop
 import com.familya.core.Study
+import com.familya.core.Txt
 import com.familya.core.Words
 import com.familya.shots.Shots
 import kotlinx.coroutines.runBlocking
@@ -181,6 +187,31 @@ class KidScreens : Shots<New>(New::class.java) {
     }
 
     /** The home page and the steps on the smallest phones, and with large letters. */
+    /** A window that fits around its content measures it again with exactly that height; the text must not lose a line by it. */
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun everyLineFitsIntoItsOwnHeight() {
+        open("ar")
+        val waits = Lang.wrap(app).getString(R.string.new_app_waits)
+        for (text in listOf(waits, "$waits $waits", "$waits $waits $waits", "Waiting for the supervisor's approval. Waiting for the supervisor's approval.")) for (size in Letter.entries) {
+            var free = 0
+            var tight = 0
+            open!!.onActivity {
+                it.setContent {
+                    Look(Blue) {
+                        Layout({ Txt(text, size); Txt(text, size) }) { m, c ->
+                            val a = m[0].measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                            free = a.height
+                            tight = m[1].measure(c.copy(minHeight = 0, maxHeight = a.height)).height
+                            layout(a.width, a.height) { a.place(0, 0) }
+                        }
+                    }
+                }
+            }
+            rest()
+            assertTrue(free > 0)
+            assertEquals("$size $text", free, tight)
+        }
+    }
+
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi") fun smallPhone() {
         paired("ar", "girl")
         shot("small-50-home")

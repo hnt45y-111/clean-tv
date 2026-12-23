@@ -101,6 +101,10 @@ object Notes {
         }
     }
 
+    /** Why the phone goes dark while the reader is off. It goes as soon as that is over. */
+    const val SHUT = 8
+    fun drop(c: Context, id: Int) = NotificationManagerCompat.from(c).cancel(id)
+
     @Suppress("MissingPermission") // [areNotificationsEnabled] was asked before
     fun word(base: Context, title: String, id: Int = 7) {
         val c = Lang.wrap(base)
@@ -218,7 +222,12 @@ class Keeper : Service() {
         Filter.follow(this)
         show()
     }
+    private var shut = true // it may still stand there from before
     private fun show() {
+        if (shut && (Guard.me != null || !brain.verdict().blocked)) {
+            shut = false
+            Notes.drop(this, Notes.SHUT)
+        }
         val (words, n) = Notes.time(this)
         if (words == shown) return
         shown = words
@@ -250,7 +259,8 @@ class Keeper : Service() {
         brain.count(emptyList(), dt, true)
         val calling = getSystemService(AudioManager::class.java).mode.let { it == AudioManager.MODE_IN_CALL || it == AudioManager.MODE_RINGTONE }
         if (brain.verdict().blocked && !calling && !MainActivity.open) {
-            Notes.word(this, Notes.state(Lang.wrap(this), brain.verdict()))
+            Notes.word(this, Notes.state(Lang.wrap(this), brain.verdict()), Notes.SHUT)
+            shut = true
             device.lockNow()
         }
     }

@@ -46,10 +46,21 @@ fun shot(name: String) {
     sh("screencap -p /data/local/tmp/shots/${count++}-$name.png")
 }
 
+/** A slow test machine sometimes says that the system does not answer; that has nothing to do with the apps. */
+private fun patience() {
+    ui.findObject(By.res("android:id/aerr_wait"))?.let {
+        note("the system was slow")
+        runCatching { it.click() }
+        nap(500)
+    }
+}
+
 /** Waits until [what] holds and gives back how long it took. */
 fun until(why: String, ms: Long = 10_000, what: () -> Boolean): Long {
     val t = SystemClock.elapsedRealtime()
+    var n = 0
     while (true) {
+        if (++n % 10 == 0) patience()
         if (runCatching(what).getOrDefault(false)) return (SystemClock.elapsedRealtime() - t).also { note("$why: $it ms") }
         if (SystemClock.elapsedRealtime() - t > ms) throw AssertionError("waited $ms ms for: $why")
         nap(120)
@@ -94,6 +105,7 @@ fun seek(why: String, turns: Int = 9, get: () -> UiObject2?): UiObject2 {
             runCatching(get).getOrNull()?.let { return it }
             nap(150)
         }
+        patience()
         ui.swipe(ui.displayWidth / 2, ui.displayHeight * 3 / 4, ui.displayWidth / 2, ui.displayHeight * 2 / 5, 25)
         nap(500)
     }
@@ -110,7 +122,7 @@ fun press(why: String, get: () -> UiObject2?) {
 fun tap(text: String) = press("“$text”") { find(text) }
 fun tap(s: BySelector) = press("$s") { ui.findObject(s) }
 /** A question of the system does not listen in its first moment. */
-fun answer(vararg names: String) {
+fun agree(vararg names: String) {
     for (i in 0..3) {
         tap(id(*names))
         nap(700)

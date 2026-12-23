@@ -106,8 +106,9 @@ fun style(size: Float, weight: FontWeight, color: Color, align: TextAlign = Text
 fun Modifier.snug(size: Float, line: Float = 1.4f): Modifier {
     val letter = LocalMm.current.value * size
     return layout { text, limits ->
-        val p = text.measure(limits)
         val em = letter.sp.toPx()
+        // that air must not cost a line either: a window that fits exactly around the text gives its own height back as the limit
+        val p = text.measure(if (limits.hasBoundedHeight) limits.copy(maxHeight = limits.maxHeight + em.roundToInt()) else limits)
         val first = p[FirstBaseline]
         if (first == AlignmentLine.Unspecified) return@layout layout(p.width, p.height) { p.place(0, 0) }
         layout(p.width, (p[LastBaseline] - first + line * em).roundToInt()) { p.place(0, ((line / 2 + .32f) * em - first).roundToInt()) }

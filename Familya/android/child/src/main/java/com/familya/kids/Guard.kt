@@ -220,7 +220,7 @@ class Guard : AccessibilityService() {
         if (leaving && list.none { it.id == bad }) left()
         val next = scene.cover(cover.takeIf { it != Cover.Page })
         // the message about a closed page stays until it was read, or until its buttons have led to the supervisor's section or to a call
-        if (cover != Cover.Page || scene.free || next is Cover.Rest || calling || guarded) put(next)
+        if (cover != Cover.Page || (led && scene.free) || next is Cover.Rest || calling || guarded) put(next)
         if (scene.away) home()
         smaller(scene, list, bounds)
         if (cover == null && !guarded) brain.count(scene.open, dt, scene.counts)
@@ -238,6 +238,7 @@ class Guard : AccessibilityService() {
     private fun put(c: Cover?) {
         if (c == cover && (c == null || pane.shown)) return
         val before = cover
+        led = false
         if (c == null) {
             cover = null
             leaving = false
@@ -315,8 +316,15 @@ class Guard : AccessibilityService() {
         )
     }
     private fun launch(i: Intent) = runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { Log.i("Familya", "open: ${it.javaClass.simpleName}") }
+
+    /** A button of the cover was used, so what it opens may come in front of a message. */
+    private var led = false
+    private fun lead(i: Intent) {
+        led = true
+        launch(i)
+    }
     private val acts = CoverActs(
-        ask = { launch(Notes.page(this, "ask")) },
+        ask = { lead(Notes.page(this, "ask")) },
         askApp = { pkg ->
             brain.scope.launch {
                 val sent = runCatching { brain.askApp(pkg) }.isSuccess
@@ -324,9 +332,9 @@ class Guard : AccessibilityService() {
             }
         },
         back = { if (cover == Cover.Page && leaving) performGlobalAction(GLOBAL_ACTION_HOME) else dismiss() },
-        call = { launch(Intent(Intent.ACTION_DIAL)) },
-        code = { launch(Notes.page(this, "code")) },
-        open = { pkg -> packageManager.getLaunchIntentForPackage(pkg)?.let(::launch) },
+        call = { lead(Intent(Intent.ACTION_DIAL)) },
+        code = { lead(Notes.page(this, "code")) },
+        open = { pkg -> packageManager.getLaunchIntentForPackage(pkg)?.let(::lead) },
     )
 
     // ---- the phone's settings ----------------------------------------------------------------------------------------
