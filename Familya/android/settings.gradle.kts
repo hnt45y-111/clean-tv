@@ -12,4 +12,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Familya"
-include(":core", ":supervisor", ":child")
+include(":core", ":supervisor", ":child", ":e2e", ":sample")

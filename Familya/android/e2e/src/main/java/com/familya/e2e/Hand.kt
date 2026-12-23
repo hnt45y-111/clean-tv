@@ -1,0 +1,169 @@
+package com.familya.e2e
+
+import android.app.UiAutomation
+import android.graphics.Rect
+import android.os.Build
+import android.os.SystemClock
+import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import java.io.File
+import java.net.Socket
+import java.util.regex.Pattern
+
+const val KIDS = "com.familya.kids"
+const val PARENTS = "com.familya.app"
+const val SAMPLE = "com.familya.sample"
+
+private val inst get() = InstrumentationRegistry.getInstrumentation()
+private val args get() = InstrumentationRegistry.getArguments()
+val arabic get() = args.getString("lang", "ar") == "ar"
+fun t(ar: String, en: String) = if (arabic) ar else en
+val sdk = Build.VERSION.SDK_INT
+fun note(s: String) { Log.i("e2e", s) }
+
+/** Without this flag a test switches every accessibility service off, ours too. */
+private const val FLAGS = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
+val ui: UiDevice by lazy {
+    Configurator.getInstance().setUiAutomationFlags(FLAGS).setWaitForIdleTimeout(400).setWaitForSelectorTimeout(0).setActionAcknowledgmentTimeout(300).setScrollAcknowledgmentTimeout(200)
+    UiDevice.getInstance(inst)
+}
+
+// ---- the phone -------------------------------------------------------------------------------------------------
+fun sh(cmd: String): String = ui.executeShellCommand(cmd).trim().also { Log.i("e2e", "$ $cmd → ${it.take(160)}") }
+fun nap(ms: Long) = SystemClock.sleep(ms)
+private var count = args.getString("from", "1")!!.toInt() * 100
+fun shot(name: String) {
+    ui.waitForIdle(400)
+    sh("screencap -p /data/local/tmp/shots/${count++}-$name.png")
+}
+
+/** Waits until [what] holds and gives back how long it took. */
+fun until(why: String, ms: Long = 10_000, what: () -> Boolean): Long {
+    val t = SystemClock.elapsedRealtime()
+    while (true) {
+        if (runCatching(what).getOrDefault(false)) return (SystemClock.elapsedRealtime() - t).also { note("$why: $it ms") }
+        if (SystemClock.elapsedRealtime() - t > ms) throw AssertionError("waited $ms ms for: $why")
+        nap(120)
+    }
+}
+
+/** It stays like this for a while. */
+fun holds(why: String, ms: Long = 2_500, what: () -> Boolean) {
+    val t = SystemClock.elapsedRealtime()
+    while (SystemClock.elapsedRealtime() - t < ms) {
+        if (!what()) throw AssertionError("did not stay: $why")
+        nap(150)
+    }
+}
+fun launch(pkg: String) {
+    val name = sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg").lines().last()
+    sh("am start -n $name")
+}
+
+/** The page in front, as the system sees it: package/activity. */
+fun top(): String {
+    val dump = ui.executeShellCommand("dumpsys activity activities")
+    return Regex("(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:] ?ActivityRecord\\{\\S+ u\\d+ (\\S+)").find(dump)?.groupValues?.get(1) ?: ""
+}
+fun home() {
+    ui.pressHome()
+    nap(500)
+}
+
+// ---- finding and touching --------------------------------------------------------------------------------------------
+fun part(s: String): BySelector = By.text(Pattern.compile(".*" + Pattern.quote(s) + ".*", Pattern.DOTALL))
+fun id(vararg names: String): BySelector = By.res(Pattern.compile(".*:id/(" + names.joinToString("|") + ")"))
+fun has(s: BySelector) = ui.hasObject(s)
+fun see(text: String, ms: Long = 10_000) { until("“$text”", ms) { has(By.text(text)) || has(By.desc(text)) } }
+fun see(s: BySelector, ms: Long = 10_000) { until("$s", ms) { has(s) } }
+fun find(text: String): UiObject2? = ui.findObject(By.text(text)) ?: ui.findObject(By.desc(text))
+
+/** Looks for it and turns the page when it is further down. */
+fun seek(why: String, turns: Int = 9, get: () -> UiObject2?): UiObject2 {
+    for (i in 0..turns) {
+        for (k in 0 until if (i == 0) 20 else 3) {
+            runCatching(get).getOrNull()?.let { return it }
+            nap(150)
+        }
+        ui.swipe(ui.displayWidth / 2, ui.displayHeight * 3 / 4, ui.displayWidth / 2, ui.displayHeight * 2 / 5, 25)
+        nap(500)
+    }
+    throw AssertionError("nowhere: $why")
+}
+private fun UiObject2.press() {
+    runCatching { click() }.onFailure {
+        // the page moved in this moment
+        nap(400)
+        click()
+    }
+    nap(350)
+}
+fun tap(text: String) = seek("“$text”") { find(text) }.press()
+fun tap(s: BySelector) = seek("$s") { ui.findObject(s) }.press()
+fun type(text: String, field: Int = 0) {
+    seek("field $field") { ui.findObjects(By.clazz("android.widget.EditText")).getOrNull(field) }.text = text
+    nap(300)
+}
+
+// ---- what our app has put above everything ------------------------------------------------------------------------------
+class Over(val rect: Rect, val texts: List<String>) {
+    val big get() = rect.height() >= ui.displayHeight * 9 / 10
+    fun says(s: String) = texts.any { s in it }
+    override fun toString() = "$rect $texts"
+}
+fun overs(): List<Over> = runCatching {
+    inst.getUiAutomation(FLAGS).windows.filter { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }.mapNotNull { w ->
+        val root = w.root ?: return@mapNotNull null
+        if (root.packageName != KIDS) return@mapNotNull null
+        root.refresh()
+        val texts = ArrayList<String>()
+        fun walk(n: AccessibilityNodeInfo) {
+            n.text?.let { texts += it.toString() }
+            n.contentDescription?.let { texts += it.toString() }
+            for (i in 0 until n.childCount) n.getChild(i)?.let(::walk)
+        }
+        walk(root)
+        Over(Rect().also(w::getBoundsInScreen), texts)
+    }
+}.getOrDefault(emptyList())
+fun cover(): Over? = overs().firstOrNull { it.big }
+fun covered(text: String, ms: Long = 10_000) = until("cover “$text”", ms) { cover()?.says(text) == true }
+fun banner(text: String, ms: Long = 10_000) = until("banner “$text”", ms) { overs().any { !it.big && it.says(text) } }
+fun free(ms: Long = 10_000) = until("no cover", ms) { cover() == null }
+
+/** The machine the emulator runs on can let the phone ring and move it to another place. */
+fun console(vararg lines: String) {
+    val token = args.getString("console") ?: return note("no console")
+    Socket("10.0.2.2", args.getString("port", "5554")!!.toInt()).use { s ->
+        s.soTimeout = 3_000
+        val out = s.getOutputStream()
+        for (l in listOf("auth $token") + lines) {
+            out.write("$l\n".toByteArray())
+            out.flush()
+            nap(250)
+        }
+        out.write("quit\n".toByteArray())
+        out.flush()
+        note("console: " + runCatching { s.getInputStream().bufferedReader().readText().takeLast(120).replace('\n', ' ') }.getOrDefault(""))
+    }
+}
+
+/** A picture and everything that was on the screen when something went wrong. */
+class Look : TestWatcher() {
+    override fun starting(d: Description) = note("=== ${d.methodName}")
+    override fun failed(e: Throwable, d: Description) {
+        note("FAILED ${d.methodName}: ${e.message}")
+        runCatching { shot("FAIL-${d.methodName}") }
+        runCatching { note("top: ${top()} overs: ${overs()}") }
+        runCatching { ui.dumpWindowHierarchy(File(inst.targetContext.getExternalFilesDir(null), "${d.methodName}.xml")) }
+    }
+}

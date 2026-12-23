@@ -8,8 +8,15 @@ android {
     namespace = "com.familya.core"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
-    defaultConfig { minSdk = 26 }
-    buildFeatures { compose = true }
+    defaultConfig {
+        minSdk = 26
+        // the tests on a phone run against a server of their own: -Pserver=http://…
+        buildConfigField("String", "SERVER", "\"${providers.gradleProperty("server").getOrElse("https://pegjfuculkrkwitihfqg.supabase.co/functions/v1/familya/")}\"")
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

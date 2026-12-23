@@ -50,7 +50,7 @@ class Api(private val token: () -> String?, private val base: String = SERVER, p
     }
 
     companion object {
-        const val SERVER = "https://pegjfuculkrkwitihfqg.supabase.co/functions/v1/familya/"
+        const val SERVER = BuildConfig.SERVER
 
         /** The function runs beside its database; anywhere else every step would travel around the world. */
         private const val REGION = "ap-northeast-2"

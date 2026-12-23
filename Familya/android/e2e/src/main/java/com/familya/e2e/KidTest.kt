@@ -1,0 +1,519 @@
+package com.familya.e2e
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import com.familya.core.Limit
+import com.familya.core.Sleep
+import com.familya.core.Study
+import com.familya.core.Web
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+import java.net.InetAddress
+
+/** Every feature of the child's app on a real Android, with a real server and a supervisor who is played by the test. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class KidTest {
+    @get:Rule val look = Look()
+    private val app = t("فاميليا", "Familya")
+    private val on = t("تفعيل", "Turn on")
+    private val locked = t("الجهاز مقفل", "Phone is locked")
+    private val page = t("صفحة محمية", "Protected page")
+    private val homeKey = t("الشاشة الرئيسية", "Home screen")
+
+    @Before fun calm() {
+        if (!look0) return
+        Parent.calm()
+        sh("cmd statusbar collapse")
+        home()
+        until("a quiet phone", 15_000) { overs().isEmpty() }
+    }
+
+    // ---- the first minutes ----------------------------------------------------------------------------------------
+    @Test fun t01_pair() {
+        Parent.start(t("يوسف", "Yousif"), "boy")
+        launch(KIDS)
+        see(t("ربط الهاتف", "Connect the phone"), 30_000)
+        shot("pair")
+        type("11112222")
+        tap(t("ربط", "Connect"))
+        nap(1500)
+        shot("pair-wrong")
+        type(Parent.pairCode())
+        tap(t("ربط", "Connect"))
+        see(t("خطوات الحماية", "Protection steps"), 20_000)
+        nap(800)
+        shot("steps")
+    }
+
+    private fun step(ar: String, en: String) = see(part(t(ar, en)), 12_000)
+    private fun ours() = until("our page", 8_000) { if (top().startsWith(KIDS)) true else { ui.pressBack(); nap(900); false } }
+    private fun service(name: String) {
+        tap(on)
+        nap(1500)
+        shot("$name-list")
+        tap(app)
+        nap(1200)
+        shot("$name-page")
+    }
+    private fun reader() {
+        service("reader")
+        tap(By.checkable(true))
+        nap(1200)
+        shot("reader-question")
+        tap(id("permission_enable_allow_button", "button1"))
+    }
+
+    @Test fun t02_steps() {
+        if (sdk >= 33) {
+            step("يظهر الوقت الباقي", "Shows the time left")
+            tap(on)
+            tap(id("permission_allow_button"))
+        }
+        step("يعرف أي تطبيق مفتوح", "Knows which app is open")
+        if (sdk >= 33) {
+            // an app that came as a file: Android keeps this right closed until it is allowed on the app's own page
+            sh("appops set $KIDS ACCESS_RESTRICTED_SETTINGS deny")
+            step("إذا ظهرت رسالة", "If a message says")
+            shot("restricted-1")
+            service("restricted")
+            tap(id("button1", "button2", "button3"))
+            ours()
+            step("افتح معلومات التطبيق", "Open the app info")
+            shot("restricted-2")
+            tap(t("معلومات التطبيق", "App info"))
+            nap(1500)
+            tap(By.desc(java.util.regex.Pattern.compile("More options|خيارات أخرى|خيارات إضافية|المزيد من الخيارات|مزيد من الخيارات|خيارات أكثر")))
+            shot("restricted-3")
+            tap(By.text(java.util.regex.Pattern.compile("Allow restricted settings|السماح بالإعدادات المحظورة|السماح بالإعدادات المقيّدة")))
+            nap(800)
+            ours()
+            step("يعرف أي تطبيق مفتوح", "Knows which app is open")
+        }
+        reader()
+        // the app comes back by itself as soon as the service runs
+        step("يمنع حذف التطبيق من هذا", "Keeps the app from being removed")
+        shot("step-admin")
+        tap(on)
+        nap(1000)
+        shot("admin-question")
+        tap(id("action_button"))
+        step("يحجب المواقع", "Blocks unsuitable")
+        tap(on)
+        nap(1000)
+        shot("web-question")
+        tap(id("button1"))
+        step("يعرف المشرف مكان", "The supervisor can see where")
+        tap(on)
+        nap(800)
+        shot("place-question")
+        tap(id("permission_allow_foreground_only_button", "permission_allow_button"))
+        if (sdk >= 29) {
+            step("حتى يصل الموقع", "To send the location")
+            shot("step-place-always")
+            tap(t("متابعة", "Continue"))
+            nap(1200)
+            shot("place-always")
+            if (sdk == 29) tap(id("permission_allow_always_button")) else {
+                tap(id("allow_always_radio_button"))
+                ours()
+            }
+        }
+        step("يبقى التطبيق يعمل", "Keeps the app running")
+        tap(on)
+        nap(800)
+        shot("battery-question")
+        tap(id("button1"))
+        see(t("الحماية كاملة", "Protection is complete"), 12_000)
+        shot("steps-done")
+        tap(t("إنهاء", "Finish"))
+        see(t("طلب وقت إضافي", "Ask for extra time"))
+        nap(1000)
+        shot("home")
+    }
+
+    /** Whatever the walk through the settings has left open is given here, so the other steps can run. */
+    @Test fun t03_connected() {
+        if (sdk >= 33) sh("pm grant $KIDS android.permission.POST_NOTIFICATIONS")
+        if (sdk >= 33) sh("appops set $KIDS ACCESS_RESTRICTED_SETTINGS allow")
+        for (p in listOf("FINE", "COARSE") + if (sdk >= 29) listOf("BACKGROUND") else emptyList()) sh("pm grant $KIDS android.permission.ACCESS_${p}_LOCATION")
+        if (KIDS !in sh("settings get secure enabled_accessibility_services")) {
+            sh("settings put secure enabled_accessibility_services $KIDS/$KIDS.Guard")
+            sh("settings put secure accessibility_enabled 1")
+        }
+        if ("$KIDS/" !in ui.executeShellCommand("dumpsys device_policy")) sh("dpm set-active-admin $KIDS/.Admin")
+        sh("appops set $KIDS ACTIVATE_VPN allow")
+        sh("dumpsys deviceidle whitelist +$KIDS")
+        launch(KIDS)
+        nap(4000)
+        find(t("إنهاء", "Finish"))?.click()
+        see(t("طلب وقت إضافي", "Ask for extra time"))
+        home()
+        until("everything works, says the server", 40_000) { Parent.off?.isEmpty() == true }
+        note("phone: ${Parent.kid["phone"]} status: ${Parent.status}")
+        val icon = sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $KIDS").lines().last()
+        assertTrue("the icon is blue now: $icon", icon.endsWith(".Boy"))
+        sh("cmd statusbar expand-notifications")
+        nap(1200)
+        shot("notification")
+        look0 = true
+    }
+
+    // ---- the ten features --------------------------------------------------------------------------------------------
+    @Test fun t10_lock() {
+        Parent.lock(true)
+        val ms = covered(locked, 15_000)
+        assertTrue("a lock is there at once: $ms ms", ms < 6_000)
+        shot("lock")
+        ui.pressHome()
+        holds("locked after home") { cover()?.says(locked) == true }
+        ui.pressBack()
+        holds("locked after back") { cover()?.says(locked) == true }
+        ui.pressRecentApps()
+        holds("locked after recents") { cover()?.says(locked) == true }
+        home()
+        sh("am start -a android.settings.SETTINGS")
+        nap(600)
+        covered(locked, 3_000)
+        until("the settings are sent away", 6_000) { "settings" !in top() }
+        sh("cmd statusbar expand-notifications")
+        nap(1500)
+        shot("lock-shade")
+        assertTrue("the cover lies above the notifications too", cover()?.says(locked) == true)
+        sh("cmd statusbar collapse")
+        // a call is always possible
+        tap(By.desc(t("اتصال", "Call")))
+        free()
+        nap(800)
+        note("dialer: ${top()}")
+        shot("lock-call")
+        assertTrue(top(), "dialer" in top() || "contacts" in top() || "phone" in top())
+        ui.pressHome()
+        covered(locked, 5_000)
+        // the screen goes dark and comes back
+        ui.sleep()
+        nap(1500)
+        ui.wakeUp()
+        nap(800)
+        sh("wm dismiss-keyguard")
+        covered(locked, 6_000)
+        Parent.lock(false)
+        free(8_000)
+    }
+
+    @Test fun t11_newApp() {
+        sh("pm install -r /data/local/tmp/sample.apk")
+        banner(t("التطبيق الجديد ينتظر", "The new app waits"), 20_000)
+        shot("new-app-banner")
+        until("the supervisor is asked", 15_000) { Parent.requests.any { it.text("pkg") == SAMPLE } }
+        launch(SAMPLE)
+        covered(t("ينتظر موافقة المشرف", "Waiting for the supervisor"), 5_000)
+        nap(1200)
+        shot("new-app")
+        assertFalse("it was sent to the background: ${top()}", top().startsWith(SAMPLE))
+        tap(homeKey)
+        free(4_000)
+        val r = Parent.requests.first { it.text("pkg") == SAMPLE }
+        assertEquals("Sample", r.text("label"))
+        Parent.answer(r.text("id")!!, true)
+        banner("Sample", 12_000)
+        shot("new-app-allowed")
+        launch(SAMPLE)
+        see("SAMPLE GAME")
+        holds("the allowed app stays open", 3_500) { cover() == null && top().startsWith(SAMPLE) }
+    }
+
+    @Test fun t12_blockedApp() {
+        launch(SAMPLE)
+        see("SAMPLE GAME")
+        Parent.app(SAMPLE, "no")
+        covered(t("هذا التطبيق ممنوع", "This app is blocked"), 10_000)
+        nap(1000)
+        shot("blocked")
+        assertFalse(top().startsWith(SAMPLE))
+        tap(t("طلب السماح", "Ask to allow it"))
+        until("the request arrives", 10_000) { Parent.requests.any { it.text("pkg") == SAMPLE } }
+        covered(t("وصل الطلب إلى المشرف", "The supervisor has the request"), 6_000)
+        shot("blocked-asked")
+        ui.pressBack()
+        free(4_000)
+        repeat(3) {
+            launch(SAMPLE)
+            covered(t("وصل الطلب", "The supervisor has"), 4_000)
+            home()
+            tap(homeKey)
+            free(4_000)
+        }
+        Parent.answer(Parent.requests.first { it.text("pkg") == SAMPLE }.text("id")!!, true)
+        until("allowed", 12_000) { launch(SAMPLE); nap(1500); cover() == null && top().startsWith(SAMPLE) }
+    }
+
+    @Test fun t13_dailyLimit() {
+        launch(SAMPLE)
+        until("the phone reports its time", 60_000) { Parent.used > 0 }
+        val min = Parent.used / 60 + 2
+        note("used ${Parent.used} s, limit $min min")
+        Parent.rules { copy(limit = Limit(true, List(7) { min })) }
+        until("a word before the end", 100_000) { overs().any { !it.big && it.says(t("من وقت اليوم", "left today")) } }
+        shot("limit-soon")
+        covered(t("انتهى وقت اليوم", "Today's time is over"), 100_000)
+        nap(1200)
+        shot("limit")
+        assertFalse(top().startsWith(SAMPLE))
+        // the child asks for more, the supervisor gives a little
+        tap(t("طلب وقت إضافي", "Ask for extra time"))
+        see(t("كم دقيقة إضافية؟", "How many more minutes?"))
+        nap(600)
+        shot("ask")
+        tap(t("5 دقائق", "5 minutes"))
+        tap(t("إرسال", "Send"))
+        until("the request arrives", 10_000) { Parent.requests.any { it.text("kind") == "time" } }
+        nap(1200)
+        shot("asked")
+        home()
+        covered(t("الطلب ينتظر جواب المشرف", "Waiting for the supervisor's answer"), 5_000)
+        shot("limit-asked")
+        Parent.answer(Parent.requests.first { it.text("kind") == "time" }.text("id")!!, true)
+        banner(t("أضاف المشرف", "The supervisor added"), 10_000)
+        shot("limit-more")
+        free(3_000)
+        launch(SAMPLE)
+        holds("the added time runs", 3_000) { cover() == null }
+    }
+
+    private fun window() = Parent.minute.let { listOf((it + 1435) % 1440, (it + 90) % 1440) }
+
+    @Test fun t14_bedtime() {
+        Parent.rules { copy(sleep = Sleep(true, List(7) { window() })) }
+        covered(t("وقت النوم", "Bedtime"), 12_000)
+        nap(800)
+        shot("sleep")
+        val clock = cover()!!.texts.firstOrNull { it == "Clock" || it == "الساعة" }
+        note("clock on the cover: $clock ${cover()!!.texts}")
+        if (clock != null) {
+            tap(By.desc(clock))
+            free(6_000)
+            nap(1200)
+            shot("sleep-clock")
+            assertTrue(top(), "clock" in top())
+            home()
+            covered(t("وقت النوم", "Bedtime"), 5_000)
+        }
+        Parent.rules { copy(sleep = Sleep(false)) }
+        free(8_000)
+    }
+
+    @Test fun t15_study() {
+        Parent.app(SAMPLE, "ok")
+        val (from, to) = window()
+        Parent.rules { copy(study = Study(true, from, to, (0..6).toList())) }
+        nap(2500)
+        assertEquals("the home screen stays open", null, cover())
+        launch(SAMPLE)
+        covered(t("وقت الدراسة", "Study time"), 6_000)
+        nap(800)
+        shot("study")
+        tap(homeKey)
+        free(4_000)
+        Parent.app(SAMPLE, "ok", study = true)
+        nap(2500)
+        launch(SAMPLE)
+        see("SAMPLE GAME")
+        holds("a study app works", 3_000) { cover() == null && top().startsWith(SAMPLE) }
+        Parent.app(SAMPLE, "ok")
+    }
+
+    @Test fun t16_settings() {
+        val open = listOf(
+            "android.settings.SETTINGS" to "", "android.settings.WIFI_SETTINGS" to "", "android.settings.DISPLAY_SETTINGS" to "", "android.settings.SOUND_SETTINGS" to "", "android.settings.APPLICATION_DETAILS_SETTINGS" to " -d package:$SAMPLE",
+        )
+        val wrong = ArrayList<String>()
+        for ((a, x) in open) {
+            sh("am start -a $a$x")
+            nap(3000)
+            if (cover() != null) wrong += "closed: $a ${cover()}"
+            if ("DETAILS" in a) shot("settings-other-app")
+            home()
+            until("no cover", 4_000) { cover() == null || find(t("رجوع", "Back"))?.click() == null }
+        }
+        val closed = listOf(
+            "access" to "-a android.settings.ACCESSIBILITY_SETTINGS", "our-page" to "-a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$KIDS", "uninstall" to "-a android.intent.action.DELETE -d package:$KIDS",
+            "vpn" to "-a android.settings.VPN_SETTINGS", "developer" to "-a android.settings.APPLICATION_DEVELOPMENT_SETTINGS", "admins" to "-n com.android.settings/.Settings\$DeviceAdminSettingsActivity",
+            "admin" to "-n com.android.settings/.applications.specialaccess.deviceadmin.DeviceAdminAdd --ecn android.app.extra.DEVICE_ADMIN $KIDS/.Admin",
+            "erase" to "-n com.android.settings/.Settings\$FactoryResetActivity", "users" to "-a android.settings.USER_SETTINGS",
+        )
+        for ((name, cmd) in closed) {
+            val said = sh("am start $cmd")
+            if ("Error" in said || "Exception" in said) {
+                note("not on this phone: $name")
+                continue
+            }
+            val ms = runCatching { covered(page, 6_000) }.getOrNull()
+            nap(1600)
+            shot("guard-$name")
+            if (ms == null) wrong += "open: $name ${top()}" else note("guard $name after $ms ms, now ${top()}")
+            find(t("رجوع", "Back"))?.click()
+            nap(1200)
+            if (cover() != null) {
+                wrong += "stays covered: $name ${cover()}"
+                find(t("رجوع", "Back"))?.click()
+                nap(1500)
+            }
+            home()
+            nap(600)
+        }
+        assertEquals("", wrong.joinToString("\n"))
+        until("the supervisor hears of it", 10_000) { Parent.events("guard").isNotEmpty() }
+    }
+
+    /** As a child would look for it: through the first page of the settings. */
+    @Test fun t17_settingsByHand() {
+        sh("am start -a android.settings.SETTINGS")
+        nap(1500)
+        val name = java.util.regex.Pattern.compile("Accessibility|إمكانية الوصول|إمكانية الدخول|تسهيل الاستخدام|تسهيلات")
+        tap(By.text(name))
+        covered(page, 6_000)
+        nap(1500)
+        shot("guard-by-hand")
+        tap(t("رمز المشرف", "Supervisor code"))
+        see(t("قسم المشرف", "Supervisor section"))
+        type(Parent.code)
+        see(t("إعدادات الهاتف", "Phone settings"), 8_000)
+        shot("section")
+        // while the section is open the same page works
+        sh("am start -a android.settings.ACCESSIBILITY_SETTINGS")
+        nap(1000)
+        holds("open for the supervisor", 3_000) { cover() == null }
+        launch(KIDS)
+        tap(t("إغلاق القسم", "Close the section"))
+        nap(1000)
+        sh("am start -a android.settings.ACCESSIBILITY_SETTINGS")
+        covered(page, 6_000)
+        home()
+    }
+
+    private fun lookup(host: String): List<String>? = runCatching { InetAddress.getAllByName(host).mapNotNull { it.hostAddress } }.onFailure { note("$host: ${it.message}") }.getOrNull().also { note("$host → $it") }
+
+    @Test fun t18_websites() {
+        assertEquals("an unsuitable site does not exist", null, lookup("nudity.testcategory.com"))
+        assertTrue("others do", lookup("example.com")!!.isNotEmpty())
+        assertEquals("safe search", lookup("forcesafesearch.google.com")!!.first { ':' !in it }, lookup("www.google.com")!!.first { ':' !in it })
+        Parent.rules { copy(web = Web(block = listOf("example.org"), allow = emptyList())) }
+        until("a site of the family's list", 15_000) { nap(1500); lookup("www.example.org") == null }
+        Parent.rules { copy(web = Web(on = false)) }
+        until("without the filter everything opens", 20_000) { nap(1500); !lookup("nudity.testcategory.com").isNullOrEmpty() }
+        Parent.rules { copy(web = Web()) }
+        until("and with it no more", 20_000) { nap(1500); lookup("nudity2.testcategory.com") == null && Parent.off?.isEmpty() == true }
+    }
+
+    @Test fun t19_place() {
+        console("geo fix 44.3661 33.3152")
+        val before = Parent.kid["place"]
+        Parent.locate()
+        until("the place arrives", 110_000) { nap(1000); Parent.kid["place"].let { it is JsonObject && it != before } }
+        note("place: ${Parent.kid["place"]}")
+    }
+
+    @Test fun t20_call() {
+        Parent.lock(true)
+        covered(locked)
+        console("gsm call 5551234")
+        free(12_000)
+        nap(1200)
+        shot("call")
+        note("ringing: ${top()}")
+        console("gsm cancel 5551234")
+        covered(locked, 60_000)
+    }
+
+    @Test fun t21_code() {
+        Parent.lock(true)
+        covered(locked)
+        tap(By.desc(t("رمز المشرف", "Supervisor code")))
+        see(t("قسم المشرف", "Supervisor section"))
+        free(4_000)
+        nap(600)
+        shot("code")
+        type("000000")
+        see(t("الرمز غير صحيح.", "Wrong code."), 5_000)
+        val code = Parent.code
+        // the code of the test before is used up; the next one comes within two minutes
+        if (runCatching { type(code); see(t("إعدادات الهاتف", "Phone settings"), 5_000) }.isFailure) {
+            until("a new code", 125_000) { nap(2000); Parent.code != code }
+            type(Parent.code)
+            see(t("إعدادات الهاتف", "Phone settings"), 5_000)
+        }
+        tap(t("فتح", "Open"))
+        until("the server knows", 10_000) { Parent.kid["lock"] !is JsonObject }
+        tap(t("إغلاق القسم", "Close the section"))
+        home()
+        holds("free", 2_500) { cover() == null }
+    }
+
+    @Test fun t22_float() {
+        launch(SAMPLE)
+        tap("FLOAT")
+        nap(2500)
+        shot("float")
+        val small = "mode=pinned" in ui.executeShellCommand("dumpsys activity activities") || "WINDOWING_MODE_PINNED" in ui.executeShellCommand("dumpsys activity activities") || "pinned" in ui.executeShellCommand("dumpsys activity activities")
+        note("floating: $small")
+        Parent.app(SAMPLE, "no")
+        nap(6000)
+        shot("float-closed")
+        val left = ui.findObjects(By.pkg(SAMPLE)).size
+        val hidden = overs().any { !it.big }
+        note("left: $left hidden: $hidden top: ${top()}")
+        assertTrue("a floating window of a blocked app is gone or hidden", left == 0 || hidden)
+        Parent.app(SAMPLE, "ok")
+    }
+
+    @Test fun t23_report() {
+        val r = Parent.report()
+        note("report: ${r.toString().take(700)}")
+        until("the sample app is in the report", 40_000) { nap(1500); SAMPLE in Parent.report().toString() }
+        assertTrue(Parent.used > 60)
+    }
+
+    /** A child who finds a way to switch the service off: the supervisor hears of it, and a closed phone still closes. */
+    @Test fun t24_readerOff() {
+        val n = Parent.events("off").size
+        sh("settings put secure enabled_accessibility_services null")
+        until("the supervisor hears of it", 40_000) { nap(1000); Parent.events("off").size > n && "reader" in Parent.off.orEmpty() }
+        Parent.lock(true)
+        until("the screen goes dark", 40_000) { !ui.isScreenOn }
+        Parent.lock(false)
+        ui.wakeUp()
+        sh("wm dismiss-keyguard")
+        sh("settings put secure enabled_accessibility_services $KIDS/$KIDS.Guard")
+        until("it works again", 40_000) { nap(1000); Parent.off?.isEmpty() == true }
+    }
+
+    @Test fun t30_otherPages() {
+        launch(KIDS)
+        see(t("طلب وقت إضافي", "Ask for extra time"))
+        nap(600)
+        shot("kid-home")
+        tap(By.desc(t("قواعد اليوم", "Today's rules")))
+        nap(700)
+        shot("kid-day")
+        tap(t("ماذا يرى المشرف؟", "What does the supervisor see?"))
+        nap(700)
+        shot("kid-seen")
+        home()
+        // for the test after the restart
+        Parent.lock(true)
+        covered(locked)
+    }
+
+    private companion object { var look0 = false }
+}
