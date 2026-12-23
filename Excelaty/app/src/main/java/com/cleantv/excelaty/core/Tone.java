@@ -29,9 +29,17 @@ final class Tone {
     /** @param k how much a difference in brightness counts next to one in colour */
     static double far(double[] a, double[] b, double k) { double l = k * (a[0] - b[0]), p = a[1] - b[1], q = a[2] - b[2]; return Math.sqrt(l * l + p * p + q * q); }
 
-    /** the menu colour closest to this one, or the colour itself when none is near; the menus of older and newer versions only win when they are clearly closer */
-    static int snap(double[] l, double k, double tol) {
-        double[] v = lab(l); int b = -1; double bd = 1e9; for (int i = 0; i < PAL.length; i++) { double d = far(v, LAB[i], k) + (i < MAINS ? 0 : 3) + (PAL[i] == 0x404040 || PAL[i] == 0x595959 ? 5 : 0); if (d < bd) { bd = d; b = i; } } return bd < tol ? PAL[b] : rgb(l);
+    /**
+     * The menu colour a photo most likely shows. A camera changes strong colours more than pale ones, and how strong they are more than which colour they are;
+     * a few colours are used far more than the others, and the menus of older and newer versions only win when they are clearly closer.
+     * @param o gets how badly the colour fits, or null
+     */
+    static int pick(double[] l, double[] o) {
+        double[] v = lab(l); double cv = Math.hypot(v[1], v[2]); int b = 0; double best = 1e9; for (int i = 0; i < PAL.length; i++) {
+            double[] p = LAB[i]; double cp = Math.hypot(p[1], p[2]), c = Math.sqrt(cv * cp), dl = v[0] - p[0], dc = cv - cp, dh = Math.sqrt(Math.max(0, (v[1] - p[1]) * (v[1] - p[1]) + (v[2] - p[2]) * (v[2] - p[2]) - dc * dc)), x = dl / (3 + .06 * c), y = dc / (2 + .16 * c), z = dh / (1.6 + .085 * c), e = .5 * (x * x + y * y + z * z);
+            if (i >= MAINS) e += 1.8; else if (PAL[i] == 0xFFFF00 || PAL[i] == 0xFFFFFF || PAL[i] == 0 || PAL[i] == 0xFF0000) e -= .7; else if (PAL[i] == 0x404040 || PAL[i] == 0x595959) e += 2; if (e < best) { best = e; b = i; }
+        }
+        if (o != null) o[0] = Math.min(best, 14); return best < 14 ? PAL[b] : rgb(l);
     }
 
     /** a colour from a squeezed picture is off by a few steps: take the menu colour if it looks the same */

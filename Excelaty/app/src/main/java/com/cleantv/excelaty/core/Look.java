@@ -89,12 +89,16 @@ public final class Look {
         int w = c.ix1 - c.ix0, h = c.iy1 - c.iy0, cw = g.flat.w; byte[] near = c.mask; int n = 0;
         for (int r : photo ? new int[]{9, 7, 5, 4, 2, 0} : new int[]{3, 1, 0}) { near = c.box == null || r == 0 ? c.mask : Px.grow(c.mask, w, h, r); n = 0; for (byte b : near) if (b == 0) n++; if (n > Math.max(60, .16 * w * h)) break; }      // stay away from the blurred edges of the letters
         if (n < 12) { near = new byte[w * h]; n = near.length; } c.free = n;
-        double cx = (w - 1) / 2.0, cy = (h - 1) / 2.0; int step = Math.max(1, (int) Math.sqrt(n / 1500.0));
+        double cx = (w - 1) / 2.0, cy = (h - 1) / 2.0;
         for (int k = 0; k < 3; k++) {
             int sh = 16 - 8 * k; if (!photo) { int[] t = new int[256]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (near[y * w + x] == 0) t[(g.flat.p[(c.iy0 + y) * cw + c.ix0 + x] >> sh) & 255]++; int s = 0, z = 0; while (z < 255 && (s += t[z]) * 2 < n) z++; c.bg[k] = new double[]{Px.LIN[z], 0, 0}; if (k == 1) c.even = t[z] / (double) n; continue; }
-            double[] a = {0, 0, 0}; double lim = 9; for (int pass = 0; pass < 4; pass++) {
-                double s1 = 0, sx = 0, sy = 0, xx = 0, yy = 0, xy = 0, v0 = 0, vx = 0, vy = 0, e2 = 0; for (int y = 0; y < h; y += step) for (int x = 0; x < w; x += step) { if (near[y * w + x] != 0) continue; double v = Px.LIN[(g.flat.p[(c.iy0 + y) * cw + c.ix0 + x] >> sh) & 255], X = x - cx, Y = y - cy, d = v - a[0] - a[1] * X - a[2] * Y; if (pass > 0 && Math.abs(d) > lim) continue; s1++; sx += X; sy += Y; xx += X * X; yy += Y * Y; xy += X * Y; v0 += v; vx += v * X; vy += v * Y; }
-                if (s1 < 6) break; xx += .02 * s1 * w * w / 12 + 1; yy += .02 * s1 * h * h / 12 + 1; a = solve(s1, sx, sy, xx, yy, xy, v0, vx, vy); int cnt = 0; for (int y = 0; y < h; y += step) for (int x = 0; x < w; x += step) { if (near[y * w + x] != 0) continue; double d = Px.LIN[(g.flat.p[(c.iy0 + y) * cw + c.ix0 + x] >> sh) & 255] - a[0] - a[1] * (x - cx) - a[2] * (y - cy); if (Math.abs(d) <= lim) { e2 += d * d; cnt++; } } lim = 2.2 * Math.sqrt(e2 / Math.max(1, cnt)) + 1e-4;
+            int B = Math.max(4, Math.min(12, Math.min(w, h) / 4)), bw = (w + B - 1) / B, bh = (h + B - 1) / B; double[] sum = new double[bw * bh]; int[] cnt = new int[bw * bh]; double all = 0;   // small squares, so that the dots of a photographed screen or of a print melt together
+            for (int y = 0; y < h; y++) { int q = (c.iy0 + y) * cw + c.ix0, o = y / B * bw; for (int x = 0; x < w; x++) if (near[y * w + x] == 0) { double v = Px.LIN[(g.flat.p[q + x] >> sh) & 255]; sum[o + x / B] += v; cnt[o + x / B]++; all += v; } }
+            double[] a = {all / n, 0, 0}; double lim = 9; for (int pass = 0; pass < 4; pass++) {
+                double s1 = 0, sx = 0, sy = 0, xx = 0, yy = 0, xy = 0, v0 = 0, vx = 0, vy = 0, e2 = 0, u = 0; int m = 0;
+                for (int q = 0; q < sum.length; q++) { if (cnt[q] < .5 * B * B) continue; double v = sum[q] / cnt[q], X = q % bw * B + (B - 1) / 2.0 - cx, Y = q / bw * B + (B - 1) / 2.0 - cy, d = v - a[0] - a[1] * X - a[2] * Y, t = cnt[q]; if (pass > 0 && Math.abs(d) > lim) continue; m++; s1 += t; sx += t * X; sy += t * Y; xx += t * X * X; yy += t * Y * Y; xy += t * X * Y; v0 += t * v; vx += t * v * X; vy += t * v * Y; }
+                if (m < 6) break; xx += .02 * s1 * w * w / 12 + 1; yy += .02 * s1 * h * h / 12 + 1; a = solve(s1, sx, sy, xx, yy, xy, v0, vx, vy);
+                for (int q = 0; q < sum.length; q++) { if (cnt[q] < .5 * B * B) continue; double d = sum[q] / cnt[q] - a[0] - a[1] * (q % bw * B + (B - 1) / 2.0 - cx) - a[2] * (q / bw * B + (B - 1) / 2.0 - cy); if (Math.abs(d) <= lim) { e2 += cnt[q] * d * d; u += cnt[q]; } } lim = 2.5 * Math.sqrt(e2 / Math.max(1, u)) + 1e-4;
             }
             c.bg[k] = a;
         }
@@ -133,9 +137,9 @@ public final class Look {
 
     /** a strip beside the table, taken from the source picture; null where the picture ends */
     private Cell outside(int x0, int y0, int x1, int y1) {
-        Cell c = new Cell(); c.x0 = c.ix0 = x0; c.x1 = c.ix1 = x1; c.y0 = c.iy0 = y0; c.y1 = c.iy1 = y1; int st = Math.max(1, Math.min(x1 - x0, y1 - y0) / 12), n = 0, all = 0; double[] o = new double[2]; List<double[]> v = new ArrayList<>();
+        Cell c = new Cell(); c.x0 = c.ix0 = x0; c.x1 = c.ix1 = x1; c.y0 = c.iy0 = y0; c.y1 = c.iy1 = y1; int st = Math.max(1, Math.min(x1 - x0, y1 - y0) / 24), n = 0, all = 0; double[] o = new double[2]; List<double[]> v = new ArrayList<>();
         for (int y = y0; y < y1; y += st) for (int x = x0; x < x1; x += st) { all++; g.map.at(x, y, o); int sx = (int) Math.round(o[0]), sy = (int) Math.round(o[1]); if (sx < 0 || sy < 0 || sx >= g.src.w || sy >= g.src.h) continue; int p = g.src.p[sy * g.src.w + sx]; v.add(new double[]{Px.LIN[(p >> 16) & 255], Px.LIN[(p >> 8) & 255], Px.LIN[p & 255]}); n++; }
-        if (n < .95 * all || n < 12) return null; for (int k = 0; k < 3; k++) { double[] t = new double[n]; for (int i = 0; i < n; i++) t[i] = v.get(i)[k]; c.bg[k] = new double[]{Px.median(t), 0, 0}; } c.free = n; return c;
+        if (n < .95 * all || n < 12) return null; for (int k = 0; k < 3; k++) { double[] t = new double[n]; for (int i = 0; i < n; i++) t[i] = v.get(i)[k]; Arrays.sort(t); double m = 0; int a = n / 12; for (int i = a; i < n - a; i++) m += t[i] / (n - 2 * a); c.bg[k] = new double[]{m, 0, 0}; } c.free = n; return c;
     }
 
     /** the step that stands for white: the brightest fill of the table, or the paper around it when that is brighter still */
@@ -258,7 +262,7 @@ public final class Look {
         if (Tone.far(mid.get(w), paper, .8) > 7.5) w = -1; else { double[] t = light[w].clone(); for (double[] a : light) if (a != null) for (int k = 0; k < 3; k++) a[k] = Math.min(1, a[k] / t[k]); }   // the brightest cells are white even when the paper around the table looks a little brighter
         double best = 1e18; int[] out = new int[L];
         for (double lift : new double[]{0, .02, .045, .06}) {                                                    // printed black (and a screen in a bright room) is really a dark grey: it lifts every dark part of every colour
-            double cost = lift * 12; int[] o = new int[L]; for (int l = 0; l < L; l++) { if (light[l] == null) continue; if (l == w) { o[l] = 0xFFFFFF; continue; } double[] t = new double[3]; for (int k = 0; k < 3; k++) t[k] = Math.max(0, (light[l][k] - lift) / (1 - lift)); o[l] = Tone.snap(t, .7, 22); cost += Math.min(22, Tone.far(Tone.lab(t), Tone.lab(o[l]), .7)) + (o[l] == 0x404040 || o[l] == 0x595959 ? 5 : 0); }
+            double cost = lift * 8; int[] o = new int[L]; for (int l = 0; l < L; l++) { if (light[l] == null) continue; if (l == w) { o[l] = 0xFFFFFF; continue; } double[] t = new double[3]; for (int k = 0; k < 3; k++) t[k] = Math.max(0, (light[l][k] - lift) / (1 - lift)); double[] e = new double[1]; o[l] = Tone.pick(t, e); cost += e[0]; }
             if (cost < best) { best = cost; out = o; this.lift = lift; }
         }
         for (int i = 0; i < n; i++) cells.get(i).fill = out[id[i]];
@@ -293,10 +297,14 @@ public final class Look {
     }
 
     private void inks() {
-        int n = cells.size(); double[][] own = new double[n][]; double s = photo ? .06 : exact ? .04 : .09;
+        int n = cells.size(); double[][] own = new double[n][]; double s = photo ? .06 : exact ? .04 : .09; double[] gain = {1, 1, 1};
+        if (photo) {                                                       // a bright white is cut off by the camera, mostly in blue, and then even black writing looks coloured: the most neutral writing of the table shows how much
+            List<double[]> t = new ArrayList<>(); for (Cell c : cells) { if (c.box == null || c.bright || c.mass < .02 * em * em) continue; double[] u = new double[4]; u[3] = 9; for (int k = 0; k < 3; k++) { u[k] = -c.sum[k] / c.mass; u[3] = Math.min(u[3], u[k]); } if (u[3] >= .55) t.add(u); }
+            if (t.size() >= 4) { double[] a = new double[t.size()]; for (int i = 0; i < a.length; i++) a[i] = t.get(i)[3]; double lim = Px.pct(a, .9) - .15; List<double[]> q = new ArrayList<>(); for (double[] u : t) if (u[3] >= lim) q.add(u); for (int k = 0; k < 3; k++) { double[] z = new double[q.size()]; for (int i = 0; i < z.length; i++) z[i] = q.get(i)[k]; gain[k] = Math.max(.6, Math.min(1, Px.median(z))); } s += .15 * (1 - Math.min(gain[0], Math.min(gain[1], gain[2]))); }
+        }
         for (int i = 0; i < n; i++) {
             Cell c = cells.get(i); if (c.box == null || c.mass <= 0) continue; own[i] = new double[INKS.length]; double[] base = new double[3]; for (int k = 0; k < 3; k++) base[k] = photo ? Math.max(0, Math.min(1, c.rel[k])) : ((c.fill >> (16 - 8 * k)) & 255) / 255.0; double weak = 1 + 12 / Math.max(1, c.mass / (em * em) * 100);
-            for (int l = 0; l < INKS.length; l++) { double prior = l < 2 ? 0 : l < 8 ? 1.2 : l < 12 ? 2.5 : 4; if (c.core != null) { own[i][l] = squeezed(INKS[l], base, c.core, c.stroke() / zoom) / weak + prior; continue; } double[] a = expect(INKS[l], base); double d = 0; for (int k = 0; k < 3; k++) if (a[k] == a[k] || c.sum[k] == c.sum[k]) { double e = ((c.sum[k] == c.sum[k] ? c.sum[k] / c.mass : 0) - (a[k] == a[k] ? a[k] : 0)) / s; d += Math.min(e * e, 60); } own[i][l] = .5 * d / weak + prior; }
+            for (int l = 0; l < INKS.length; l++) { double prior = l < 2 ? 0 : l < 8 ? 1.2 : l < 12 ? 2.5 : 4; if (c.core != null) { own[i][l] = squeezed(INKS[l], base, c.core, c.stroke() / zoom) / weak + prior; continue; } double[] a = expect(INKS[l], base); double d = 0, top = 0; if (!c.bright) { for (int k = 0; k < 3; k++) if (a[k] == a[k]) { a[k] *= gain[k]; top = Math.max(top, Math.abs(a[k])); } for (int k = 0; k < 3; k++) a[k] /= Math.max(top, 1e-6); } for (int k = 0; k < 3; k++) if (a[k] == a[k] || c.sum[k] == c.sum[k]) { double e = ((c.sum[k] == c.sum[k] ? c.sum[k] / c.mass : 0) - (a[k] == a[k] ? a[k] : 0)) / s; d += Math.min(e * e, 60); } own[i][l] = .5 * d / weak + prior; }
         }
         int[] id = agree(own, 3); for (int i = 0; i < n; i++) if (id[i] >= 0) cells.get(i).ink = INKS[id[i]];
         if (exact) for (int l = 0; l < INKS.length; l++) {                  // here the hearts of thick strokes have the very colour that was typed
