@@ -92,6 +92,7 @@ phone)
   for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
   adb shell settings put secure show_ime_with_hard_keyboard 0
   adb shell svc power stayon true
+  adb shell setprop persist.log.tag.Familya DEBUG
   adb logcat -G 16M
   log
   lines
@@ -136,7 +137,7 @@ show) # everything needed to understand the run, in the log of the job
   grep "/e2e" "$OUT/logcat.txt" | sed 's/^[0-9-]* //; s/I\/e2e *([ 0-9]*): //' > "$OUT/notes.txt"
   grep -A25 "FATAL EXCEPTION\|ANR in com.familya" "$OUT/logcat.txt" | head -150 > "$OUT/crashes.txt"
   echo "::group::notes"; cut -c1-400 "$OUT/notes.txt"; echo "::endgroup::"
-  echo "::group::phone"; grep " Familya *(\|Going to sleep\|Waking up\|Boot completed\|BOOT_COMPLETED" "$OUT/logcat.txt" | cut -c1-220 | tail -150; echo "::endgroup::"
+  echo "::group::phone"; grep "[A-Z]/Familya *(\|Going to sleep\|Waking up \|Boot completed\|Finished processing BOOT_COMPLETED" "$OUT/logcat.txt" | sed 's/^[0-9-]* //' | cut -c1-330 | tail -1500; echo "::endgroup::"
   echo "::group::crashes"; cut -c1-300 "$OUT/crashes.txt"; echo "::endgroup::"
   echo "::group::server"; [ -f "$OUT/server.txt" ] && tail -30 "$OUT/server.txt"; echo "::endgroup::"
   echo "::group::failures"; for t in KidTest RebootTest SupervisorTest; do [ -f "$OUT/$t.txt" ] && grep -A25 "^INSTRUMENTATION_STATUS: stack=" "$OUT/$t.txt" | cut -c1-220 | head -200; done; echo "::endgroup::"

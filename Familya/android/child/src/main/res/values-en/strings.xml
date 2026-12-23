@@ -82,6 +82,10 @@
     <string name="s_battery">Keeps the app running while the screen is off.</string>
     <string name="s_auto">Autostart</string>
     <string name="s_auto_text">Turn on %s in the next list so the phone does not stop it.</string>
+    <string name="s_popups">Lock screen buttons</string>
+    <string name="s_popups_text">In the other permissions, allow pop-up windows while running in the background. Without it the call button and the supervisor code do not open from the lock screen.</string>
+    <string name="by_hand">Open %s from the home screen.</string>
+    <string name="by_hand_any">Open it from the home screen.</string>
     <string name="asked_min">You asked for %s</string>
     <string name="waits">Waiting for the supervisor</string>
     <string name="off_title">Protection is incomplete</string>

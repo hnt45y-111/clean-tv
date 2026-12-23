@@ -24,11 +24,11 @@ sealed interface Cover {
 /**
  * Decides from what is on the screen what has to be hidden. [seen]: the app windows, front first. [known]: the apps the supervisor can choose
  * for; everything else is a part of the system. [lifeline]: calls, emergency, the alarm and this app, which are never closed. [calling]: the phone
- * rings or a call is running. [guarded]: the lock screen of the phone is in front.
+ * rings or a call is running. [guarded]: the lock screen of the phone is in front. [led]: a button of the cover has just opened something.
  */
 class Scene(
     private val seen: List<Seen>, private val verdict: Verdict, private val lists: AppLists, private val known: Set<String>, private val lifeline: Set<String>,
-    private val home: Set<String>, private val calling: Boolean = false, private val guarded: Boolean = false,
+    private val home: Set<String>, private val calling: Boolean = false, private val guarded: Boolean = false, private val led: Boolean = false,
 ) {
     private val rest = verdict.mode == Mode.LOCK || verdict.mode == Mode.SLEEP || verdict.mode == Mode.LIMIT
     private val big = seen.filter { it.whole && !it.pip }
@@ -46,14 +46,20 @@ class Scene(
     }
 
     fun cover(now: Cover?): Cover? {
-        // only the system is in front, the notifications for example: nothing changes behind it
-        if (big.isEmpty()) return if (guarded) null else now
+        // only the system is in front, the notifications for example: nothing changes behind it, but no cover outlives its reason
+        if (big.isEmpty()) return when {
+            guarded || now == null -> null
+            rest -> Cover.Rest(verdict.mode)
+            else -> message(now)
+        }
         val bad = big.firstOrNull { stop(it.pkg) != null }
         if (bad != null) return if (rest) Cover.Rest(verdict.mode) else Cover.App(bad.pkg!!, stop(bad.pkg)!!)
-        // the app was sent away, but its message stays until the child has read it
-        if (now is Cover.App && !rest && big.first().pkg in home) return stop(now.pkg)?.let { Cover.App(now.pkg, it) }
-        return null
+        // the app was sent away, but its message stays until the child has read it, whatever lies behind it now: the home screen does not always tell
+        // its name. Only a call, the alarm, and what the message itself has opened go first
+        val opened = led && big.first().pkg.let { it != null && it !in home }
+        return if (rest || free || opened) null else message(now)
     }
+    private fun message(now: Cover?): Cover? = (now as? Cover.App)?.let { c -> stop(c.pkg)?.let { Cover.App(c.pkg, it) } }
 
     /** Something is in front that has to go to the background, so its sound and its game stop too. */
     val away: Boolean get() = big.any { it.pkg != null && it.pkg !in home && stop(it.pkg) != null }

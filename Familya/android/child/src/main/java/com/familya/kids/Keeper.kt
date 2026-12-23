@@ -138,9 +138,9 @@ class Keeper : Service() {
     private val onChange = { refresh() }
     private val round = object : Runnable {
         override fun run() {
-            tend()
             main.removeCallbacks(this)
             if (device.awake) main.postDelayed(this, 20_000)
+            tend()
         }
     }
 
@@ -249,13 +249,17 @@ class Keeper : Service() {
     }
 
     // ---- when the reader was switched off, nothing can see or cover an app: then all the time counts, and the lock of the phone closes it
-    private var counted = 0L
+    private val born = SystemClock.elapsedRealtime()
+    private var counted = born
     private fun withoutReader() {
         val t = SystemClock.elapsedRealtime()
         val dt = (t - counted).coerceIn(0, 25_000)
         counted = t
         if (Guard.me != null || !brain.keep.ready || brain.inside || !device.awake || getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked) return
-        if (device.readerChosen && dt == 0L) return // the system is just starting it
+        if (device.readerChosen && t - born < 5_000) {
+            main.postDelayed(round, 5_100 - (t - born)) // the system is just starting it
+            return
+        }
         brain.count(emptyList(), dt, true)
         val calling = getSystemService(AudioManager::class.java).mode.let { it == AudioManager.MODE_IN_CALL || it == AudioManager.MODE_RINGTONE }
         if (brain.verdict().blocked && !calling && !MainActivity.open) {

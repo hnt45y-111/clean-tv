@@ -58,6 +58,10 @@ open class Device(private val c: Context) : Phone {
     var clock: String? = null
         private set
 
+    /** Calls are possible here; most tablets cannot make any. */
+    var dials = true
+        private set
+
     /** The launcher. */
     var home: Set<String> = emptySet()
         private set
@@ -70,6 +74,7 @@ open class Device(private val c: Context) : Phone {
         val dialers = setOfNotNull(runCatching { telecom?.defaultDialerPackage }.getOrNull(), who(Intent(Intent.ACTION_DIAL)), if (Build.VERSION.SDK_INT >= 29) runCatching { telecom?.systemDialerPackage }.getOrNull() else null)
         clock = (listOfNotNull(who(Intent(AlarmClock.ACTION_SHOW_ALARMS))) + CLOCKS).firstOrNull(::system)
         lifeline = CALLS + dialers + setOfNotNull(clock) + c.packageName
+        dials = who(Intent(Intent.ACTION_DIAL)) != null
         val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         home = setOfNotNull(who(launch)).ifEmpty { pm.queryIntentActivities(launch, 0).map { it.activityInfo.packageName }.toSet() } - "com.android.settings"
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
@@ -172,9 +177,25 @@ open class Device(private val c: Context) : Phone {
 
     /** Some makers stop apps in the background unless they are named on a list of their own. */
     open fun autostart(): Intent? = AUTOSTART.firstNotNullOfOrNull { (maker, names) ->
-        if (maker.none { it.equals(Build.MANUFACTURER, true) || it.equals(Build.BRAND, true) }) null
+        if (!by(*maker.toTypedArray())) null
         else names.map { Intent().setComponent(ComponentName.unflattenFromString(it)) }.firstOrNull { pm.resolveActivity(it, 0) != null }
     }
+
+    private fun by(vararg makers: String) = makers.any { it.equals(Build.MANUFACTURER, true) || it.equals(Build.BRAND, true) }
+
+    /** Its maker may keep an app from opening pages from the background. */
+    val shy: Boolean get() = if (by("xiaomi", "redmi", "poco")) popupsAllowed() != true else by("vivo", "iqoo", "oppo", "realme", "oneplus", "huawei", "honor", "meizu")
+
+    /** Xiaomi lets an app open nothing from the background, not even by a button of its own cover, until that is allowed on this page. */
+    open fun popups(): Intent? = if (!by("xiaomi", "redmi", "poco")) null
+    else Intent("miui.intent.action.APP_PERM_EDITOR").setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity").putExtra("extra_pkgname", c.packageName).takeIf { pm.resolveActivity(it, 0) != null }
+
+    /** Null: the phone does not tell. */
+    @SuppressLint("DiscouragedPrivateApi") // there is no public name for a right that only one maker has
+    fun popupsAllowed(): Boolean? = runCatching {
+        val int = Int::class.javaPrimitiveType
+        AppOpsManager::class.java.getMethod("checkOpNoThrow", int, int, String::class.java).invoke(c.getSystemService(AppOpsManager::class.java), 10021, Process.myUid(), c.packageName) == AppOpsManager.MODE_ALLOWED
+    }.getOrNull()
 
     private companion object {
         val CALLS = setOf(

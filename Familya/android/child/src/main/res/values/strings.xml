@@ -82,6 +82,10 @@
     <string name="s_battery">يبقى التطبيق يعمل والشاشة مطفأة.</string>
     <string name="s_auto">التشغيل التلقائي</string>
     <string name="s_auto_text">فعّل %s في القائمة التالية حتى لا يوقفه الهاتف.</string>
+    <string name="s_popups">أزرار شاشة القفل</string>
+    <string name="s_popups_text">في الأذونات الأخرى فعّل السماح بالنوافذ المنبثقة في الخلفية. بدونه لا يفتح زر الاتصال ورمز المشرف من شاشة القفل.</string>
+    <string name="by_hand">افتح %s من الشاشة الرئيسية.</string>
+    <string name="by_hand_any">افتحه من الشاشة الرئيسية.</string>
     <string name="asked_min">طلبت %s</string>
     <string name="waits">ينتظر جواب المشرف</string>
     <string name="off_title">الحماية ناقصة</string>

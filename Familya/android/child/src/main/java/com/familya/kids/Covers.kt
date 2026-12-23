@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,8 +43,8 @@ class OpenApp(val pkg: String, val name: String, val picture: ImageBitmap?)
 /** What the child can do on a cover. */
 class CoverActs(val ask: () -> Unit = {}, val askApp: (String) -> Unit = {}, val back: () -> Unit = {}, val call: () -> Unit = {}, val code: () -> Unit = {}, val open: (String) -> Unit = {})
 
-/** What a cover has to know besides itself. [asked]: a request already waits for the supervisor. */
-class CoverFacts(val kid: Kid, val until: Long? = null, val app: OpenApp? = null, val open: List<OpenApp> = emptyList(), val asked: Boolean = false)
+/** What a cover has to know besides itself. [asked]: a request already waits for the supervisor. [calls]: this phone can call. */
+class CoverFacts(val kid: Kid, val until: Long? = null, val app: OpenApp? = null, val open: List<OpenApp> = emptyList(), val asked: Boolean = false, val calls: Boolean = true)
 
 /** The full screen over a closed phone or a closed app: roof, one picture, one title, one line, and what can be done. */
 @Composable
@@ -80,7 +79,7 @@ fun CoverPage(cover: Cover, f: CoverFacts, acts: CoverActs) {
                 Column(Modifier.column().height(maxHeight).padding(horizontal = 4.mm), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(Modifier.fillMaxWidth().padding(top = 8.mm), Arrangement.spacedBy(2.mm), Alignment.CenterVertically) {
                         val soft = Tone.white.copy(alpha = .18f)
-                        RoundBtn(Ico.Phone, s(R.string.call), back = soft, onClick = acts.call)
+                        if (f.calls) RoundBtn(Ico.Phone, s(R.string.call), back = soft, onClick = acts.call)
                         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(2.mm)) {
                             for (a in f.open) a.picture?.let { Image(it, a.name, Modifier.size(8.mm).clip(CircleShape).tap { acts.open(a.pkg) }) }
                         }
@@ -142,8 +141,8 @@ private const val MOON = "M20.3 14.3A8.6 8.6 0 1 1 9.7 3.7A6.9 6.9 0 0 0 20.3 14
 /** The full moon shape in the child's light colour. */
 @Composable
 fun Moon(size: Float, hue: Hue) = Spacer(Modifier.size(size.mm).drawWithCache {
-    val p = PathParser().parsePathString(MOON).toPath()
-    onDrawBehind { scale(this.size.width / 24f, androidx.compose.ui.geometry.Offset.Zero) { drawPath(p, hue.light) } }
+    val p = PathParser().parsePathString(MOON).toPath().grown(this.size.width / 24f)
+    onDrawBehind { drawPath(p, hue.light) }
 })
 
 /** Lies on a small window that must not be used, a floating video for example. */

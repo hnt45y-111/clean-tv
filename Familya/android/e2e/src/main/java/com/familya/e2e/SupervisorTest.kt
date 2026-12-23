@@ -2,6 +2,7 @@ package com.familya.e2e
 
 import android.graphics.Point
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
@@ -90,7 +91,14 @@ class SupervisorTest {
         tap(t("فتح", "Unlock"))
         until("and that it is open again", 10_000) { child.call("sync") { put("status", buildJsonObject { putJsonArray("off") {} }) }["lock"] !is JsonObject }
     }
-    private fun toHome() = until("the family", 12_000) { if (has(By.text(t("أجهزة العائلة", "Family devices")))) true else { ui.pressBack(); nap(700); if (!top().startsWith(PARENTS)) launch(PARENTS); false } }
+    /** A page that is still opening gets a moment before the back key is tried. */
+    private fun toHome() = until("the family", 25_000) {
+        if (soon(4_000) { has(By.text(t("أجهزة العائلة", "Family devices"))) }) return@until true
+        ui.pressBack()
+        nap(700)
+        if (!top().startsWith(PARENTS)) launch(PARENTS)
+        false
+    }
 
     private fun ask(min: Int) = UUID.randomUUID().toString().also { child.call("ask") { put("id", it); put("kind", "time"); put("min", min); put("note", t("لتكمل الدرس", "To finish a lesson")) } }
     private fun answer(id: String) = child.call("sync") { put("status", buildJsonObject { putJsonArray("off") {} }) }.getValue("requests").jsonArray.map { it.jsonObject }.first { it.text("id") == id }
@@ -117,7 +125,11 @@ class SupervisorTest {
         shot("sup-notification")
         val allow = Pattern.compile(t("سماح", "Allow"), Pattern.CASE_INSENSITIVE)
         if (!has(By.text(allow))) ui.findObject(part(name))?.let { val p: Point = it.visibleCenter; ui.swipe(p.x, p.y, p.x, p.y + 400, 20); nap(800) }
-        tap(By.text(allow))
+        if (sdk < 28 && !has(By.text(allow))) {
+            // this version shows the buttons but does not name them to a reader; the first one lies 97 dp below the header
+            val r = ui.findObject(id("expand_button")).visibleBounds
+            ui.click(ui.displayWidth / 10, r.bottom + (97 * InstrumentationRegistry.getInstrumentation().context.resources.displayMetrics.density).toInt())
+        } else tap(By.text(allow))
         until("answered from the notification", 12_000) { answer(id).text("state") == "ok" }
         sh("cmd statusbar collapse")
     }

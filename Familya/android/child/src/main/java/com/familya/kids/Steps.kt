@@ -193,13 +193,18 @@ private fun steps(k: Kid, look: Long, again: () -> Unit): List<Step> {
     }
     val order = listOf(Shield.Note, Shield.Reader, Shield.Admin, Shield.Web, Shield.Dns, Shield.Place, Shield.Battery)
     val needed = remember(look, k) { device.needed(k.policy) }
-    val list = order.filter { it in needed }.map { of(it) }
-    val auto = remember { device.autostart() } ?: return list
-    // nobody can ask this list whether the app is on it, so the step counts as done once it was opened
+    val list = order.filter { it in needed }.map { of(it) }.toMutableList()
+    // what only some makers have. Mostly nobody can ask whether it is switched on, so the step counts as done once its page was opened
     val box = remember { c.getSharedPreferences("steps", Context.MODE_PRIVATE) }
-    return list + Step("auto", Ico.Refresh, s(R.string.s_auto), remember(look) { box.getBoolean("auto", false) }, s(R.string.s_auto_text, app), s(R.string.open)) {
-        box.edit().putBoolean("auto", true).apply()
-        c.open(auto, c.itself(Settings.ACTION_APPLICATION_DETAILS_SETTINGS))
+    val open = s(R.string.open)
+    fun maker(key: String, icon: Ico, title: String, text: String, done: Boolean?, way: Intent) = Step(key, icon, title, done ?: box.getBoolean(key, false), text, open) {
+        box.edit().putBoolean(key, true).apply()
+        c.open(way, c.itself(Settings.ACTION_APPLICATION_DETAILS_SETTINGS))
         again()
     }
+    val auto = remember { device.autostart() }
+    val popups = remember { device.popups() }
+    if (auto != null) list += maker("auto", Ico.Refresh, s(R.string.s_auto), s(R.string.s_auto_text, app), null, auto)
+    if (popups != null) list += maker("popups", Ico.Phone, s(R.string.s_popups), s(R.string.s_popups_text), remember(look) { device.popupsAllowed() }, popups)
+    return list
 }

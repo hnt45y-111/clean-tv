@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as Area
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -18,7 +19,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +30,15 @@ import androidx.compose.ui.unit.LayoutDirection
 private val parsed = HashMap<String, Path>()
 private fun path(d: String): Path = synchronized(parsed) { parsed.getOrPut(d) { PathParser().parsePathString(d).toPath() } }
 private fun round(w: Float) = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+/**
+ * The same shape moved by ([x], [y]) and then [k] times as large. The shape grows, not the canvas under it: Android 8 draws a shape in its own size
+ * and blows that picture up.
+ */
+fun Path.grown(k: Float, x: Float = 0f, y: Float = 0f): Path = Path().also {
+    it.addPath(this)
+    it.transform(Matrix().apply { scale(k, k); translate(x, y) })
+}
 
 /** Icons on a 24 × 24 grid, stroke 2, round ends. The ones after [Book] follow the same drawing rules for the app's own needs. */
 enum class Ico(internal val d: String, internal val turns: Boolean = false) {
@@ -75,8 +84,9 @@ enum class Ico(internal val d: String, internal val turns: Boolean = false) {
 fun Icon(icon: Ico, size: Float = 6f, color: Color = LocalHue.current.deep, modifier: Modifier = Modifier, label: String? = null, stroke: Float = 2f) {
     val flip = icon.turns && LocalLayoutDirection.current == LayoutDirection.Rtl
     Spacer(modifier.size(size.mm).then(if (label == null) Modifier else Modifier.semantics { contentDescription = label }).drawWithCache {
-        val p = path(icon.d)
-        onDrawBehind { scale(if (flip) -1f else 1f, 1f) { scale(this.size.width / 24f, Offset.Zero) { drawPath(p, color, style = round(stroke)) } } }
+        val k = this.size.width / 24f
+        val p = path(icon.d).grown(k)
+        onDrawBehind { scale(if (flip) -1f else 1f, 1f) { drawPath(p, color, style = round(stroke * k)) } }
     })
 }
 
@@ -88,10 +98,14 @@ enum class Sign(internal val d: String, val back: Color, internal val front: Col
 }
 
 @Composable
-fun SignMark(sign: Sign, size: Float = 5f, modifier: Modifier = Modifier) = Canvas(modifier.size(size.mm)) {
-    drawCircle(sign.back)
-    translate(center.x, center.y) { scale(this.size.width / 21f, Offset.Zero) { drawPath(path(sign.d), sign.front, style = round(1.9f)) } }
-}
+fun SignMark(sign: Sign, size: Float = 5f, modifier: Modifier = Modifier) = Spacer(modifier.size(size.mm).drawWithCache {
+    val k = this.size.width / 21f
+    val p = path(sign.d).grown(k, 10.5f, 10.5f)
+    onDrawBehind {
+        drawCircle(sign.back)
+        drawPath(p, sign.front, style = round(1.9f * k))
+    }
+})
 
 // ---- the family ---------------------------------------------------------------------------------------
 private class Shape(val r: Float, val w: Float, val h: Float, val gap: Float) {
@@ -148,15 +162,15 @@ private const val PEOPLE = "M202 264A26 26 0 1 1 254 264A26 26 0 1 1 202 264ZM19
 
 /** The shield with the roof and the family, in one colour. */
 @Composable
-fun Mark(height: Float, color: Color, modifier: Modifier = Modifier) = Canvas(modifier.height(height.mm).width((height * 324 / 393.8f).mm)) {
-    scale(size.height / 393.8f, Offset.Zero) {
-        translate(-94f, -61.3f) {
-            drawPath(path(SHIELD), color, style = round(28f))
-            drawPath(path(ROOF), color, style = round(28f))
-            drawPath(path(PEOPLE), color)
-        }
+fun Mark(height: Float, color: Color, modifier: Modifier = Modifier) = Spacer(modifier.height(height.mm).width((height * 324 / 393.8f).mm).drawWithCache {
+    val k = size.height / 393.8f
+    val lines = listOf(SHIELD, ROOF).map { path(it).grown(k, -94f, -61.3f) }
+    val people = path(PEOPLE).grown(k, -94f, -61.3f)
+    onDrawBehind {
+        for (p in lines) drawPath(p, color, style = round(28f * k))
+        drawPath(people, color)
     }
-}
+})
 
 private const val LATIN = "M74 -38H12V88M12 26H52M160 50A38 38 0 1 0 84 50A38 38 0 1 0 160 50M160 12V88M209 12V88M209 39a27 27 0 0 1 54 0V88M263 39a27 27 0 0 1 54 0V88M366 12V88M415 -38V88M464 12V57a31 31 0 0 0 62 0M526 12V110A29 29 0 0 1 474.148 127.854M644 50A38 38 0 1 0 568 50A38 38 0 1 0 644 50M644 12V88"
 private const val ARABIC = "M-12 26A24 24 0 1 0 -60 26A24 24 0 1 0 -12 26V58a30 30 0 0 1 -30 30H-82a28 28 0 0 1 -28 -28V-38M-159 63A25 25 0 1 0 -209 63A25 25 0 1 0 -159 63M-184 88H-388a28 28 0 0 1 -28 -28V-38M-257 38V88M-310 -38V88M-363 38V88"
@@ -166,13 +180,14 @@ private const val ARABIC = "M-12 26A24 24 0 1 0 -60 26A24 24 0 1 0 -12 26V58a30 
 fun Wordmark(width: Float, arabic: Boolean, color: Color? = null, modifier: Modifier = Modifier) {
     val w = if (arabic) 428f else 656f
     val h = if (arabic) 198.5f else 201f
-    Canvas(modifier.width(width.mm).height((width * h / w).mm)) {
-        scale(size.width / w, Offset.Zero) {
-            translate(if (arabic) 428f else 0f, 50f) {
-                drawPath(path(if (arabic) ARABIC else LATIN), color ?: Tone.ink, style = round(24f))
-                val dots = if (arabic) listOf(-36f to -34.5f, -237f to 133f, -277f to 133f, -343f to 133f, -383f to 133f) else listOf(366f to -34.5f)
-                dots.forEachIndexed { i, (x, y) -> drawCircle(color ?: if (i == 0) Orange.main else if (i % 2 == 1) Blue.main else Pink.main, 15.5f, Offset(x, y)) }
-            }
+    val left = if (arabic) 428f else 0f
+    Spacer(modifier.width(width.mm).height((width * h / w).mm).drawWithCache {
+        val k = size.width / w
+        val name = path(if (arabic) ARABIC else LATIN).grown(k, left, 50f)
+        val dots = if (arabic) listOf(-36f to -34.5f, -237f to 133f, -277f to 133f, -343f to 133f, -383f to 133f) else listOf(366f to -34.5f)
+        onDrawBehind {
+            drawPath(name, color ?: Tone.ink, style = round(24f * k))
+            dots.forEachIndexed { i, (x, y) -> drawCircle(color ?: if (i == 0) Orange.main else if (i % 2 == 1) Blue.main else Pink.main, 15.5f * k, Offset((x + left) * k, (y + 50f) * k)) }
         }
-    }
+    })
 }

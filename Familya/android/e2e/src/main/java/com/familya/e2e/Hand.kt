@@ -67,6 +67,16 @@ fun until(why: String, ms: Long = 10_000, what: () -> Boolean): Long {
     }
 }
 
+/** Whether it happens within this time. */
+fun soon(ms: Long, what: () -> Boolean): Boolean {
+    val t = SystemClock.elapsedRealtime()
+    while (!runCatching(what).getOrDefault(false)) {
+        if (SystemClock.elapsedRealtime() - t > ms) return false
+        nap(120)
+    }
+    return true
+}
+
 /** It stays like this for a while. */
 fun holds(why: String, ms: Long = 2_500, what: () -> Boolean) {
     val t = SystemClock.elapsedRealtime()
@@ -106,7 +116,8 @@ fun seek(why: String, turns: Int = 9, get: () -> UiObject2?): UiObject2 {
             nap(150)
         }
         patience()
-        ui.swipe(ui.displayWidth / 2, ui.displayHeight * 3 / 4, ui.displayWidth / 2, ui.displayHeight * 2 / 5, 25)
+        // on a small phone the lower third belongs to the buttons of the page
+        ui.swipe(ui.displayWidth / 2, ui.displayHeight * 11 / 20, ui.displayWidth / 2, ui.displayHeight / 5, 25)
         nap(500)
     }
     throw AssertionError("nowhere: $why")

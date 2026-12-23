@@ -14,8 +14,8 @@ android {
         applicationId = "com.familya.kids"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
     // the key is not part of this repository: a file outside of it, named by FAMILYA_KEY, holds storeFile and storePassword
     val key = System.getenv("FAMILYA_KEY")?.let(::file)?.takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use(::load) } }

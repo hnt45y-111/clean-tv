@@ -15,7 +15,7 @@ class SceneTest {
     private val lists = AppLists(no = setOf("game"), wait = setOf("new"), always = setOf("chat"), study = setOf("school"))
     private val known = setOf("game", "new", "chat", "school", "video", "settings")
     private val life = setOf("me", "dialer", "clock")
-    private fun scene(mode: Mode, vararg seen: Seen, calling: Boolean = false, guarded: Boolean = false) = Scene(seen.toList(), Verdict(mode), lists, known, life, setOf("home"), calling, guarded)
+    private fun scene(mode: Mode, vararg seen: Seen, calling: Boolean = false, guarded: Boolean = false, led: Boolean = false) = Scene(seen.toList(), Verdict(mode), lists, known, life, setOf("home"), calling, guarded, led)
     private fun app(pkg: String?, id: Int = 1) = Seen(id, pkg)
     private val rests = listOf(Mode.LOCK, Mode.SLEEP, Mode.LIMIT)
 
@@ -53,10 +53,31 @@ class SceneTest {
     @Test fun theMessageStaysOverTheHomeScreenUntilItIsRead() {
         val c = Cover.App("game", Stop.BLOCKED)
         assertEquals(c, scene(Mode.FREE, app("home")).cover(c))
-        assertNull("another app is open", scene(Mode.FREE, app("video")).cover(c))
+        for (p in listOf("video", "systemui", "", null)) assertEquals("the home screen under another name: $p", c, scene(Mode.FREE, app(p)).cover(c))
+        for (p in life) assertNull("a call and the alarm go first: $p", scene(Mode.FREE, app(p)).cover(c))
+        assertEquals("another closed app has a message of its own", Cover.App("new", Stop.WAITING), scene(Mode.FREE, app("new")).cover(c))
         assertNull("it was allowed meanwhile", Scene(listOf(app("home")), Verdict(Mode.FREE), AppLists(), known, life, setOf("home")).cover(c))
         assertNull(scene(Mode.FREE, app("home")).cover(null))
         assertEquals("the reason follows the lists", Cover.App("game", Stop.WAITING), Scene(listOf(app("home")), Verdict(Mode.FREE), AppLists(wait = setOf("game")), known, life, setOf("home")).cover(c))
+    }
+
+    @Test fun theMessageMakesRoomForWhatItsButtonsHaveOpened() {
+        val c = Cover.App("video", Stop.STUDY)
+        assertEquals("it is still opening", c, scene(Mode.STUDY, app("home"), led = true).cover(c))
+        assertEquals(c, scene(Mode.STUDY, app(null), led = true).cover(c))
+        for (p in listOf("school", "chat", "me", "dialer")) assertNull(p, scene(Mode.STUDY, app(p), led = true).cover(c))
+    }
+
+    @Test fun noCoverOutlivesItsReasonWhenThePhoneTellsNothing() {
+        for (m in rests) {
+            assertNull("$m", scene(Mode.FREE).cover(Cover.Rest(m)))
+            assertEquals(Cover.Rest(m), scene(m).cover(Cover.Rest(Mode.LOCK)))
+            assertEquals(Cover.Rest(m), scene(m).cover(Cover.App("game", Stop.BLOCKED)))
+            assertNull("nothing new begins behind the notifications", scene(m).cover(null))
+        }
+        assertEquals(Cover.App("game", Stop.BLOCKED), scene(Mode.FREE).cover(Cover.App("game", Stop.BLOCKED)))
+        assertNull("it was allowed meanwhile", scene(Mode.FREE).cover(Cover.App("video", Stop.BLOCKED)))
+        assertNull(scene(Mode.FREE, guarded = true).cover(Cover.App("game", Stop.BLOCKED)))
     }
 
     @Test fun theAppItselfAndCallsAreFree() {

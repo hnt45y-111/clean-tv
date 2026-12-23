@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.media.AudioAttributes
@@ -58,8 +59,11 @@ class Guard : AccessibilityService() {
     private val ear = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             if (i.action == HOME_KEY) {
-                // the child goes home on its own, so the message about the closed app goes too
-                if (SystemClock.elapsedRealtime() - homeAt > 1_500) dismiss()
+                // the child goes home on its own, so the message about the closed app goes too. A slow phone tells late about a key that was ours
+                val ago = SystemClock.elapsedRealtime() - homeAt
+                val ours = ago < 1_500 || (pressed && ago < 6_000)
+                pressed = false
+                if (!ours) dismiss()
                 return
             }
             if (i.action == Intent.ACTION_SCREEN_OFF) {
@@ -120,17 +124,23 @@ class Guard : AccessibilityService() {
     }
     private val owners = small<String>()
     private val classes = small<String>()
+
+    /** The windows that have said themselves whose they are. */
+    private val sure = small<Boolean>()
     private val asked = HashSet<Int>()
-    private val silent = small<Int>()
+
+    /** How often a window did not answer, and when it is asked again. */
+    private val silent = small<Pair<Int, Long>>()
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         when (e.eventType) {
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
                 val pkg = e.packageName?.toString() ?: return
                 if (e.windowId >= 0) {
-                    owners[e.windowId] = pkg
+                    // quick, but not always true: a part of another app on the home screen speaks in its own name
+                    if (e.windowId !in sure) owners[e.windowId] = pkg
                     // the event of a dialog or a menu names a view, the one of a page names its activity
-                    e.className?.toString()?.let { if (!it.startsWith("android.")) classes[e.windowId] = it }
+                    if (owners[e.windowId] == pkg) e.className?.toString()?.let { if (!it.startsWith("android.")) classes[e.windowId] = it }
                 }
                 look()
             }
@@ -150,23 +160,30 @@ class Guard : AccessibilityService() {
         else i.send(this, 0, null, null, null, null, ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle())
     }
     private var rings = 0L
-    private val calling get() = SystemClock.elapsedRealtime() < rings || audio.mode.let { it == AudioManager.MODE_RINGTONE || it == AudioManager.MODE_IN_CALL }
+    private val calling get() = SystemClock.elapsedRealtime() < maxOf(rings, aside) || audio.mode.let { it == AudioManager.MODE_RINGTONE || it == AudioManager.MODE_IN_CALL }
 
-    /** Whose window it is. Mostly an event has told it already; otherwise the window itself is asked, and the answer comes with the next look. */
+    /** Whose window it is. Mostly an event has told it already; then the window itself is asked once, and its answer, which comes with the next look, holds. */
     private fun owner(w: AccessibilityWindowInfo): String? {
-        owners[w.id]?.let { return it }
-        if (asked.add(w.id)) far.post {
+        val t = SystemClock.elapsedRealtime()
+        if (w.id !in sure && t >= (silent[w.id]?.second ?: 0) && asked.add(w.id)) far.post {
             val pkg = runCatching { w.root?.packageName?.toString() }.getOrNull()
             main.post {
                 asked -= w.id
-                val n = (silent[w.id] ?: 0) + 1
-                silent[w.id] = n
-                // a window that never answers stays without a name, so it is not asked for ever
-                val name = pkg ?: if (n >= 4) "" else return@post
-                if (owners.put(w.id, name) != name) look()
+                if (pkg != null) {
+                    sure[w.id] = true
+                    if (owners.put(w.id, pkg) != pkg) look()
+                    return@post
+                }
+                // a window that does not answer is asked less and less often, and after a while it counts as one without a name
+                val n = (silent[w.id]?.first ?: 0) + 1
+                silent[w.id] = n to SystemClock.elapsedRealtime() + if (n < 4) 0 else 5_000
+                if (n >= 4 && w.id !in owners) {
+                    owners[w.id] = ""
+                    look()
+                }
             }
         }
-        return null
+        return owners[w.id]
     }
 
     /** It fills the screen or one half of it. */
@@ -214,7 +231,7 @@ class Guard : AccessibilityService() {
         inSettings = settings.isNotEmpty()
         // while the supervisor's section is open the phone's settings are open too, whatever else holds
         val free = if (brain.inside) device.lifeline + (this.watch?.pages ?: emptySet()) else device.lifeline
-        val scene = Scene(seen, v, brain.lists(), brain.apps.keys, free, device.home, calling, guarded)
+        val scene = Scene(seen, v, brain.lists(), brain.apps.keys, free, device.home, calling, guarded, led)
 
         settings.forEach { read(it, watch!!) }
         if (leaving && list.none { it.id == bad }) left()
@@ -225,6 +242,14 @@ class Guard : AccessibilityService() {
         smaller(scene, list, bounds)
         if (cover == null && !guarded) brain.count(scene.open, dt, scene.counts)
         warn()
+        if (Log.isLoggable("Familya", Log.DEBUG)) tell("${v.mode} $cover${if (led) " led" else ""}${if (guarded) " guarded" else ""}${if (calling) " calling" else ""} home=${device.home} " + seen.joinToString(" ") { "${it.id}:${it.pkg}${if (it.pip) "/pip" else if (it.whole) "" else "/small"}" })
+    }
+
+    /** For looking for faults. A phone does this only when it was told to. */
+    private var said = ""
+    private fun tell(s: String) {
+        if (s != said) Log.d("Familya", s)
+        said = s
     }
 
     // ---- covering ----------------------------------------------------------------------------------------------
@@ -261,10 +286,13 @@ class Guard : AccessibilityService() {
         look()
     }
     private var homeAt = 0L
+    private var pressed = false // the phone has not told yet about the home key that was pressed here
     private fun home() {
-        val t = SystemClock.elapsedRealtime()
-        if (t - homeAt < 1_200) return
-        homeAt = t
+        if (SystemClock.elapsedRealtime() - homeAt >= 1_200) press()
+    }
+    private fun press() {
+        homeAt = SystemClock.elapsedRealtime()
+        pressed = true
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
@@ -312,16 +340,35 @@ class Guard : AccessibilityService() {
         }
         return CoverFacts(
             k, brain.verdict().until, (c as? Cover.App)?.let { app(it.pkg) }, open.take(12).map(::app),
-            if (c is Cover.App) k.requests.any { it.kind == "app" && it.pkg == c.pkg && it.state == "wait" } else brain.waiting != null,
+            if (c is Cover.App) k.requests.any { it.kind == "app" && it.pkg == c.pkg && it.state == "wait" } else brain.waiting != null, device.dials,
         )
     }
     private fun launch(i: Intent) = runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { Log.i("Familya", "open: ${it.javaClass.simpleName}") }
 
     /** A button of the cover was used, so what it opens may come in front of a message. */
     private var led = false
+    private var goal: Intent? = null
     private fun lead(i: Intent) {
         led = true
+        goal = i
         launch(i)
+        main.removeCallbacks(detour)
+        main.postDelayed(detour, if (device.shy) 2_500 else 8_000)
+    }
+
+    /** Some makers let no app open a page from the background. Then the home screen, and nothing but it, is open for a moment, and the child goes on from there. */
+    private var aside = 0L
+    private val detour = Runnable {
+        val i = goal
+        if (!led || cover == null || i == null) return@Runnable
+        if (cover !is Cover.Rest) put(null)
+        press()
+        aside = homeAt + 15_000
+        val pkg = i.component?.packageName ?: i.`package` ?: packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        val c = Lang.wrap(this)
+        val name = if (pkg == packageName) c.getString(R.string.app_name) else pkg?.let(device::label)
+        say(Ico.Home, null, if (name == null) c.getString(R.string.by_hand_any) else c.getString(R.string.by_hand, Words(c).name(name)))
+        look()
     }
     private val acts = CoverActs(
         ask = { lead(Notes.page(this, "ask")) },
@@ -367,15 +414,19 @@ class Guard : AccessibilityService() {
     private fun leaf(w: AccessibilityWindowInfo, pkg: String, cls: String): Leaf? {
         val root = w.root ?: return null
         val texts = ArrayList<String>()
-        val todo = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
+        val titles = listOfNotNull(w.title?.toString(), root.paneTitle()).toMutableList()
+        val todo = ArrayDeque<Pair<AccessibilityNodeInfo, Boolean>>().apply { add(root to false) }
         var n = 0
         while (todo.isNotEmpty() && n++ < 350) {
-            val x = todo.poll()!!
-            x.text?.let { texts += it.toString() }
-            x.contentDescription?.let { texts += it.toString() }
-            for (i in 0 until x.childCount) x.getChild(i)?.let(todo::add)
+            val (x, inside) = todo.poll()!!
+            val words = listOfNotNull(x.text?.toString(), x.contentDescription?.toString())
+            texts += words
+            // the name of a page stands above its list, and some versions of Android write it nowhere else
+            if (!inside) titles += words
+            val list = inside || x.collectionInfo != null || x.className?.let { "RecyclerView" in it || "ListView" in it } == true
+            for (i in 0 until x.childCount) x.getChild(i)?.let { todo += it to list }
         }
-        return Leaf(pkg, cls, listOfNotNull(w.title?.toString(), root.paneTitle()), texts)
+        return Leaf(pkg, cls, titles, texts)
     }
     private fun AccessibilityNodeInfo.paneTitle(): String? = if (Build.VERSION.SDK_INT >= 28) paneTitle?.toString() else null
 
@@ -404,10 +455,7 @@ class Guard : AccessibilityService() {
             0, 1, 2 -> performGlobalAction(GLOBAL_ACTION_BACK)
             // the page came back every time: the settings start again from their first page
             3 -> launch(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
-            else -> {
-                homeAt = t
-                performGlobalAction(GLOBAL_ACTION_HOME)
-            }
+            else -> press()
         }
         main.postDelayed({ look() }, 500)
     }

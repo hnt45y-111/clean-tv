@@ -379,8 +379,8 @@ class KidTest {
             shot("guard-$name")
             if (ms == null) {
                 note(ui.executeShellCommand("logcat -d -t 400").lines().filter { "ActivityTaskManager" in it || "ActivityManager" in it }.takeLast(6).joinToString("\n"))
-                // the older versions know this page under another name, so there it is opened by hand, see below
-                if (name == "erase" && sdk <= 29 && "launcher" in top()) note("not on this phone: $name") else wrong += "open: $name ${top()}"
+                // the older versions know the page for erasing under another name, so there it is opened by hand, see below; and a phone for one person has no page for users
+                if ((name == "erase" && sdk <= 29 || name == "users") && "launcher" in top()) note("not on this phone: $name") else wrong += "open: $name ${top()}"
             } else note("guard $name after $ms ms, now ${top()}")
             find(t("رجوع", "Back"))?.click()
             nap(1200)
@@ -528,6 +528,29 @@ class KidTest {
         sh("wm dismiss-keyguard")
         sh("settings put secure enabled_accessibility_services $KIDS/$KIDS.Guard")
         until("it works again", 40_000) { nap(1000); Parent.off?.isEmpty() == true }
+    }
+
+    /** Some makers let no app open a page from the background; a phone without a dialler behaves the same. Then the home screen, and nothing but it, is open for a moment. */
+    @Test fun t25_detour() {
+        val dialer = sh("cmd package resolve-activity --brief -a android.intent.action.DIAL").lines().last().substringBefore('/')
+        assumeTrue(dialer, "." in dialer && " " !in dialer)
+        sh("pm disable-user --user 0 $dialer")
+        try {
+            Parent.lock(true)
+            covered(locked)
+            tap(By.desc(t("اتصال", "Call")))
+            holds("the app gets time to open", 3_000) { cover()?.says(locked) == true }
+            free(12_000)
+            banner(t("من الشاشة الرئيسية", "from the home screen"), 3_000)
+            shot("detour")
+            assertTrue(top(), "launcher" in top())
+            launch(SAMPLE)
+            nap(3_000)
+            assertFalse("no app opens now: ${top()}", top().startsWith(SAMPLE))
+            covered(locked, 20_000)
+        } finally {
+            sh("pm enable $dialer")
+        }
     }
 
     @Test fun t30_otherPages() {

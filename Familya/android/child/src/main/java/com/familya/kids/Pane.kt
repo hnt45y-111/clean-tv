@@ -72,6 +72,8 @@ class Pane(private val service: AccessibilityService, private val onBack: () -> 
         val size = screen(service)
         put(base(size.width(), size.height()).apply {
             gravity = Gravity.TOP or Gravity.LEFT
+            // nothing lies beside it. But without this flag Android 8 does not tell the reader any more what is open behind it, and the cover would never go
+            flags = flags or LayoutParams.FLAG_NOT_TOUCH_MODAL
             if (!keys) flags = flags or LayoutParams.FLAG_NOT_FOCUSABLE
             screenOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         })
