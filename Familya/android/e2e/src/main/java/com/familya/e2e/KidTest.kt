@@ -95,7 +95,10 @@ class KidTest {
             step("إذا ظهرت رسالة", "If a message says")
             shot("restricted-1")
             service("restricted")
-            tap(By.text(java.util.regex.Pattern.compile("OK|حسنًا|حسناً|موافق")))
+            // a touch while the list still marks its line does nothing
+            val ok = By.text(java.util.regex.Pattern.compile("OK|حسنًا|حسناً|موافق"))
+            for (i in 1..3) if (!soon(3_000) { has(ok) }) tap(app)
+            tap(ok)
             sh("appops get $KIDS ACCESS_RESTRICTED_SETTINGS")
             ours()
             step("فتح معلومات التطبيق", "pen the app info")

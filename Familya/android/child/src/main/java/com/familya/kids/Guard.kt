@@ -270,7 +270,8 @@ class Guard : AccessibilityService() {
 
     // ---- covering ----------------------------------------------------------------------------------------------
     private var cover by mutableStateOf<Cover?>(null)
-    private val pane = Pane(this, onBack = { dismiss() }) { cover?.let { CoverPage(it, facts(it), acts) } }
+    // on a slow phone the back key that was pressed here for the page behind can arrive when that page is already gone; it must not take the message away
+    private val pane = Pane(this, onBack = { if (SystemClock.elapsedRealtime() - backAt > 1_500) dismiss() }) { cover?.let { CoverPage(it, facts(it), acts) } }
     private fun clear() {
         put(null)
         boxes.values.forEach(Pane::hide)
@@ -468,7 +469,7 @@ class Guard : AccessibilityService() {
             }
         }
         bad = window
-        if (t - backAt < 450) return
+        if (t - backAt < 700) return
         backAt = t
         when (tries++) {
             0, 1, 2 -> performGlobalAction(GLOBAL_ACTION_BACK)
@@ -476,7 +477,7 @@ class Guard : AccessibilityService() {
             3 -> launch(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
             else -> press()
         }
-        main.postDelayed({ look() }, 500)
+        main.postDelayed({ look() }, 750)
     }
 
     /** The closed page is gone; now the cover is only a message and takes the back key itself. */
