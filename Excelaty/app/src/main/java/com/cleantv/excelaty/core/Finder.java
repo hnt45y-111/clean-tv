@@ -45,19 +45,30 @@ public final class Finder {
         return out;
     }
 
+    /** from very dark lines down to barely visible ones: the first set that looks like a table wins */
     static double[][] level(Im d) {
-        int w = d.w, h = d.h, m = Math.min(w, h), L = Math.max(22, m / 45); Lines e = new Lines(d, Math.max(15, m / 50) | 1);
-        Best best = null;
-        for (int full = 0; full < 2 && (best == null || best.n < 12); full++)
-            for (float thr : new float[]{.42f, .25f, .12f}) {
-                Best b = pick(full == 0 ? e.dark : e.lev, full == 0 ? e.dark : e.upr, w, h, thr, L);
-                if (b != null && (best == null || b.n > best.n)) { best = b; best.full = full == 1; }
-                if (best != null && best.n >= 12) break;
-            }
+        int w = d.w, h = d.h, m = Math.min(w, h), L = Math.max(22, m / 45); Lines e = new Lines(d, Math.max(15, m / 50) | 1), p = null; Best best = null; float[] tries = {.42f, .25f, .1f, .04f};
+        for (int k = 0; k < tries.length; k++) {
+            if (k == 2) p = Lines.pale(d, 6);
+            float[] lev = k < 2 ? e.dark : p.lev, upr = k < 2 ? e.dark : p.upr; Best b = pick(lev, upr, w, h, tries[k], k < 2 ? L : Math.max(36, m / 28)); if (b == null) continue;
+            b.lev = lev; b.upr = upr; b.good = table(b, w, h); if (best == null || (b.good && !best.good) || (b.good == best.good && b.n > 1.5 * best.n)) best = b;
+            if (best.good && best.n >= 12) break;
+        }
         if (best == null) return null;
-        Best b = pick(best.full ? e.lev : e.dark, best.full ? e.upr : e.dark, w, h, (float) Math.max(.1, .5 * strength(best, best.full ? e.lev : e.dark, best.full ? e.upr : e.dark, w, h)), L);
+        Best b = pick(best.lev, best.upr, w, h, (float) Math.max(best.lev == e.dark ? .1 : .035, .5 * strength(best, best.lev, best.upr, w, h)), L);
         if (b != null && b.n >= best.n && b.x0 <= best.x0 + 9 && b.x1 >= best.x1 - 9 && b.y0 <= best.y0 + 9 && b.y1 >= best.y1 - 9) best = b;      // its own weaker stretches, but never the sheet's pale grid
         return sides(best, w, h);
+    }
+
+    /** a table has at least three long level lines, two upright ones, and mostly empty space between them; a dark title with white writing does not */
+    private static boolean table(Best b, int w, int h) {
+        int[] n = new int[2]; int on = 0; for (int y = b.y0; y < b.y1; y++) for (int x = b.x0; x < b.x1; x++) on += b.mask[y * w + x]; if (on > .5 * (b.x1 - b.x0) * (b.y1 - b.y0)) return false;
+        for (int k = 0; k < 2; k++) {
+            boolean level = k == 0; Px.Blobs s = Px.blobs(join(level ? b.H : b.V, w, h, level), w, h); double span = level ? b.x1 - b.x0 : b.y1 - b.y0; List<Double> at = new ArrayList<>();
+            for (int i = 1; i <= s.n; i++) if ((level ? s.x1[i] - s.x0[i] : s.y1[i] - s.y0[i]) > .5 * span) { double c = level ? (s.y0[i] + s.y1[i]) / 2.0 : (s.x0[i] + s.x1[i]) / 2.0; boolean near = false; for (double q : at) near |= Math.abs(q - c) < 9; if (!near) at.add(c); }
+            n[k] = at.size();
+        }
+        return n[0] >= 3 && n[1] >= 2;
     }
 
     /** the usual darkness of the lines that were found */
@@ -69,7 +80,7 @@ public final class Finder {
         int t = 0; for (int i = 0; i <= 100; i++) if ((t += c[i]) * 2 >= n) return i / 100.0; return .3;
     }
 
-    static final class Best { int n, x0, y0, x1, y1; byte[] mask, H, V; boolean full; }
+    static final class Best { int n, x0, y0, x1, y1; byte[] mask, H, V; float[] lev, upr; boolean good; }
 
     /** the connected set of lines with the most crossings */
     private static Best pick(float[] lev, float[] upr, int w, int h, float thr, int L) {
