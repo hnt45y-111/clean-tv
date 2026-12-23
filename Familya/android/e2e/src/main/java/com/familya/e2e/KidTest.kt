@@ -33,6 +33,9 @@ class KidTest {
     private val page = t("صفحة محمية", "Protected page")
     private val homeKey = t("الشاشة الرئيسية", "Home screen")
 
+    /** This button is there on every screen, however small, as long as the supervisor's section is open. */
+    private val section = t("إغلاق القسم", "Close the section")
+
     @get:Rule val name = TestName()
 
     @Before fun calm() {
@@ -368,6 +371,8 @@ class KidTest {
         )
         sh("settings put global development_settings_enabled 1")
         for ((name, cmd) in closed) {
+            // on the older versions this page does not exist until somebody has pressed the build number seven times
+            if (name == "developer" && sdk < 28) sh("pm enable com.android.settings/com.android.settings.Settings\$DevelopmentSettingsActivity")
             // the question about removing an app only comes for a caller with a name, and root has none
             val said = sh(if (name == "uninstall") "su 2000 am start $cmd" else "am start $cmd")
             if ("Error" in said || "Exception" in said) {
@@ -380,7 +385,7 @@ class KidTest {
             if (ms == null) {
                 note(ui.executeShellCommand("logcat -d -t 400").lines().filter { "ActivityTaskManager" in it || "ActivityManager" in it }.takeLast(6).joinToString("\n"))
                 // the older versions know the page for erasing under another name, so there it is opened by hand, see below; and a phone for one person has no page for users
-                if ((name == "erase" && sdk <= 29 || name == "users") && "launcher" in top()) note("not on this phone: $name") else wrong += "open: $name ${top()}"
+                if ((name == "erase" && sdk <= 29 || name == "developer" && sdk < 28 || name == "users") && "launcher" in top()) note("not on this phone: $name") else wrong += "open: $name ${top()}"
             } else note("guard $name after $ms ms, now ${top()}")
             find(t("رجوع", "Back"))?.click()
             nap(1200)
@@ -412,21 +417,21 @@ class KidTest {
         nap(1000)
         find(t("خيارات متقدمة", "Advanced"))?.click() ?: find(t("إعدادات متقدمة", "Advanced"))?.click()
         shot("system")
-        tap(By.text(java.util.regex.Pattern.compile("Reset options|خيارات إعادة الضبط|خيارات إعادة التعيين|خيارات إعادة ضبط.*")))
+        tap(By.text(java.util.regex.Pattern.compile("Reset options|Reset|خيارات إعادة الضبط|خيارات إعادة التعيين|خيارات إعادة ضبط.*|إعادة الضبط|إعادة التعيين")))
         covered(page, 6_000)
         nap(1500)
         shot("guard-by-hand")
         tap(t("رمز المشرف", "Supervisor code"))
         see(t("قسم المشرف", "Supervisor section"))
         type(Parent.code)
-        see(t("إعدادات الهاتف", "Phone settings"), 8_000)
+        see(section, 8_000)
         shot("section")
         // while the section is open the same page works
         sh("am start -a android.settings.ACCESSIBILITY_SETTINGS")
         nap(1000)
         holds("open for the supervisor", 3_000) { cover() == null }
         launch(KIDS)
-        tap(t("إغلاق القسم", "Close the section"))
+        tap(section)
         nap(1000)
         sh("am start -a android.settings.ACCESSIBILITY_SETTINGS")
         covered(page, 6_000)
@@ -480,14 +485,14 @@ class KidTest {
         see(t("الرمز غير صحيح.", "Wrong code."), 5_000)
         val code = Parent.code
         // the code of the test before is used up; the next one comes within two minutes
-        if (runCatching { type(code); see(t("إعدادات الهاتف", "Phone settings"), 5_000) }.isFailure) {
+        if (runCatching { type(code); see(section, 5_000) }.isFailure) {
             until("a new code", 125_000) { nap(2000); Parent.code != code }
             type(Parent.code)
-            see(t("إعدادات الهاتف", "Phone settings"), 5_000)
+            see(section, 5_000)
         }
         tap(t("فتح", "Unlock"))
         until("the server knows", 10_000) { Parent.kid["lock"] !is JsonObject }
-        tap(t("إغلاق القسم", "Close the section"))
+        tap(section)
         home()
         holds("free", 2_500) { cover() == null }
     }
@@ -534,11 +539,15 @@ class KidTest {
     @Test fun t25_detour() {
         val dialer = sh("cmd package resolve-activity --brief -a android.intent.action.DIAL").lines().last().substringBefore('/')
         assumeTrue(dialer, "." in dialer && " " !in dialer)
+        val call = By.desc(t("اتصال", "Call"))
+        Parent.lock(true)
+        covered(locked)
+        see(call)
+        nap(1_500)
+        // without a dialler the button would not be there from the beginning, so the dialler goes when the lock is on the screen
         sh("pm disable-user --user 0 $dialer")
         try {
-            Parent.lock(true)
-            covered(locked)
-            tap(By.desc(t("اتصال", "Call")))
+            tap(call)
             holds("the app gets time to open", 3_000) { cover()?.says(locked) == true }
             free(12_000)
             banner(t("من الشاشة الرئيسية", "from the home screen"), 3_000)

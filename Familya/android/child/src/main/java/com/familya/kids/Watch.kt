@@ -7,8 +7,8 @@ import android.net.Uri
 import android.provider.Settings
 import java.util.Locale
 
-/** A page of the phone's settings as it stands on the screen. */
-class Leaf(val pkg: String, val cls: String = "", titles: Collection<String> = emptyList(), texts: Collection<String> = emptyList()) {
+/** A page of the phone's settings as it stands on the screen. [whole]: all of it was read; a page that answers slowly is read only in part. */
+class Leaf(val pkg: String, val cls: String = "", titles: Collection<String> = emptyList(), texts: Collection<String> = emptyList(), val whole: Boolean = true) {
     val titles = titles.map(::plain).filter { it.isNotEmpty() }.toSet()
     val texts = texts.map(::plain).filter { it.isNotEmpty() }
 }

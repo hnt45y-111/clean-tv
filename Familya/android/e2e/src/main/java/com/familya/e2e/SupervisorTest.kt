@@ -12,7 +12,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -153,7 +152,7 @@ class SupervisorTest {
         tap(t("التطبيقات", "Apps"))
         nap(1200)
         shot("sup-apps")
-        assertTrue(has(part("Video")))
+        see(part("Video"))
     }
 
     private companion object { val child = Line() }

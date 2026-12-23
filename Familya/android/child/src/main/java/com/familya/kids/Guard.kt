@@ -17,7 +17,6 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
-import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
@@ -38,6 +37,7 @@ import com.familya.core.Words
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.put
 import java.util.ArrayDeque
+import java.util.concurrent.Executors
 
 /**
  * Knows which app is open, covers what must be closed, and counts the time. It looks at the names of the open windows only. The one place
@@ -50,9 +50,10 @@ class Guard : AccessibilityService() {
     private val audio by lazy { getSystemService(AudioManager::class.java) }
     private val keys by lazy { getSystemService(KeyguardManager::class.java) }
 
-    /** Reading another app's window can take seconds when that app hangs, so it never happens on the main thread. */
-    private val eyes = HandlerThread("eyes")
-    private val far by lazy { eyes.start(); Handler(eyes.looper) }
+    /** Reading another app's window can take seconds when that app hangs, so it never happens on the main thread, and no window waits for another one. */
+    private val names = Executors.newFixedThreadPool(4)
+    private val pages = Executors.newFixedThreadPool(2)
+    private fun learn() = pages.execute { Watch.of(this).let { w -> main.post { watch = w } } }
 
     // ---- life -----------------------------------------------------------------------------------------------
     private val onChange = { look() }
@@ -78,7 +79,7 @@ class Guard : AccessibilityService() {
     override fun onServiceConnected() {
         me = this
         clear()
-        far.post { Watch.of(this).let { w -> main.post { watch = w } } }
+        learn()
         ContextCompat.registerReceiver(this, ear, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT); addAction(HOME_KEY) }, ContextCompat.RECEIVER_NOT_EXPORTED)
         brain.watchers += onChange
         Keeper.look(this)
@@ -93,7 +94,8 @@ class Guard : AccessibilityService() {
         main.removeCallbacksAndMessages(null)
         clear()
         bannerPane.hide()
-        eyes.quitSafely()
+        names.shutdown()
+        pages.shutdown()
         Keeper.look(this)
         super.onDestroy()
     }
@@ -101,7 +103,7 @@ class Guard : AccessibilityService() {
     override fun onConfigurationChanged(n: Configuration) {
         super.onConfigurationChanged(n)
         if (cover != null) pane.full(!leaving)
-        far.post { Watch.of(this).let { w -> main.post { watch = w } } }
+        learn()
         look()
     }
 
@@ -119,18 +121,19 @@ class Guard : AccessibilityService() {
     }
 
     // ---- what is open ----------------------------------------------------------------------------------------
+    // an app that waits in the background keeps its window, and its name has to be known when it comes back
     private fun <V> small() = object : LinkedHashMap<Int, V>(64, .75f, true) {
-        override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, V>?) = size > 60
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, V>?) = size > 300
     }
     private val owners = small<String>()
     private val classes = small<String>()
 
     /** The windows that have said themselves whose they are. */
     private val sure = small<Boolean>()
-    private val asked = HashSet<Int>()
 
-    /** How often a window did not answer, and when it is asked again. */
-    private val silent = small<Pair<Int, Long>>()
+    /** [open]: so many questions to a window are on their way. [missed]: so often it did not answer. [next]: when it is asked again. */
+    private class Question(var open: Int = 0, var missed: Int = 0, var next: Long = 0)
+    private val questions = small<Question>()
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
         when (e.eventType) {
@@ -164,26 +167,39 @@ class Guard : AccessibilityService() {
 
     /** Whose window it is. Mostly an event has told it already; then the window itself is asked once, and its answer, which comes with the next look, holds. */
     private fun owner(w: AccessibilityWindowInfo): String? {
-        val t = SystemClock.elapsedRealtime()
-        if (w.id !in sure && t >= (silent[w.id]?.second ?: 0) && asked.add(w.id)) far.post {
-            val pkg = runCatching { w.root?.packageName?.toString() }.getOrNull()
-            main.post {
-                asked -= w.id
-                if (pkg != null) {
-                    sure[w.id] = true
-                    if (owners.put(w.id, pkg) != pkg) look()
-                    return@post
-                }
-                // a window that does not answer is asked less and less often, and after a while it counts as one without a name
-                val n = (silent[w.id]?.first ?: 0) + 1
-                silent[w.id] = n to SystemClock.elapsedRealtime() + if (n < 4) 0 else 5_000
-                if (n >= 4 && w.id !in owners) {
-                    owners[w.id] = ""
-                    look()
+        if (w.id !in sure) {
+            val t = SystemClock.elapsedRealtime()
+            val q = questions.getOrPut(w.id) { Question() }
+            if (q.open < 3 && t >= q.next) {
+                q.open++
+                q.next = t + 1_200 // an answer can get lost on its way, so the same question soon goes out once more
+                names.execute {
+                    val pkg = runCatching { w.root?.packageName?.toString() }.getOrNull()
+                    main.post { answered(w.id, q, pkg) }
                 }
             }
         }
         return owners[w.id]
+    }
+    private fun answered(id: Int, q: Question, pkg: String?) {
+        q.open--
+        if (pkg != null) {
+            sure[id] = true
+            questions.remove(id)
+            if (owners.put(id, pkg) != pkg) look()
+            return
+        }
+        // a window that does not answer is asked less often, and after a while it counts as one without a name
+        if (++q.missed < 4) {
+            q.next = 0
+            main.postDelayed({ look() }, 200)
+        } else {
+            q.next = SystemClock.elapsedRealtime() + 5_000
+            if (id !in owners) {
+                owners[id] = ""
+                look()
+            }
+        }
     }
 
     /** It fills the screen or one half of it. */
@@ -197,7 +213,7 @@ class Guard : AccessibilityService() {
     private var busy = false
     private fun look(dt: Long = 0) {
         // a cover that comes or goes changes the windows, and that must not start another look inside this one
-        if (busy) return
+        if (busy || me !== this) return
         busy = true
         try {
             see(dt)
@@ -320,7 +336,7 @@ class Guard : AccessibilityService() {
             val n = pushed[s.id] ?: 0
             if (n < 4) {
                 pushed[s.id] = n + 1
-                if (s.pip) far.post { runCatching { w.root?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS.id) } }
+                if (s.pip) names.execute { runCatching { w.root?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS.id) } }
                 else if (n > 0 && w.isFocused && cover == null) performGlobalAction(GLOBAL_ACTION_BACK)
             }
             if (n > 0 && cover == null) boxes.getOrPut(s.id) { Pane(this) { brain.kid?.let { SmallCover(it) } } }.over(bounds.getValue(s.id)) else boxes.remove(s.id)?.hide()
@@ -393,7 +409,7 @@ class Guard : AccessibilityService() {
     private var tries = 0
     private var backAt = 0L
     private var notedAt = 0L
-    private val reading = HashSet<Int>()
+    private val reading = HashMap<Int, Long>()
 
     private fun read(w: AccessibilityWindowInfo, watch: Watch) {
         val pkg = owners[w.id] ?: return
@@ -401,13 +417,15 @@ class Guard : AccessibilityService() {
         val web = brain.kid?.policy?.web?.on == true
         // the name of the page is often enough, and it is known at once
         if (watch.forbids(Leaf(pkg, cls, listOfNotNull(w.title?.toString())), web)) return leave(w.id)
-        if (!reading.add(w.id)) return
-        far.post {
+        val t = SystemClock.elapsedRealtime()
+        if (reading[w.id].let { it != null && t - it < 3_000 }) return
+        reading[w.id] = t
+        pages.execute {
             val leaf = runCatching { leaf(w, pkg, cls) }.getOrNull()
             main.post {
-                reading -= w.id
+                if (reading[w.id] == t) reading.remove(w.id)
                 if (leaf == null || this.watch !== watch || brain.inside || !brain.keep.ready || brain.kid?.policy?.guard != true) return@post
-                if (watch.forbids(leaf, web)) leave(w.id) else if (leaving && bad == w.id) left()
+                if (watch.forbids(leaf, web)) leave(w.id) else if (leaf.whole && leaving && bad == w.id) left()
             }
         }
     }
@@ -416,8 +434,9 @@ class Guard : AccessibilityService() {
         val texts = ArrayList<String>()
         val titles = listOfNotNull(w.title?.toString(), root.paneTitle()).toMutableList()
         val todo = ArrayDeque<Pair<AccessibilityNodeInfo, Boolean>>().apply { add(root to false) }
+        val end = SystemClock.elapsedRealtime() + 2_500
         var n = 0
-        while (todo.isNotEmpty() && n++ < 350) {
+        while (todo.isNotEmpty() && n++ < 350 && SystemClock.elapsedRealtime() < end) {
             val (x, inside) = todo.poll()!!
             val words = listOfNotNull(x.text?.toString(), x.contentDescription?.toString())
             texts += words
@@ -426,7 +445,7 @@ class Guard : AccessibilityService() {
             val list = inside || x.collectionInfo != null || x.className?.let { "RecyclerView" in it || "ListView" in it } == true
             for (i in 0 until x.childCount) x.getChild(i)?.let { todo += it to list }
         }
-        return Leaf(pkg, cls, titles, texts)
+        return Leaf(pkg, cls, titles, texts, todo.isEmpty() || n >= 350)
     }
     private fun AccessibilityNodeInfo.paneTitle(): String? = if (Build.VERSION.SDK_INT >= 28) paneTitle?.toString() else null
 
