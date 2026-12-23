@@ -456,6 +456,20 @@ public final class Grid {
         return Px.median(all);
     }
 
+    /** one side of a cell */
+    static final class Edge { boolean there; double weight; int tone; }
+
+    /** how much ink runs along a whole line of the table */
+    double heavy(boolean level, int i) { int[] o = level ? xs : ys; List<Double> v = new ArrayList<>(); for (int k = 0; k + 1 < o.length; k++) if (border(level, level ? ys[i] : xs[i], o[k], o[k + 1], 4) >= limit()) v.add(weight(level, level ? ys[i] : xs[i], o[k], o[k + 1])); return v.isEmpty() ? 0 : Px.median(v); }
+
+    /** @param side 0 above, 1 right, 2 below, 3 left */
+    Edge edge(int r, int c, int rs, int cs, int side) {
+        boolean level = side == 0 || side == 2; int at = side == 0 ? ys[r] : side == 1 ? xs[c + cs] : side == 2 ? ys[r + rs] : xs[c], from = level ? xs[c] : ys[r], to = level ? xs[c + cs] : ys[r + rs]; Edge e = new Edge(); e.there = border(level, at, from, to, 4) >= limit() || seen(level, at, from, to); if (!e.there) return e; e.weight = weight(level, at, from, to);
+        int cw = canvas.w, lim = level ? canvas.h : cw, end = level ? cw : canvas.h, a = Math.max(0, from + (to - from) / 6), b = Math.min(end, to - (to - from) / 6), n = 0; double[][] v = new double[3][Math.max(1, b - a)];
+        for (int x = a; x < b; x++) { int best = 0, bl = 999; for (int d = -3; d <= 3; d++) { int q = at + d; if (q < 0 || q >= lim) continue; int p = canvas.p[level ? q * cw + x : x * cw + q], u = lum(p); if (u < bl) { bl = u; best = p; } } v[0][n] = (best >> 16) & 255; v[1][n] = (best >> 8) & 255; v[2][n++] = best & 255; }
+        if (n > 0) e.tone = (int) Px.pct(java.util.Arrays.copyOf(v[0], n), .4) << 16 | (int) Px.pct(java.util.Arrays.copyOf(v[1], n), .4) << 8 | (int) Px.pct(java.util.Arrays.copyOf(v[2], n), .4); return e;
+    }
+
     private void weigh() {
         int n = ys.length - 1, m = xs.length - 1; List<Double> v = new ArrayList<>(); float need = Math.max(least(), .3f * use);
         for (int r = 1; r < n; r++) for (int c = 0; c < m; c++) if (border(true, ys[r], xs[c], xs[c + 1], 3) > need) v.add(weight(true, ys[r], xs[c], xs[c + 1])); thin = v.size() < 3 ? 1 : Px.median(v) / em;

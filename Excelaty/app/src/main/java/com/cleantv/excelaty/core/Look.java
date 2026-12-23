@@ -18,6 +18,7 @@ public final class Look {
         double[][] bg = new double[3][];          // the fill in light, as {middle, slope across, slope down}
         double[] rel = {1, 1, 1};                 // the fill compared with white, in light
         double[] sum = new double[3];             // how far the writing goes to the end of each colour, summed over its pixels
+        public String text = ""; double sure = 1; public boolean doubt;   // what is written, and whether the reader is unsure
         double[] core;                            // squeezed screenshot: the middle colour of the strokes
         double mass, len, mass2;                  // ink in pixels · length of its outline
         int free;                                 // pixels of plain fill
@@ -31,7 +32,8 @@ public final class Look {
     public final Grid g;
     public final List<Cell> cells = new ArrayList<>();
     private final boolean photo;
-    private final double em, zoom;                // zoom: pixels of the flat picture for one of the source
+    final double em, zoom;                // zoom: pixels of the flat picture for one of the source
+    double clip = 1;                              // below 1 when the camera cut off the brightest light
     double lift;                                  // how light black looks in this photo
     private boolean exact;                        // a screenshot that no app has squeezed: its colours are right to the last digit
 
@@ -300,7 +302,7 @@ public final class Look {
         int n = cells.size(); double[][] own = new double[n][]; double s = photo ? .06 : exact ? .04 : .09; double[] gain = {1, 1, 1};
         if (photo) {                                                       // a bright white is cut off by the camera, mostly in blue, and then even black writing looks coloured: the most neutral writing of the table shows how much
             List<double[]> t = new ArrayList<>(); for (Cell c : cells) { if (c.box == null || c.bright || c.mass < .02 * em * em) continue; double[] u = new double[4]; u[3] = 9; for (int k = 0; k < 3; k++) { u[k] = -c.sum[k] / c.mass; u[3] = Math.min(u[3], u[k]); } if (u[3] >= .55) t.add(u); }
-            if (t.size() >= 4) { double[] a = new double[t.size()]; for (int i = 0; i < a.length; i++) a[i] = t.get(i)[3]; double lim = Px.pct(a, .9) - .15; List<double[]> q = new ArrayList<>(); for (double[] u : t) if (u[3] >= lim) q.add(u); for (int k = 0; k < 3; k++) { double[] z = new double[q.size()]; for (int i = 0; i < z.length; i++) z[i] = q.get(i)[k]; gain[k] = Math.max(.6, Math.min(1, Px.median(z))); } s += .15 * (1 - Math.min(gain[0], Math.min(gain[1], gain[2]))); }
+            if (t.size() >= 4) { double[] a = new double[t.size()]; for (int i = 0; i < a.length; i++) a[i] = t.get(i)[3]; double lim = Px.pct(a, .9) - .15; List<double[]> q = new ArrayList<>(); for (double[] u : t) if (u[3] >= lim) q.add(u); for (int k = 0; k < 3; k++) { double[] z = new double[q.size()]; for (int i = 0; i < z.length; i++) z[i] = q.get(i)[k]; gain[k] = Math.max(.6, Math.min(1, Px.median(z))); } clip = Math.min(gain[0], Math.min(gain[1], gain[2])); s += .15 * (1 - clip); }
         }
         for (int i = 0; i < n; i++) {
             Cell c = cells.get(i); if (c.box == null || c.mass <= 0) continue; own[i] = new double[INKS.length]; double[] base = new double[3]; for (int k = 0; k < 3; k++) base[k] = photo ? Math.max(0, Math.min(1, c.rel[k])) : ((c.fill >> (16 - 8 * k)) & 255) / 255.0; double weak = 1 + 12 / Math.max(1, c.mass / (em * em) * 100);
