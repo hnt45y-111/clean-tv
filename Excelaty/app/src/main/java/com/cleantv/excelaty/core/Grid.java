@@ -29,19 +29,24 @@ public final class Grid {
     private Im canvas;
     private Lines e, p;               // evidence for lines of the working canvas · for pale lines, made only when needed
 
-    private Grid(Im src) { this.src = src; }
+    public final boolean photo;       // taken by a camera, not a screenshot
+
+    private Grid(Im src, boolean photo) { this.src = src; this.photo = photo; }
 
     // ==================== building ====================
     /** @param auto corners come from the program: it may also pull in a title or header row that has a fill but no lines */
     public static Grid build(Im src, double[][] q, boolean auto) {
-        Grid g = new Grid(src); g.straighten(q, auto); g.level();
+        Grid g = new Grid(src, Lines.photo(src) && !(level(q) && Lines.noise(src) < 1.3)); g.straighten(q, auto); g.level();
         g.lattice(); g.words(); g.weigh(); if (!(auto && g.trim()) && auto) g.extend(); g.finish();
         return g;
     }
 
+    /** corners exactly level and upright, as only a screenshot has */
+    private static boolean level(double[][] q) { return Math.abs(q[0][1] - q[1][1]) < 1.2 && Math.abs(q[3][1] - q[2][1]) < 1.2 && Math.abs(q[0][0] - q[3][0]) < 1.2 && Math.abs(q[1][0] - q[2][0]) < 1.2; }
+
     /** the same picture with lines chosen by hand (positions in the flat picture) */
     public static Grid manual(Grid old, int[] xs, int[] ys) {
-        Grid g = new Grid(old.src); g.map = old.map; g.flat = old.flat; g.lines = old.lines; g.thr = old.thr; g.faint = old.faint; g.use = old.use; g.open = old.open; g.sheet = old.sheet; g.em = old.em; g.thin = old.thin; g.xs = xs.clone(); g.ys = ys.clone(); Arrays.sort(g.xs); Arrays.sort(g.ys);
+        Grid g = new Grid(old.src, old.photo); g.map = old.map; g.flat = old.flat; g.lines = old.lines; g.thr = old.thr; g.faint = old.faint; g.use = old.use; g.open = old.open; g.sheet = old.sheet; g.em = old.em; g.thin = old.thin; g.xs = xs.clone(); g.ys = ys.clone(); Arrays.sort(g.xs); Arrays.sort(g.ys);
         g.canvas = old.flat; g.e = old.lines; g.merge(); return g;
     }
 
@@ -155,7 +160,9 @@ public final class Grid {
     private void lattice() {
         ys = new int[]{edge(true, my), edge(true, my + H)}; xs = new int[]{edge(false, mx), edge(false, mx + W)};
         final float[] v = cover(Px.runsH(lev(), canvas.w, canvas.h, thr, Math.max(26, W / 14), 1), true); List<Integer> full = inside(peaks(v, .5f, 12), ys); int[] t = with(ys, full, 8);
-        double rh = t.length > 3 ? typical(t) : (ys[1] - ys[0]) / 3.0; int[] two = ys; ys = t; use = usual(); ys = two;
+        int[] two = ys; ys = t; use = usual(); ys = two;
+        for (int y : inside(peaks(cover(Px.runsH(lev(), canvas.w, canvas.h, .4f * thr, Math.max(26, W / 14), 1), true), .3f, 12), ys)) { boolean near = false; for (int q : full) near |= Math.abs(q - y) < 9; if (!near && solid(y) > .93) full.add(y); }     // lines weaker than the frame, but unbroken from side to side
+        t = with(ys, full, 8); double rh = t.length > 3 ? typical(t) : (ys[1] - ys[0]) / 3.0;
         Collections.sort(full, (a, b) -> Float.compare(v[b], v[a])); for (int y : full) if (solid(y) > .4) ys = with(ys, Collections.singletonList(y), .4 * rh);     // of two lines too close to be both right, the fuller one stays
         ys = with(ys, inside(fills(true, rh), ys), .4 * rh); columns(); parts(); prune(); margins();
         if (xs.length < 3) { open = true; if (ys.length < 3) byText(); else gaps(); }
@@ -177,6 +184,10 @@ public final class Grid {
         float[] v = f.clone(); Arrays.sort(v); float lim = Math.max(need, .3f * v[K / 2]); if (f[0] < lim || f[K - 1] < lim) return 0; int miss = 0; for (float a : f) if (a < lim) miss++; return miss > .06 * K ? 0 : v[K / 2];
     }
 
+    /** where a column's own part of a row line begins and ends; at the outside a thick frame may cover the first pixels */
+    private int left(int c) { return xs[c] + (c == 0 ? Math.min(12, (xs[1] - xs[0]) / 6) : 3); }
+    private int right(int c) { return xs[c + 1] - (c == xs.length - 2 ? Math.min(12, (xs[c + 1] - xs[c]) / 6) : 3); }
+
     /** row lines that cross only some of the columns (beside or under a merged cell): there the line reaches from one column line to the next */
     private void parts() {
         if (xs.length < 3) return; double rh = typical(ys); float need = Math.max(least(), (faint ? .5f : .28f) * use); List<Integer> add = new ArrayList<>();
@@ -185,7 +196,7 @@ public final class Grid {
             boolean[] up = new boolean[xs.length]; for (int i = 0; i < up.length; i++) up[i] = border(false, xs[i], ys[r], ys[r + 1], 3) > need;
             for (int c = 0; c + 1 < xs.length; c++) {
                 if (!up[c] && !up[c + 1]) continue;                          // a title runs across these columns: its letters may fill them from end to end
-                int K = Math.max(6, (xs[c + 1] - xs[c] - 6) / 5), M = N + 2 * SIDE + 4; float[] s = strip(true, even(xs[c] + 3, xs[c + 1] - 3, K), a - SIDE - 2, M), f = new float[N]; for (int i = 0; i < N; i++) f[i] = whole(s, K, M, i + SIDE + 2, need);
+                int K = Math.max(6, (right(c) - left(c)) / 5), M = N + 2 * SIDE + 4; float[] s = strip(true, even(left(c), right(c), K), a - SIDE - 2, M), f = new float[N]; for (int i = 0; i < N; i++) f[i] = whole(s, K, M, i + SIDE + 2, need);
                 for (int i = 0; i < N; i++) { float m = 0; for (int d = -2; d <= 2; d++) if (i + d >= 0 && i + d < N) m = Math.max(m, f[i + d]); if (m > need) v[i] += (xs[c + 1] - xs[c]) * (1 + .1f * Math.min(1, f[i])); }
             }
             for (int guard = 0; guard < 12; guard++) { int k = 0; for (int i = 1; i < N; i++) if (v[i] > v[k]) k = i; if (v[k] < .07 * W) break; int e = k; while (e + 1 < N && v[e + 1] == v[k]) e++; int q = (k + e) / 2; add.add(a + q); for (int i = Math.max(0, q - (int) (.4 * rh)); i <= Math.min(N - 1, q + (int) (.4 * rh)); i++) v[i] = 0; }
@@ -299,11 +310,11 @@ public final class Grid {
 
     /** a column line has to run all the way from one row line to the next; the tallest letters never touch both */
     private void columns() {
-        int n = ys.length - 1, x0 = xs[0], x1 = xs[xs.length - 1], cw = canvas.w; double rh = typical(ys); float[] sup = new float[cw]; int[] cross = new int[cw]; use = usual(); float need = Math.max(least(), .28f * use); float[][] all = new float[n][];
+        int n = ys.length - 1, x0 = xs[0], x1 = xs[xs.length - 1], cw = canvas.w; double rh = typical(ys); float[] sup = new float[cw]; int[] cross = new int[cw]; use = usual(); float need = Math.max(least(), (faint ? .42f : .28f) * use); float[][] all = new float[n][];
         for (int r = 0; r < n; r++) { float[] s = strip(false, pieces(ys[r], ys[r + 1]), 0, cw), f = new float[cw]; for (int x = x0; x <= x1; x++) f[x] = force(s, 6, cw, x); all[r] = f; }
         for (int r = 0; r < n; r++) { float w = (ys[r + 1] - ys[r]) / rh > 2.2 ? 2 : 1; for (int x = x0 + 2; x <= x1 - 2; x++) if (Math.max(all[r][x], Math.max(all[r][x - 1], all[r][x + 1])) > need) sup[x] += w; }
         float want = n <= 3 ? 1 : faint ? Math.max(2, .5f * n) : 2; List<Integer> ok = new ArrayList<>();
-        for (int x : top(sup, all, want - .1f, Math.max(9, .3 * rh))) {
+        for (int x : top(sup, all, want - .1f, Math.max(9, .45 * rh))) {
             if (x < x0 + .3 * rh || x > x1 - .3 * rh) continue; if (faint) { List<Double> f = new ArrayList<>(); for (float[] a : all) { float t = Math.max(a[x], Math.max(a[x - 1], a[x + 1])); if (t > need) f.add((double) t); } if (Px.median(f) > 5 * use) continue; }
             int bad = 0; for (int r = 0; r < n; r++) { boolean here = all[r][x] > need; if (!here && all[r][x] < need * .6f && inked(x, ys[r], ys[r + 1], -6, 6)) bad++; else if (here && sup[x] < .5 * n && (inked(x, ys[r], ys[r + 1], 0, 8) || inked(x, ys[r], ys[r + 1], -8, 0))) bad += 2; }
             if (sup[x] > bad) ok.add(x);
@@ -358,9 +369,9 @@ public final class Grid {
         double rh = typical(ys); float need = Math.max(least(), .28f * use); mark();
         for (int side = 0; side < 4; side++) for (int guard = 0; guard < 2; guard++) {
             boolean level = side < 2; int[] me = level ? ys : xs, o = level ? xs : ys; if (me.length < 3) break; int i = side % 2 == 0 ? 0 : me.length - 2, a = me[i], b = me[i + 1], x0 = level ? o[0] : a, x1 = level ? o[o.length - 1] : b, y0 = level ? a : o[0], y1 = level ? b : o[o.length - 1];
-            if (b - a > 1.6 * rh) break; int n = 0, in = 0, all = 0, next = 0, i2 = side % 2 == 0 ? i + 1 : i - 1; for (int y = y0 + 4; y < y1 - 4; y++) for (int x = x0 + 4; x < x1 - 4; x++) if (ink(y * canvas.w + x)) n++;
+            if (b - a > 7 * rh) break; int n = 0, in = 0, all = 0, next = 0, i2 = side % 2 == 0 ? i + 1 : i - 1; for (int y = y0 + 4; y < y1 - 4; y++) for (int x = x0 + 4; x < x1 - 4; x++) if (ink(y * canvas.w + x)) n++;
             for (int k = 1; k < o.length - 1; k++) { all++; if (border(!level, o[k], a, b, 3) > need) in++; if (border(!level, o[k], me[i2], me[i2 + 1], 3) > need) next++; }
-            if (n > .03 * rh * rh || in > .3 * all || (b - a > (level ? .5 : 1.2) * rh && next < 1)) break;
+            if ((n > (b - a > 1.6 * rh ? .01 : .03) * rh * rh && (b - a < .8 * rh || written(level, a, b, o[0], o[o.length - 1]))) || in > .3 * all || (b - a > (level ? .5 : 1.2) * rh && next < 1) || (b - a > 1.6 * rh && (in > 0 || next < .5 * all))) break;
             int[] z = side % 2 == 0 ? Arrays.copyOfRange(me, 1, me.length) : Arrays.copyOf(me, me.length - 1); if (level) { if (side == 0) { my += b - a; } H -= b - a; ys = z; } else { if (side == 2) { mx += b - a; } W -= b - a; xs = z; }
         }
     }
@@ -381,19 +392,23 @@ public final class Grid {
         ink = o;
     }
     private byte[] ink;
-    private static int lum(int c) { return (77 * ((c >> 16) & 255) + 150 * ((c >> 8) & 255) + 29 * (c & 255)) >> 8; }
+    static int lum(int c) { return (77 * ((c >> 16) & 255) + 150 * ((c >> 8) & 255) + 29 * (c & 255)) >> 8; }
 
     /** is the writing brighter than its fill? {@code t} counts the n pixels of a stretch by brightness */
-    private static boolean bright(int[] t, int n) {
+    static boolean bright(int[] t, int n) {
         int lo = -1, md = -1, hi = -1, s = 0; for (int v = 0; v < 256; v++) { s += t[v]; if (lo < 0 && s >= .06 * n) lo = v; if (md < 0 && s >= .5 * n) md = v; if (hi < 0 && s >= .94 * n) hi = v; }
         return Math.max(hi - md, md - lo) < 18 ? md < 110 : hi - md > 1.5 * (md - lo);
     }
     private boolean ink(int i) { return ink[i] == 1; }
 
+    /** this column of pixels is dark from top to bottom: part of a thick border, not of a letter */
+    private boolean upright(int x, int y0, int y1) { int n = 0; for (int y = y0; y < y1; y++) if (ink(y * canvas.w + x)) n++; return y1 - y0 > 9 && n > .85 * (y1 - y0); }
+
     /** the lines of writing inside a box, as {top, bottom} */
     private List<int[]> lines(int x0, int x1, int y0, int y1) {
         int g = Math.max(4, (y1 - y0) / 12), a = x0 + 6, b = x1 - 6, cw = canvas.w; float[] n = new float[Math.max(0, y1 - y0 - 2 * g)];
-        for (int y = 0; y < n.length; y++) for (int x = a, q = (y0 + g + y) * cw; x < b; x++) if (ink(q + x)) n[y]++;
+        boolean[] line = new boolean[Math.max(0, b - a)]; for (int x = a; x < b; x++) line[x - a] = upright(x, y0 + g, y0 + g + n.length);
+        for (int y = 0; y < n.length; y++) for (int x = a, q = (y0 + g + y) * cw; x < b; x++) if (ink(q + x) && !line[x - a]) n[y]++;
         List<int[]> o = bands(n, 1.5f, 1, 6); for (int[] v : o) { v[0] += y0 + g; v[1] += y0 + g; } return o;
     }
 
@@ -408,6 +423,7 @@ public final class Grid {
     private List<int[]> runs(int r, double join) {
         int g = Math.max(4, (ys[r + 1] - ys[r]) / 10), cw = canvas.w, x0 = xs[0] + 6, x1 = xs[xs.length - 1] - 6; float[] v = new float[Math.max(1, x1 - x0)];
         for (int y = ys[r] + g; y < ys[r + 1] - g; y++) for (int x = x0, q = y * cw; x < x1; x++) if (ink(q + x)) v[x - x0]++;
+        for (int i = 0; i < v.length; i++) if (v[i] > .85 * (ys[r + 1] - ys[r] - 2 * g)) v[i] = 0;                    // a thick border, not a letter
         double tall = em; for (int[] l : lines(xs[0], xs[xs.length - 1], ys[r], ys[r + 1])) tall = Math.max(tall, Math.min(3 * em, l[1] - l[0]));
         List<int[]> o = bands(v, (float) Math.max(1, .04 * em), (int) (join * tall), 3); for (int[] b : o) { b[0] += x0; b[1] += x0; } return o;
     }
@@ -529,12 +545,20 @@ public final class Grid {
 
     /** is there writing, or a fill of its own, between two lines? Looked at slightly out of focus, so screen dots do not count */
     private boolean used(boolean level, int p0, int p1, int a, int b, int out) {
-        int g = Math.max(5, (p1 - p0) / 7), x0 = level ? a + 8 : p0 + g, x1 = level ? b - 8 : p1 - g, y0 = level ? p0 + g : a + 8, y1 = level ? p1 - g : b - 8; if (x1 - x0 < 8 || y1 - y0 < 6) return false;
-        double rh = typical(ys); Im z = canvas.crop(x0, y0, x1, y1); float[] q = Px.blur(z.gray(), z.w, z.h, Math.max(1.4, rh / 26)), bg = Px.close(q, z.w, z.h, (int) (.45 * rh) | 1); byte[] m = new byte[q.length];
-        for (int i = 0; i < m.length; i++) if (Math.abs(bg[i] - q[i]) / (bg[i] + 12) > .22f) m[i] = 1;
-        Px.Blobs l = Px.blobs(m, z.w, z.h); double ink = 0; for (int i = 1; i <= l.n; i++) if (l.area[i] > .012 * rh * rh && l.x1[i] - l.x0[i] < 12 * rh) ink += l.area[i]; if (ink > .05 * rh * rh) return true;
+        if (written(level, p0, p1, a, b)) return true; Im z = strip(level, p0, p1, a, b); if (z == null) return false;
         double[] c0 = mid(z, null), c1; int lim = level ? canvas.h : canvas.w; if (out < 3 || out >= lim - 3) return false; Im f = level ? canvas.crop(a, out - 2, b, out + 3) : canvas.crop(out - 2, a, out + 3, b); c1 = mid(f, null);
         double df = 0, tp = 12; for (int c = 0; c < 3; c++) { df = Math.max(df, Math.abs(c0[c] - c1[c])); tp = Math.max(tp, 12 + Math.max(c0[c], c1[c])); } return df / tp > .12;
+    }
+
+    /** the inside of a strip between two lines, without the lines themselves */
+    private Im strip(boolean level, int p0, int p1, int a, int b) {
+        int g = Math.max(5, (p1 - p0) / 7), x0 = level ? a + 8 : p0 + g, x1 = level ? b - 8 : p1 - g, y0 = level ? p0 + g : a + 8, y1 = level ? p1 - g : b - 8; return x1 - x0 < 8 || y1 - y0 < 6 ? null : canvas.crop(x0, y0, x1, y1);
+    }
+
+    private boolean written(boolean level, int p0, int p1, int a, int b) {
+        Im z = strip(level, p0, p1, a, b); if (z == null) return false; double rh = typical(ys); float[] q = Px.blur(z.gray(), z.w, z.h, Math.max(1.4, rh / 26)), bg = Px.close(q, z.w, z.h, (int) (.45 * rh) | 1); byte[] m = new byte[q.length];
+        for (int i = 0; i < m.length; i++) if (Math.abs(bg[i] - q[i]) / (bg[i] + 12) > .22f) m[i] = 1;
+        Px.Blobs l = Px.blobs(m, z.w, z.h); double ink = 0; for (int i = 1; i <= l.n; i++) if (l.area[i] > .012 * rh * rh && l.x1[i] - l.x0[i] < 12 * rh) ink += l.area[i]; return ink > .05 * rh * rh;
     }
 
     /** the middle colour of a patch (red, green, blue): writing covers less than half of a cell, so this is its fill */
@@ -555,18 +579,18 @@ public final class Grid {
     private void merge() {
         mark(); int n = ys.length - 1, m = xs.length - 1; int[] up = new int[n * m]; for (int i = 0; i < up.length; i++) up[i] = i;
         double[][] f = new double[n * m][]; for (int r = 0; r < n; r++) for (int c = 0; c < m; c++) f[r * m + c] = mid(canvas.crop(xs[c] + 5, ys[r] + 5, xs[c + 1] - 5, ys[r + 1] - 5), null);
-        double[] tone = tone(f, n, m);
+        double[] all = new double[n * m]; for (int i = 0; i < all.length; i++) all[i] = Math.max(f[i][0], Math.max(f[i][1], f[i][2])); light = Math.max(60, Px.pct(all, .85)); double[] tone = tone(f, n, m);
         for (int r = 0; r < n; r++) {
             List<int[]> t = null; int blind = 0, cross = 0;
             for (int c = 0; c + 1 < m; c++) {
-                int i = r * m + c; if (border(false, xs[c + 1], ys[r], ys[r + 1], 4) >= limit()) continue;
+                int i = r * m + c; if (border(false, xs[c + 1], ys[r], ys[r + 1], 4) >= limit(f[i], f[i + 1]) || seen(false, xs[c + 1], ys[r], ys[r + 1])) continue;
                 if (!open && !blind(f, n, m, i, i + 1, tone)) { join(up, i, i + 1); continue; }
                 blind++; if (t == null) t = runs(r, .36); boolean l = false, q = false; for (int[] b : t) { if (b[0] < xs[c + 1] - 3 && b[1] > xs[c + 1] + 3) { join(up, i, i + 1); cross++; } l |= b[0] < xs[c + 1] - 3 && b[1] > xs[c]; q |= b[1] > xs[c + 1] + 3 && b[0] < xs[c + 2]; }
             }
             if (blind == m - 1 && m > 1 && t != null && title(t, cross > 0)) for (int c = 0; c + 1 < m; c++) join(up, r * m + c, r * m + c + 1);
         }
         for (int r = 0; r + 1 < n; r++) for (int c = 0; c < m; c++) {
-            int i = r * m + c; if (border(true, ys[r + 1], xs[c], xs[c + 1], 4) >= limit() && (across(r, c) < .15 * em || unbroken(r, c))) continue;
+            int i = r * m + c; if (border(true, ys[r + 1], xs[c], xs[c + 1], 4) >= limit(f[i], f[i + m]) ? across(r, c) < .15 * em || unbroken(r, c) : seen(true, ys[r + 1], xs[c], xs[c + 1])) continue;
             if (!open && !blind(f, n, m, i, i + m, tone)) { join(up, i, i + m); continue; }
             if (across(r, c) > .15 * em) join(up, i, i + m);
         }
@@ -578,9 +602,19 @@ public final class Grid {
         int on = 0, d = Math.max(2, (int) (.12 * em)); for (int x = xs[c] + 6; x < xs[c + 1] - 6; x++) { boolean a = false, b = false; for (int k = 1; k <= d; k++) { a |= ink((ys[r + 1] - k) * canvas.w + x); b |= ink((ys[r + 1] + k) * canvas.w + x); } if (a && b) on++; } return on;
     }
 
+    /** letters may cover part of a pale border: it still counts when nearly every stretch that no letter touches shows it */
+    private boolean seen(boolean level, int at, int from, int to) {
+        int g = Math.max(4, (to - from) / 12), K = Math.max(4, (to - from - 2 * g) / 8), N = 2 * SIDE + 7, cw = canvas.w, on = 0, all = 0; int[] z = even(from + g, to - g, K); float[] s = strip(level, z, at - N / 2, N); float need = Math.max(limit(), .4f * use);
+        for (int k = 0; k < K; k++) {
+            int dark = 0; for (int i = z[k]; i < z[k + 1]; i++) for (int d = SIDE - 2; d <= SIDE + 1; d++) { int a = at - d, b = at + d; if (a > 0 && ink(level ? a * cw + i : i * cw + a)) dark++; if (b < (level ? canvas.h : cw) && ink(level ? b * cw + i : i * cw + b)) dark++; } if (dark > 1) continue;
+            float t = 0; for (int d = -2; d <= 2; d++) t = Math.max(t, piece(s, K, N, N / 2 + d, k)); all++; if (t > need) on++;
+        }
+        return all >= 4 && all > .3 * K && on > .8 * all;
+    }
+
     /** the border under a cell is a real line, not a long word in the middle of a merged cell */
     private boolean unbroken(int r, int c) {
-        int K = Math.max(6, (xs[c + 1] - xs[c] - 6) / 5), N = 2 * SIDE + 13; float[] s = strip(true, even(xs[c] + 3, xs[c + 1] - 3, K), ys[r + 1] - N / 2, N); for (int d = -4; d <= 4; d++) if (whole(s, K, N, N / 2 + d, limit()) > 0) return true; return false;
+        int a = left(c), b = right(c), K = Math.max(6, (b - a) / 5), N = 2 * SIDE + 13; float[] s = strip(true, even(a, b, K), ys[r + 1] - N / 2, N); for (int d = -4; d <= 4; d++) if (whole(s, K, N, N / 2 + d, limit()) > 0) return true; return false;
     }
 
     /** one line of writing in the middle of a row, with nothing at the ends: a title over the whole table */
@@ -591,13 +625,17 @@ public final class Grid {
 
     /** the colour of the lines, seen on light cells of a screenshot; null in a photo, where thin lines lose their colour */
     private double[] tone(double[][] f, int n, int m) {
-        if (Lines.noise(canvas) > 1.2) return null; List<List<Double>> v = new ArrayList<>(); for (int c = 0; c < 3; c++) v.add(new ArrayList<>());
+        if (photo) return null; List<List<Double>> v = new ArrayList<>(); for (int c = 0; c < 3; c++) v.add(new ArrayList<>());
         for (int r = 1; r < n; r++) for (int c = 0; c < m; c++) {
             double[] p = f[(r - 1) * m + c], q = f[r * m + c]; if (Math.min(Math.min(p[0], p[1]), Math.min(p[2], Math.min(q[0], Math.min(q[1], q[2])))) < 215 || border(true, ys[r], xs[c], xs[c + 1], 4) < limit()) continue;
             double[] best = null; for (int y = ys[r] - 3; y <= ys[r] + 3; y++) { double[] t = mid(canvas.crop(xs[c] + 6, y, xs[c + 1] - 6, y + 1), null); if (best == null || t[0] + t[1] + t[2] < best[0] + best[1] + best[2]) best = t; } for (int k = 0; k < 3; k++) v.get(k).add(best[k]);
         }
         return v.get(0).size() < 3 ? null : new double[]{Px.median(v.get(0)), Px.median(v.get(1)), Px.median(v.get(2))};
     }
+
+    /** on a darker fill a border shows less */
+    private float limit(double[] p, double[] q) { double t = Math.max(Math.max(Math.max(p[0], p[1]), p[2]), Math.max(Math.max(q[0], q[1]), q[2])); return (float) Math.max(faint ? .014 : .04, limit() * Math.max(.4, Math.min(1, 1.1 * t / light))); }
+    private double light = 255;       // the brightest fill of the table
 
     private float limit() { return faint ? Math.max(.014f, .35f * use) : Math.max(.04f, Math.min(.12f, .2f * use)); }
 

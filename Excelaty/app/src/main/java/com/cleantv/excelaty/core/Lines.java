@@ -69,6 +69,12 @@ final class Lines {
         return o;
     }
 
+    /** a photo has noise and uneven light; in a screenshot, even one squeezed by a chat app, a large part of the picture is exactly one colour */
+    static boolean photo(Im m) {
+        int[] c = new int[260]; int n = 0; for (int i = 0; i < m.p.length; i += 7) { c[2 + ((m.p[i] >> 8) & 255)]++; n++; }
+        double flat = 0, z = noise(m); for (int v = 2; v < 258; v++) flat = Math.max(flat, (c[v - 2] + c[v - 1] + c[v] + c[v + 1] + c[v + 2]) / (double) n); return flat < .33 || (flat < .5 && z > .45) || z > 2;
+    }
+
     /** the usual difference between neighbouring pixels: nothing in a screenshot, a few steps in a photo */
     static double noise(Im m) {
         int[] c = new int[64]; int n = 0; for (int y = 1; y < m.h - 1; y += 3) for (int x = 1; x < m.w - 1; x += 3) { int a = (m.p[y * m.w + x] >> 8) & 255, b = (m.p[y * m.w + x + 1] >> 8) & 255; c[Math.min(63, Math.abs(a - b))]++; n++; }
