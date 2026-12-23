@@ -142,7 +142,11 @@ private fun steps(k: Kid, look: Long, again: () -> Unit): List<Step> {
                 if (state == AppOpsManager.MODE_IGNORED && !done) Step(x.key, x.ico, s(R.string.g_reader), false, s(R.string.s_closed_2, words.name(allow ?: s(R.string.s_allow))), s(R.string.app_info), info)
                 else {
                     val list = remember { device.phrase("user_installed_services_category_title") }
-                    val how = if (state == AppOpsManager.MODE_ERRORED) s(R.string.s_closed_1, app) else if (list != null) s(R.string.s_reader_in, words.name(list), app) else s(R.string.s_reader_how, app)
+                    val how = when {
+                        state != AppOpsManager.MODE_ALLOWED -> s(R.string.s_closed_1, app) // newer versions only decide when the switch is touched
+                        list != null -> s(R.string.s_reader_in, words.name(list), app)
+                        else -> s(R.string.s_reader_how, app)
+                    }
                     Step(x.key, x.ico, s(R.string.g_reader), done, s(R.string.s_reader) + "\n" + how, on) {
                         val name = ComponentName(c, Guard::class.java).flattenToString()
                         c.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).putExtra(":settings:fragment_args_key", name).putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", name) }), Intent(Settings.ACTION_SETTINGS))

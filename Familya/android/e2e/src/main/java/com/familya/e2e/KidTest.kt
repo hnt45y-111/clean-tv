@@ -12,10 +12,12 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestName
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import java.net.InetAddress
@@ -31,8 +33,11 @@ class KidTest {
     private val page = t("صفحة محمية", "Protected page")
     private val homeKey = t("الشاشة الرئيسية", "Home screen")
 
+    @get:Rule val name = TestName()
+
     @Before fun calm() {
-        if (!look0) return
+        if (name.methodName < "t10") return
+        assumeTrue("the phone is not connected", connected)
         Parent.calm()
         sh("cmd statusbar collapse")
         home()
@@ -166,7 +171,7 @@ class KidTest {
         sh("cmd statusbar expand-notifications")
         nap(1200)
         shot("notification")
-        look0 = true
+        connected = true
     }
 
     // ---- the ten features --------------------------------------------------------------------------------------------
@@ -515,5 +520,5 @@ class KidTest {
         covered(locked)
     }
 
-    private companion object { var look0 = false }
+    private companion object { var connected = false }
 }

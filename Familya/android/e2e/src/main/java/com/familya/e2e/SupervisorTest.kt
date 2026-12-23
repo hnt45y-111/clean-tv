@@ -94,7 +94,7 @@ class SupervisorTest {
     @Test fun s4_request() {
         toHome()
         val id = ask(15)
-        see(part(t("15 دقيقة", "15 minutes")), 10_000) // it comes by itself
+        see(part(t("15 دقيقة", "15 min")), 10_000) // it comes by itself
         shot("sup-request")
         tap(t("سماح", "Allow"))
         until("the answer is on its way", 10_000) { answer(id).text("state") == "ok" }

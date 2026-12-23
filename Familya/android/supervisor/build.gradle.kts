@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.app)
     alias(libs.plugins.kotlin)
@@ -15,10 +17,21 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    // the key is not part of this repository: a file outside of it, named by FAMILYA_KEY, holds storeFile and storePassword
+    val key = System.getenv("FAMILYA_KEY")?.let(::file)?.takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use(::load) } }
+    if (key != null) signingConfigs.create("family") {
+        storeFile = file(key.getProperty("storeFile"))
+        storePassword = key.getProperty("storePassword")
+        keyAlias = "familya"
+        keyPassword = key.getProperty("storePassword")
+    }
     buildTypes {
         // the map's servers want to know which app asks; test builds use a plain name
         debug { buildConfigField("String", "MAP_AGENT", "\"android-map-view/1.0\"") }
-        release { buildConfigField("String", "MAP_AGENT", "\"com.familya.app/1.0\"") }
+        release {
+            buildConfigField("String", "MAP_AGENT", "\"com.familya.app/1.0\"")
+            signingConfig = signingConfigs.findByName("family")
+        }
     }
     buildFeatures {
         compose = true
