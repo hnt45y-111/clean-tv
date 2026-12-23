@@ -1,0 +1,454 @@
+package com.familya.kids
+
+import android.accessibilityservice.AccessibilityService
+import android.app.ActivityOptions
+import android.app.KeyguardManager
+import android.app.Notification
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.graphics.Rect
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import com.familya.core.Ico
+import com.familya.core.Lang
+import com.familya.core.Mode
+import com.familya.core.Sign
+import com.familya.core.Stop
+import com.familya.core.Words
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.put
+import java.util.ArrayDeque
+
+/**
+ * Knows which app is open, covers what must be closed, and counts the time. It looks at the names of the open windows only. The one place
+ * whose text it reads is the phone's own settings, to find the pages that would switch the protection off.
+ */
+class Guard : AccessibilityService() {
+    private val main = Handler(Looper.getMainLooper())
+    private val brain get() = kids.brain
+    private val device get() = kids.device
+    private val audio by lazy { getSystemService(AudioManager::class.java) }
+    private val keys by lazy { getSystemService(KeyguardManager::class.java) }
+
+    /** Reading another app's window can take seconds when that app hangs, so it never happens on the main thread. */
+    private val eyes = HandlerThread("eyes")
+    private val far by lazy { eyes.start(); Handler(eyes.looper) }
+
+    // ---- life -----------------------------------------------------------------------------------------------
+    private val onChange = { look() }
+    private val ear = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (i.action == Intent.ACTION_SCREEN_OFF) {
+                // the supervisor's section does not stay open in the child's hands
+                brain.close()
+                clear()
+            }
+            last = SystemClock.elapsedRealtime() // the time with a dark screen is nobody's screen time
+            tick.run()
+        }
+    }
+    override fun onServiceConnected() {
+        me = this
+        clear()
+        far.post { Watch.of(this).let { w -> main.post { watch = w } } }
+        ContextCompat.registerReceiver(this, ear, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        brain.watchers += onChange
+        Keeper.look(this)
+        tick.run()
+        // the supervisor has just switched it on in the settings: back to the next step
+        if (brain.paired && !brain.keep.ready) runCatching { startActivity(Notes.page(this, "steps")) }
+    }
+    override fun onDestroy() {
+        if (me === this) me = null
+        runCatching { unregisterReceiver(ear) }
+        brain.watchers -= onChange
+        main.removeCallbacksAndMessages(null)
+        clear()
+        bannerPane.hide()
+        eyes.quitSafely()
+        Keeper.look(this)
+        super.onDestroy()
+    }
+    override fun onInterrupt() = Unit
+    override fun onConfigurationChanged(n: Configuration) {
+        super.onConfigurationChanged(n)
+        if (cover != null) pane.full(!leaving)
+        far.post { Watch.of(this).let { w -> main.post { watch = w } } }
+        look()
+    }
+
+    private var last = 0L
+    private val tick: Runnable = object : Runnable {
+        override fun run() {
+            main.removeCallbacks(this)
+            val t = SystemClock.elapsedRealtime()
+            val dt = (t - last).coerceIn(0, 5_000)
+            last = t
+            if (!device.awake) return
+            look(dt)
+            main.postDelayed(this, if (inSettings) 350 else 1_000)
+        }
+    }
+
+    // ---- what is open ----------------------------------------------------------------------------------------
+    private fun <V> small() = object : LinkedHashMap<Int, V>(64, .75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, V>?) = size > 60
+    }
+    private val owners = small<String>()
+    private val classes = small<String>()
+    private val asked = HashSet<Int>()
+    private val silent = small<Int>()
+
+    override fun onAccessibilityEvent(e: AccessibilityEvent) {
+        when (e.eventType) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                val pkg = e.packageName?.toString() ?: return
+                if (e.windowId >= 0) {
+                    owners[e.windowId] = pkg
+                    // the event of a dialog or a menu names a view, the one of a page names its activity
+                    e.className?.toString()?.let { if (!it.startsWith("android.")) classes[e.windowId] = it }
+                }
+                look()
+            }
+            AccessibilityEvent.TYPE_WINDOWS_CHANGED -> look()
+            // a call on a silent phone only shows as a notification, and a cover would hide it
+            AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED -> {
+                val n = e.parcelableData as? Notification ?: return
+                if (n.category != Notification.CATEGORY_CALL || e.packageName?.toString() !in device.lifeline) return
+                rings = SystemClock.elapsedRealtime() + 40_000
+                if (cover != null && !keys.isKeyguardLocked) (n.fullScreenIntent ?: n.contentIntent)?.let(::show)
+                look()
+            }
+        }
+    }
+    private fun show(i: PendingIntent) = runCatching {
+        if (Build.VERSION.SDK_INT < 34) i.send()
+        else i.send(this, 0, null, null, null, null, ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle())
+    }
+    private var rings = 0L
+    private val calling get() = SystemClock.elapsedRealtime() < rings || audio.mode.let { it == AudioManager.MODE_RINGTONE || it == AudioManager.MODE_IN_CALL }
+
+    /** Whose window it is. Mostly an event has told it already; otherwise the window itself is asked, and the answer comes with the next look. */
+    private fun owner(w: AccessibilityWindowInfo): String? {
+        owners[w.id]?.let { return it }
+        if (asked.add(w.id)) far.post {
+            val pkg = runCatching { w.root?.packageName?.toString() }.getOrNull()
+            main.post {
+                asked -= w.id
+                val n = (silent[w.id] ?: 0) + 1
+                silent[w.id] = n
+                // a window that never answers stays without a name, so it is not asked for ever
+                val name = pkg ?: if (n >= 4) "" else return@post
+                if (owners.put(w.id, name) != name) look()
+            }
+        }
+        return null
+    }
+
+    /** It fills the screen or one half of it. */
+    private fun whole(r: Rect, s: Rect): Boolean {
+        val e = s.width() / 50
+        val wide = r.left <= s.left + e && r.right >= s.right - e
+        val high = r.top <= s.top + s.height() / 12 && r.bottom >= s.bottom - s.height() / 12
+        return (wide && r.height() * 4 >= s.height()) || (high && r.width() * 4 >= s.width())
+    }
+
+    private var busy = false
+    private fun look(dt: Long = 0) {
+        // a cover that comes or goes changes the windows, and that must not start another look inside this one
+        if (busy) return
+        busy = true
+        try {
+            see(dt)
+        } catch (e: Exception) {
+            Log.w("Familya", "guard", e)
+        } finally {
+            busy = false
+        }
+    }
+    private fun see(dt: Long) {
+        // until the supervisor has finished the steps on this phone nothing is closed
+        if (!brain.paired || !brain.keep.ready || !device.awake) return clear()
+        val screen = Pane.screen(this)
+        val list = windows.sortedByDescending { it.layer }
+        val bounds = HashMap<Int, Rect>()
+        val seen = ArrayList<Seen>()
+        for (w in list) {
+            val app = w.type == AccessibilityWindowInfo.TYPE_APPLICATION
+            if (!app && w.type != AccessibilityWindowInfo.TYPE_SYSTEM) continue
+            val pkg = owner(w)
+            val r = Rect().also(w::getBoundsInScreen)
+            // a system window counts only when an app drew it above the others: a chat bubble or a floating player
+            if (!app && (pkg !in brain.apps || r.width() * r.height() > screen.width() * screen.height() * .6f)) continue
+            bounds[w.id] = r
+            seen += Seen(w.id, pkg, app && whole(r, screen), w.isInPictureInPictureMode)
+        }
+        val v = brain.verdict()
+        val guarded = keys.isKeyguardLocked
+        val watch = watch.takeIf { brain.kid?.policy?.guard == true && !brain.inside }
+        val settings = if (watch == null) emptyList() else list.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && owners[it.id] in watch.pages }
+        inSettings = settings.isNotEmpty()
+        // while the supervisor's section is open the phone's settings are open too, whatever else holds
+        val free = if (brain.inside) device.lifeline + (this.watch?.pages ?: emptySet()) else device.lifeline
+        val scene = Scene(seen, v, brain.lists(), brain.apps.keys, free, device.home, calling, guarded)
+
+        settings.forEach { read(it, watch!!) }
+        if (leaving && list.none { it.id == bad }) left()
+        val next = scene.cover(cover.takeIf { it != Cover.Page })
+        if (cover != Cover.Page || next is Cover.Rest || calling || guarded) put(next)
+        if (scene.away) home()
+        smaller(scene, list, bounds)
+        if (cover == null && !guarded) brain.count(scene.open, dt, scene.counts)
+        warn()
+    }
+
+    // ---- covering ----------------------------------------------------------------------------------------------
+    private var cover by mutableStateOf<Cover?>(null)
+    private val pane = Pane(this, onBack = { dismiss() }) { cover?.let { CoverPage(it, facts(it), acts) } }
+    private fun clear() {
+        put(null)
+        boxes.values.forEach(Pane::hide)
+        boxes.clear()
+    }
+    private fun put(c: Cover?) {
+        if (c == cover && (c == null || pane.shown)) return
+        val before = cover
+        if (c == null) {
+            cover = null
+            leaving = false
+            pane.hide()
+            silence(false)
+            return
+        }
+        cover = c
+        pane.full(!leaving)
+        if (c != Cover.Page && (before == null || (c is Cover.Rest && before !is Cover.Rest))) silence(true)
+    }
+
+    /** The child is done with the message on the screen. A resting phone keeps its cover. */
+    private fun dismiss() {
+        when (cover) {
+            is Cover.App -> put(null)
+            Cover.Page -> if (!leaving) put(null)
+            else -> Unit
+        }
+        look()
+    }
+    private var homeAt = 0L
+    private fun home() {
+        val t = SystemClock.elapsedRealtime()
+        if (t - homeAt < 1_200) return
+        homeAt = t
+        performGlobalAction(GLOBAL_ACTION_HOME)
+    }
+
+    /** Asks other apps to stop their sound. Whoever may go on is simply started again by the child. */
+    private fun silence(on: Boolean) {
+        val had = focus
+        if (!on) {
+            focus = null
+            if (had != null) audio.abandonAudioFocusRequest(had)
+        } else if (had == null && audio.mode == AudioManager.MODE_NORMAL) {
+            val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()).setOnAudioFocusChangeListener({}, main).build()
+            if (audio.requestAudioFocus(r) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) focus = r
+        }
+    }
+    private var focus: AudioFocusRequest? = null
+
+    // a floating video or an app in a small frame: closed, and hidden when it cannot be closed
+    private val boxes = HashMap<Int, Pane>()
+    private val pushed = small<Int>()
+    private fun smaller(scene: Scene, list: List<AccessibilityWindowInfo>, bounds: Map<Int, Rect>) {
+        val bad = scene.small
+        (boxes.keys - bad.map { it.id }.toSet()).forEach { boxes.remove(it)?.hide() }
+        for (s in bad) {
+            val w = list.first { it.id == s.id }
+            val n = pushed[s.id] ?: 0
+            if (n < 4) {
+                pushed[s.id] = n + 1
+                if (s.pip) far.post { runCatching { w.root?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS.id) } }
+                else if (n > 0 && w.isFocused && cover == null) performGlobalAction(GLOBAL_ACTION_BACK)
+            }
+            if (n > 0 && cover == null) boxes.getOrPut(s.id) { Pane(this) { brain.kid?.let { SmallCover(it) } } }.over(bounds.getValue(s.id)) else boxes.remove(s.id)?.hide()
+        }
+    }
+
+    // ---- what stands on a cover -----------------------------------------------------------------------------------
+    private fun app(pkg: String) = OpenApp(pkg, device.label(pkg), device.picture(pkg))
+    private fun facts(c: Cover): CoverFacts {
+        val k = brain.kid ?: return CoverFacts(Kid(0, "", "", "boy"))
+        val l = brain.lists()
+        val open = when {
+            c is Cover.Rest && c.mode == Mode.LOCK -> listOfNotNull(device.clock)
+            c is Cover.Rest -> listOfNotNull(device.clock) + l.always.filter { it in brain.apps && it !in l.no && it !in l.wait }
+            c is Cover.App && c.why == Stop.STUDY -> listOfNotNull(device.clock) + (l.study + l.always).filter { it in brain.apps && it !in l.no && it !in l.wait }
+            else -> emptyList()
+        }
+        return CoverFacts(
+            k, brain.verdict().until, (c as? Cover.App)?.let { app(it.pkg) }, open.take(12).map(::app),
+            if (c is Cover.App) k.requests.any { it.kind == "app" && it.pkg == c.pkg && it.state == "wait" } else brain.waiting != null,
+        )
+    }
+    private fun launch(i: Intent) = runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { Log.i("Familya", "open: ${it.javaClass.simpleName}") }
+    private val acts = CoverActs(
+        ask = { launch(Notes.page(this, "ask")) },
+        askApp = { pkg ->
+            brain.scope.launch {
+                val sent = runCatching { brain.askApp(pkg) }.isSuccess
+                say(null, if (sent) Sign.Wait else Sign.Stop, Lang.wrap(this@Guard).getString(if (sent) R.string.asked else R.string.not_sent))
+            }
+        },
+        back = { if (cover == Cover.Page && leaving) performGlobalAction(GLOBAL_ACTION_HOME) else dismiss() },
+        call = { launch(Intent(Intent.ACTION_DIAL)) },
+        code = { launch(Notes.page(this, "code")) },
+        open = { pkg -> packageManager.getLaunchIntentForPackage(pkg)?.let(::launch) },
+    )
+
+    // ---- the phone's settings ----------------------------------------------------------------------------------------
+    private var watch: Watch? = null
+    private var inSettings = false
+
+    /** A closed page is still open behind the cover; the cover must not take the keys that lead out of it. */
+    private var leaving = false
+    private var tries = 0
+    private var backAt = 0L
+    private var notedAt = 0L
+    private val reading = HashSet<Int>()
+
+    private fun read(w: AccessibilityWindowInfo, watch: Watch) {
+        val pkg = owners[w.id] ?: return
+        val cls = classes[w.id] ?: ""
+        val web = brain.kid?.policy?.web?.on == true
+        // the name of the page is often enough, and it is known at once
+        if (watch.forbids(Leaf(pkg, cls, listOfNotNull(w.title?.toString())), web)) return leave(w.id)
+        if (!reading.add(w.id)) return
+        far.post {
+            val leaf = runCatching { leaf(w, pkg, cls) }.getOrNull()
+            main.post {
+                reading -= w.id
+                if (leaf == null || this.watch !== watch || brain.inside || !brain.keep.ready || brain.kid?.policy?.guard != true) return@post
+                if (watch.forbids(leaf, web)) leave(w.id) else if (leaving && bad == w.id) left()
+            }
+        }
+    }
+    private fun leaf(w: AccessibilityWindowInfo, pkg: String, cls: String): Leaf? {
+        val root = w.root ?: return null
+        val texts = ArrayList<String>()
+        val todo = ArrayDeque<AccessibilityNodeInfo>().apply { add(root) }
+        var n = 0
+        while (todo.isNotEmpty() && n++ < 350) {
+            val x = todo.poll()!!
+            x.text?.let { texts += it.toString() }
+            x.contentDescription?.let { texts += it.toString() }
+            for (i in 0 until x.childCount) x.getChild(i)?.let(todo::add)
+        }
+        return Leaf(pkg, cls, listOfNotNull(w.title?.toString(), root.paneTitle()), texts)
+    }
+    private fun AccessibilityNodeInfo.paneTitle(): String? = if (Build.VERSION.SDK_INT >= 28) paneTitle?.toString() else null
+
+    private var bad = -1
+    private fun leave(window: Int) {
+        val t = SystemClock.elapsedRealtime()
+        if (cover != Cover.Page || !leaving) {
+            leaving = true
+            // one closed page often lies behind another one
+            if (t - backAt > 4_000) {
+                tries = 0
+                backAt = 0
+            }
+            put(Cover.Page)
+            pane.full(false)
+            if (t - notedAt > 10 * 60_000 || notedAt == 0L) {
+                notedAt = t
+                brain.note("guard")
+                brain.hurry(true)
+            }
+        }
+        bad = window
+        if (t - backAt < 450) return
+        backAt = t
+        when (tries++) {
+            0, 1, 2 -> performGlobalAction(GLOBAL_ACTION_BACK)
+            // the page came back every time: the settings start again from their first page
+            3 -> launch(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            else -> performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+        main.postDelayed({ look() }, 500)
+    }
+
+    /** The closed page is gone; now the cover is only a message and takes the back key itself. */
+    private fun left() {
+        leaving = false
+        bad = -1
+        if (cover == Cover.Page) pane.full(true)
+    }
+
+    // ---- short words above the open app -------------------------------------------------------------------------------
+    private class Line(val icon: Ico?, val sign: Sign?, val text: String)
+    private var line by mutableStateOf<Line?>(null)
+    private val bannerPane = Pane(this) { line?.let { l -> brain.kid?.let { Banner(it, l.icon, l.sign, l.text) } } }
+    private val quiet = Runnable { bannerPane.hide() }
+
+    /** Says something at the top of the screen for a moment. False when nobody looks at it. */
+    fun say(icon: Ico?, sign: Sign?, text: String): Boolean {
+        if (!device.awake || keys.isKeyguardLocked) return false
+        line = Line(icon, sign, text)
+        // it has to lie above a cover, so it is put on the screen again
+        bannerPane.hide()
+        bannerPane.line()
+        main.removeCallbacks(quiet)
+        main.postDelayed(quiet, 5_000)
+        return true
+    }
+
+    private var told = 99
+    private var toldFor: Mode? = null
+
+    /** 15, 5 and 1 minute before the phone closes. */
+    private fun warn() {
+        val stop = brain.nextStop()
+        val min = stop?.let { ((it.first - brain.now() + 59_999) / 60_000).toInt() } ?: 99
+        if (stop == null || min > 15 || stop.second != toldFor) {
+            told = 99
+            toldFor = stop?.second
+        }
+        val step = STEPS.firstOrNull { min <= it } ?: return
+        if (step >= told) return
+        told = step
+        if (cover != null || keys.isKeyguardLocked) return
+        val w = Words(Lang.wrap(this))
+        val text = when (stop!!.second) { Mode.SLEEP -> R.string.soon_sleep; Mode.STUDY -> R.string.soon_study; else -> R.string.soon_limit }
+        say(when (stop.second) { Mode.SLEEP -> Ico.Sleep; Mode.STUDY -> Ico.Book; else -> Ico.Clock }, null, Lang.wrap(this).getString(text, w.minutes(min)))
+        if (step == 5 && stop.second == Mode.LIMIT) {
+            brain.note("soon") { put("min", min) }
+            brain.hurry(true)
+        }
+    }
+
+    companion object {
+        private val STEPS = listOf(1, 5, 15)
+
+        /** The running service, or null while it is switched off. */
+        var me: Guard? = null
+            private set
+    }
+}

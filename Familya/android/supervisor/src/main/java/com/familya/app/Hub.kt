@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import com.familya.core.Api
 import com.familya.core.ApiError
+import com.familya.core.Caller
 import com.familya.core.Grant
 import com.familya.core.Judge
 import com.familya.core.Live
@@ -79,10 +80,6 @@ data class Family(
 ) {
     val zone: ZoneId by lazy { runCatching { ZoneId.of(tz) }.getOrDefault(ZoneId.of("Asia/Baghdad")) }
     fun child(id: String?) = children.firstOrNull { it.id == id }
-}
-
-fun interface Caller {
-    suspend fun call(action: String, body: JsonObject): JsonObject
 }
 
 /** The one place that knows the account and the family. Everything on the screens is read from [family]. */

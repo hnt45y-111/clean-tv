@@ -29,6 +29,11 @@ val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; explicitNu
 /** [code] is a code of the server, or "net" when it could not be reached. */
 class ApiError(val code: String) : IOException(code)
 
+/** Whoever answers the calls of an app: the server, or a stand-in during tests. */
+fun interface Caller {
+    suspend fun call(action: String, body: JsonObject): JsonObject
+}
+
 class Api(private val token: () -> String?, private val base: String = SERVER, private val http: OkHttpClient = client) {
     suspend fun call(action: String, body: JsonObject = JsonObject(emptyMap())): JsonObject = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(base + action).post(body.toString().toRequestBody(JSON)).header("x-region", REGION)
