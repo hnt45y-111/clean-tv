@@ -12,7 +12,8 @@ public final class Look {
         public int fill = 0xFFFFFF, ink = 0;      // red, green, blue
         public int[] box;                         // {x0, y0, x1, y1} around the writing in the flat picture; null in an empty cell
 
-        int ix0, iy0, ix1, iy1;                   // the inside, without the borders
+        int ix0, iy0, ix1, iy1;                   // the inside, without the borders; it reaches further where a letter stands right beside a border
+        int sx0, sy0, sx1, sy1;                   // the inside that no border touches: the place to look at colours
         boolean bright;                           // the writing is brighter than its fill
         byte[] mask;                              // the pixels of the writing, for the inside
         double[][] bg = new double[3][];          // the fill in light, as {middle, slope across, slope down}
@@ -54,7 +55,7 @@ public final class Look {
             boolean lev = s < 2; int len = lev ? w : h, lim = Math.min((lev ? h : w) / 4, 14), a = (lev ? c.x0 : c.y0) + Math.max(4, len / 8), b = (lev ? c.x1 : c.y1) - Math.max(4, len / 8), d = Math.min(base, lim), at = s == 0 ? c.y0 : s == 1 ? c.y1 : s == 2 ? c.x0 : c.x1, dir = s % 2 == 0 ? 1 : -1; double[] v = new double[Math.max(1, b - a)];
             for (; d < lim; d++) { int q = at + dir * d; for (int k = a; k < b; k++) v[k - a] = Grid.lum(p[lev ? q * cw + k : k * cw + q]); if (Math.abs(Px.median(v) - mid) < .06 * (mid + 40)) break; } in[s] = Math.min(d + 1, Math.max(2, (lev ? h : w) / 4));
         }
-        c.iy0 = c.y0 + in[0]; c.iy1 = Math.max(c.iy0 + 2, c.y1 - in[1]); c.ix0 = c.x0 + in[2]; c.ix1 = Math.max(c.ix0 + 2, c.x1 - in[3]);
+        c.iy0 = c.y0 + in[0]; c.iy1 = Math.max(c.iy0 + 2, c.y1 - in[1]); c.ix0 = c.x0 + in[2]; c.ix1 = Math.max(c.ix0 + 2, c.x1 - in[3]); c.sx0 = c.ix0; c.sy0 = c.iy0; c.sx1 = c.ix1; c.sy1 = c.iy1;
     }
 
     /**
@@ -72,24 +73,49 @@ public final class Look {
         return (nu == 0 ? 0 : up / nu) > (nd == 0 ? 0 : dn / nd);
     }
 
-    /** finds the writing: strokes that stand out from the fill, without specks and leftovers of lines */
+    /**
+     * Finds the writing: strokes that stand out from the fill, without specks and leftovers of lines. Excel writes right up to the border, and a thin
+     * upright letter there (an alef, a one) looks like a piece of it. A border runs from corner to corner, a letter stands only in the middle.
+     */
     private void writing(Cell c) {
         int w = c.ix1 - c.ix0, h = c.iy1 - c.iy0, cw = g.flat.w; c.bright = bright(c, w, h); float[] e = c.bright ? g.lines.light : g.lines.dark; double[] v = new double[w * h]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) v[y * w + x] = e[(c.iy0 + y) * cw + c.ix0 + x];
-        double top = Px.pct(v, .997), lim = Math.max(photo ? .2 : .13, .42 * top); byte[] m = new byte[w * h]; for (int i = 0; i < m.length; i++) if (v[i] > lim) m[i] = 1;
-        Px.Blobs b = Px.blobs(m, w, h); boolean[] ok = new boolean[b.n + 1]; double all = 0, small = photo ? Math.max(9, .005 * em * em) : 2;
+        double top = Px.pct(v, .997), lim = Math.max(photo ? Math.max(.08, Math.min(.2, 3.2 * Px.pct(v, .5))) : .13, .42 * top), all = 0, small = photo ? Math.max(9, .005 * em * em) : 2;      // thin letters on paper are pale: the limit follows the ink and the grain of this very cell
+        int X0 = Math.max(0, Math.min(c.x0, c.ix0)), Y0 = Math.max(0, Math.min(c.y0, c.iy0)), W = Math.min(cw, Math.max(c.x1 + 1, c.ix1)) - X0, T = Math.min(g.flat.h, Math.max(c.y1 + 1, c.iy1)) - Y0, dx = c.ix0 - X0, dy = c.iy0 - Y0; byte[] m = new byte[W * T]; for (int y = 0; y < T; y++) for (int x = 0; x < W; x++) if (e[(Y0 + y) * cw + X0 + x] > lim) m[y * W + x] = 1;
+        int more = Math.max(2, (int) (.15 * em)); int[] lf = rim(m, W, T, dy, h, dx, more, 0), rt = rim(m, W, T, dy, h, W - dx - w, more, 1), up = rim(m, W, T, dx, w, dy, more, 2), dn = rim(m, W, T, dx, w, T - dy - h, more, 3);      // the borders themselves; what reaches further than they do is writing
+        for (int y = 0; y < T; y++) for (int x = 0; x < W; x++) if (x < lf[y] || x >= W - rt[y] || y < up[x] || y >= T - dn[x]) m[y * W + x] = 0;
+        Px.Blobs b = Px.blobs(m, W, T); boolean[] ok = new boolean[b.n + 1]; double[] sum = new double[b.n + 1]; for (int i = 0; i < m.length; i++) if (b.id[i] > 0) sum[b.id[i]] += e[(Y0 + i / W) * cw + X0 + i % W]; int[] beside = new int[4], side = new int[b.n + 1], edge = new int[b.n + 1]; int band = Math.max(3, (int) (.12 * em)), near = photo ? band + 1 : 3; for (int i = 0; i < m.length; i++) if (b.id[i] > 0) { int x = i % W - dx, y = i / W - dy; if (x < band || x >= w - band || y < band || y >= h - band) edge[b.id[i]]++; }
         for (int i = 1; i <= b.n; i++) {
-            int bw = b.x1[i] - b.x0[i], bh = b.y1[i] - b.y0[i]; if (b.area[i] < small) continue;
-            boolean rim = (b.y1[i] <= 3 || b.y0[i] >= h - 3) && bw > 5 * bh || (b.x1[i] <= 3 || b.x0[i] >= w - 3) && bh > 3 * bw; if (rim) continue; ok[i] = true; all += b.area[i];
+            int bw = b.x1[i] - b.x0[i], bh = b.y1[i] - b.y0[i]; side[i] = b.x1[i] <= dx + near ? 0 : b.x0[i] >= dx + w - near ? 1 : b.y1[i] <= dy + near - 1 ? 2 : b.y0[i] >= dy + h - near + 1 ? 3 : -1; if (b.area[i] < small || bh > .85 * T && bw < .2 * em || bw > .85 * W && bh < .2 * em || edge[i] > .8 * b.area[i] && (Math.max(bw, bh) > 1.2 * em || corner(b, i, dx, dy, w, h, band))) continue;      // what is left of a thick or uneven border runs along it
+            if (photo && b.area[i] < .05 * em * (bw + bh) && (b.x0[i] < dx + .25 * em || b.x1[i] > dx + w - .25 * em) && bh > 2 * bw) continue;                                        // thinner than any letter
+            if (side[i] >= 0 && (sum[i] / b.area[i] < .5 * top || side[i] < 2 && bw < Math.max(2, .06 * em) || side[i] > 1 && bw > 5 * bh)) continue; ok[i] = true; if (side[i] >= 0) beside[side[i]]++;
         }
+        int x0 = W, y0 = T, x1 = 0, y1 = 0; for (int i = 1; i <= b.n; i++) { if (ok[i] && side[i] >= 0 && beside[side[i]] > (side[i] < 2 ? 3 : 12)) ok[i] = false; if (!ok[i]) continue; all += b.area[i]; x0 = Math.min(x0, b.x0[i]); y0 = Math.min(y0, b.y0[i]); x1 = Math.max(x1, b.x1[i]); y1 = Math.max(y1, b.y1[i]); }      // a dashed border is no writing
         if (all < (photo ? .022 : .008) * em * em) { c.mask = new byte[w * h]; return; }
-        int x0 = w, y0 = h, x1 = 0, y1 = 0; for (int i = 1; i <= b.n; i++) if (ok[i]) { x0 = Math.min(x0, b.x0[i]); y0 = Math.min(y0, b.y0[i]); x1 = Math.max(x1, b.x1[i]); y1 = Math.max(y1, b.y1[i]); }
-        for (int i = 0; i < m.length; i++) if (b.id[i] == 0 || !ok[b.id[i]]) m[i] = 0; c.mask = m; c.box = new int[]{c.ix0 + x0, c.iy0 + y0, c.ix0 + x1, c.iy0 + y1};
+        c.box = new int[]{X0 + x0, Y0 + y0, X0 + x1, Y0 + y1}; c.ix0 = Math.min(c.ix0, Math.max(X0, c.box[0] - 1)); c.iy0 = Math.min(c.iy0, Math.max(Y0, c.box[1] - 1)); c.ix1 = Math.max(c.ix1, Math.min(X0 + W, c.box[2] + 1)); c.iy1 = Math.max(c.iy1, Math.min(Y0 + T, c.box[3] + 1));
+        int nw = c.ix1 - c.ix0, nh = c.iy1 - c.iy0; c.mask = new byte[nw * nh]; for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) { int p = c.ix0 + x - X0, q = c.iy0 + y - Y0; if (p >= 0 && q >= 0 && p < W && q < T && ok[b.id[q * W + p]]) c.mask[y * nw + x] = 1; }
     }
+
+    private static boolean corner(Px.Blobs b, int i, int dx, int dy, int w, int h, int d) { return (b.x0[i] < dx + d || b.x1[i] > dx + w - d) && (b.y0[i] < dy + d || b.y1[i] > dy + h - d); }
+
+    /**
+     * How far a border reaches into the cell, for every row (or column) of it. It is looked at near the corners, where no letter stands, so a letter in the
+     * middle does not count as border even if it touches it. safe: from there on nothing belongs to the border anyway, unless it is a thick one that is there
+     * nearly all along the side; then it may be up to "more" pixels thicker
+     */
+    private static int[] rim(byte[] m, int W, int T, int from, int len, int safe, int more, int side) {
+        int n = side < 2 ? T : W, zone = Math.max(3, (int) (side < 2 ? .18 * len : .3 * len)), far = 0; double q = side < 2 ? .4 : .3; double[] a = new double[Math.min(zone, len)], b = new double[a.length]; for (int i = 0; i < len; i++) if (run(m, W, T, from + i, safe + more, side) >= safe) far++; int cap = far > (side < 2 ? .8 : .65) * len ? safe + more : safe;
+        for (int k = 0; k < a.length; k++) { a[k] = run(m, W, T, from + k, cap + 2, side); b[k] = run(m, W, T, from + len - 1 - k, cap + 2, side); } double u = Px.pct(a, q), v = Px.pct(b, q), p = from + (zone - 1) / 2.0, r = Math.max(p + 1, from + len - 1 - (zone - 1) / 2.0); int[] o = new int[n];
+        for (int i = 0; i < n; i++) o[i] = Math.min(cap, (int) Math.ceil(u + (v - u) * (Math.max(p, Math.min(r, i)) - p) / (r - p)) + 1); return o;
+    }
+    private static int run(byte[] m, int W, int T, int i, int most, int side) {
+        int k = 0; while (k < most && !at(m, W, T, i, k, side)) k++; if (k == most) return 0; while (k < most && at(m, W, T, i, k, side)) k++; return k;
+    }
+    private static boolean at(byte[] m, int W, int T, int i, int k, int side) { int x = side == 0 ? k : side == 1 ? W - 1 - k : i, y = side == 2 ? k : side == 3 ? T - 1 - k : i; return x >= 0 && y >= 0 && x < W && y < T && m[y * W + x] == 1; }
 
     /** the fill between the letters, as a plane so that shade across a cell does not matter */
     private void fill(Cell c) {
         int w = c.ix1 - c.ix0, h = c.iy1 - c.iy0, cw = g.flat.w; byte[] near = c.mask; int n = 0;
-        for (int r : photo ? new int[]{9, 7, 5, 4, 2, 0} : new int[]{3, 1, 0}) { near = c.box == null || r == 0 ? c.mask : Px.grow(c.mask, w, h, r); n = 0; for (byte b : near) if (b == 0) n++; if (n > Math.max(60, .16 * w * h)) break; }      // stay away from the blurred edges of the letters
+        for (int r : photo ? new int[]{9, 7, 5, 4, 2, 0} : new int[]{3, 1, 0}) { near = c.box == null || r == 0 ? c.mask : Px.grow(c.mask, w, h, r); near = safe(c, near, w, h); n = 0; for (byte b : near) if (b == 0) n++; if (n > Math.max(60, .16 * w * h)) break; }      // stay away from the blurred edges of the letters
         if (n < 12) { near = new byte[w * h]; n = near.length; } c.free = n;
         double cx = (w - 1) / 2.0, cy = (h - 1) / 2.0;
         for (int k = 0; k < 3; k++) {
@@ -104,6 +130,11 @@ public final class Look {
             }
             c.bg[k] = a;
         }
+    }
+
+    /** the same pixels, and those beside a border as well */
+    private static byte[] safe(Cell c, byte[] m, int w, int h) {
+        if (c.ix0 == c.sx0 && c.iy0 == c.sy0 && c.ix1 == c.sx1 && c.iy1 == c.sy1) return m; byte[] o = m.clone(); for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (out(c, x, y)) o[y * w + x] = 1; return o;
     }
 
     private static double[] solve(double n, double sx, double sy, double xx, double yy, double xy, double v0, double vx, double vy) {
@@ -139,7 +170,7 @@ public final class Look {
 
     /** a strip beside the table, taken from the source picture; null where the picture ends */
     private Cell outside(int x0, int y0, int x1, int y1) {
-        Cell c = new Cell(); c.x0 = c.ix0 = x0; c.x1 = c.ix1 = x1; c.y0 = c.iy0 = y0; c.y1 = c.iy1 = y1; int st = Math.max(1, Math.min(x1 - x0, y1 - y0) / 24), n = 0, all = 0; double[] o = new double[2]; List<double[]> v = new ArrayList<>();
+        Cell c = new Cell(); c.x0 = c.ix0 = c.sx0 = x0; c.x1 = c.ix1 = c.sx1 = x1; c.y0 = c.iy0 = c.sy0 = y0; c.y1 = c.iy1 = c.sy1 = y1; int st = Math.max(1, Math.min(x1 - x0, y1 - y0) / 24), n = 0, all = 0; double[] o = new double[2]; List<double[]> v = new ArrayList<>();
         for (int y = y0; y < y1; y += st) for (int x = x0; x < x1; x += st) { all++; g.map.at(x, y, o); int sx = (int) Math.round(o[0]), sy = (int) Math.round(o[1]); if (sx < 0 || sy < 0 || sx >= g.src.w || sy >= g.src.h) continue; int p = g.src.p[sy * g.src.w + sx]; v.add(new double[]{Px.LIN[(p >> 16) & 255], Px.LIN[(p >> 8) & 255], Px.LIN[p & 255]}); n++; }
         if (n < .95 * all || n < 12) return null; for (int k = 0; k < 3; k++) { double[] t = new double[n]; for (int i = 0; i < n; i++) t[i] = v.get(i)[k]; Arrays.sort(t); double m = 0; int a = n / 12; for (int i = a; i < n - a; i++) m += t[i] / (n - 2 * a); c.bg[k] = new double[]{m, 0, 0}; } c.free = n; return c;
     }
@@ -163,7 +194,7 @@ public final class Look {
      * amounts of light: blur moves light around but does not change the sum. A screenshot is not blurred, and its letters were smoothed in screen numbers.
      */
     private void measure(Cell c) {
-        if (c.box == null) return; int w = c.ix1 - c.ix0, h = c.iy1 - c.iy0, cw = g.flat.w; byte[] z = Px.grow(c.mask, w, h, photo ? 4 : 2); double[] s = new double[3], base = new double[3];
+        if (c.box == null) return; int w = c.ix1 - c.ix0, h = c.iy1 - c.iy0, cw = g.flat.w; byte[] mask = part(c, w, h), z = safe(c, Px.grow(mask, w, h, photo ? 4 : 2), w, h, mask); double[] s = new double[3], base = new double[3];
         for (int k = 0; k < 3; k++) base[k] = photo ? Math.max(0, Math.min(1, c.rel[k])) : ((c.fill >> (16 - 8 * k)) & 255) / 255.0;
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { if (z[y * w + x] == 0) continue; int p = g.flat.p[(c.iy0 + y) * cw + c.ix0 + x]; for (int k = 0; k < 3; k++) { int v = (p >> (16 - 8 * k)) & 255; if (photo) { double b = c.at(k, c.ix0 + x, c.iy0 + y); s[k] += (Px.LIN[v] - b) / (b + .002) * c.rel[k]; } else s[k] += v / 255.0 - base[k]; } }
         if (photo) {                                                       // the same in screen numbers
@@ -172,10 +203,19 @@ public final class Look {
         }
         c.mass = 0; for (int k = 0; k < 3; k++) { double lim = s[k] > 0 ? 1 - base[k] : base[k]; c.sum[k] = lim > .12 ? s[k] / lim : Double.NaN; if (lim > .12) c.mass = Math.max(c.mass, Math.abs(c.sum[k])); }
         if (!photo && !exact) {                                            // a chat app smears the colours over many pixels, but the brightness stays sharp: only the hearts of the strokes tell the colour
-            double bl = .299 * base[0] + .587 * base[1] + .114 * base[2]; double[] v = new double[w * h]; int n = 0; for (int i = 0; i < c.mask.length; i++) if (c.mask[i] == 1) v[n++] = Math.abs(Grid.lum(g.flat.p[(c.iy0 + i / w) * cw + c.ix0 + i % w]) / 255.0 - bl);
-            double lim = .75 * Px.pct(Arrays.copyOf(v, n), .95); c.core = new double[3]; int m = 0; for (int i = 0; i < c.mask.length; i++) if (c.mask[i] == 1) { int p = g.flat.p[(c.iy0 + i / w) * cw + c.ix0 + i % w]; if (Math.abs(Grid.lum(p) / 255.0 - bl) < lim) continue; for (int k = 0; k < 3; k++) c.core[k] += ((p >> (16 - 8 * k)) & 255) / 255.0; m++; } for (int k = 0; k < 3; k++) c.core[k] /= Math.max(1, m);
+            double bl = .299 * base[0] + .587 * base[1] + .114 * base[2]; double[] v = new double[w * h]; int n = 0; for (int i = 0; i < mask.length; i++) if (mask[i] == 1) v[n++] = Math.abs(Grid.lum(g.flat.p[(c.iy0 + i / w) * cw + c.ix0 + i % w]) / 255.0 - bl);
+            double lim = .75 * Px.pct(Arrays.copyOf(v, n), .95); c.core = new double[3]; int m = 0; for (int i = 0; i < mask.length; i++) if (mask[i] == 1) { int p = g.flat.p[(c.iy0 + i / w) * cw + c.ix0 + i % w]; if (Math.abs(Grid.lum(p) / 255.0 - bl) < lim) continue; for (int k = 0; k < 3; k++) c.core[k] += ((p >> (16 - 8 * k)) & 255) / 255.0; m++; } for (int k = 0; k < 3; k++) c.core[k] /= Math.max(1, m);
         }
-        int a = 0, d = 0; for (int y = -1; y < h; y++) for (int x = -1; x < w; x++) { int p = on(c.mask, w, h, x, y), q = on(c.mask, w, h, x + 1, y), r = on(c.mask, w, h, x, y + 1), t = on(c.mask, w, h, x + 1, y + 1); if (p != q) a++; if (p != r) a++; if (p != t) d++; if (q != r) d++; } c.len = Math.PI / 8 * (a + d * .7071);
+        int a = 0, d = 0; for (int y = -1; y < h; y++) for (int x = -1; x < w; x++) { int p = on(mask, w, h, x, y), q = on(mask, w, h, x + 1, y), r = on(mask, w, h, x, y + 1), t = on(mask, w, h, x + 1, y + 1); if (p != q) a++; if (p != r) a++; if (p != t) d++; if (q != r) d++; } c.len = Math.PI / 8 * (a + d * .7071);
+    }
+    /** the part of the writing that no border touches, unless too little of it is left */
+    private static byte[] part(Cell c, int w, int h) {
+        if (c.ix0 == c.sx0 && c.iy0 == c.sy0 && c.ix1 == c.sx1 && c.iy1 == c.sy1) return c.mask; byte[] o = c.mask.clone(); int all = 0, in = 0; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { if (o[y * w + x] == 0) continue; all++; if (out(c, x, y)) o[y * w + x] = 0; else in++; } return in > .5 * all ? o : c.mask;
+    }
+    private static boolean out(Cell c, int x, int y) { return c.ix0 + x < c.sx0 || c.ix0 + x >= c.sx1 || c.iy0 + y < c.sy0 || c.iy0 + y >= c.sy1; }
+    /** beside a border only the letters themselves count, not what lies around them */
+    private static byte[] safe(Cell c, byte[] z, int w, int h, byte[] mask) {
+        if (c.ix0 == c.sx0 && c.iy0 == c.sy0 && c.ix1 == c.sx1 && c.iy1 == c.sy1) return z; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (out(c, x, y)) z[y * w + x] = mask[y * w + x]; return z;
     }
     private static int on(byte[] m, int w, int h, int x, int y) { return x < 0 || y < 0 || x >= w || y >= h ? 0 : m[y * w + x]; }
 

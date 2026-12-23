@@ -38,9 +38,10 @@ public final class Reader implements AutoCloseable {
     static final class Strip {
         final int w, h; final float[][] c;
         Strip(int w, int h, float[][] c) { this.w = w; this.h = h; this.c = c; }
-        static Strip cut(Im m, int x0, int y0, int x1, int y1) {
-            x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(m.w, x1); y1 = Math.min(m.h, y1); int w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0); float[][] c = new float[3][w * h];
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int p = m.p[(y0 + y) * m.w + x0 + x], i = y * w + x; c[0][i] = p & 255; c[1][i] = (p >> 8) & 255; c[2][i] = (p >> 16) & 255; } return new Strip(w, h, c);
+        /** @param c nothing outside its inside is taken: there the strip gets the colour of the fill, so that every letter has air around it */
+        static Strip cut(Im m, Look.Cell c, int x0, int y0, int x1, int y1) {
+            int w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0); float[][] o = new float[3][w * h]; double[] l = new double[3];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int X = x0 + x, Y = y0 + y, p, i = y * w + x; if (X >= c.ix0 && X < c.ix1 && Y >= c.iy0 && Y < c.iy1) p = m.p[Y * m.w + X]; else { for (int k = 0; k < 3; k++) l[k] = c.at(k, Math.max(c.ix0, Math.min(c.ix1 - 1, X)), Math.max(c.iy0, Math.min(c.iy1 - 1, Y))); p = Tone.rgb(l); } o[0][i] = p & 255; o[1][i] = (p >> 8) & 255; o[2][i] = (p >> 16) & 255; } return new Strip(w, h, o);
         }
         Strip blur(double s) { if (s < .3) return this; float[][] o = new float[3][]; for (int k = 0; k < 3; k++) o[k] = Px.blur(c[k], w, h, s); return new Strip(w, h, o); }
         /** dark writing on white, stretched to the full range */
