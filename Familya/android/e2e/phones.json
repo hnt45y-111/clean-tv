@@ -1,5 +1,7 @@
 [
   { "api": 35, "kind": "google_apis", "lang": "ar", "size": "720x1600x280" },
   { "api": 33, "kind": "google_apis", "lang": "en", "size": "720x1600x280" },
-  { "api": 29, "kind": "google_apis", "lang": "ar", "size": "720x1440x280" }
+  { "api": 31, "kind": "google_apis", "lang": "ar", "size": "720x1600x280" },
+  { "api": 29, "kind": "google_apis", "lang": "ar", "size": "720x1440x280" },
+  { "api": 26, "kind": "google_apis", "lang": "en", "size": "720x1280x280" }
 ]

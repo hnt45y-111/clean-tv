@@ -17,10 +17,18 @@ class RebootTest {
     @get:Rule val look = Look()
 
     @Test fun r1_stillLocked() {
-        covered(t("الجهاز مقفل", "Phone is locked"), 90_000)
+        // until the system has started the reader, the app switches the screen off; a child would switch it on again
+        until("locked", 120_000) {
+            if (!ui.isScreenOn) {
+                note("the screen is dark")
+                ui.wakeUp()
+                sh("wm dismiss-keyguard")
+            }
+            cover()?.says(t("الجهاز مقفل", "Phone is locked")) == true
+        }
         shot("after-restart")
         until("everything works again", 60_000) { nap(1000); Parent.off?.isEmpty() == true }
-        assertTrue(Parent.events("up").isNotEmpty())
+        until("the supervisor reads of the restart", 60_000) { nap(1000); Parent.events("up").isNotEmpty() }
         Parent.lock(false)
         free(20_000)
     }

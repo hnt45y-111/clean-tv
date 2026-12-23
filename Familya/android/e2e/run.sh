@@ -118,7 +118,12 @@ restart)
   (sleep 25; lines) &
   run RebootTest 6 600
   ;;
-supervisor) lines; run SupervisorTest 7 600 ;;
+supervisor)
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
+  lines
+  run SupervisorTest 7 600
+  ;;
 release)
   bad=0
   if [ "$LNG" = ar ]; then starts child com.familya.kids "ربط الهاتف"; starts supervisor com.familya.app "حساب جديد"
@@ -131,6 +136,7 @@ show) # everything needed to understand the run, in the log of the job
   grep "/e2e" "$OUT/logcat.txt" | sed 's/^[0-9-]* //; s/I\/e2e *([ 0-9]*): //' > "$OUT/notes.txt"
   grep -A25 "FATAL EXCEPTION\|ANR in com.familya" "$OUT/logcat.txt" | head -150 > "$OUT/crashes.txt"
   echo "::group::notes"; cut -c1-400 "$OUT/notes.txt"; echo "::endgroup::"
+  echo "::group::phone"; grep " Familya *(\|Going to sleep\|Waking up\|Boot completed\|BOOT_COMPLETED" "$OUT/logcat.txt" | cut -c1-220 | tail -150; echo "::endgroup::"
   echo "::group::crashes"; cut -c1-300 "$OUT/crashes.txt"; echo "::endgroup::"
   echo "::group::server"; [ -f "$OUT/server.txt" ] && tail -30 "$OUT/server.txt"; echo "::endgroup::"
   echo "::group::failures"; for t in KidTest RebootTest SupervisorTest; do [ -f "$OUT/$t.txt" ] && grep -A25 "^INSTRUMENTATION_STATUS: stack=" "$OUT/$t.txt" | cut -c1-220 | head -200; done; echo "::endgroup::"

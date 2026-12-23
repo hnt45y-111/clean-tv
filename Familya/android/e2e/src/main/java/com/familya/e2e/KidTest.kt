@@ -76,7 +76,7 @@ class KidTest {
         tap(By.checkable(true))
         nap(1200)
         shot("reader-question")
-        agree("permission_enable_allow_button", "button1")
+        agree("permission_enable_allow_button", "accessibility_permission_enable_allow_button", "button1")
     }
 
     @Test fun t02_steps() {
@@ -174,8 +174,8 @@ class KidTest {
         home()
         until("everything works, says the server", 40_000) { Parent.off?.isEmpty() == true }
         note("phone: ${Parent.kid["phone"]} status: ${Parent.status}")
-        val icon = sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $KIDS").lines().last()
-        assertTrue("the icon is blue now: $icon", icon.endsWith(".Boy"))
+        // it changes when the page is left, or with the next round of the service
+        until("the icon is blue now", 30_000) { sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $KIDS").lines().last().endsWith(".Boy") }
         sh("cmd statusbar expand-notifications")
         nap(1200)
         shot("notification")
@@ -297,12 +297,13 @@ class KidTest {
         home()
         covered(t("الطلب ينتظر جواب المشرف", "Waiting for the supervisor's answer"), 5_000)
         shot("limit-asked")
-        Parent.answer(Parent.requests.first { it.text("kind") == "time" }.text("id")!!, true)
+        Parent.answer(Parent.requests.first { it.text("kind") == "time" }.text("id")!!, true, 1)
         banner(t("أضاف المشرف", "The supervisor added"), 10_000)
         shot("limit-more")
         free(3_000)
         launch(SAMPLE)
         holds("the added time runs", 3_000) { cover() == null }
+        covered(t("انتهى وقت اليوم", "Today's time is over"), 70_000)
     }
 
     private fun window() = Parent.minute.let { listOf((it + 1435) % 1440, (it + 90) % 1440) }
