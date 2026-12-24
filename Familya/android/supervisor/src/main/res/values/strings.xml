@@ -300,7 +300,7 @@
     <string name="update_closes">يُغلق التطبيق عند التثبيت. افتحه بعدها من جديد.</string>
     <string name="update_by_hand">هذا الإصدار لا يحدّث نفسه. ثبّت الإصدار الجديد على هاتف الطفل بيدك مرة واحدة، وبعدها يصل التحديث من هنا.</string>
     <string name="update_loads">يصل الإصدار الجديد إلى الهاتف الآن.</string>
-    <string name="update_asks">اضغط «تحديث» في الرسالة التي ظهرت على هاتف الطفل.</string>
+    <string name="update_asks">على هاتف الطفل: اضغط على إشعار «إصدار جديد من فاميليا» ووافق على التثبيت.</string>
     <string name="update_right">فعّل «التحديثات» على هاتف الطفل: افتح التطبيق هناك، ثم «خطوات الحماية».</string>
     <string name="update_fails">لم ينجح التحديث. يحاول الهاتف مرة ثانية لاحقاً.</string>
     <string name="update_waits">يتحدث الهاتف وحده عندما يتصل.</string>

@@ -47,9 +47,9 @@ class GateTest : Shots<MainActivity>(MainActivity::class.java) {
         throw AssertionError(what)
     }
     private fun pin(digits: String) = digits.forEach { tap("$it") }
-    private fun start() {
+    private fun start(language: String = "ar") {
         shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
-        open("ar")
+        open(language)
         open!!.onActivity { a -> a.hub.run { runBlocking { enter("login") { put("email", "sara@example.com"); put("password", "password-1") } }; open() } }
         rule.waitForIdle()
     }
@@ -143,6 +143,31 @@ class GateTest : Shots<MainActivity>(MainActivity::class.java) {
         pin("1234")
         until("the answer goes out") { app.fake.calls.any { it.first == "answer" } }
         assertEquals(listOf("r1", "true"), app.fake.calls.last { it.first == "answer" }.second.let { b -> listOf("request", "ok").map { (b[it] as JsonPrimitive).content } })
+    }
+
+    @Test fun saysTheSameInEnglish() {
+        start("en")
+        tap("Settings")
+        tap("App lock")
+        shot("40-gate")
+        tap("App lock")
+        shot("41-new-pin")
+        pin("1234")
+        until("the PIN is asked for twice") { there("Type the PIN again") }
+        pin("1234")
+        until("the lock is on") { app.gate.on }
+        shot("42-gate-on")
+        away(31)
+        assertTrue(there("Type your Familya PIN"))
+        shot("43-closed")
+        repeat(5) { n ->
+            pin("0000")
+            until("try ${n + 1}") { app.getSharedPreferences("gate", 0).getInt("wrong", 0) == n + 1 && there(if (n < 4) "Wrong PIN" else "Too many tries") }
+            rule.mainClock.advanceTimeBy(300)
+        }
+        shot("44-wait")
+        tap("Forgot PIN")
+        shot("45-forgot")
     }
 
     @Test fun signingOutTakesTheLockAway() {

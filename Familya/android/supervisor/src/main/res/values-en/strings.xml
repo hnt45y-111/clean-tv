@@ -300,7 +300,7 @@
     <string name="update_closes">The app closes while it is installed. Open it again afterwards.</string>
     <string name="update_by_hand">This version cannot update itself. Install the new one on the child\'s phone by hand once; after that updates come from here.</string>
     <string name="update_loads">The new version is on its way to the phone.</string>
-    <string name="update_asks">Tap “Update” in the message on the child\'s phone.</string>
+    <string name="update_asks">On the child\'s phone: tap the notification “New version of Familya” and agree to install it.</string>
     <string name="update_right">Turn on “Updates” on the child\'s phone: open the app there, then “Protection steps”.</string>
     <string name="update_fails">The update did not work. The phone tries again later.</string>
     <string name="update_waits">The phone updates by itself when it connects.</string>
