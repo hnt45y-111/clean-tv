@@ -218,6 +218,10 @@ fun DayPage(k: Kid) {
                 Rule()
                 Line(s(R.string.new_apps), s(R.string.new_apps_t), Ico.Approve)
             }
+            if ("yt" in p.shorts) {
+                Rule()
+                Line(s(R.string.shorts), s(R.string.shorts_t), Ico.Video)
+            }
             if (p.web.on) {
                 Rule()
                 Line(s(R.string.web), s(R.string.web_t), Ico.Web)
@@ -335,9 +339,25 @@ private fun Section(k: Kid, now: Long) {
             Rule()
             Line(s(R.string.phone_settings), s(R.string.phone_settings_t), Ico.Gear, onClick = { runCatching { c.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } })
             Rule()
+            RenewLine(k)
             Line(s(R.string.leave), s(R.string.leave_t), Ico.Out, onClick = { stage.show { LeaveSheet() } })
         }
     }
+}
+
+/** The new version can also be fetched here, with the phone in the hand. */
+@Composable
+private fun RenewLine(k: Kid) {
+    val c = LocalContext.current
+    val fresh = LocalKids.current.fresh
+    val r = fresh.renewal
+    val new = k.release?.takeIf { it.code > BuildConfig.VERSION_CODE } ?: return
+    val work = rememberWork()
+    Line(
+        s(R.string.renew), if (r.busy) s(R.string.renewing, (r.part * 100).toInt()) else s(R.string.renew_to, new.name), Ico.Load,
+        onClick = if (r.busy || work.busy) null else ({ if (r.allowed) work.run { fresh.bring() } else runCatching { c.startActivity(r.way().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }),
+    )
+    Rule()
 }
 
 @Composable

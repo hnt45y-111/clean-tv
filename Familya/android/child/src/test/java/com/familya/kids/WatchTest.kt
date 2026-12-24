@@ -1,5 +1,6 @@
 package com.familya.kids
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +46,18 @@ class WatchTest {
         assertTrue(closed("إذن الموقع", "فاميليا", "عدم السماح", pkg = rights, cls = "com.android.permissioncontroller.permission.ui.ManagePermissionsActivity"))
         assertFalse(closed("إذن الموقع", "الخرائط", "عدم السماح", pkg = rights, cls = "com.android.permissioncontroller.permission.ui.ManagePermissionsActivity"))
         assertFalse("the question for a right is allowed", closed("", "هل تسمح لتطبيق فاميليا بالوصول إلى موقع هذا الجهاز؟", pkg = rights, cls = "com.android.permissioncontroller.permission.ui.GrantPermissionsActivity"))
+    }
+
+    @Test fun theHomeScreenMayNotRemoveThisAppEither() {
+        assertEquals(setOf("فاميليا", "familya"), watch.names.toSet())
+        fun asks(vararg lines: Named, beside: Boolean = false) = watch.removes(lines.toList(), beside)
+        for (t in listOf("هل تريد إلغاء تثبيت «فاميليا»؟", "إلغاء تثبيت \"\u200fفاميليا\u200f\"؟", "Uninstall “Familya”?", "حذف فاميليا؟", "“Familya” is a device admin app. Deactivate and remove it?"))
+            assertTrue(t, asks(Named(t, true)))
+        assertTrue("the name and the button stand apart", asks(Named("فاميليا", true), beside = true))
+        assertFalse("only the name", asks(Named("فاميليا", true)))
+        assertFalse("another icon is being moved to “uninstall”", asks(Named("فاميليا", false), beside = true))
+        assertFalse("another app may go", asks(Named("هل تريد إلغاء تثبيت «لعبة»؟", true), beside = true))
+        assertFalse(asks())
     }
 
     @Test fun theConnectionOfTheFilterIsProtectedWhileItIsUsed() {

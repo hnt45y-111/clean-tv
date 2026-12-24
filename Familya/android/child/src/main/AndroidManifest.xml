@@ -42,6 +42,7 @@
         <package android:name="com.google.android.packageinstaller" />
         <package android:name="com.samsung.accessibility" />
         <package android:name="com.miui.securitycenter" />
+        <package android:name="com.miui.powerkeeper" />
         <package android:name="com.huawei.systemmanager" />
         <package android:name="com.hihonor.systemmanager" />
         <package android:name="com.coloros.safecenter" />

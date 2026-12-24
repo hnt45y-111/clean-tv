@@ -58,7 +58,14 @@ fun SettingsPage(f: Family) {
             val here = TimeZone.getDefault().id
             Line(s(R.string.timezone), f.tz, Ico.Clock, onClick = if (here == f.tz) null else ({ stage.show { ZoneSheet(here) } }))
         }
-        Lines { Line(s(R.string.about), s(R.string.version, BuildConfig.VERSION_NAME), Ico.Info, onClick = { stage.show { About() } }) }
+        Lines {
+            Line(s(R.string.gate), s(if (c.gate.on) R.string.is_on else R.string.off), Ico.Lock, onClick = { nav.go(P.Gate) })
+            Rule()
+            val new = f.newer() != null || f.children.any { f.newer(it) != null }
+            Line(s(R.string.updates), if (new) s(R.string.update_there) else s(R.string.version, BuildConfig.VERSION_NAME), Ico.Load, onClick = { nav.go(P.Updates) })
+            Rule()
+            Line(s(R.string.about), icon = Ico.Info, onClick = { stage.show { About() } })
+        }
     }
 }
 
@@ -181,7 +188,7 @@ private suspend fun <T> password(job: suspend () -> T): T = try {
 
 /** Something that needs the password once more. */
 @Composable
-private fun ColumnScope.Confirm(title: Int, button: Int, kind: Kind, job: suspend (String) -> Unit) {
+internal fun ColumnScope.Confirm(title: Int, button: Int, kind: Kind, job: suspend (String) -> Unit) {
     val stage = LocalStage.current
     val work = rememberWork()
     var pass by remember { mutableStateOf("") }

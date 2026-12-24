@@ -2,7 +2,6 @@ package com.familya.kids
 
 import android.app.AppOpsManager
 import android.content.Context
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -46,7 +45,12 @@ class TestDevice(c: Context) : Device(c) {
     override fun apps() = list
     override fun works(s: Shield) = s !in off
     override fun restricted() = closed
-    override fun autostart(): Intent? = null
+
+    /** The phone does not tell about these, and what its maker has besides. */
+    val silent = HashSet<Shield>()
+    var more: List<Extra> = emptyList()
+    override fun right(s: Shield) = if (s in off) Right.Off else if (s in silent) Right.Opened else Right.On
+    override fun extras() = more
     override fun icon(pkg: String): String? = "aWNvbg"
     override fun picture(pkg: String): ImageBitmap? = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888).also {
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -75,6 +79,14 @@ class Fake : Caller {
     var lists = AppLists()
     var used = 75
     var place = 0L
+
+    /** The moment of the last order to lock or open that the server knows. */
+    var ordered = 0L
+
+    /** The version a supervisor wants on this phone, when it was asked for, and where its file lies. */
+    var update = 0
+    var updateAt = 0L
+    var parcel: com.familya.core.Parcel? = null
     val grants = ArrayList<Grant>()
     val requests = ArrayList<Asked>()
     val calls = ArrayList<Pair<String, JsonObject>>()
@@ -90,13 +102,14 @@ class Fake : Caller {
         trouble?.let { throw ApiError(it) }
         fun text(k: String) = body[k]?.jsonPrimitive?.content
         when (action) {
+            "update-kids" -> return json.encodeToJsonElement(parcel ?: throw ApiError("missing")).jsonObject
             "pair" -> {
                 if (text("code") != "48205713") throw ApiError("code")
                 return buildJsonObject { put("token", "t"); put("state", state()) }
             }
             "sync" -> {
                 (body["grants"] as? JsonArray)?.forEach { g -> json.decodeFromJsonElement<Grant>(g).let { if (grants.none { o -> o.id == it.id }) grants += it } }
-                (body["unlock"] as? JsonPrimitive)?.let { if (lock != null && lock!!.at <= it.content.toLong()) lock = null }
+                (body["unlock"] as? JsonPrimitive)?.let { if (lock != null && lock!!.at <= it.content.toLong()) { lock = null; ordered = it.content.toLong() } }
                 if (body["base"] == null && policy.approve) (body["apps"] as? JsonArray)?.map { it.jsonObject.getValue("pkg").jsonPrimitive.content }?.let { new -> lists = lists.copy(wait = lists.wait + new) }
             }
             "ask" -> requests += Asked(text("id")!!, text("kind")!!, text("min")?.toInt(), text("pkg"), at = now)
@@ -111,7 +124,7 @@ class Fake : Caller {
         put("tz", zone.id)
         put("policy", json.encodeToJsonElement(policy))
         put("lock", json.encodeToJsonElement(lock))
-        put("want", buildJsonObject { put("place", place) })
+        put("want", buildJsonObject { put("place", place); put("lock", ordered); put("update", update); put("updateAt", updateAt) })
         put("secret", secret)
         put("day", today.toString())
         put("used", used * 60)

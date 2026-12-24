@@ -221,6 +221,30 @@ fun WebPage(k: Child) {
     }
 }
 
+/** Short videos. The app they are in stays open. */
+@Composable
+fun ShortsPage(k: Child) {
+    var r by remember(k.policy) { mutableStateOf(k.policy) }
+    RulePage(k, s(R.string.shorts), r) {
+        Lines { Switch(s(R.string.shorts_yt), "yt" in r.shorts, s(R.string.shorts_yt_note)) { on -> r = r.copy(shorts = if (on) r.shorts + "yt" else r.shorts - "yt") } }
+        TooOld(k, TELLS)
+    }
+}
+
+/** What the child's app has learned only with version [build] says so as long as an older one runs there. */
+@Composable
+fun TooOld(k: Child, build: Int) {
+    val nav = LocalNav.current
+    if (k.phone == null || (k.status?.build ?: 0) >= build) return
+    Card(onClick = { nav.go(P.Updates) }) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(3.mm), Alignment.CenterVertically) {
+            SignMark(Sign.Wait, 7f)
+            Txt(s(R.string.too_old), modifier = Modifier.weight(1f))
+            Icon(Ico.Next, 4f, Tone.ink2)
+        }
+    }
+}
+
 @Composable
 private fun Sites(title: String, list: List<String>, sign: Sign, onList: (List<String>) -> Unit) {
     val stage = LocalStage.current

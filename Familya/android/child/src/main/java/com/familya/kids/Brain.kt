@@ -18,13 +18,19 @@ import com.familya.core.LiveInfo
 import com.familya.core.LockInfo
 import com.familya.core.Mode
 import com.familya.core.Ms
+import com.familya.core.Order
+import com.familya.core.Parcel
+import com.familya.core.PushInfo
 import com.familya.core.Rules
+import com.familya.core.Seal
 import com.familya.core.Verdict
+import com.familya.core.Version
 import com.familya.core.json
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,6 +43,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -47,9 +54,16 @@ import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 
-/** What the supervisor waits for. [place]: the moment they asked where the phone is. */
+/**
+ * What the supervisor waits for. [place]: the moment they asked where the phone is. [lock]: the moment of the last order to lock or open.
+ * [update]: the number of the version this app should have.
+ */
 @Serializable
-data class Wish(val place: Ms = 0)
+data class Wish(
+    val place: Ms = 0, val lock: Ms = 0,
+    /** The version this phone should have, and when a supervisor asked for it. */
+    val update: Int = 0, val updateAt: Ms = 0,
+)
 
 /** A request of the child and its answer. */
 @Serializable
@@ -64,6 +78,7 @@ data class Kid(
     val now: Ms, val id: String, val name: String, val gender: String, val tz: String = "Asia/Baghdad", val policy: Rules = Rules(), val lock: LockInfo? = null,
     val want: Wish = Wish(), val secret: String = "", val day: String? = null, val used: Int = 0, val apps: AppLists = AppLists(),
     val grants: List<Grant> = emptyList(), val requests: List<Asked> = emptyList(), val live: LiveInfo? = null,
+    val push: PushInfo? = null, val release: Version? = null,
 ) {
     val zone: ZoneId by lazy { runCatching { ZoneId.of(tz) }.getOrDefault(ZoneId.of("Asia/Baghdad")) }
 }
@@ -227,7 +242,68 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
     fun now() = clock.now()
 
     // ---- what holds now ---------------------------------------------------------------------------------
-    private val locked: Boolean get() = kid?.lock?.let { l -> keep.opened.let { it == null || l.at > it } } == true
+    /** An order that came here faster than the server's own word. It holds until that word has caught up. */
+    private var order: Order? = null
+    private var orderAt = 0L
+    private val locked: Boolean get() {
+        val k = kid ?: return false
+        val o = order?.takeIf { it.at > k.want.lock }
+        val since = if (o != null) o.at.takeIf { o.on } else k.lock?.at
+        return since != null && since > (keep.opened ?: 0)
+    }
+
+    /** The moment of the last order this phone follows. The supervisor sees with it that the phone has really closed or opened. */
+    private val obeyed: Long get() = maxOf(kid?.want?.lock ?: 0, order?.at ?: 0, keep.opened ?: 0)
+    private var said = -1L
+    private var shouted = 0L
+
+    /** Says something on the open line, for whoever of the family listens right now. */
+    var shout: (event: String, body: JsonObject) -> Unit = { _, _ -> }
+    private fun confirm() {
+        if (obeyed <= shouted) return
+        shouted = obeyed
+        shout("done", buildJsonObject { put("lock", shouted) })
+    }
+
+    /** What came over the open line, or with a message that has woken the phone. */
+    fun word(event: String, body: JsonObject) {
+        if (!paired) return
+        when {
+            event == "lock" -> runCatching { json.decodeFromJsonElement<Order>(body) }.getOrNull()?.let(::obey)
+            "state" in body -> if (!news(body)) hurry()
+            else -> hurry("ask" in body)
+        }
+    }
+    fun obey(o: Order) {
+        val k = kid ?: return
+        // an order that was overtaken by a later one, or that somebody kept back, means nothing any more
+        if (o.at <= obeyed || abs(now() - o.at) > 10 * 60_000 || !o.genuine(k.id, k.secret)) return
+        order = o
+        orderAt = now()
+        changed()
+        confirm()
+        hurry(true)
+        // the supervisor's phone tells the server too. If the server never hears of it, the order falls away
+        scope.launch {
+            delay(ORDER + 500)
+            if (order === o) hurry()
+        }
+    }
+
+    /** The server's new state came with the message. False: this phone has to ask for it. */
+    private fun news(body: JsonObject): Boolean {
+        val k = kid ?: return false
+        val text = (body["state"] as? JsonPrimitive)?.content ?: return false
+        if (Seal.of(k.secret, "state", text) != (body["sig"] as? JsonPrimitive)?.content) return false
+        return runCatching {
+            val o = json.parseToJsonElement(text).jsonObject
+            // an old one, sent once more
+            if (o.getValue("now").jsonPrimitive.double <= k.now) return true
+            // what stays on this phone does not travel with it
+            take(JsonObject(o + ("secret" to JsonPrimitive(k.secret)) + (k.live?.let { mapOf("live" to json.encodeToJsonElement(it)) } ?: emptyMap())))
+            if (obeyed != said) hurry(true)
+        }.isSuccess
+    }
     private fun judge(k: Kid) = Judge(k.policy, k.zone, locked, if (keep.given.isEmpty()) k.grants else (k.grants + keep.given).distinctBy { it.id })
     fun day(): String = kid?.let { judge(it).day(now()) } ?: ""
     fun used(): Int = usage.used(day())
@@ -296,8 +372,11 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
         hurry(true)
     }
     fun unlock() {
-        set(keep.copy(opened = now()))
+        // later than any order so far, whatever the clock of the phone it came from says
+        set(keep.copy(opened = maxOf(now(), obeyed + 1)))
+        order = null
         changed()
+        confirm()
         hurry(true)
     }
 
@@ -356,11 +435,24 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
             throw e
         }
     }
-    private fun JsonObjectBuilder.phone() = put("phone", buildJsonObject { put("model", phone.model); put("android", phone.android); put("app", phone.app) })
+    private fun JsonObjectBuilder.phone() = put("phone", buildJsonObject { put("model", phone.model); put("android", phone.android); put("app", phone.app); push?.let { put("push", it) } })
+
+    /** The name under which Firebase finds this phone. */
+    private var push: String? = null
+    fun named(name: String) {
+        if (name == push) return
+        push = name
+        introduced = false
+        hurry()
+    }
+
+    /** The file of the newest version of this app. */
+    suspend fun parcel(): Parcel = json.decodeFromJsonElement(call("update-kids") {})
 
     suspend fun pair(code: String) {
         val r = call("pair") { put("code", code); phone() }
         usage.clear()
+        introduced = false
         token = r.getValue("token").jsonPrimitive.content
         box.edit().putString("token", token).apply()
         val o = r.getValue("state").jsonObject
@@ -385,8 +477,9 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
             val (events, places) = k.events.take(40) to k.places.take(60)
             val rows = usage.fresh()
             val pictures = withContext(Dispatchers.IO) { part.associateWith { phone.icon(it) } }
+            val obeys = obeyed
             val r = call("sync") {
-                put("status", phone.status())
+                put("status", JsonObject(phone.status() + ("lock" to JsonPrimitive(obeys))))
                 if (rows.isNotEmpty()) putJsonArray("usage") { for (u in rows) addJsonObject { put("day", u.day); put("pkg", u.pkg); put("sec", u.sec) } }
                 if (events.isNotEmpty()) put("events", json.encodeToJsonElement(events))
                 if (places.isNotEmpty()) put("places", json.encodeToJsonElement(places))
@@ -399,6 +492,7 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
                 if (tell) put("tell", true)
             }
             introduced = true
+            said = obeys
             usage.done(rows)
             // new entries may have come while the answer was on its way: only what was sent leaves the lists
             set(keep.copy(
@@ -431,13 +525,21 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
                 loud = false
                 if (runCatching { sync(t) }.isFailure) loud = loud || t
                 else if (keep.events.isNotEmpty() || keep.places.isNotEmpty()) again = true
+                else if (obeyed != said) {
+                    // the lock changed with this round: the supervisor should see that it holds
+                    again = true
+                    loud = true
+                }
             } while (again && trouble == null && paired)
         }
     }
 
     private fun take(o: JsonObject) {
         val k = json.decodeFromJsonElement<Kid>(o)
+        // an answer that was on its way while a newer one arrived
+        if (kid.let { it != null && it.id == k.id && it.now - k.now in 1..60_000 }) return
         clock.set(k.now)
+        if (order.let { it != null && (it.at <= k.want.lock || k.now > orderAt + ORDER) }) order = null
         kid = k
         box.edit().putString("state", o.toString()).apply()
         if (k.day != null) usage.raise(k.day, k.used)
@@ -447,6 +549,7 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
             told = if (answers.isEmpty()) keep.told else (keep.told + answers.map { it.id }).intersect(k.requests.map { it.id }.toSet()),
         ))
         changed()
+        confirm()
         answers.sortedBy { it.answered ?: 0 }.forEach { tell(it) }
     }
 
@@ -476,6 +579,9 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
         usage.clear()
         kid = null
         keep = Keep()
+        order = null
+        said = -1
+        shouted = 0
         trouble = null
         changed()
         phone.release()
@@ -484,6 +590,9 @@ class Brain(c: Context, private val phone: Phone, caller: Caller? = null, boot: 
     companion object {
         /** How long the supervisor's section stays open after the code. */
         const val SECTION = 10 * 60_000L
+
+        /** So long an order holds that the server does not know. */
+        private const val ORDER = 15_000L
         fun bootCount(c: Context) = Settings.Global.getInt(c.contentResolver, Settings.Global.BOOT_COUNT, -1)
     }
 }

@@ -35,7 +35,9 @@ import com.familya.core.*
 import com.familya.core.Size as Letter
 
 /** One right the app needs: why, how, and the button that leads to it. */
-private class Step(val key: String, val icon: Ico, val title: String, val done: Boolean, val text: String, val button: String, val other: Pair<String, () -> Unit>? = null, val go: () -> Unit)
+private class Step(val key: String, val icon: Ico, val title: String, val right: Right, val text: String, val button: String, val other: Pair<String, () -> Unit>? = null, val go: () -> Unit) {
+    val done get() = right != Right.Off
+}
 
 private fun Context.open(vararg ways: Intent) {
     // makers move their settings around; the first page that exists is taken
@@ -59,7 +61,7 @@ fun StepsPage(k: Kid, onBack: (() -> Unit)?) {
     val steps = steps(k, now + round) { round++ }
     val done = steps.count { it.done }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
-    val next = steps.firstOrNull { it.key == chosen && !it.done } ?: steps.firstOrNull { !it.done }
+    val next = steps.firstOrNull { it.key == chosen && it.right != Right.On } ?: steps.firstOrNull { !it.done }
     fun finish() {
         kids.brain.ready()
         nav.home()
@@ -91,7 +93,10 @@ fun StepsPage(k: Kid, onBack: (() -> Unit)?) {
         Lines {
             steps.forEachIndexed { i, t ->
                 if (i > 0) Rule()
-                Line(t.title, s(if (t.done) R.string.is_on else R.string.is_off), t.icon, onClick = if (t.done) null else ({ chosen = t.key }), end = { SignMark(if (t.done) Sign.Ok else Sign.Wait, 6f) })
+                Line(
+                    t.title, s(when (t.right) { Right.On -> R.string.is_on; Right.Off -> R.string.is_off; Right.Opened -> R.string.is_opened }), t.icon,
+                    onClick = if (t.right == Right.On) null else ({ chosen = t.key }), end = { SignMark(if (t.done) Sign.Ok else Sign.Wait, 6f) },
+                )
             }
         }
     }
@@ -136,9 +141,10 @@ private fun steps(k: Kid, look: Long, again: () -> Unit): List<Step> {
 
     @Composable
     fun of(x: Shield): Step {
-        val done = remember(look, k) { device.works(x) }
+        val right = remember(look, k) { device.right(x) }
+        val done = right != Right.Off
         return when (x) {
-            Shield.Note -> Step(x.key, x.ico, s(R.string.g_note), done, s(R.string.s_note), on) {
+            Shield.Note -> Step(x.key, x.ico, s(R.string.g_note), right, s(R.string.s_note), on) {
                 if (Build.VERSION.SDK_INT >= 33 && !device.granted(Manifest.permission.POST_NOTIFICATIONS)) ask(Manifest.permission.POST_NOTIFICATIONS)
                 else c.open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName), c.itself(Settings.ACTION_APPLICATION_DETAILS_SETTINGS))
             }
@@ -146,7 +152,7 @@ private fun steps(k: Kid, look: Long, again: () -> Unit): List<Step> {
                 val state = remember(look) { device.restricted() }
                 // Android names the closed switch in its own words; the same words are used here so that they can be found
                 val allow = remember { device.phrase("app_restricted_settings_lockscreen_title") }
-                if (state == AppOpsManager.MODE_IGNORED && !done) Step(x.key, x.ico, s(R.string.g_reader), false, s(R.string.s_closed_2, words.name(allow ?: s(R.string.s_allow))), s(R.string.app_info), go = info)
+                if (state == AppOpsManager.MODE_IGNORED && !done) Step(x.key, x.ico, s(R.string.g_reader), right, s(R.string.s_closed_2, words.name(allow ?: s(R.string.s_allow))), s(R.string.app_info), go = info)
                 else {
                     val list = remember { device.phrase("user_installed_services_category_title") }
                     val turnOn = {
@@ -155,56 +161,61 @@ private fun steps(k: Kid, look: Long, again: () -> Unit): List<Step> {
                         tried = true
                     }
                     // back again without success: either the message came, or the switch was not touched
-                    if (state == null && tried && !done) return Step(x.key, x.ico, s(R.string.g_reader), false, s(R.string.s_closed_3, words.name(allow ?: s(R.string.s_allow))), s(R.string.app_info), on to turnOn, info)
+                    if (state == null && tried && !done) return Step(x.key, x.ico, s(R.string.g_reader), right, s(R.string.s_closed_3, words.name(allow ?: s(R.string.s_allow))), s(R.string.app_info), on to turnOn, info)
                     val how = when {
                         state != AppOpsManager.MODE_ALLOWED -> s(R.string.s_closed_1, app) // newer versions only decide when the switch is touched
                         list != null -> s(R.string.s_reader_in, words.name(list), app)
                         else -> s(R.string.s_reader_how, app)
                     }
-                    Step(x.key, x.ico, s(R.string.g_reader), done, s(R.string.s_reader) + "\n" + how, on, go = turnOn)
+                    Step(x.key, x.ico, s(R.string.g_reader), right, s(R.string.s_reader) + "\n" + how, on, go = turnOn)
                 }
             }
             Shield.Admin -> {
                 val why = s(R.string.s_admin)
-                Step(x.key, x.ico, s(R.string.g_admin), done, why, on) {
+                Step(x.key, x.ico, s(R.string.g_admin), right, why, on) {
                     runCatching { page.launch(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, device.admin).putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, why)) }.onFailure { c.open(Intent(Settings.ACTION_SECURITY_SETTINGS)) }
                 }
             }
-            Shield.Web -> Step(x.key, x.ico, s(R.string.g_web), done, s(R.string.s_web), on) {
+            Shield.Web -> Step(x.key, x.ico, s(R.string.g_web), right, s(R.string.s_web), on) {
                 val i = runCatching { VpnService.prepare(c) }.getOrNull()
                 if (i != null) runCatching { page.launch(i) } else {
                     Filter.follow(c)
                     again()
                 }
             }
-            Shield.Dns -> Step(x.key, x.ico, s(R.string.g_dns), done, s(R.string.s_dns), s(R.string.open)) { c.open(Intent("android.settings.PRIVATE_DNS_SETTINGS"), Intent(Settings.ACTION_WIRELESS_SETTINGS), Intent(Settings.ACTION_SETTINGS)) }
+            Shield.Dns -> Step(x.key, x.ico, s(R.string.g_dns), right, s(R.string.s_dns), s(R.string.open)) { c.open(Intent("android.settings.PRIVATE_DNS_SETTINGS"), Intent(Settings.ACTION_WIRELESS_SETTINGS), Intent(Settings.ACTION_SETTINGS)) }
             Shield.Place -> {
                 val fine = remember(look) { device.granted(Manifest.permission.ACCESS_FINE_LOCATION) }
                 val always = remember(look) { Build.VERSION.SDK_INT < 29 || device.granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }
                 val choice = if (Build.VERSION.SDK_INT >= 30) remember { c.packageManager.backgroundPermissionOptionLabel.toString() } else s(R.string.s_always)
                 when {
-                    !fine -> Step(x.key, x.ico, s(R.string.g_place), done, s(R.string.s_place), on) { ask(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) }
-                    !always -> Step(x.key, x.ico, s(R.string.g_place), done, s(R.string.s_place_always, words.name(choice)), s(R.string.go_on)) { if (Build.VERSION.SDK_INT >= 29) ask(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }
-                    else -> Step(x.key, x.ico, s(R.string.g_place), done, s(R.string.s_place_switch), on) { c.open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+                    !fine -> Step(x.key, x.ico, s(R.string.g_place), right, s(R.string.s_place), on) { ask(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) }
+                    !always -> Step(x.key, x.ico, s(R.string.g_place), right, s(R.string.s_place_always, words.name(choice)), s(R.string.go_on)) { if (Build.VERSION.SDK_INT >= 29) ask(Manifest.permission.ACCESS_BACKGROUND_LOCATION) }
+                    else -> Step(x.key, x.ico, s(R.string.g_place), right, s(R.string.s_place_switch), on) { c.open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
                 }
             }
-            Shield.Battery -> Step(x.key, x.ico, s(R.string.g_battery), done, s(R.string.s_battery), on) { c.open(device.askBattery(), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            Shield.Battery -> Step(x.key, x.ico, s(R.string.g_battery), right, s(if (device.ownList) R.string.s_battery_own else R.string.s_battery), on) {
+                c.open(*listOfNotNull(if (right == Right.Opened) device.saver() else null, device.askBattery(), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)).toTypedArray())
+                device.batteryAsked()
+            }
         }
     }
     val order = listOf(Shield.Note, Shield.Reader, Shield.Admin, Shield.Web, Shield.Dns, Shield.Place, Shield.Battery)
     val needed = remember(look, k) { device.needed(k.policy) }
     val list = order.filter { it in needed }.map { of(it) }.toMutableList()
-    // what only some makers have. Mostly nobody can ask whether it is switched on, so the step counts as done once its page was opened
-    val box = remember { c.getSharedPreferences("steps", Context.MODE_PRIVATE) }
     val open = s(R.string.open)
-    fun maker(key: String, icon: Ico, title: String, text: String, done: Boolean?, way: Intent) = Step(key, icon, title, done ?: box.getBoolean(key, false), text, open) {
-        box.edit().putBoolean(key, true).apply()
-        c.open(way, c.itself(Settings.ACTION_APPLICATION_DETAILS_SETTINGS))
-        again()
+    for (e in remember(look, k) { device.extras() }) {
+        val (icon, title, text) = when (e.key) {
+            "saver" -> Triple(Ico.Battery, s(R.string.s_saver), s(R.string.s_saver_text))
+            "auto" -> Triple(Ico.Refresh, s(R.string.s_auto), s(R.string.s_auto_text, app))
+            "install" -> Triple(Ico.Load, s(R.string.s_install), s(R.string.s_install_text, app))
+            else -> Triple(Ico.Phone, s(R.string.s_popups), s(R.string.s_popups_text))
+        }
+        list += Step(e.key, icon, title, e.right, text, open) {
+            c.open(e.way, c.itself(Settings.ACTION_APPLICATION_DETAILS_SETTINGS))
+            device.opened(e.key)
+            again()
+        }
     }
-    val auto = remember { device.autostart() }
-    val popups = remember { device.popups() }
-    if (auto != null) list += maker("auto", Ico.Refresh, s(R.string.s_auto), s(R.string.s_auto_text, app), null, auto)
-    if (popups != null) list += maker("popups", Ico.Phone, s(R.string.s_popups), s(R.string.s_popups_text), remember(look) { device.popupsAllowed() }, popups)
     return list
 }

@@ -45,10 +45,13 @@ create table if not exists public.familya_devices (
   model text,
   android text,
   app text,
+  -- the name under which Firebase finds this phone
+  push text,
   created_at timestamptz not null default now(),
   last_seen timestamptz not null default now(),
   check ((admin_id is null) <> (child_id is null))
 );
+alter table public.familya_devices add column if not exists push text;
 create index if not exists familya_devices_family on public.familya_devices (family_id);
 create index if not exists familya_devices_admin on public.familya_devices (admin_id);
 
@@ -142,10 +145,16 @@ create table if not exists public.familya_tries (
 );
 create index if not exists familya_tries_who on public.familya_tries (who, at desc);
 
+-- release: the newest versions of both apps; release_key: the hash of the key that may put a new one into the bucket
+create table if not exists public.familya_settings (
+  key text primary key,
+  value jsonb not null
+);
+
 do $$
 declare t text;
 begin
-  foreach t in array array['families','admins','children','devices','codes','requests','grants','apps','usage','places','events','tries'] loop
+  foreach t in array array['families','admins','children','devices','codes','requests','grants','apps','usage','places','events','tries','settings'] loop
     execute format('alter table public.familya_%I enable row level security', t);
     execute format('revoke all on public.familya_%I from anon, authenticated', t);
   end loop;

@@ -75,7 +75,7 @@ class ScreensTest : Shots<MainActivity>(MainActivity::class.java) {
         shot("20-child")
         val pages = listOf(
             "21-limit" to t("وقت الشاشة", "Screen time"), "22-sleep" to t("وقت النوم", "Bedtime"), "23-study" to t("وقت الدراسة", "Study time"), "24-apps" to t("التطبيقات", "Apps"),
-            "25-web" to t("المواقع", "Websites"), "26-place" to t("موقع الجهاز", "Location"), "27-log" to t("سجل الأحداث", "Activity log"), "28-code" to t("رمز المشرف", "Supervisor code"), "29-device" to t("الاسم والهاتف", "Name and phone"),
+            "25-web" to t("المواقع", "Websites"), "26-place" to t("موقع الجهاز", "Location"), "27-log" to t("سجل الأحداث", "Activity log"), "28-code" to t("رمز المشرف", "Supervisor code"), "2a-shorts" to t("المقاطع القصيرة", "Short videos"), "29-device" to t("الاسم والهاتف", "Name and phone"),
         )
         for ((name, title) in pages) {
             tap(title)

@@ -13,16 +13,24 @@ class Leaf(val pkg: String, val cls: String = "", titles: Collection<String> = e
     val texts = texts.map(::plain).filter { it.isNotEmpty() }
 }
 
+/** A line on the home screen with this app's name in it. [loose]: it stands by itself, not under an icon. */
+class Named(text: String, val loose: Boolean) {
+    val text = plain(text)
+}
+
 private val marks = Regex("[\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
 internal fun plain(s: String) = s.replace(marks, "").trim().lowercase(Locale.ROOT)
 
 /**
  * Knows the pages that can switch the protection off or erase the phone: accessibility, reset, developer options, VPN, private DNS, other users,
- * and this app's own page with "uninstall" on it. [titles] and [acts] come from the phone itself, in its own language; the words below catch
- * phones whose maker gave these pages another name.
+ * and this app's own page with "uninstall" on it, also where the home screen itself asks that question. [titles] and [acts] come from the phone
+ * itself, in its own language; the words below catch phones whose maker gave these pages another name.
  */
 class Watch(own: Collection<String>, titles: Collection<String>, acts: Collection<String>, val pages: Set<String>, private val closed: Set<String> = emptySet()) {
     private val own = own.map(::plain).toSet()
+
+    /** What the home screen is asked for. The longer names of this app contain these. */
+    val names = this.own.filter { a -> this.own.none { it != a && it in a } }
     private val titles = titles.map(::plain).filter { it.length > 2 }.toSet()
     private val acts = acts.map(::plain).filter { it.length > 2 }.toSet()
 
@@ -39,6 +47,9 @@ class Watch(own: Collection<String>, titles: Collection<String>, acts: Collectio
         return ours && p.texts.any { t -> t in acts || (t.length < 40 && ACTS.any { it in t }) }
     }
 
+    /** The home screen asks whether this app shall go. [lines]: what it says with the app's name in it. [beside]: "uninstall" stands somewhere there too. */
+    fun removes(lines: List<Named>, beside: Boolean): Boolean = lines.any { n -> n.text.length < 240 && own.any { it in n.text } && (GO.any { it in n.text } || (n.loose && beside)) }
+
     companion object {
         private const val VPN = "com.android.vpndialogs"
         private val CLASSES = Regex("Accessib|DeviceAdmin|FactoryReset|MainClear|MasterClear|ResetDashboard|DevelopmentSettings|PrivateDns|VpnSettings|UserSettings|SecondSpace")
@@ -48,7 +59,10 @@ class Watch(own: Collection<String>, titles: Collection<String>, acts: Collectio
             "developer", "خيارات المطور", "خيارات مطور", "المطورين", "vpn", "private dns", "dns الخاص", "أسماء النطاقات",
             "device admin", "مشرف الجهاز", "مسؤول الجهاز", "مشرفو الجهاز", "مسؤولو الجهاز", "multiple users", "مستخدمون متعد", "second space", "المساحة الثانية",
         )
-        private val UNINSTALL = listOf("uninstall", "إلغاء التثبيت", "إلغاء تثبيت", "إزالة التثبيت", "إزالة هذا التطبيق", "حذف هذا التطبيق")
+        val UNINSTALL = listOf("uninstall", "إلغاء التثبيت", "إلغاء تثبيت", "إزالة التثبيت", "إزالة هذا التطبيق", "حذف هذا التطبيق")
+
+        /** In one line with the name of this app these mean the same. */
+        private val GO = UNINSTALL + listOf("delete", "remove", "deactivate", "حذف", "إزالة", "إلغاء التنشيط")
         private val ACTS = UNINSTALL + listOf(
             "force stop", "force close", "deactivate", "clear data", "clear storage", "فرض الإيقاف", "إيقاف إجباري", "الإيقاف الإجباري", "إيقاف قسري", "إجبار", "إلغاء التنشيط",
             "مسح البيانات", "محو البيانات", "مسح سعة", "محو مساحة", "مسح مساحة",

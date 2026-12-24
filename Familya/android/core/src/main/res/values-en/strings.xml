@@ -56,5 +56,7 @@
     <string name="err_full">You have reached the maximum number.</string>
     <string name="err_missing">Fill in the required fields.</string>
     <string name="err_owner">Only the owner of the family can do this.</string>
+    <string name="err_file">The new version did not arrive completely. Try again.</string>
+    <string name="err_install">The phone did not take the new version. Try again.</string>
     <string name="err_signin">This phone is signed out. Sign in again.</string>
 </resources>

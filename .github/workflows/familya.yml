@@ -31,7 +31,10 @@ jobs:
         working-directory: Familya/android
         run: |
           ./gradlew :child:assembleDebug :supervisor:assembleDebug :sample:assembleDebug :e2e:assembleDebug -Pserver=http://127.0.0.1:8791/familya/
-          mkdir apks && cp */build/outputs/apk/debug/*-debug.apk apks/
+          mkdir apks && cp {child,supervisor,e2e}/build/outputs/apk/debug/*-debug.apk sample/build/outputs/apk/*/debug/*-debug.apk apks/
+          # the same apps once more as a version that is newer, for the update from inside the app
+          ./gradlew :child:assembleDebug :supervisor:assembleDebug -Pserver=http://127.0.0.1:8791/familya/ -Pbuild=99
+          for a in child supervisor; do cp $a/build/outputs/apk/debug/$a-debug.apk apks/$a-new.apk; done
       - uses: actions/upload-artifact@v4
         with:
           name: test-apks
@@ -47,7 +50,7 @@ jobs:
         phone: ${{ fromJson(needs.build.outputs.phones) }}
     name: Android ${{ matrix.phone.api }} ${{ matrix.phone.lang }}
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 85
     env:
       API: ${{ matrix.phone.api }}
       KIND: ${{ matrix.phone.kind }}
@@ -72,7 +75,7 @@ jobs:
       - name: Child's app
         id: kid
         run: bash Familya/android/e2e/run.sh kid
-        timeout-minutes: 26
+        timeout-minutes: 30
         continue-on-error: true
       - name: After a restart
         id: restart
@@ -82,7 +85,12 @@ jobs:
       - name: Supervisor's app
         id: supervisor
         run: bash Familya/android/e2e/run.sh supervisor
-        timeout-minutes: 11
+        timeout-minutes: 15
+        continue-on-error: true
+      - name: New version of the supervisor's app
+        id: renew
+        run: bash Familya/android/e2e/run.sh renew
+        timeout-minutes: 8
         continue-on-error: true
       - name: Pictures and notes
         if: always()
@@ -92,7 +100,7 @@ jobs:
         if: always()
         run: |
           cat out/result.txt | tee -a "$GITHUB_STEP_SUMMARY"
-          ! grep -q '^FAIL' out/result.txt && [ "${{ steps.kid.outcome }}${{ steps.restart.outcome }}${{ steps.supervisor.outcome }}" = successsuccesssuccess ]
+          ! grep -q '^FAIL' out/result.txt && [ "${{ steps.kid.outcome }}${{ steps.restart.outcome }}${{ steps.supervisor.outcome }}${{ steps.renew.outcome }}" = successsuccesssuccesssuccess ]
   release: # the apps as they are handed out: they have to install and to start
     name: Release build
     runs-on: ubuntu-latest

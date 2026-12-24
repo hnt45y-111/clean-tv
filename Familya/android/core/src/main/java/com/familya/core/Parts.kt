@@ -188,9 +188,9 @@ fun Card(modifier: Modifier = Modifier, pad: Float = 3f, back: Color = Tone.whit
 @Composable
 fun Tile(icon: Ico, hue: Hue = LocalHue.current, back: Color = hue.tint, front: Color = hue.deep) = Box(Modifier.size(10.mm).background(back, RoundedCornerShape(2.mm)), Alignment.Center) { Icon(icon, 6f, front) }
 
-/** One line of a list card: tile, title, note, and whatever stands at the end. */
+/** One line of a list card: tile, title, a word about its state, note, and whatever stands at the end. */
 @Composable
-fun Line(title: String, note: String? = null, icon: Ico? = null, hue: Hue = LocalHue.current, lead: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null, noteColor: Color = Tone.ink2, end: (@Composable () -> Unit)? = null) =
+fun Line(title: String, note: String? = null, icon: Ico? = null, hue: Hue = LocalHue.current, lead: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null, noteColor: Color = Tone.ink2, state: Pair<String, Color>? = null, end: (@Composable () -> Unit)? = null) =
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.tap(onClick = onClick) else Modifier).padding(horizontal = 3.mm, vertical = 2.mm).heightIn(min = 10.mm),
         Arrangement.spacedBy(3.mm), Alignment.CenterVertically,
@@ -198,6 +198,7 @@ fun Line(title: String, note: String? = null, icon: Ico? = null, hue: Hue = Loca
         if (lead != null) lead() else if (icon != null) Tile(icon, hue)
         Column(Modifier.weight(1f)) {
             Txt(title, Size.Card)
+            if (state != null) Txt(state.first, Size.Text, state.second)
             if (!note.isNullOrEmpty()) Txt(note, Size.Text, noteColor)
         }
         if (end != null) end() else if (onClick != null) Icon(Ico.Next, 4f, Tone.ink2)

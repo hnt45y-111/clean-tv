@@ -164,7 +164,7 @@ fun eventText(c: Context, w: Words, e: Event): Pair<String, Ico> {
         "paired" -> t(R.string.e_paired, w.name(e.text("model") ?: "")) to Ico.Screen
         "unpaired" -> t(if (e.text("how") == "phone") R.string.e_unpaired_phone else R.string.e_unpaired) to Ico.Out
         "rules" -> t(R.string.e_rules, w.join((e.data["what"] as? JsonArray).orEmpty().map {
-            t(when ((it as? JsonPrimitive)?.content) { "limit" -> R.string.screen_time; "sleep" -> R.string.sleep; "study" -> R.string.study; "approve" -> R.string.approve_new; "web" -> R.string.web; "place" -> R.string.place; else -> R.string.protection })
+            t(when ((it as? JsonPrimitive)?.content) { "limit" -> R.string.screen_time; "sleep" -> R.string.sleep; "study" -> R.string.study; "approve" -> R.string.approve_new; "web" -> R.string.web; "shorts" -> R.string.shorts; "place" -> R.string.place; else -> R.string.protection })
         })) to Ico.Gear
         "lock" -> t(R.string.e_lock) to Ico.Lock
         "unlock" -> t(R.string.e_unlock) to Ico.Check
@@ -184,7 +184,7 @@ fun eventText(c: Context, w: Words, e: Event): Pair<String, Ico> {
         } to Ico.Key
         "clock" -> t(R.string.e_clock) to Ico.Clock
         "soon" -> t(R.string.e_soon, w.minutes(min)) to Ico.Clock
-        "guard" -> t(R.string.e_guard) to Ico.Shield
+        "guard" -> t(if (e.text("what") == "remove") R.string.e_remove else R.string.e_guard) to Ico.Shield
         else -> e.kind to Ico.Info
     }
 }

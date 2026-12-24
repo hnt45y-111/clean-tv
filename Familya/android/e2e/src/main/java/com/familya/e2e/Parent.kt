@@ -5,6 +5,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.familya.core.Api
 import com.familya.core.Code
 import com.familya.core.Limit
+import com.familya.core.Live
+import com.familya.core.LiveInfo
+import com.familya.core.Order
 import com.familya.core.PlaceRule
 import com.familya.core.Rules
 import com.familya.core.Sleep
@@ -23,6 +26,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.time.Instant
 import java.time.ZoneId
@@ -70,6 +74,36 @@ object Parent : Line() {
 
     /** Minutes from midnight in the family's time zone. */
     val minute get() = Instant.ofEpochMilli(state.text("now")!!.toDouble().toLong()).atZone(ZoneId.of("Asia/Baghdad")).let { it.hour * 60 + it.minute }
+
+    // ---- straight to the phone, as the supervisor's app does it, without the server
+    private var line: Live? = null
+
+    /** The last order the child's phone says it follows. */
+    @Volatile var followed = 0L
+        private set
+    fun join() {
+        val s = state
+        val topic = kid.getValue("phone").jsonObject.text("topic")!!
+        main {
+            line = Live { t, event, body -> if (t == topic && event == "done") followed = body["lock"]?.jsonPrimitive?.longOrNull ?: 0 }.apply {
+                also(setOf(topic))
+                start(json.decodeFromJsonElement<LiveInfo>(s.getValue("live")))
+            }
+        }
+    }
+    fun leave() {
+        line?.let { l -> main { l.stop() } }
+        line = null
+    }
+
+    /** Gives back the moment of the order, or null when the line is not there yet. */
+    fun order(on: Boolean, at: Long = state.text("now")!!.toDouble().toLong()): Long? {
+        val k = kid
+        val o = Order(on, at, "Sara").sealed(child, k.text("secret")!!)
+        return at.takeIf { main { line!!.send(k.getValue("phone").jsonObject.text("topic")!!, "lock", json.encodeToJsonElement(o).jsonObject) } }
+    }
+    fun tell(on: Boolean, at: Long) = call("lock") { put("child", child); put("on", on); put("at", at) }
+    fun newVersion() = call("child-update") { put("child", child) }
 
     /** No limit holds; the protection of the settings stays. */
     fun calm() {

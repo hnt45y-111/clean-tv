@@ -24,6 +24,11 @@ const val KIDS = "com.familya.kids"
 const val PARENTS = "com.familya.app"
 const val SAMPLE = "com.familya.sample"
 
+/** The other stand-ins: an app like YouTube, a browser, and a home screen that removes apps. */
+const val TUBE = "app.revanced.android.youtube"
+const val WEB = "com.familya.sample.web"
+const val DESK = "com.familya.sample.home"
+
 private val inst get() = InstrumentationRegistry.getInstrumentation()
 private val args get() = InstrumentationRegistry.getArguments()
 val arabic get() = args.getString("lang", "ar") == "ar"
@@ -45,6 +50,43 @@ private var count = args.getString("from", "1")!!.toInt() * 100
 fun shot(name: String) {
     ui.waitForIdle(400)
     sh("screencap -p /data/local/tmp/shots/${count++}-$name.png")
+}
+
+/** A sensor for fingers that the test holds in its hand. Android has it for tests only, so it is reached by name; null where it does not work. */
+class Sensor private constructor(private val session: Any) {
+    private fun tell(name: String) = session.javaClass.getMethod(name, Int::class.java).invoke(session, 0)
+    fun touch(right: Boolean = true) = tell(if (right) "acceptAuthentication" else "rejectAuthentication")
+    fun close() {
+        runCatching { (session as AutoCloseable).close() }
+        inst.getUiAutomation(FLAGS).dropShellPermissionIdentity()
+    }
+    companion object {
+        fun open(): Sensor? {
+            if (sdk < 31) return null
+            inst.getUiAutomation(FLAGS).adoptShellPermissionIdentity()
+            return runCatching {
+                val m = inst.targetContext.getSystemService("biometric")!!
+                val all = m.javaClass.getMethod("getSensorProperties").invoke(m) as List<*>
+                val id = all.first()!!.let { it.javaClass.getMethod("getSensorId").invoke(it) as Int }
+                Sensor(m.javaClass.getMethod("createTestSession", Int::class.java).invoke(m, id)!!).apply {
+                    tell("startEnroll")
+                    nap(1_000)
+                    tell("finishEnroll")
+                    nap(1_000)
+                }
+            }.onFailure { e ->
+                note("no sensor: $e ${(e as? java.lang.reflect.InvocationTargetException)?.targetException}")
+                inst.getUiAutomation(FLAGS).dropShellPermissionIdentity()
+            }.getOrNull()
+        }
+    }
+}
+
+/** Work for the main thread of the test, where the line to the server lives. */
+fun <T> main(what: () -> T): T {
+    var r: Result<T>? = null
+    inst.runOnMainSync { r = runCatching(what) }
+    return r!!.getOrThrow()
 }
 
 /** A slow test machine sometimes says that the system does not answer; that has nothing to do with the apps. */
@@ -86,6 +128,10 @@ fun holds(why: String, ms: Long = 2_500, what: () -> Boolean) {
         nap(150)
     }
 }
+
+/** Puts a stand-in on the phone. The run has copied its file there. */
+fun put(name: String) = sh("pm install -r /data/local/tmp/$name.apk").let { if ("Success" !in it) throw AssertionError("$name: $it") }
+fun version(pkg: String) = ui.executeShellCommand("dumpsys package $pkg").lines().firstOrNull { "versionCode=" in it }?.substringAfter("versionCode=")?.substringBefore(' ')?.trim()
 fun launch(pkg: String) {
     val name = sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg").lines().last()
     sh("am start -n $name")

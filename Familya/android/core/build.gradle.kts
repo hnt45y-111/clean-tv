@@ -34,6 +34,7 @@ dependencies {
     api(libs.coroutines)
     api(libs.serialization)
     api(libs.okhttp)
+    implementation(libs.firebase)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.server)
 }

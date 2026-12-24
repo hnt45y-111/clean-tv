@@ -103,16 +103,23 @@ object Notes {
 
     /** Why the phone goes dark while the reader is off. It goes as soon as that is over. */
     const val SHUT = 8
+
+    /** Android wants a yes for the new version of this app. */
+    const val RENEW = 9
     fun drop(c: Context, id: Int) = NotificationManagerCompat.from(c).cancel(id)
+    fun renew(base: Context, ask: Intent) {
+        val c = Lang.wrap(base)
+        word(base, c.getString(R.string.renew_title), RENEW, c.getString(R.string.renew_text), PendingIntent.getActivity(c, RENEW, ask, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+    }
 
     @Suppress("MissingPermission") // [areNotificationsEnabled] was asked before
-    fun word(base: Context, title: String, id: Int = 7) {
+    fun word(base: Context, title: String, id: Int = 7, text: String? = null, tap: PendingIntent? = null) {
         val c = Lang.wrap(base)
         val m = NotificationManagerCompat.from(c)
         val k = base.kids.brain.kid ?: return
         if (!m.areNotificationsEnabled()) return
         runCatching {
-            m.notify(id, NotificationCompat.Builder(c, WORD).setSmallIcon(R.drawable.ic_note).setColor(hueOf(k.gender).deep.toArgb()).setContentTitle(title).setGroup("word$id").setAutoCancel(true).setTimeoutAfter(3 * 3_600_000L).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(c, "home")).build())
+            m.notify(id, NotificationCompat.Builder(c, WORD).setSmallIcon(R.drawable.ic_note).setColor(hueOf(k.gender).deep.toArgb()).setContentTitle(title).setContentText(text).setGroup("word$id").setAutoCancel(true).setTimeoutAfter(3 * 3_600_000L).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(tap ?: open(c, "home")).build())
         }
     }
 }
@@ -125,7 +132,7 @@ class Keeper : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val brain get() = kids.brain
     private val device get() = kids.device
-    private val live = Live { brain.hurry() }
+    private val live = Live { _, event, body -> brain.word(event, body) }
     private val nets = Networks(this) {
         Filter.fresh()
         live.hurry()
@@ -186,6 +193,7 @@ class Keeper : Service() {
         ContextCompat.registerReceiver(this, ear, simple, ContextCompat.RECEIVER_NOT_EXPORTED)
         ContextCompat.registerReceiver(this, ear, IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addDataScheme("package") }, ContextCompat.RECEIVER_NOT_EXPORTED)
         nets.start()
+        brain.shout = { event, body -> brain.kid?.live?.let { live.send(it.topic, event, body) } }
         brain.watchers += onChange
         look()
     }
@@ -239,11 +247,13 @@ class Keeper : Service() {
         if (!brain.paired) return
         brain.clockMoved(false)
         brain.save()
+        if (device.moved) brain.scope.launch { brain.renewApps() }
         Filter.follow(this)
         if (brain.keep.ready && !MainActivity.open) Faces.follow(this)
         show()
         brain.protection(device.missing().map { it.key } + if (away) listOf("user") else emptyList())
         if (brain.now() - brain.heard > 5 * 60_000) brain.hurry()
+        kids.fresh.follow()
         Places.check(this)
         withoutReader()
     }
@@ -271,6 +281,7 @@ class Keeper : Service() {
 
     override fun onDestroy() {
         me = null
+        brain.shout = { _, _ -> }
         brain.watchers -= onChange
         runCatching { unregisterReceiver(ear) }
         nets.stop()

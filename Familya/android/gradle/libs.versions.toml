@@ -8,6 +8,7 @@ lifecycle = "2.10.0"
 coroutines = "1.10.2"
 serialization = "1.9.0"
 okhttp = "4.12.0"
+firebase = "26.0.3"
 zxing = "3.5.4"
 junit = "4.13.2"
 robolectric = "4.16"
@@ -30,6 +31,7 @@ coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", vers
 serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-server = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
+firebase = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase" }
 zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

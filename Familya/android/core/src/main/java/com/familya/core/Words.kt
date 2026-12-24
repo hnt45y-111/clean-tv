@@ -102,6 +102,8 @@ class Words(private val c: Context) {
             "missing" -> R.string.err_missing
             "owner" -> R.string.err_owner
             "signin", "gone" -> R.string.err_signin
+            "file" -> R.string.err_file
+            "install" -> R.string.err_install
             else -> R.string.err_server
         },
     )

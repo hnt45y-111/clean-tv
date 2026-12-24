@@ -43,6 +43,8 @@ data class PlaceRule(val on: Boolean = true, val every: Int = 30)
 data class Rules(
     val limit: Limit = Limit(), val sleep: Sleep = Sleep(), val study: Study = Study(), val approve: Boolean = true,
     val web: Web = Web(), val place: PlaceRule = PlaceRule(), val guard: Boolean = true,
+    /** Apps whose endless short videos are closed: "yt". */
+    val shorts: List<String> = emptyList(),
 )
 
 /** Extra minutes from a supervisor. They add to the day's minutes and open the phone at once, also during sleep and study. */

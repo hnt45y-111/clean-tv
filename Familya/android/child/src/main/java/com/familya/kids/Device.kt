@@ -2,6 +2,7 @@ package com.familya.kids
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.AppOpsManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
@@ -36,12 +37,19 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import java.io.ByteArrayOutputStream
 
 /** What this app needs to be allowed on the phone. [key] is the name the server and the supervisor's app use for it. */
 enum class Shield(val key: String, val ico: Ico) {
     Reader("reader", Ico.Apps), Admin("admin", Ico.Shield), Web("web", Ico.Web), Dns("dns", Ico.Globe), Place("place", Ico.Place), Note("note", Ico.Bell), Battery("battery", Ico.Battery)
 }
+
+/** What became of a right. [Opened]: its page was opened from here, but this phone does not tell whether the switch there is on. */
+enum class Right(val key: String) { On("on"), Off("off"), Opened("opened") }
+
+/** A right that only some phones have or that the rules do not depend on, and the page where it is given. */
+class Extra(val key: String, val right: Right, val way: Intent)
 
 /** The phone the brain lives in: its apps, its rights and its state. */
 open class Device(private val c: Context) : Phone {
@@ -66,6 +74,10 @@ open class Device(private val c: Context) : Phone {
     var home: Set<String> = emptySet()
         private set
 
+    /** Apps that open every address. */
+    var browsers: Set<String> = emptySet()
+        private set
+
     private fun who(i: Intent) = runCatching { pm.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName }.getOrNull()?.takeIf { it != "android" }
     private fun system(pkg: String) = runCatching { pm.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0 }.getOrDefault(false)
 
@@ -75,11 +87,18 @@ open class Device(private val c: Context) : Phone {
         clock = (listOfNotNull(who(Intent(AlarmClock.ACTION_SHOW_ALARMS))) + CLOCKS).firstOrNull(::system)
         lifeline = CALLS + dialers + setOfNotNull(clock) + c.packageName
         dials = who(Intent(Intent.ACTION_DIAL)) != null
-        val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        home = setOfNotNull(who(launch)).ifEmpty { pm.queryIntentActivities(launch, 0).map { it.activityInfo.packageName }.toSet() } - "com.android.settings"
+        home = homes()
+        browsers = pm.queryIntentActivities(Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE), PackageManager.MATCH_ALL).map { it.activityInfo.packageName }.toSet()
         return pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo.applicationInfo }.distinctBy { it.packageName }
             .filter { it.packageName !in lifeline && it.packageName !in home }.associate { it.packageName to (it.loadLabel(pm).toString().trim().ifEmpty { it.packageName }) }
     }
+    private fun homes(): Set<String> {
+        val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        return setOfNotNull(who(launch)).ifEmpty { pm.queryIntentActivities(launch, 0).map { it.activityInfo.packageName }.toSet() } - "com.android.settings"
+    }
+
+    /** Another launcher can be chosen at any time, and nobody tells about it. */
+    val moved: Boolean get() = home.isNotEmpty() && homes() != home
     fun label(pkg: String): String = brain.apps[pkg] ?: runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrDefault(pkg)
 
     private fun draw(pkg: String, size: Int): Bitmap? = runCatching {
@@ -104,6 +123,8 @@ open class Device(private val c: Context) : Phone {
     val awake: Boolean get() = c.getSystemService(PowerManager::class.java).isInteractive
     val plugged: Boolean get() = battery()?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0).let { it != null && it != 0 }
     private fun battery(): Intent? = c.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    /** How far a new version of this app has come. */
+    var news: () -> String? = { null }
     override fun status(): JsonObject = buildJsonObject {
         put("day", brain.day())
         put("used", brain.used())
@@ -113,6 +134,9 @@ open class Device(private val c: Context) : Phone {
             put("charging", b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0)
         }
         put("screen", awake)
+        put("build", BuildConfig.VERSION_CODE)
+        putJsonObject("rights") { for ((key, r) in rights()) put(key, r.key) }
+        news()?.let { put("update", it) }
         put("mode", brain.verdict().mode.name.lowercase())
         // before the steps are finished nothing is reported as an event, but the supervisor sees what is still missing
         putJsonArray("off") { for (s in if (brain.keep.ready) brain.keep.off else missing().map { it.key }) add(JsonPrimitive(s)) }
@@ -134,8 +158,55 @@ open class Device(private val c: Context) : Phone {
         Shield.Dns -> !strictDns()
         Shield.Place -> granted(Manifest.permission.ACCESS_FINE_LOCATION) && (Build.VERSION.SDK_INT < 29 || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) && locationOn()
         Shield.Note -> NotificationManagerCompat.from(c).areNotificationsEnabled()
-        Shield.Battery -> c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
+        Shield.Battery -> background() != Right.Off
     }
+    open fun right(s: Shield): Right = if (s == Shield.Battery) background() else if (works(s)) Right.On else Right.Off
+
+    // ---- rights the phone keeps to itself: only that their page was opened is known. A step that nobody can prove must not stay open for ever
+    private val box = c.getSharedPreferences("steps", Context.MODE_PRIVATE)
+    fun opened(key: String) {
+        if (!box.getBoolean(key, false)) box.edit().putBoolean(key, true).apply()
+    }
+    private fun known(key: String, on: Boolean?): Right = if (on == true) Right.On else if (box.getBoolean(key, false)) Right.Opened else Right.Off
+
+    /** Makers with a list of their own for the work in the background. */
+    val ownList: Boolean get() = by(*XIAOMI, "huawei", "honor", "oppo", "realme", "oneplus", "vivo", "iqoo", "meizu", "infinix", "tecno", "itel", "transsion")
+
+    /** Android's list of the apps that may work in the background. */
+    private fun listed() = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
+
+    /**
+     * Xiaomi leads Android's question to a page of its own, and Android's list never hears of the answer; some others say no while the app is in the
+     * background. There the list only counts when it says yes.
+     */
+    private fun background(): Right {
+        // switched off by hand in the settings: that is true everywhere
+        if (Build.VERSION.SDK_INT >= 28 && c.getSystemService(ActivityManager::class.java).isBackgroundRestricted) return Right.Off
+        val listed = listed()
+        if (!ownList) return if (listed) Right.On else Right.Off
+        if (listed) opened("battery")
+        return known("battery", listed)
+    }
+
+    /** The question about the background was opened. Only Xiaomi is known to keep the answer to itself; elsewhere it has to fail twice before it is believed. */
+    fun batteryAsked() {
+        val n = box.getInt("battery-asked", 0) + 1
+        box.edit().putInt("battery-asked", n).apply()
+        if (by(*XIAOMI) || (ownList && n > 1)) opened("battery")
+    }
+
+    /** What stands beside the shields on this phone. */
+    open fun extras(): List<Extra> = listOfNotNull(
+        // where Android's question was led to this very page, the supervisor has been there already
+        saver()?.takeIf { listed() }?.let { Extra("saver", known("saver", null), it) },
+        autostart()?.let { Extra("auto", known("auto", autostarts()), it) },
+        popups()?.let { Extra("popups", known("popups", popupsAllowed()), it) },
+        // so a new version of this app can come from the supervisor's phone
+        (c.applicationContext as Kids).fresh.renewal.let { Extra("install", if (it.allowed) Right.On else Right.Off, it.way()) },
+    )
+
+    /** Everything this app uses on this phone and what became of it, for the check on the supervisor's phone. */
+    fun rights(): Map<String, Right> = brain.kid?.let { k -> needed(k.policy).associate { it.key to right(it) } + extras().associate { it.key to it.right } }.orEmpty()
     fun granted(p: String) = ContextCompat.checkSelfPermission(c, p) == PackageManager.PERMISSION_GRANTED
     fun locationOn(): Boolean = c.getSystemService(LocationManager::class.java).let { m -> if (Build.VERSION.SDK_INT >= 28) m.isLocationEnabled else m.isProviderEnabled(LocationManager.GPS_PROVIDER) || m.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }
 
@@ -176,18 +247,26 @@ open class Device(private val c: Context) : Phone {
     fun askBattery(): Intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.fromParts("package", c.packageName, null))
 
     /** Some makers stop apps in the background unless they are named on a list of their own. */
-    open fun autostart(): Intent? = AUTOSTART.firstNotNullOfOrNull { (maker, names) ->
+    fun autostart(): Intent? = AUTOSTART.firstNotNullOfOrNull { (maker, names) ->
         if (!by(*maker.toTypedArray())) null
         else names.map { Intent().setComponent(ComponentName.unflattenFromString(it)) }.firstOrNull { pm.resolveActivity(it, 0) != null }
     }
 
+    /** Xiaomi tells whether an app may start by itself, but nowhere what its numbers mean, so only the yes is believed. Null on every other phone. */
+    @SuppressLint("PrivateApi")
+    private fun autostarts(): Boolean? = runCatching { Class.forName("android.miui.AppOpsUtils").getMethod("getApplicationAutoStart", Context::class.java, String::class.java).invoke(null, c, c.packageName) == 0 }.getOrNull()
+
+    /** Xiaomi's own page for the battery use of this app. */
+    fun saver(): Intent? = if (!by(*XIAOMI)) null
+    else Intent().setClassName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity").putExtra("package_name", c.packageName).putExtra("package_label", c.applicationInfo.loadLabel(pm).toString()).takeIf { pm.resolveActivity(it, 0) != null }
+
     private fun by(vararg makers: String) = makers.any { it.equals(Build.MANUFACTURER, true) || it.equals(Build.BRAND, true) }
 
     /** Its maker may keep an app from opening pages from the background. */
-    val shy: Boolean get() = if (by("xiaomi", "redmi", "poco")) popupsAllowed() != true else by("vivo", "iqoo", "oppo", "realme", "oneplus", "huawei", "honor", "meizu")
+    val shy: Boolean get() = if (by(*XIAOMI)) popupsAllowed() != true else by("vivo", "iqoo", "oppo", "realme", "oneplus", "huawei", "honor", "meizu")
 
     /** Xiaomi lets an app open nothing from the background, not even by a button of its own cover, until that is allowed on this page. */
-    open fun popups(): Intent? = if (!by("xiaomi", "redmi", "poco")) null
+    fun popups(): Intent? = if (!by(*XIAOMI)) null
     else Intent("miui.intent.action.APP_PERM_EDITOR").setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity").putExtra("extra_pkgname", c.packageName).takeIf { pm.resolveActivity(it, 0) != null }
 
     /** Null: the phone does not tell. */
@@ -198,6 +277,7 @@ open class Device(private val c: Context) : Phone {
     }.getOrNull()
 
     private companion object {
+        val XIAOMI = arrayOf("xiaomi", "redmi", "poco")
         val CALLS = setOf(
             "com.android.incallui", "com.samsung.android.incallui", "com.android.server.telecom", "com.android.phone", "com.android.emergency", "com.samsung.android.emergency", "com.sec.android.app.safetyassurance",
             "com.google.android.apps.safetyhub", "com.android.cellbroadcastreceiver", "com.google.android.cellbroadcastreceiver", "com.android.cellbroadcastreceiver.module",

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Drives both apps on an emulator against a server on the same machine, one part after the other:
-#   run.sh tools | server | phone | kid | restart | supervisor | show, and for the finished apps: tools | phone | release | show
+#   run.sh tools | server | phone | kid | restart | supervisor | renew | show, and for the finished apps: tools | phone | release | show
 # Settings come from the environment: API KIND LNG (ar or en) SIZE (<width>x<height>x<dpi>) APKS (folder with the apks) OUT (folder for the results)
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 server=$here/../../server
-export ANDROID_AVD_HOME=$HOME/avd
+new=$HOME/releases
+export ANDROID_AVD_HOME=$HOME/avd PGPASSWORD=local
 mkdir -p "$OUT" "$ANDROID_AVD_HOME"
 say() { echo "$(date +%T) $*"; }
 
@@ -22,9 +23,15 @@ calm() { for _ in $(seq 20); do [ "$(timeout 10 adb shell cat /proc/loadavg | cu
 root() { timeout 30 adb root > /dev/null; sleep 2; timeout 60 adb wait-for-device; }
 lines() { for p in 8791 8792; do timeout 20 adb reverse tcp:$p tcp:$p > /dev/null; done; }
 log() { setsid nohup adb logcat -v time >> "$OUT/logcat.txt" 2> /dev/null < /dev/null & }
+# the newest versions, written down the way the server keeps them
+sql() { psql -qh 127.0.0.1 -U familya familya_test -c "$1"; }
+entry() { printf '"%s":{"code":99,"name":"99","file":"%s-99.apk","size":%s,"sha":"%s"}' "$1" "$1" "$(stat -c %s "$new/$1-99.apk")" "$(sha256sum "$new/$1-99.apk" | cut -d' ' -f1)"; }
+offer() { sql "insert into familya_settings values ('release', '{$(entry app),$(entry kids)}') on conflict (key) do update set value = excluded.value"; }
+withdraw() { sql "delete from familya_settings where key = 'release'"; }
 run() {
   say "$1"
-  timeout "$3" adb shell am instrument -w -r -e class "com.familya.e2e.$1" -e lang "$LNG" -e from "$2" -e console "$(cat ~/.emulator_console_auth_token 2>/dev/null)" com.familya.e2e/androidx.test.runner.AndroidJUnitRunner > "$OUT/$1.txt"
+  # the sensor for fingers is a part of Android that only tests may use
+  timeout "$3" adb shell am instrument -w -r $([ "$API" -ge 31 ] && echo --no-hidden-api-checks) -e class "com.familya.e2e.$1" -e lang "$LNG" -e from "$2" -e console "$(cat ~/.emulator_console_auth_token 2>/dev/null)" com.familya.e2e/androidx.test.runner.AndroidJUnitRunner > "$OUT/$1.txt"
   python3 -I "$here/read.py" "$OUT/$1.txt" | tee "$OUT/$1.result"
   cat "$OUT/$1.result" >> "$OUT/result.txt"
   ! grep -q '^FAIL' "$OUT/$1.result"
@@ -57,8 +64,11 @@ server) # the real function, a database and a stand-in for the realtime service
   sudo systemctl start postgresql
   sudo -u postgres psql -qc "create role familya login superuser password 'local'" -c "create role anon" -c "create role authenticated"
   sudo -u postgres psql -qc "create database familya_test owner familya"
-  PGPASSWORD=local psql -qh 127.0.0.1 -U familya familya_test -f "$server/schema.sql"
-  export SUPABASE_DB_URL=postgres://familya:local@127.0.0.1:5432/familya_test SUPABASE_URL=http://127.0.0.1:8792 SUPABASE_ANON_KEY=public-key PORT=8791
+  psql -qh 127.0.0.1 -U familya familya_test -f "$server/schema.sql"
+  mkdir -p "$new"
+  cp "$APKS/child-new.apk" "$new/kids-99.apk"
+  cp "$APKS/supervisor-new.apk" "$new/app-99.apk"
+  export SUPABASE_DB_URL=postgres://familya:local@127.0.0.1:5432/familya_test SUPABASE_URL=http://127.0.0.1:8792 SUPABASE_ANON_KEY=public-key SUPABASE_SERVICE_ROLE_KEY=service-key PORT=8791 RELEASES=$new
   cd "$server"
   setsid nohup deno run -A --no-lock tests/hub.ts > "$OUT/hub.txt" 2>&1 < /dev/null &
   setsid nohup deno run -A --no-lock tests/serve.ts > "$OUT/server.txt" 2>&1 < /dev/null &
@@ -99,15 +109,24 @@ phone)
   adb shell "mkdir -p /data/local/tmp/shots; chmod 777 /data/local/tmp/shots"
   if [ -f "$APKS/e2e-debug.apk" ]; then
     for a in child supervisor e2e; do timeout 120 adb install -r "$APKS/$a-debug.apk" | tail -1; done
-    adb push "$APKS/sample-debug.apk" /data/local/tmp/sample.apk > /dev/null
-    adb shell chmod 644 /data/local/tmp/sample.apk
+    adb push "$APKS/sample-game-debug.apk" /data/local/tmp/sample.apk > /dev/null
+    for a in tube web home; do adb push "$APKS/sample-$a-debug.apk" "/data/local/tmp/$a.apk" > /dev/null; done
+    adb shell "chmod 644 /data/local/tmp/*.apk"
+    # Chrome opens without its first questions
+    adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome" > /dev/null 2>&1
   fi
   adb shell wm dismiss-keyguard
   sleep 5
   calm
   say "ready: $(adb shell wm size | tail -1)"
   ;;
-kid) run KidTest 1 1500 ;;
+kid)
+  offer
+  run KidTest 1 1700
+  ended=$?
+  withdraw
+  exit $ended
+  ;;
 restart)
   timeout 60 adb reboot
   sleep 12
@@ -123,7 +142,14 @@ supervisor)
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell wm dismiss-keyguard
   lines
-  run SupervisorTest 7 600
+  run SupervisorTest 7 800
+  ;;
+renew)
+  offer
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
+  lines
+  run RenewTest 9 420
   ;;
 release)
   bad=0
@@ -140,7 +166,7 @@ show) # everything needed to understand the run, in the log of the job
   echo "::group::phone"; grep "[A-Z]/Familya *(\|Going to sleep\|Waking up \|Boot completed\|Finished processing BOOT_COMPLETED" "$OUT/logcat.txt" | sed 's/^[0-9-]* //' | cut -c1-330 | tail -1500; echo "::endgroup::"
   echo "::group::crashes"; cut -c1-300 "$OUT/crashes.txt"; echo "::endgroup::"
   echo "::group::server"; [ -f "$OUT/server.txt" ] && tail -30 "$OUT/server.txt"; echo "::endgroup::"
-  echo "::group::failures"; for t in KidTest RebootTest SupervisorTest; do [ -f "$OUT/$t.txt" ] && grep -A25 "^INSTRUMENTATION_STATUS: stack=" "$OUT/$t.txt" | cut -c1-220 | head -200; done; echo "::endgroup::"
+  echo "::group::failures"; for t in KidTest RebootTest SupervisorTest RenewTest; do [ -f "$OUT/$t.txt" ] && grep -A25 "^INSTRUMENTATION_STATUS: stack=" "$OUT/$t.txt" | cut -c1-220 | head -200; done; echo "::endgroup::"
   python3 -m pip install --quiet --break-system-packages pillow 2> /dev/null
   python3 "$here/pack.py" "$OUT"
   ;;

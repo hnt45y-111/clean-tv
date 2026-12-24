@@ -4,7 +4,10 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -35,8 +38,10 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.familya.core.ApiError
 import com.familya.core.Caller
@@ -44,6 +49,8 @@ import com.familya.core.Lang
 import com.familya.core.LocalStage
 import com.familya.core.Look
 import com.familya.core.Orange
+import com.familya.core.Push
+import com.familya.core.Renewal
 import com.familya.core.Stage
 import com.familya.core.StageLayer
 import com.familya.core.Words
@@ -51,15 +58,27 @@ import com.familya.core.hueOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.put
 
 open class App : Application() {
     lateinit var hub: Hub
+    lateinit var gate: Gate
+        private set
+    lateinit var renewal: Renewal
+        private set
 
     /** Tests put their own server here. */
     protected open val caller: Caller? = null
     override fun onCreate() {
         super.onCreate()
         hub = Hub(this, caller)
+        gate = Gate(this)
+        renewal = Renewal(this).apply {
+            onAsk = { i -> if (Alerts.watching) runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else Alerts.renew(this@App, i) }
+        }
+        Push.onName = hub::named
+        Push.onWord = { hub.load() }
+        hub.scope.launch { hub.family.collect { f -> Push.start(this@App, f?.push) } }
         Alerts.channels(Lang.wrap(this))
     }
 }
@@ -80,20 +99,36 @@ class MainActivity : ComponentActivity() {
     }
     override fun onStart() {
         super.onStart()
+        gate.back()
         Alerts.watching = true
-        hub.hold()
-        hub.refresh(fresh = true)
+        hub.front = true
         Line.follow(this)
     }
     override fun onStop() {
         Alerts.watching = false
-        hub.release()
+        hub.front = false
+        if (!isChangingConfigurations) gate.left(!getSystemService(PowerManager::class.java).isInteractive)
         super.onStop()
+    }
+    override fun onResume() {
+        super.onResume()
+        veil(false)
+    }
+    override fun onPause() {
+        veil(true)
+        super.onPause()
+    }
+
+    /** With the lock on, the list of open apps shows no picture of these pages. */
+    private fun veil(leaves: Boolean) {
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!gate.on)
+        else if (leaves && gate.on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 }
 
 /** The pages. The first four are the tabs of the bottom bar. */
-enum class P { Home, Report, Map, Settings, Add, Pair, Child, Limit, Sleep, Study, Apps, Web, Place, Log, Code, Account, People, Device }
+enum class P { Home, Report, Map, Settings, Add, Pair, Child, Limit, Sleep, Study, Apps, Shorts, Web, Place, Log, Code, Account, People, Device, Check, Gate, Updates }
 
 data class Route(val page: P, val child: String? = null)
 
@@ -141,18 +176,28 @@ class Work(private val hub: Hub, private val stage: Stage, private val words: Wo
         busy = key
         hub.scope.launch {
             try {
-                job()
-                if (done != null) stage.say(done)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: ApiError) {
-                stage.say(words.error(e.code))
-            } catch (e: Exception) {
-                android.util.Log.w("Familya", e)
-                stage.say(words.error("server"))
+                careful(done, job)
             } finally {
                 busy = null
             }
+        }
+    }
+
+    /** What it does is on the screen already, so no button waits for it. Only trouble is told. */
+    fun beside(job: suspend () -> Unit) {
+        hub.scope.launch { careful(null, job) }
+    }
+    private suspend fun careful(done: String?, job: suspend () -> Unit) {
+        try {
+            job()
+            if (done != null) stage.say(done)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiError) {
+            stage.say(words.error(e.code))
+        } catch (e: Exception) {
+            android.util.Log.w("Familya", e)
+            stage.say(words.error("server"))
         }
     }
 }
@@ -184,30 +229,42 @@ fun SupervisorApp(hub: Hub, page: String? = null, nav: Nav = rememberSaveable(sa
     val words = remember(c) { Words(c) }
     val signedIn by hub.signedIn.collectAsStateWithLifecycle()
     val family by hub.family.collectAsStateWithLifecycle()
-    LaunchedEffect(page) {
-        if (page == null) return@LaunchedEffect
-        if (page.startsWith("child/")) {
-            nav.tab(P.Home)
-            nav.go(P.Child, page.substringAfter('/'))
-        } else nav.tab(P.Home)
+    val gate = remember { c.gate }
+    val closed = signedIn && gate.shut
+    val work = remember(hub, stage, words) { Work(hub, stage, words) }
+    LaunchedEffect(page, closed) {
+        // what a notification leads to waits until the app is open
+        if (page == null || closed) return@LaunchedEffect
+        nav.tab(P.Home)
+        val id = page.substringAfter('/')
+        if (page.startsWith("child/")) nav.go(P.Child, id)
+        if (page.startsWith("yes/")) work.beside { hub.call("answer") { put("request", id); put("ok", true) } }
         onPage()
     }
-    LaunchedEffect(signedIn) { if (!signedIn) nav.tab(P.Home) }
+    LaunchedEffect(signedIn) {
+        if (signedIn) return@LaunchedEffect
+        nav.tab(P.Home)
+        gate.clear()
+    }
     CompositionLocalProvider(LocalHub provides hub, LocalNav provides nav, LocalStage provides stage, LocalWords provides words) {
         Look(Orange) {
             Box(Modifier.fillMaxSize().background(Orange.tint)) {
-                if (!signedIn) Door()
-                else {
-                    BackHandler(nav.stack.size > 1) { nav.back() }
-                    val keep = rememberSaveableStateHolder()
-                    AnimatedContent(nav.top, transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(90)) }, label = "page") { r ->
-                        keep.SaveableStateProvider("${r.page}/${r.child}") {
-                            val f = family
-                            if (f == null) Waiting() else Show(r, f)
+                // a closed app keeps its pages as they were, but shows nothing of them, not even to a screen reader
+                Box(Modifier.fillMaxSize().then(if (closed) Modifier.clearAndSetSemantics {}.drawWithContent {} else Modifier)) {
+                    if (!signedIn) Door()
+                    else {
+                        BackHandler(nav.stack.size > 1) { nav.back() }
+                        val keep = rememberSaveableStateHolder()
+                        AnimatedContent(nav.top, transitionSpec = { fadeIn(tween(140)) togetherWith fadeOut(tween(90)) }, label = "page") { r ->
+                            keep.SaveableStateProvider("${r.page}/${r.child}") {
+                                val f = family
+                                if (f == null) Waiting() else Show(r, f)
+                            }
                         }
                     }
+                    StageLayer(stage)
                 }
-                StageLayer(stage)
+                if (closed) GateCover(gate)
             }
         }
     }
@@ -230,6 +287,8 @@ private fun Show(r: Route, f: Family) {
         P.Add -> AddPage()
         P.Account -> AccountPage(f)
         P.People -> PeoplePage(f)
+        P.Gate -> GatePage()
+        P.Updates -> UpdatesPage(f)
         P.Log -> if (child == null) LogPage(f, null) else Look(hueOf(child.gender)) { LogPage(f, child) }
         else -> Look(hueOf(child!!.gender)) {
             when (r.page) {
@@ -239,9 +298,11 @@ private fun Show(r: Route, f: Family) {
                 P.Sleep -> SleepPage(child)
                 P.Study -> StudyPage(child)
                 P.Apps -> AppsPage(child)
+                P.Shorts -> ShortsPage(child)
                 P.Web -> WebPage(child)
                 P.Place -> PlacePage(f, child)
                 P.Code -> CodePage(child)
+                P.Check -> CheckPage(child)
                 else -> DevicePage(child)
             }
         }

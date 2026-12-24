@@ -43,19 +43,27 @@ import com.familya.core.Lang
 import com.familya.core.LocalStage
 import com.familya.core.Look
 import com.familya.core.Orange
+import com.familya.core.Push
+import com.familya.core.Renewal
 import com.familya.core.Sign
 import com.familya.core.Stage
 import com.familya.core.StageLayer
 import com.familya.core.Words
 import com.familya.core.hueOf
+import com.familya.core.json
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.jsonObject
 
 open class Kids : Application() {
     lateinit var device: Device
         private set
     lateinit var brain: Brain
+        private set
+    lateinit var fresh: Fresh
         private set
 
     /** Tests put their own server and their own phone here. */
@@ -66,13 +74,39 @@ open class Kids : Application() {
         device = phone()
         brain = Brain(this, device, caller)
         device.brain = brain
+        fresh = Fresh(this)
+        device.news = { fresh.word }
+        fresh.renewal.onAsk = { i -> if (MainActivity.open) runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else Notes.renew(this, i) }
+        fresh.renewal.onStep = {
+            if (fresh.renewal.step != Renewal.Step.Ask) Notes.drop(this, Notes.RENEW)
+            brain.hurry(true)
+        }
+        Push.onName = brain::named
+        Push.onWord = ::woken
         brain.tell = { a ->
             val (yes, text) = Notes.answer(Lang.wrap(this), a)
             if (Guard.me?.say(null, if (yes) Sign.Ok else Sign.Stop, text) != true) Notes.word(this, text)
         }
         Notes.channels(Lang.wrap(this))
         brain.scope.launch { brain.renewApps() }
+        brain.watchers += ::follow
+        follow()
         Keeper.follow(this)
+    }
+
+    /** What the server's last word asks of the app itself. */
+    private fun follow() {
+        Push.start(this, brain.kid?.push)
+        fresh.follow()
+    }
+
+    /** A message has come in, mostly while the phone slept. It may sleep again when this is done. */
+    private suspend fun woken(data: Map<String, String>) = withContext(Dispatchers.Main) {
+        if (!brain.paired) return@withContext
+        Keeper.follow(this@Kids)
+        data["order"]?.let { brain.word("lock", json.parseToJsonElement(it).jsonObject) }
+        brain.sync(true)
+        Keeper.look(this@Kids)
     }
 }
 val Context.kids: Kids get() = applicationContext as Kids

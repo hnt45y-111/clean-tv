@@ -1,5 +1,6 @@
 package com.familya.core
 
+import kotlinx.serialization.Serializable
 import java.nio.ByteBuffer
 import java.util.Base64
 import javax.crypto.Mac
@@ -27,6 +28,26 @@ object Code {
         val now = time / STEP
         return (now - 1..now + 1).firstOrNull { it > lastSlot && of(secret, it) == code }
     }
+}
+
+/** The mark under a message that only the family's own phones and the server can make. */
+object Seal {
+    fun of(secret: String, kind: String, words: String): String {
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(Base64.getUrlDecoder().decode(secret), "HmacSHA256"))
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal("$kind|$words".toByteArray()))
+    }
+}
+
+/**
+ * A supervisor's order to lock a child's phone or to open it. It goes straight from phone to phone and to the server at the same time.
+ * Whichever order has the latest [at] holds, in whatever way it came.
+ */
+@Serializable
+data class Order(val on: Boolean, val at: Ms, val by: String = "", val sig: String = "") {
+    private fun seal(child: String, secret: String) = Seal.of(secret, "lock", "$child|${if (on) 1 else 0}|$at|$by")
+    fun sealed(child: String, secret: String) = copy(sig = seal(child, secret))
+    fun genuine(child: String, secret: String) = secret.isNotEmpty() && sig == seal(child, secret)
 }
 
 /** Arabic digits as 0-9. */

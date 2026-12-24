@@ -72,5 +72,7 @@
     <string name="err_full">وصلت إلى العدد الأقصى.</string>
     <string name="err_missing">املأ الحقول المطلوبة.</string>
     <string name="err_owner">هذا الأمر لصاحب العائلة فقط.</string>
+    <string name="err_file">لم يصل الإصدار الجديد كاملاً. حاول مرة ثانية.</string>
+    <string name="err_install">لم يقبل الهاتف الإصدار الجديد. حاول مرة ثانية.</string>
     <string name="err_signin">انتهى الدخول من هذا الجهاز. ادخل مرة ثانية.</string>
 </resources>

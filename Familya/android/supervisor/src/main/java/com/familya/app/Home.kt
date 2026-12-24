@@ -49,10 +49,11 @@ fun Tabs(open: Int) {
 @Composable
 fun HomePage(f: Family) {
     val nav = LocalNav.current
-    val now by rememberNow()
+    val now by rememberNow(if (f.children.any { it.late }) 1_000 else 10_000)
     Page(s(R.string.devices), action = { RoundBtn(Ico.Plus, s(R.string.add_child)) { nav.go(P.Add) } }, bar = { Tabs(0) }) {
         Offline()
         AllowNotices()
+        NewVersion(f)
         if (f.children.isEmpty()) NoChildren()
         for (k in f.children) ChildCard(f.zone, k, now)
         if (f.requests.isNotEmpty()) {
@@ -124,8 +125,12 @@ private fun NoChildren() {
 }
 
 /** What the child's phone does now, in one short line, with a sign when it is not free. */
-fun stateText(c: Context, w: Words, k: Child, v: Verdict): Pair<Sign?, String> = when {
+fun stateText(c: Context, w: Words, k: Child, v: Verdict, now: Long): Pair<Sign?, String> = when {
     k.phone == null -> Sign.Wait to c.getString(R.string.not_paired)
+    // an order counts only when the phone itself says that it follows it
+    k.late -> Sign.Wait to c.getString(
+        if (now - k.want.lock < Hub.PATIENCE) (if (k.lock != null) R.string.st_locking else R.string.st_opening) else if (k.lock != null) R.string.st_locks_later else R.string.st_opens_later,
+    )
     v.mode == Mode.LOCK -> Sign.Stop to c.getString(R.string.st_locked)
     k.status?.off?.contains("reader") == true -> Sign.Stop to c.getString(R.string.st_unprotected)
     v.mode == Mode.SLEEP -> Sign.Stop to c.getString(R.string.st_sleep)
@@ -144,7 +149,7 @@ fun ChildCard(zone: ZoneId, k: Child, now: Long) {
     val work = rememberWork()
     val hue = hueOf(k.gender)
     val v = remember(k, now, zone) { k.verdict(zone, now) }
-    val (sign, text) = stateText(LocalContext.current, words, k, v)
+    val (sign, text) = stateText(LocalContext.current, words, k, v, now)
     Look(hue) {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.mm)).background(Tone.white).tap { nav.go(if (k.phone == null) P.Pair else P.Child, k.id) }.padding(2.mm), Arrangement.spacedBy(3.mm)) {
             Box(Modifier.size(20.mm, 28.mm).background(hue.tint, RoundedCornerShape(2.mm)), Alignment.BottomCenter) { Figure(24.36f, hue.deep, hue.empty, if (k.phone == null) 0f else v.level) }
@@ -169,9 +174,8 @@ fun ChildCard(zone: ZoneId, k: Child, now: Long) {
 @Composable
 fun LockButton(k: Child, modifier: Modifier, height: Float, work: Work, hub: Hub, stage: Stage) {
     val locked = k.lock != null
-    Btn(s(if (locked) R.string.unlock else R.string.lock), modifier, if (locked) Ico.Check else Ico.Lock, height = height, busy = work.busy == "lock") {
-        if (locked) work.run("lock") { hub.call("lock") { put("child", k.id); put("on", false) } }
-        else stage.show { AskLock(k) }
+    Btn(s(if (locked) R.string.unlock else R.string.lock), modifier, if (locked) Ico.Check else Ico.Lock, height = height) {
+        if (locked) work.beside { hub.lock(k.id, false) } else stage.show { AskLock(k) }
     }
 }
 
@@ -182,7 +186,7 @@ private fun ColumnScope.AskLock(k: Child) {
     val work = rememberWork()
     Txt(s(R.string.lock_now, LocalWords.current.name(k.name)), Letter.Title, align = TextAlign.Center, modifier = Modifier.padding(bottom = 3.mm))
     Pair2(
-        { Btn(s(R.string.lock), it, Ico.Lock, busy = work.busy != null) { work.run { hub.call("lock") { put("child", k.id); put("on", true) }; stage.hide() } } },
+        { Btn(s(R.string.lock), it, Ico.Lock) { work.beside { hub.lock(k.id, true) }; stage.hide() } },
         { Btn(s(R.string.back), it, kind = Kind.Soft) { stage.hide() } },
     )
 }

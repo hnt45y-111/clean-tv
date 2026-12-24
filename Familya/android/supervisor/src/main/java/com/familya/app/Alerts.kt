@@ -96,7 +96,7 @@ object Alerts {
             NotificationCompat.Builder(c, ASK).setSmallIcon(R.drawable.ic_note).setColor(hueOf(k.gender).deep.toArgb()).setContentTitle(title).setContentText(note)
                 .setGroup(r.id) // on its own: the system would put it behind another line of this app, and its buttons with it
                 .setWhen(r.at).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_MESSAGE).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(c, "home"))
-                .addAction(0, c.getString(R.string.allow), answer(true)).addAction(0, c.getString(R.string.deny), answer(false)).build(),
+                .addAction(0, c.getString(R.string.allow), if (c.gate.on) open(c, "yes/${r.id}") else answer(true)).addAction(0, c.getString(R.string.deny), answer(false)).build(),
         )
     }
     private fun warn(c: Context, w: Words, f: Family, e: Event) {
@@ -109,13 +109,21 @@ object Alerts {
             )
             return
         }
-        val loud = e.kind == "off" || e.kind == "clock" || (e.kind == "unpaired" && e.text("how") == "phone")
+        val loud = e.kind == "off" || e.kind == "clock" || (e.kind == "guard" && e.text("what") == "remove") || (e.kind == "unpaired" && e.text("how") == "phone")
         if (!loud) return
         post(
             c, "event-${e.id}",
             NotificationCompat.Builder(c, WARN).setSmallIcon(R.drawable.ic_note).setColor(hueOf(k.gender).deep.toArgb()).setContentTitle(c.getString(R.string.warn_title, w.name(k.name))).setContentText(eventText(c, w, e).first)
                 .setStyle(NotificationCompat.BigTextStyle()).setWhen(e.at).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(open(c, "child/${k.id}")).build(),
         )
+    }
+
+    /** Android wants a yes for the new version, and the app was left meanwhile. */
+    fun renew(base: Context, ask: Intent) {
+        val c = Lang.wrap(base)
+        if (!allowed(c)) return
+        val go = PendingIntent.getActivity(c, 9, ask, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        post(c, "renew", NotificationCompat.Builder(c, ASK).setSmallIcon(R.drawable.ic_note).setColor(Orange.deep.toArgb()).setContentTitle(c.getString(R.string.update_there)).setContentText(c.getString(R.string.update_tap)).setAutoCancel(true).setPriority(NotificationCompat.PRIORITY_HIGH).setContentIntent(go).build())
     }
     fun clear(c: Context) {
         NotificationManagerCompat.from(c).cancelAll()

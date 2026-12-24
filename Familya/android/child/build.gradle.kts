@@ -14,8 +14,10 @@ android {
         applicationId = "com.familya.kids"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        // the tests build a version that is newer than every other one
+        val test = providers.gradleProperty("build").orNull
+        versionCode = test?.toInt() ?: 4
+        versionName = test ?: "1.1"
     }
     // the key is not part of this repository: a file outside of it, named by FAMILYA_KEY, holds storeFile and storePassword
     val key = System.getenv("FAMILYA_KEY")?.let(::file)?.takeIf { it.exists() }?.let { f -> Properties().apply { f.inputStream().use(::load) } }
@@ -53,4 +55,5 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.compose.test)
     testImplementation(libs.test.core)
+    testImplementation(libs.okhttp.server)
 }

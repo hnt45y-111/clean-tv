@@ -40,8 +40,10 @@ import java.util.ArrayDeque
 import java.util.concurrent.Executors
 
 /**
- * Knows which app is open, covers what must be closed, and counts the time. It looks at the names of the open windows only. The one place
- * whose text it reads is the phone's own settings, to find the pages that would switch the protection off.
+ * Knows which app is open, covers what must be closed, and counts the time. It looks at the names of the open windows only, with three exceptions:
+ * it reads the phone's own settings, to find the pages that would switch the protection off; it asks the home screen for this app's own name, to
+ * notice that the app is about to be removed; and where short videos are closed it asks YouTube and the browsers whether one is on the screen.
+ * Nothing of that is kept.
  */
 class Guard : AccessibilityService() {
     private val main = Handler(Looper.getMainLooper())
@@ -116,7 +118,7 @@ class Guard : AccessibilityService() {
             last = t
             if (!device.awake) return
             look(dt)
-            main.postDelayed(this, if (inSettings) 350 else 1_000)
+            main.postDelayed(this, pace)
         }
     }
 
@@ -243,13 +245,18 @@ class Guard : AccessibilityService() {
         val v = brain.verdict()
         val guarded = keys.isKeyguardLocked
         val watch = watch.takeIf { brain.kid?.policy?.guard == true && !brain.inside }
-        val settings = if (watch == null) emptyList() else list.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && owners[it.id] in watch.pages }
-        inSettings = settings.isNotEmpty()
+        fun apps(which: (String) -> Boolean) = list.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && owners[it.id]?.let(which) == true }
+        val settings = if (watch == null) emptyList() else apps { it in watch.pages }
+        val homes = if (watch == null) emptyList() else apps { it in device.home && it !in watch.pages }
+        val videos = if (!clips || cover != null || guarded) emptyList() else apps { it in Shorts.APPS || it in device.browsers }.filterNot { it.isInPictureInPictureMode }
+        pace = if (settings.isNotEmpty()) 350 else if (homes.isNotEmpty() || videos.isNotEmpty()) 500 else 1_000
         // while the supervisor's section is open the phone's settings are open too, whatever else holds
         val free = if (brain.inside) device.lifeline + (this.watch?.pages ?: emptySet()) else device.lifeline
         val scene = Scene(seen, v, brain.lists(), brain.apps.keys, free, device.home, calling, guarded, led)
 
         settings.forEach { read(it, watch!!) }
+        homes.forEach { ask(it, watch!!) }
+        videos.forEach { clip(it) }
         if (leaving && list.none { it.id == bad }) left()
         val next = scene.cover(cover.takeIf { it != Cover.Page })
         // the message about a closed page stays until it was read, or until its buttons have led to the supervisor's section or to a call
@@ -403,13 +410,16 @@ class Guard : AccessibilityService() {
 
     // ---- the phone's settings ----------------------------------------------------------------------------------------
     private var watch: Watch? = null
-    private var inSettings = false
+
+    /** How soon the next look comes when nothing happens. */
+    private var pace = 1_000L
+    private val guarding get() = !brain.inside && brain.keep.ready && brain.kid?.policy?.guard == true
 
     /** A closed page is still open behind the cover; the cover must not take the keys that lead out of it. */
     private var leaving = false
     private var tries = 0
     private var backAt = 0L
-    private var notedAt = 0L
+    private val noted = HashMap<Boolean, Long>()
     private val reading = HashMap<Int, Long>()
 
     private fun read(w: AccessibilityWindowInfo, watch: Watch) {
@@ -418,17 +428,38 @@ class Guard : AccessibilityService() {
         val web = brain.kid?.policy?.web?.on == true
         // the name of the page is often enough, and it is known at once
         if (watch.forbids(Leaf(pkg, cls, listOfNotNull(w.title?.toString())), web)) return leave(w.id)
+        beside(w, { leaf(w, pkg, cls) }) { leaf ->
+            if (this.watch !== watch || !guarding) return@beside
+            if (watch.forbids(leaf, web)) leave(w.id) else if (leaf.whole && leaving && bad == w.id) left()
+        }
+    }
+
+    /** Looks into a window on another thread, one look at a time, and goes on with what it [found]. A window that does not answer changes nothing. */
+    private fun <T : Any> beside(w: AccessibilityWindowInfo, look: () -> T?, found: (T) -> Unit) {
         val t = SystemClock.elapsedRealtime()
         if (reading[w.id].let { it != null && t - it < 3_000 }) return
         reading[w.id] = t
         pages.execute {
-            val leaf = runCatching { leaf(w, pkg, cls) }.getOrNull()
+            val r = runCatching(look).getOrNull()
             main.post {
                 if (reading[w.id] == t) reading.remove(w.id)
-                if (leaf == null || this.watch !== watch || brain.inside || !brain.keep.ready || brain.kid?.policy?.guard != true) return@post
-                if (watch.forbids(leaf, web)) leave(w.id) else if (leaf.whole && leaving && bad == w.id) left()
+                if (r != null) found(r)
             }
         }
+    }
+
+    /** On some phones the home screen itself asks whether an app shall be removed, without a page of the system. */
+    private fun ask(w: AccessibilityWindowInfo, watch: Watch) = beside(w, { removing(w, watch) }) { yes ->
+        if (this.watch !== watch || !guarding) return@beside
+        if (yes) leave(w.id, true) else if (leaving && bad == w.id) left()
+    }
+    private fun removing(w: AccessibilityWindowInfo, watch: Watch): Boolean? {
+        val root = w.root ?: return null
+        val lines = watch.names.flatMap { root.findAccessibilityNodeInfosByText(it).orEmpty() }.map { n ->
+            // an icon can be held to move it, a question cannot
+            Named("${n.text ?: ""} ${n.contentDescription ?: ""}", generateSequence(n) { it.parent }.take(4).none { it.isLongClickable })
+        }
+        return watch.removes(lines, lines.any { it.loose } && Watch.UNINSTALL.any { root.findAccessibilityNodeInfosByText(it).orEmpty().isNotEmpty() })
     }
     private fun leaf(w: AccessibilityWindowInfo, pkg: String, cls: String): Leaf? {
         val root = w.root ?: return null
@@ -451,7 +482,7 @@ class Guard : AccessibilityService() {
     private fun AccessibilityNodeInfo.paneTitle(): String? = if (Build.VERSION.SDK_INT >= 28) paneTitle?.toString() else null
 
     private var bad = -1
-    private fun leave(window: Int) {
+    private fun leave(window: Int, home: Boolean = false) {
         val t = SystemClock.elapsedRealtime()
         if (cover != Cover.Page || !leaving) {
             leaving = true
@@ -462,19 +493,20 @@ class Guard : AccessibilityService() {
             }
             put(Cover.Page)
             pane.full(false)
-            if (t - notedAt > 10 * 60_000 || notedAt == 0L) {
-                notedAt = t
-                brain.note("guard")
+            if (noted[home].let { it == null || t - it > 10 * 60_000 }) {
+                noted[home] = t
+                brain.note("guard") { if (home) put("what", "remove") }
                 brain.hurry(true)
             }
         }
         bad = window
         if (t - backAt < 700) return
         backAt = t
-        when (tries++) {
-            0, 1, 2 -> performGlobalAction(GLOBAL_ACTION_BACK)
+        val n = tries++
+        when {
+            n < (if (home) 2 else 3) -> performGlobalAction(GLOBAL_ACTION_BACK)
             // the page came back every time: the settings start again from their first page
-            3 -> launch(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            n == 3 && !home -> launch(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK))
             else -> press()
         }
         main.postDelayed({ look() }, 750)
@@ -485,6 +517,22 @@ class Guard : AccessibilityService() {
         leaving = false
         bad = -1
         if (cover == Cover.Page) pane.full(true)
+    }
+
+    // ---- short videos ------------------------------------------------------------------------------------------------
+    private val clips get() = !brain.inside && brain.keep.ready && brain.kid?.policy?.shorts?.contains("yt") == true
+    private var outs = 0
+    private var outAt = 0L
+    private fun clip(w: AccessibilityWindowInfo) = beside(w, { w.root?.let { Shorts.playing(owners[w.id] ?: "", it, Rect().also(w::getBoundsInScreen)) } }) { if (it && clips && cover == null) out(w) }
+
+    /** One step back leads to the page before, and the app stays open. When that does not help, it leads home. */
+    private fun out(w: AccessibilityWindowInfo) {
+        val t = SystemClock.elapsedRealtime()
+        if (t - outAt < 900) return
+        if (t - outAt > 5_000) outs = 0
+        outAt = t
+        if (outs++ < 2 && w.isFocused) performGlobalAction(GLOBAL_ACTION_BACK) else press()
+        if (outs == 1) say(null, Sign.Stop, Lang.wrap(this).getString(R.string.no_shorts))
     }
 
     // ---- short words above the open app -------------------------------------------------------------------------------

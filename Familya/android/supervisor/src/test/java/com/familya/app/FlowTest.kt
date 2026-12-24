@@ -81,6 +81,44 @@ class FlowTest : Shots<MainActivity>(MainActivity::class.java) {
         assertEquals("false", sent("lock").text("on"))
     }
 
+    @Test fun aLockCountsWhenThePhoneSaysSo() {
+        val kid = app.fake.children[0]
+        kid.follows = 0
+        start()
+        tap("قفل")
+        tap("قفل", last = true)
+        sees("يُقفل الآن")
+        val first = sent("lock").text("at")!!.toLong()
+        assertTrue("$first", kotlin.math.abs(first - app.hub.now()) < 5_000)
+        // the phone has no connection
+        app.fake.now += 13_000
+        app.hub.refresh()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_100)
+        sees("يُقفل عند اتصال الهاتف")
+        kid.follows = kid.ordered
+        app.hub.refresh()
+        rule.waitForIdle()
+        sees("الجهاز مقفل")
+        tap("فتح")
+        sees("يُفتح الآن")
+        assertTrue("every order is later than the one before", sent("lock").text("at")!!.toLong() > first)
+    }
+
+    @Test fun anOrderThatDoesNotGetThroughIsTakenBack() {
+        app.fake.children[0].follows = 0
+        start()
+        tap("قفل")
+        app.fake.trouble = "net"
+        tap("قفل", last = true)
+        sees("يُقفل الآن")
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+        rule.waitForIdle()
+        sees("لا يوجد اتصال بالإنترنت")
+        assertEquals("the same order is tried twice", 1, app.fake.calls.filter { it.first == "lock" }.also { assertEquals(2, it.size) }.map { it.second.text("at") }.distinct().size)
+        gone("يُقفل الآن")
+    }
+
     @Test fun savesRules() {
         start()
         tap("يوسف")

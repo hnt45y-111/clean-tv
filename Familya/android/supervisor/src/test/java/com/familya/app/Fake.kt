@@ -39,7 +39,22 @@ class Fake : Caller {
     var requests = listOf("r1")
     var trouble: String? = null
 
-    class Kid(val id: String, var name: String, val gender: String, var used: Int?, var policy: Rules = Rules(), var lock: Boolean = false, var off: List<String> = emptyList(), var phoneAge: Long = 86_400_000)
+    class Kid(val id: String, var name: String, val gender: String, var used: Int?, var policy: Rules = Rules(), var lock: Boolean = false, var off: List<String> = emptyList(), var phoneAge: Long = 86_400_000) {
+        /** The last order the server knows, and the last one the phone says it follows (null: an older app that does not say it). */
+        var ordered = 0L
+        var follows: Long? = null
+
+        /** The number of its version, its rights, and what it says about a new version. */
+        var build: Int? = 4
+        var rights = mapOf("reader" to "on", "admin" to "on", "web" to "on", "note" to "on", "battery" to "on", "install" to "on")
+        var update: String? = null
+        var wanted = 0
+        var heard: Long? = null
+    }
+
+    /** The newest versions, as code and name. */
+    var newest: Pair<Int, String>? = null
+    var newestKids: Pair<Int, String>? = null
 
     fun at(h: Int, m: Int, back: Int = 0): Long = ZonedDateTime.of(today.minusDays(back.toLong()), java.time.LocalTime.of(h, m), zone).toInstant().toEpochMilli()
 
@@ -78,13 +93,19 @@ class Fake : Caller {
             }
             "log" -> buildJsonObject { putJsonArray("events") { if (text("before") == null) events().forEach(::add) } }
             "recovery" -> buildJsonObject { put("recovery", "N4WX-8JPC-3VTE") }
-            "password", "logout", "account-delete" -> buildJsonObject { put("ok", true) }
+            "password", "logout", "account-delete", "prove", "push" -> buildJsonObject { put("ok", true) }
+            "check" -> buildJsonObject { put("at", now) }
+            "update" -> buildJsonObject { put("code", newest!!.first); put("name", newest!!.second); put("size", 7); put("sha", "00"); put("url", "http://127.0.0.1:1/app.apk") }
             else -> {
                 when (action) {
-                    "lock" -> kid!!.lock = text("on") == "true"
+                    "lock" -> {
+                        kid!!.lock = text("on") == "true"
+                        kid.ordered = text("at")!!.toLong()
+                    }
                     "rules" -> kid!!.policy = json.decodeFromJsonElement(body.getValue("policy"))
                     "answer" -> requests = requests - text("request")!!
                     "child-remove" -> children = children - kid!!
+                    "child-update" -> kid!!.wanted = newestKids!!.first
                     "child-add" -> children = children + Kid("k3", text("name")!!, text("gender")!!, null)
                 }
                 buildJsonObject { put("ok", true); if (action == "child-add") put("child", "k3"); put("state", state()) }
@@ -100,12 +121,13 @@ class Fake : Caller {
         if (k.lock) putJsonObject("lock") { put("at", now); put("by", "سارة") }
         put("secret", "c2VjcmV0LW9mLWEtdGVzdA")
         k.used?.let { used ->
-            putJsonObject("status") { put("day", today.toString()); put("used", used * 60); put("battery", if (k.id == "k1") 64 else 88); put("screen", k.id == "k1"); putJsonArray("off") { k.off.forEach(::add) } }
-            put("statusAt", now - if (k.id == "k1") 40_000 else 11 * 60_000)
-            putJsonObject("phone") { put("model", if (k.id == "k1") "Galaxy A15" else "Redmi 12"); put("android", "14"); put("app", "1.0"); put("since", now - k.phoneAge); put("seen", now) }
+            putJsonObject("status") { put("day", today.toString()); put("used", used * 60); put("battery", if (k.id == "k1") 64 else 88); put("screen", k.id == "k1"); k.follows?.let { put("lock", it) }; k.build?.let { put("build", it) }; k.update?.let { put("update", it) }; if (k.build != null) putJsonObject("rights") { k.rights.forEach { (r, state) -> put(r, state) } }; putJsonArray("off") { k.off.forEach(::add) } }
+            put("statusAt", k.heard ?: (now - if (k.id == "k1") 40_000 else 11 * 60_000))
+            putJsonObject("phone") { put("model", if (k.id == "k1") "Galaxy A15" else "Redmi 12"); put("android", "14"); put("app", if (k.build == null) "1.0.2" else "1.1"); put("since", now - k.phoneAge); put("seen", now) }
             putJsonObject("place") { put("at", at(18, 5)); put("lat", if (k.id == "k1") 33.3128 else 33.3249); put("lon", if (k.id == "k1") 44.3615 else 44.3702); put("acc", 18) }
         }
         putJsonArray("grants") {}
+        putJsonObject("want") { put("lock", k.ordered); put("update", k.wanted) }
     }
     private fun state() = buildJsonObject {
         put("now", now)
@@ -122,6 +144,10 @@ class Fake : Caller {
         }
         putJsonArray("events") {}
         put("last", 40)
+        putJsonObject("release") {
+            newest?.let { (code, name) -> putJsonObject("app") { put("code", code); put("name", name) } }
+            newestKids?.let { (code, name) -> putJsonObject("kids") { put("code", code); put("name", name) } }
+        }
     }
     private fun events() = listOf(
         ev(40, "k2", 1, "ask") { put("ask", "time"); put("min", 15) },

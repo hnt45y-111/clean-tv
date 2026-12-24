@@ -2,6 +2,7 @@ package com.familya.e2e
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiObject2
 import com.familya.core.Limit
 import com.familya.core.Sleep
 import com.familya.core.Study
@@ -9,6 +10,7 @@ import com.familya.core.Web
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -153,6 +155,14 @@ class KidTest {
         nap(800)
         shot("battery-question")
         tap(id("button1"))
+        step("يصل الإصدار الجديد من هاتف", "a new version can come straight")
+        shot("step-updates")
+        tap(t("فتح", "Open"))
+        nap(1500)
+        shot("updates-page")
+        tap(By.checkable(true))
+        nap(1200)
+        ours()
         see(t("الحماية كاملة", "Protection is complete"), 12_000)
         shot("steps-done")
         tap(t("إنهاء", "Finish"))
@@ -173,6 +183,8 @@ class KidTest {
         if ("$KIDS/" !in ui.executeShellCommand("dumpsys device_policy")) sh("dpm set-active-admin $KIDS/.Admin")
         sh("appops set $KIDS ACTIVATE_VPN allow")
         sh("dumpsys deviceidle whitelist +$KIDS")
+        sh("appops set $KIDS REQUEST_INSTALL_PACKAGES allow")
+        nap(1500)
         launch(KIDS)
         nap(4000)
         find(t("إنهاء", "Finish"))?.click()
@@ -180,6 +192,7 @@ class KidTest {
         home()
         until("everything works, says the server", 40_000) { Parent.off?.isEmpty() == true }
         note("phone: ${Parent.kid["phone"]} status: ${Parent.status}")
+        assertEquals("the supervisor can look at every right", listOf("admin", "battery", "install", "note", "place", "reader", "web").associateWith { "on" }, Parent.status["rights"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content }.toSortedMap())
         // it changes when the page is left, or with the next round of the service
         until("the icon is blue now", 30_000) { sh("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $KIDS").lines().last().endsWith(".Boy") }
         sh("cmd statusbar expand-notifications")
@@ -563,6 +576,174 @@ class KidTest {
         } finally {
             sh("pm enable $dialer")
         }
+    }
+
+    /** The supervisor's app speaks to the phone directly; the server only hears of it at the same time. */
+    @Test fun t26_straightToThePhone() {
+        fun order(on: Boolean): Long {
+            var at: Long? = null
+            until("the line is open", 10_000) { Parent.order(on).also { at = it } != null }
+            return at!!
+        }
+        Parent.join()
+        try {
+            val one = order(true)
+            val ms = covered(locked, 5_000)
+            until("the phone says that it follows", 3_000) { Parent.followed == one }
+            assertTrue("without the server it is there at once: $ms ms", ms < 2_500)
+            holds("a server that has not heard of it does not open the phone", 4_000) { cover()?.says(locked) == true }
+            Parent.tell(true, one)
+            holds("nor does its own word change anything", 2_000) { cover()?.says(locked) == true }
+            val two = order(false)
+            free(3_000)
+            Parent.tell(false, two)
+            // an order from before arrives late
+            Parent.order(true, one)
+            holds("an old order does nothing", 3_000) { cover() == null }
+            // the phone lies there with a dark screen
+            ui.sleep()
+            nap(2_500)
+            val three = order(true)
+            until("it hears it in the dark too", 10_000) { Parent.followed == three }
+            ui.wakeUp()
+            sh("wm dismiss-keyguard")
+            covered(locked, 2_500)
+            Parent.tell(true, three)
+            Parent.tell(false, order(false))
+            free(5_000)
+        } finally {
+            Parent.leave()
+        }
+    }
+
+    private fun shorts(on: Boolean) {
+        Parent.rules { copy(approve = false, shorts = if (on) listOf("yt") else emptyList()) }
+        nap(2_500)
+    }
+    private val noShorts = t("شورتس ممنوعة", "Shorts are blocked")
+
+    /** The row on the first page and the long videos stay; the page that plays the short ones goes. */
+    @Test fun t27_shorts() {
+        shorts(false)
+        put("tube")
+        launch(TUBE)
+        see("LONG VIDEOS")
+        tap("Shorts")
+        see("SHORT VIDEO")
+        holds("without the rule it plays", 3_000) { has(By.text("SHORT VIDEO")) && overs().isEmpty() }
+        shorts(true)
+        until("with the rule it ends", 5_000) { has(By.text("LONG VIDEOS")) }
+        nap(6_000)
+        holds("the first page stays with its row of short videos", 4_000) { has(By.text("LONG VIDEOS")) && overs().isEmpty() }
+        tap("Shorts")
+        until("the short video is gone", 4_000) { has(By.text("LONG VIDEOS")) && !has(By.text("SHORT VIDEO")) }
+        banner(noShorts, 2_000)
+        shot("shorts")
+        assertTrue("the app itself stays open: ${top()}", top().startsWith(TUBE))
+        nap(6_000)
+        tap("OTHER NAMES")
+        until("the chosen tab is enough", 4_000) { has(By.text("LONG VIDEOS")) && !has(By.text("NEW PLAYER")) }
+        launch(KIDS)
+        tap(By.desc(t("قواعد اليوم", "Today's rules")))
+        see(part("Shorts").let { if (arabic) part("شورتس") else it }, 6_000)
+        shot("shorts-rule")
+        home()
+        sh("pm uninstall $TUBE")
+    }
+
+    @Test fun t28_shortsInABrowser() {
+        shorts(true)
+        put("web")
+        launch(WEB)
+        see(part("example.com"))
+        tap("LONG")
+        holds("a long video stays", 3_000) { has(part("watch?v=")) && overs().isEmpty() }
+        tap("SHORT")
+        until("one page back", 5_000) { has(part("watch?v=")) }
+        banner(noShorts, 2_000)
+        shot("shorts-browser")
+        assertTrue("the browser stays open: ${top()}", top().startsWith(WEB))
+        home()
+        sh("pm uninstall $WEB")
+    }
+
+    /** Some makers' home screens ask by themselves whether an app shall go; no page of the system is seen then. */
+    @Test fun t29_removedFromTheHomeScreen() {
+        shorts(false)
+        val before = sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME").lines().last()
+        fun told() = Parent.events("guard").count { it["data"]?.jsonObject?.text("what") == "remove" }
+        put("home")
+        try {
+            sh("cmd package set-home-activity $DESK/com.familya.sample.Desk")
+            home()
+            see("DESK")
+            nap(22_000) // the app looks for another home screen every 20 seconds
+            for (i in 0..1) {
+                holds("the icon itself is no question", 2_000) { cover() == null }
+                val icon: UiObject2 = ui.findObjects(By.text(app))[i]
+                icon.longClick()
+                val ms = covered(page, 5_000)
+                note("asked for removal, closed after $ms ms")
+                nap(1_500)
+                shot("desk-$i")
+                tap(t("رجوع", "Back"))
+                free(4_000)
+                see("DESK")
+                assertFalse("the question is gone", has(By.text(java.util.regex.Pattern.compile("(?i)uninstall|إلغاء التثبيت"))))
+            }
+            until("the supervisor is told", 10_000) { told() > 0 }
+        } finally {
+            sh("cmd package set-home-activity $before")
+            home()
+            sh("pm uninstall $DESK")
+        }
+    }
+
+    /** YouTube and Chrome themselves change with every version, so this only writes down what is seen on this phone. */
+    @Test fun t2a_realOnes() {
+        val short = "https://www.youtube.com/shorts/J5o0XleYc1w"
+        shorts(false)
+        for (pkg in listOf("com.google.android.youtube", "com.android.chrome")) {
+            if ("package:$pkg" !in sh("pm list packages $pkg")) { note("REAL $pkg: not on this phone"); continue }
+            note("REAL $pkg ${ui.executeShellCommand("dumpsys package $pkg").lines().firstOrNull { "versionName=" in it }?.trim()}")
+            fun watch(name: String) {
+                sh("am start -a android.intent.action.VIEW -d $short $pkg")
+                val out = soon(18_000) { line(noShorts) }
+                note("REAL $pkg $name: led out: $out, now ${top()}")
+                runCatching { note("REAL parts: " + ui.findObjects(By.res(java.util.regex.Pattern.compile(".*:id/.*(reel|short|url_bar).*"))).take(12).joinToString { "${it.resourceName.substringAfter('/')} ${it.visibleBounds.toShortString()} ${it.text ?: ""}" }) }
+                shot("real-${pkg.substringAfterLast('.')}-$name")
+                home()
+            }
+            watch("open")
+            shorts(true)
+            watch("closed")
+            shorts(false)
+        }
+    }
+
+    /** A new version comes from the supervisor's phone. Up to Android 11 the phone asks whoever holds it. */
+    @Test fun t2b_newVersion() {
+        val before = version(KIDS)
+        Parent.newVersion()
+        if (sdk < 31) {
+            until("the phone asks", 90_000) { Parent.status.text("update") == "ask" }
+            sh("cmd statusbar expand-notifications")
+            nap(1_200)
+            shot("new-version")
+            tap(part(t("إصدار جديد من فاميليا", "New version of Familya")))
+            nap(1_500)
+            shot("new-version-question")
+            tap(id("ok_button", "button1"))
+        }
+        until("the new version is there", 120_000) { version(KIDS) == "99" }
+        until("and it works", 90_000) { nap(700); Parent.status.text("build") == "99" && Parent.off?.isEmpty() == true }
+        note("from version $before to ${version(KIDS)}")
+        assertEquals("nothing more to do", null, Parent.status.text("update"))
+        Parent.lock(true)
+        covered(locked, 10_000)
+        Parent.lock(false)
+        free(8_000)
+        sh("cmd statusbar collapse")
     }
 
     @Test fun t30_otherPages() {

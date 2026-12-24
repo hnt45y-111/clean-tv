@@ -3,7 +3,7 @@
     <string name="app_name">Familya</string>
     <string name="app_new">Familya Child</string>
     <string name="guard_short">Screen time and phone protection</string>
-    <string name="guard_about">Knows which app is open, to count screen time, close blocked apps and protect the settings pages that would stop the protection. It does not read messages or anything typed.</string>
+    <string name="guard_about">Knows which app is open, to count screen time, close blocked apps and protect the pages that would stop the protection or remove the app. If the supervisor blocks YouTube Shorts, it also knows when they are opened in YouTube or in a browser. It does not read messages or anything typed.</string>
     <string name="admin_about">Keeps the app from being removed, and locks the screen if the protection is stopped.</string>
     <string name="admin_off">Removal protection stops and the supervisor is alerted.</string>
     <string name="ch_time">Time left</string>
@@ -16,6 +16,7 @@
     <string name="no_time">The supervisor did not add time.</string>
     <string name="got_app">%s is allowed now.</string>
     <string name="no_app">The supervisor did not allow %s.</string>
+    <string name="no_shorts">Shorts are blocked. The rest of YouTube is open.</string>
     <string name="new_app_waits">The new app waits for approval.</string>
     <string name="soon_limit">%s left today</string>
     <string name="soon_sleep">Bedtime in %s</string>
@@ -52,6 +53,7 @@
     <string name="open">Open</string>
     <string name="is_on">On</string>
     <string name="is_off">Off</string>
+    <string name="is_opened">Page opened</string>
     <string name="all_on">Protection is complete</string>
     <string name="finish">Finish</string>
     <string name="finish_early">Protection is incomplete. Finish now?</string>
@@ -80,10 +82,20 @@
     <string name="s_always">Allow all the time</string>
     <string name="s_place_switch">Location is switched off on this phone.</string>
     <string name="s_battery">Keeps the app running while the screen is off.</string>
+    <string name="s_battery_own">Keeps the app running while the screen is off. If a page with choices appears, choose “No restrictions”.</string>
+    <string name="s_saver">Battery saver</string>
+    <string name="s_saver_text">On the next page choose “No restrictions” so the phone does not stop it.</string>
     <string name="s_auto">Autostart</string>
     <string name="s_auto_text">Turn on %s in the next list so the phone does not stop it.</string>
     <string name="s_popups">Lock screen buttons</string>
     <string name="s_popups_text">In the other permissions, allow pop-up windows while running in the background. Without it the call button and the supervisor code do not open from the lock screen.</string>
+    <string name="s_install">Updates</string>
+    <string name="s_install_text">So a new version can come straight from the supervisor\'s phone. On the next page allow it for %s.</string>
+    <string name="renew">Update the app</string>
+    <string name="renew_to">Version %s is ready</string>
+    <string name="renewing">The new version is on its way: %d%%</string>
+    <string name="renew_title">New version of Familya</string>
+    <string name="renew_text">Tap to install it.</string>
     <string name="by_hand">Open %s from the home screen.</string>
     <string name="by_hand_any">Open it from the home screen.</string>
     <string name="asked_min">You asked for %s</string>
@@ -103,6 +115,8 @@
     <string name="no_bedtime">No bedtime today</string>
     <string name="new_apps">New apps</string>
     <string name="new_apps_t">Open after the supervisor approves.</string>
+    <string name="shorts">YouTube Shorts</string>
+    <string name="shorts_t">Blocked. The rest of YouTube is open.</string>
     <string name="web">Websites</string>
     <string name="web_t">Unsuitable sites are blocked.</string>
     <string name="version">Version %s</string>

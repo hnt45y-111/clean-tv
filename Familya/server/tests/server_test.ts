@@ -1,22 +1,52 @@
 // Runs the real function against a local PostgreSQL (DB_URL, schema.sql already applied) and a stand-in for the realtime service.
 // deno test -A tests/server_test.ts
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import postgres from "npm:postgres@3.4.7";
 
 const DB = Deno.env.get("DB_URL")!, PORT = 8791, HUB = 8792, URL_ = `http://127.0.0.1:${PORT}/familya/`;
 // deno-lint-ignore no-explicit-any
 type Any = any;
-const woken: string[] = [];
+const woken: { topic: string; payload: Any }[] = [], pushed: { fid: string; data: Any }[] = [];
+// the realtime service, the storage, and Google with its messages, all in one
 const hub = Deno.serve({ port: HUB, onListen() {} }, async (r) => {
-  const b = await r.json().catch(() => ({}));
-  for (const m of b.messages ?? []) {
-    assertEquals(m.payload, {});
-    woken.push(m.topic);
+  const path = new URL(r.url).pathname;
+  if (path === "/token") {
+    const jwt = new URLSearchParams(await r.text()).get("assertion")!, [head, body, sig] = jwt.split(".");
+    assert(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", google.publicKey, raw(sig), new TextEncoder().encode(`${head}.${body}`)), "the request to Google is signed");
+    return Response.json({ access_token: "google-token", expires_in: 3600 });
   }
+  if (path === "/v1/projects/test-project/messages:send") {
+    assertEquals(r.headers.get("authorization"), "Bearer google-token");
+    const { message: m } = await r.json();
+    if (m.fid.startsWith("gone")) return Response.json({ error: { status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] } }, { status: 404 });
+    pushed.push({ fid: m.fid, data: m.data });
+    return Response.json({ name: "x" });
+  }
+  if (path.startsWith("/storage/v1/object/")) {
+    assertEquals(r.headers.get("authorization"), "Bearer service-key");
+    await r.body?.cancel();
+    const file = path.replace("/storage/v1", "") + "?token=t";
+    return Response.json(path.includes("/upload/") ? { url: file } : { signedURL: file });
+  }
+  const b = await r.json().catch(() => ({}));
+  for (const m of b.messages ?? []) woken.push({ topic: m.topic, payload: m.payload });
   return new Response(null, { status: 202 });
 });
+const raw = (s: string) => Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+const google = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
+const pem = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey("pkcs8", google.privateKey)))).replace(/.{64}/g, "$&\n")}\n-----END PRIVATE KEY-----\n`;
+const client = (name: string) => ({ client_info: { mobilesdk_app_id: `1:42:android:${name}`, android_client_info: { package_name: `com.familya.${name}` } }, api_key: [{ current_key: "public-firebase-key" }] });
+// what an earlier run has left would be known to the server from its first moment
+const clean = postgres(DB, { max: 1, onnotice: () => {} });
+await clean`delete from familya_settings`;
+await clean.end();
 const server = new Deno.Command(Deno.execPath(), {
   args: ["run", "-A", "--no-lock", new URL("./serve.ts", import.meta.url).pathname],
-  env: { SUPABASE_DB_URL: DB, SUPABASE_URL: `http://127.0.0.1:${HUB}`, SUPABASE_ANON_KEY: "public-key", PORT: String(PORT) },
+  env: {
+    SUPABASE_DB_URL: DB, SUPABASE_URL: `http://127.0.0.1:${HUB}`, SUPABASE_ANON_KEY: "public-key", SUPABASE_SERVICE_ROLE_KEY: "service-key", PORT: String(PORT), FCM_URL: `http://127.0.0.1:${HUB}`,
+    FAMILYA_FCM: JSON.stringify({ project_id: "test-project", client_email: "x@test", private_key: pem, token_uri: `http://127.0.0.1:${HUB}/token` }),
+    FAMILYA_FIREBASE: JSON.stringify({ project_info: { project_number: "42", project_id: "test-project" }, client: [client("app"), client("kids")] }),
+  },
   stdout: "inherit",
   stderr: "inherit",
 }).spawn();
@@ -44,10 +74,15 @@ async function call(act: string, body: Any = {}, token = "", from = `${NET}.${ip
 const settle = () => new Promise((r) => setTimeout(r, 150));
 async function wakes(f: () => Promise<Any>) {
   await settle();
-  woken.length = 0;
+  woken.length = pushed.length = 0;
   const r = await f();
   await settle();
-  return { r, topics: [...woken] };
+  return { r, topics: woken.map((w) => w.topic), said: woken.map((w) => w.payload), pushed: [...pushed] };
+}
+/** The seal a phone expects under a message. */
+async function seal(secret: string, kind: string, words: string) {
+  const k = await crypto.subtle.importKey("raw", raw(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`${kind}|${words}`))))).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 const mail = () => `t${crypto.randomUUID().slice(0, 8)}@example.com`;
 const phone = { model: "Test phone", android: "14", app: "1.0" };
@@ -104,6 +139,7 @@ test("account: recovery code works once and signs the other phones out", async (
   assertEquals((await call("state", {}, r.token)).children.length, 1);
   assertEquals((await call("recover", { email: f.email, code: f.recovery, password: "password-3" })).error, "code");
   assertEquals((await call("recovery", { password: "password-9" }, r.token)).error, "wrong");
+  assertEquals([(await call("prove", { password: "password-9" }, r.token)).error, (await call("prove", { password: "password-2" }, r.token)).ok], ["wrong", true]);
   const again = await call("recovery", { password: "password-2" }, r.token);
   assertEquals((await call("recover", { email: f.email, code: r.recovery, password: "password-3" })).error, "code", "a new code replaces the old one");
   assert((await call("recover", { email: f.email, code: again.recovery, password: "password-3" })).token);
@@ -173,7 +209,7 @@ test("pairing: code works once, only for its child, a new phone replaces the old
 
 test("families cannot touch each other", async () => {
   const a = await family(), b = await family();
-  for (const [act, body] of Object.entries({ "child-edit": { name: "x" }, "child-remove": {}, "pair-code": {}, unpair: {}, lock: { on: true }, grant: { min: 5, id: crypto.randomUUID() }, locate: {}, places: {}, apps: {}, icons: { pkgs: [] }, "app-set": { pkg: "a.b", mode: "no", study: false }, report: {}, rules: { policy: a.state.policy } })) {
+  for (const [act, body] of Object.entries({ "child-edit": { name: "x" }, "child-remove": {}, "pair-code": {}, unpair: {}, lock: { on: true }, grant: { min: 5, id: crypto.randomUUID() }, locate: {}, places: {}, apps: {}, icons: { pkgs: [] }, "app-set": { pkg: "a.b", mode: "no", study: false }, report: {}, check: {}, rules: { policy: a.state.policy } })) {
     assertEquals((await call(act, { ...body, child: a.child }, b.admin)).http, 404, act);
   }
   await call("ask", { id: crypto.randomUUID(), kind: "time", min: 15 }, a.kid);
@@ -214,6 +250,96 @@ test("lock and unlock", async () => {
   await call("lock", { child: f.child, on: false }, f.admin);
   assertEquals((await call("sync", {}, f.kid)).lock, null);
   assertEquals((await call("log", {}, f.admin)).events.slice(0, 2).map((e: Any) => e.kind), ["unlock", "lock"]);
+});
+
+test("the phone gets its new state together with the message, sealed with its own secret", async () => {
+  const f = await family(), { said } = await wakes(() => call("grant", { child: f.child, min: 20, id: crypto.randomUUID() }, f.admin));
+  assertEquals(said[0].sig, await seal(f.state.secret, "state", said[0].state));
+  const s = JSON.parse(said[0].state);
+  assertEquals([s.id, s.grants[0].min, s.policy.approve, s.now >= f.state.now], [f.child, 20, true, true]);
+  assert(!said[0].state.includes(f.state.secret) && !said[0].state.includes(f.state.live.topic), "the secret does not travel with it");
+});
+
+test("the latest order to lock or open holds, whatever the way it came", async () => {
+  const f = await family(), at = Date.now() - 2000, lock = (on: boolean, at?: number) => call("lock", { child: f.child, on, at }, f.admin);
+  assertEquals((await call("state", {}, f.admin)).children[0].phone.topic, f.state.live.topic, "a supervisor's phone may speak to the child's phone directly");
+  assertEquals((await lock(true, at)).state.children[0].lock, { at, by: "المشرف" });
+  assertEquals((await call("sync", {}, f.kid)).want.lock, at);
+  assertEquals((await lock(false, at - 500)).state.children[0].lock?.at, at, "an order that was overtaken changes nothing");
+  assertEquals((await lock(false, at + 500)).state.children[0].lock, null);
+  assertEquals((await lock(true, at)).state.children[0].lock, null, "and it does not come back");
+  const strange = (await lock(true, at - 864e5)).state.children[0];
+  assert(Math.abs(strange.lock.at - Date.now()) < 5000 && strange.want.lock === strange.lock.at, "a clock that is far off is not believed");
+  // the phone opened it with the supervisor's code
+  const opened = await call("sync", { unlock: strange.lock.at + 10, status: { lock: strange.lock.at + 10 } }, f.kid);
+  assertEquals([opened.lock, opened.want.lock], [null, strange.lock.at + 10]);
+  assertEquals((await call("state", {}, f.admin)).children[0].status.lock, opened.want.lock);
+  assertEquals((await call("log", {}, f.admin)).events.filter((e: Any) => e.kind.endsWith("lock")).length, 3, "only real changes are written down");
+  // the phone got the order directly and was opened by code before the order reached the server
+  const g = await family(), then = Date.now() - 1000;
+  assertEquals((await call("sync", { unlock: then + 500 }, g.kid)).want.lock, then + 500);
+  assertEquals((await call("lock", { child: g.child, on: true, at: then }, g.admin)).state.children[0].lock, null);
+});
+
+test("sleeping phones are woken by Firebase", async () => {
+  const f = await family(), app = "admin-phone:" + "a".repeat(100), kid = "kid-phone:" + "k".repeat(100);
+  assertEquals([f.state.push, (await call("state", {}, f.admin)).push].map((p: Any) => [p.app, p.key, p.project, p.sender]), [["1:42:android:kids", "public-firebase-key", "test-project", "42"], ["1:42:android:app", "public-firebase-key", "test-project", "42"]]);
+  assertEquals((await call("push", { name: "<x>" }, f.admin)).error, "invalid");
+  assertEquals((await call("push", { name: app }, f.admin)).ok, true);
+  await call("sync", { phone: { ...phone, push: kid } }, f.kid);
+  const at = Date.now(), locked = (await wakes(() => call("lock", { child: f.child, on: true, at }, f.admin))).pushed;
+  assertEquals(locked.map((p) => p.fid), [kid]);
+  assertEquals(JSON.parse(locked[0].data.order), { on: true, at, by: "المشرف", sig: await seal(f.state.secret, "lock", `${f.child}|1|${at}|المشرف`) });
+  assertEquals((await wakes(() => call("ask", { id: crypto.randomUUID(), kind: "time", min: 15 }, f.kid))).pushed, [{ fid: app, data: { wake: "1" } }]);
+  assertEquals((await wakes(() => call("sync", { tell: true }, f.kid))).pushed, [], "what makes no sound wakes nobody");
+  assertEquals((await wakes(() => call("sync", { events: [{ kind: "off", at: Date.now(), data: { what: "reader" } }] }, f.kid))).pushed.length, 1);
+  // a name that Google does not know any more is forgotten
+  await call("push", { name: "gone-phone:" + "g".repeat(100) }, f.admin);
+  assertEquals((await wakes(() => call("ask", { id: crypto.randomUUID(), kind: "time", min: 20 }, f.kid))).pushed, []);
+  await call("push", { name: app }, f.admin);
+  // the same phone signed in to another family takes its name along
+  const other = await family();
+  await call("push", { name: app }, other.admin);
+  assertEquals((await wakes(() => call("ask", { id: crypto.randomUUID(), kind: "time", min: 25 }, f.kid))).pushed, []);
+});
+
+test("checking the protection asks the phone, and its answer names every right", async () => {
+  const f = await family(), { r, topics, said } = await wakes(() => call("check", { child: f.child }, f.admin));
+  assert(Math.abs(r.at - Date.now()) < 5000);
+  assertEquals([topics, said], [[f.state.live.topic], [{ ask: true }]]);
+  await call("sync", { status: { rights: { reader: "on", battery: "off", auto: "opened", "<b>": "on", web: "<i>" }, build: 4 } }, f.kid);
+  const s = (await call("state", {}, f.admin)).children[0].status;
+  assertEquals([s.rights, s.build], [{ reader: "on", battery: "off", auto: "opened" }, 4]);
+});
+
+test("short videos: chosen per child, and an older app does not take the choice away", async () => {
+  const f = await family(), p = { ...f.state.policy, shorts: ["yt", "nothing"] };
+  assertEquals((await call("rules", { child: f.child, policy: p }, f.admin)).state.children[0].policy.shorts, ["yt"]);
+  assertEquals((await call("log", {}, f.admin)).events[0].data.what, ["shorts"]);
+  const { shorts: _, ...old } = p;
+  assertEquals((await call("rules", { child: f.child, policy: { ...old, approve: false } }, f.admin)).state.children[0].policy.shorts, ["yt"]);
+  assertEquals((await call("log", {}, f.admin)).events[0].data.what, ["approve"]);
+  assertEquals((await call("rules", { child: f.child, policy: { ...p, shorts: [] } }, f.admin)).state.children[0].policy.shorts, []);
+});
+
+test("new versions: only the holder of the key puts them there, only a signed-in phone gets them", async () => {
+  const f = await family(), db = postgres(DB, { max: 1, onnotice: () => {} }), put = (body: Any, key: string) => call("release", body, key);
+  assertEquals((await put({ file: "app-9.apk" }, "guess")).error, "signin");
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("release:the-key")))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  await db`insert into familya_settings values ('release_key', ${db.json({ hash })}) on conflict (key) do update set value = excluded.value`;
+  assertEquals((await put({ file: "../x.apk" }, "the-key")).error, "invalid");
+  assertEquals((await put({ file: "app-9.apk" }, "the-key")).url, `http://127.0.0.1:${HUB}/storage/v1/object/upload/sign/familya/app-9.apk?token=t`);
+  assertEquals([(await call("state", {}, f.admin)).release, f.state.release, (await call("update", {}, f.admin)).error], [{ app: null, kids: null }, null, "missing"]);
+  await db`insert into familya_settings values ('release', ${db.json({ app: { code: 9, name: "2.0", file: "app-9.apk", size: 7, sha: "aa" }, kids: { code: 8, name: "1.9", file: "kids-8.apk", size: 6, sha: "bb" } })}) on conflict (key) do update set value = excluded.value`;
+  await db.end();
+  assertEquals((await call("state", {}, f.admin)).release, { app: { code: 9, name: "2.0" }, kids: { code: 8, name: "1.9" } });
+  assertEquals(await call("update", {}, f.admin), { code: 9, name: "2.0", size: 7, sha: "aa", url: `http://127.0.0.1:${HUB}/storage/v1/object/sign/familya/app-9.apk?token=t`, http: 200 });
+  assertEquals((await call("update-kids", {}, f.kid)).code, 8);
+  assertEquals([(await call("update", {}, f.kid)).http, (await call("update-kids", {}, f.admin)).http, (await call("update")).http], [401, 401, 401]);
+  await call("child-update", { child: f.child }, f.admin);
+  const want = (await call("sync", { status: { build: 7, update: "load" } }, f.kid)).want;
+  assertEquals([want.update, want.updateAt > Date.now() - 60_000], [8, true]);
+  assertEquals((await call("state", {}, f.admin)).children[0].status.update, "load");
 });
 
 test("extra time: ask, answer once, minutes given once", async () => {
@@ -319,7 +445,7 @@ test("status and log from the phone: only known values are kept", async () => {
 
 test("opening the supervisor app wakes only phones that have been quiet", async () => {
   const f = await family(), quiet = await wakes(() => call("state", { fresh: true }, f.admin));
-  assertEquals(quiet.topics, [f.state.live.topic]);
+  assertEquals([quiet.topics, quiet.said], [[f.state.live.topic], [{ ask: true }]]);
   await call("sync", { status: { used: 1 } }, f.kid);
   assertEquals((await wakes(() => call("state", { fresh: true }, f.admin))).topics, []);
 });

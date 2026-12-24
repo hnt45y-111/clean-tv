@@ -118,9 +118,18 @@ async function guard(tries: Try[]) {
 const missed = async (tries: Try[]) => {
   for (const [w] of tries) await sql`insert into familya_tries (who) values (${await sha(w)})`;
 };
+/** The password once more, before something that only its owner may do. */
+async function proof(me: Row, pass: unknown) {
+  const tries: Try[] = [["pass:" + me.id, 10]];
+  await guard(tries);
+  if (await checkPass(digits(String(pass ?? "").normalize("NFC")), me.pass_hash)) return;
+  await missed(tries);
+  throw new Fail("wrong", 403);
+}
 
 // ---- phones -------------------------------------------------------------------------------------
 type Phone = { model: string | null; android: string | null; app: string | null };
+const pushName = (v: unknown): string | null => (typeof v === "string" && /^[\w:.-]{20,500}$/.test(v) ? v : null);
 const phone = (v: unknown): Phone => {
   const d = (v && typeof v === "object" ? v : {}) as Row;
   return { model: optional(d.model, 60), android: optional(d.android, 20), app: optional(d.app, 20) };
@@ -151,22 +160,93 @@ async function mine(t: Sql, me: Row, v: unknown): Promise<Row> {
   return c;
 }
 
-// ---- instant delivery: a phone keeps a socket open on its own unguessable topic; the message is empty, it only says "ask now"
+// ---- instant delivery ----------------------------------------------------------------------------
+// A phone keeps a socket open on its own unguessable topic. An empty message says "ask now". A child's phone gets its new state right away,
+// sealed with the child's secret, so it needs no trip of its own; an older app does not look into the message and asks.
 const KEY = env("SUPABASE_ANON_KEY");
-async function wake(phones: Row[]) {
+async function seal(secret: string, kind: string, words: string) {
+  const k = await crypto.subtle.importKey("raw", unb64(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64(new Uint8Array(await crypto.subtle.sign("HMAC", k, bytes(`${kind}|${words}`))));
+}
+async function wake(phones: Row[], payload: Row = {}) {
   if (!phones.length) return;
   const r = await fetch(`${env("SUPABASE_URL")}/realtime/v1/api/broadcast`, {
     method: "POST",
     headers: { apikey: KEY, authorization: `Bearer ${KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ messages: phones.map((p) => ({ topic: p.topic, event: "wake", payload: {} })) }),
+    body: JSON.stringify({ messages: phones.map((p) => ({ topic: p.topic, event: "wake", payload })) }),
     signal: AbortSignal.timeout(5000),
   });
   await r.body?.cancel();
   if (!r.ok) console.error("wake", r.status);
 }
-const wakeChild = (id: string) => sql`select topic from familya_devices where child_id = ${id}`.then(wake);
-const wakeAdmins = (family: string, except: string | null = null) =>
-  sql`select topic from familya_devices where family_id = ${family} and admin_id is not null and id is distinct from ${except}::uuid`.then(wake);
+/** [order]: the lock was closed or opened. This small message reaches a sleeping phone too. */
+async function wakeChild(id: string, order: Row | null = null) {
+  const [d] = await sql`select d.topic, d.push, d.child_id as id, c.secret from familya_devices d join familya_children c on c.id = d.child_id where d.child_id = ${id}`;
+  if (!d) return;
+  const sealed = order && { ...order, sig: await seal(d.secret, "lock", `${id}|${order.on ? 1 : 0}|${order.at}|${order.by}`) };
+  await Promise.all([
+    push([d], sealed ? { order: JSON.stringify(sealed) } : { wake: "1" }),
+    childState(d).then(async ({ secret: _s, live: _l, ...rest }) => {
+      const state = JSON.stringify(rest);
+      await wake([d], { state, sig: await seal(d.secret, "state", state) });
+    }),
+  ]);
+}
+/** [loud]: it is worth a sound, so it goes to sleeping phones as well. */
+async function wakeAdmins(family: string, except: string | null = null, loud = false) {
+  const phones = await sql`select topic, push from familya_devices where family_id = ${family} and admin_id is not null and id is distinct from ${except}::uuid`;
+  await Promise.all([wake(phones), loud && push(phones, { wake: "1" })]);
+}
+
+// ---- Firebase: wakes a phone that sleeps. It is used once the two secrets are there; everything works without them, only later -----------
+// FAMILYA_FCM: the key file of the service account. FAMILYA_FIREBASE: google-services.json with both apps
+function secretFile(name: string): Row | null {
+  try {
+    return JSON.parse(env(name) || "null");
+  } catch {
+    console.error(name, "is not a JSON file");
+    return null;
+  }
+}
+const account = secretFile("FAMILYA_FCM"), services = secretFile("FAMILYA_FIREBASE");
+/** What an app needs to know to receive messages, or null. */
+function firebase(app: "com.familya.app" | "com.familya.kids"): Row | null {
+  const c = account && services?.client?.find((x: Row) => x.client_info?.android_client_info?.package_name === app);
+  const key = c?.api_key?.[0]?.current_key, info = services?.project_info;
+  return key && info?.project_number ? { app: c.client_info.mobilesdk_app_id, key, project: info.project_id, sender: String(info.project_number) } : null;
+}
+let pass: { token: string; until: number } | null = null;
+async function google(): Promise<string> {
+  if (pass && pass.until > Date.now()) return pass.token;
+  const a = account!, now = Math.floor(Date.now() / 1000), part = (o: Row) => b64(bytes(JSON.stringify(o)));
+  const head = `${part({ alg: "RS256", typ: "JWT" })}.${part({ iss: a.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging", aud: a.token_uri, iat: now, exp: now + 3600 })}`;
+  const key = await crypto.subtle.importKey("pkcs8", unb64(a.private_key.replace(/-----[^-]+-----|\s/g, "")), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const jwt = `${head}.${b64(new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, bytes(head))))}`;
+  const r = await fetch(a.token_uri, { method: "POST", body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: jwt }), signal: AbortSignal.timeout(8000) });
+  const t = await r.json();
+  if (!r.ok) throw new Error(`google ${r.status} ${t.error}`);
+  pass = { token: t.access_token, until: Date.now() + (t.expires_in - 120) * 1000 };
+  return pass.token;
+}
+async function push(phones: Row[], data: Record<string, string>) {
+  const to = phones.filter((p) => p.push);
+  if (!account || !to.length) return;
+  const token = await google();
+  await Promise.all(to.map(async (p) => {
+    const r = await fetch(`${env("FCM_URL") || "https://fcm.googleapis.com"}/v1/projects/${account.project_id}/messages:send`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      // whatever is an hour old is known to the phone from its own rounds
+      body: JSON.stringify({ message: { fid: p.push, data, android: { priority: "HIGH", ttl: "3600s", collapse_key: "familya" } } }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (r.ok) return await r.body?.cancel();
+    const e = await r.text();
+    // the app was removed or has a new name for itself
+    if (r.status === 404 || /UNREGISTERED/.test(e)) await sql`update familya_devices set push = null where push = ${p.push}`;
+    else console.error("push", r.status, e.slice(0, 200));
+  }));
+}
 // runs after the answer has been sent
 function after(...jobs: Promise<unknown>[]) {
   const all = Promise.all(jobs).catch((e) => console.error("after", e?.message));
@@ -185,6 +265,8 @@ const START = {
   place: { on: true, every: 30 },
   guard: true,
 };
+/** Apps whose endless short videos can be closed. */
+const SHORTS = ["yt"];
 const flag = (v: unknown): boolean => {
   if (typeof v !== "boolean") throw new Fail("invalid");
   return v;
@@ -210,6 +292,8 @@ function rules(v: unknown): Row {
       web: { on: flag(p.web.on), safe: flag(p.web.safe), yt: flag(p.web.yt), block: domains(p.web.block), allow: domains(p.web.allow) },
       place: { on: flag(p.place.on), every: int(p.place.every, 15, 120) },
       guard: flag(p.guard),
+      // apps before 1.1 do not know this one
+      shorts: p.shorts === undefined ? [] : SHORTS.filter((x) => p.shorts.includes(x)),
     };
   } catch (e) {
     throw e instanceof Fail ? e : new Fail("invalid");
@@ -220,13 +304,33 @@ function rules(v: unknown): Row {
 const event = (t: Sql, family: string, who: string | null, kind: string, data: Row = {}) => t`insert into familya_events (family_id, child_id, kind, data) values (${family}, ${who}, ${kind}, ${t.json(data)})`;
 const live = (topic: string) => ({ url: env("SUPABASE_URL").replace(/^http/, "ws") + "/realtime/v1/websocket", key: KEY, topic });
 
+// new versions of the apps lie in a closed bucket; a phone of a family gets a link that works for an hour
+let known: { at: number; value: Row } | null = null;
+async function releases(): Promise<Row> {
+  if (!known?.value.app || Date.now() - known.at > 60_000) known = { at: Date.now(), value: (await sql`select value from familya_settings where key = 'release'`)[0]?.value ?? {} };
+  return known.value;
+}
+const version = (r: Row | undefined) => (r ? { code: r.code, name: r.name } : null);
+async function storage(path: string, body: Row, more: Record<string, string> = {}): Promise<Row> {
+  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const r = await fetch(`${env("SUPABASE_URL")}/storage/v1/${path}`, { method: "POST", headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", ...more }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`storage ${r.status} ${(await r.text()).slice(0, 200)}`);
+  return r.json();
+}
+async function download(app: "app" | "kids") {
+  const r = (await releases())[app];
+  if (!r) throw new Fail("missing", 404);
+  const { signedURL } = await storage(`object/sign/familya/${r.file}`, { expiresIn: 3600 });
+  return { ...version(r), size: r.size, sha: r.sha, url: `${env("SUPABASE_URL")}/storage/v1${signedURL}` };
+}
+
 async function adminState(me: Row, since = 0) {
   const f = me.family_id;
-  const [family, admins, children, requests, events, last] = await Promise.all([
-    sql`select tz from familya_families where id = ${f}`,
+  const [family, admins, children, requests, events, last, news] = await Promise.all([
+    sql`select tz, (extract(epoch from now()) * 1000)::float8 as now from familya_families where id = ${f}`,
     sql`select id, name, email, owner from familya_admins where family_id = ${f} order by created_at`,
     sql`select c.id, c.name, c.gender, c.policy, c.lock, c.want, c.secret, c.status, (extract(epoch from c.status_at) * 1000)::float8 as "statusAt",
-        case when d.id is null then null else jsonb_build_object('model', d.model, 'android', d.android, 'app', d.app, 'since', (extract(epoch from d.created_at) * 1000)::float8, 'seen', (extract(epoch from d.last_seen) * 1000)::float8) end as phone,
+        case when d.id is null then null else jsonb_build_object('model', d.model, 'android', d.android, 'app', d.app, 'topic', d.topic, 'since', (extract(epoch from d.created_at) * 1000)::float8, 'seen', (extract(epoch from d.last_seen) * 1000)::float8) end as phone,
         (select jsonb_build_object('at', (extract(epoch from p.at) * 1000)::float8, 'lat', p.lat, 'lon', p.lon, 'acc', p.acc) from familya_places p where p.child_id = c.id order by p.at desc limit 1) as place,
         coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'min', g.minutes, 'at', (extract(epoch from g.at) * 1000)::float8) order by g.at) from familya_grants g where g.child_id = c.id and g.at > now() - interval '2 days'), '[]') as grants
       from familya_children c left join familya_devices d on d.child_id = c.id where c.family_id = ${f} order by c.created_at`,
@@ -235,25 +339,29 @@ async function adminState(me: Row, since = 0) {
       from familya_requests r where r.family_id = ${f} and r.state = 'wait' order by r.created_at desc limit 50`,
     sql`select id::float8 as id, child_id as child, (extract(epoch from at) * 1000)::float8 as at, kind, data from familya_events where family_id = ${f} and id > ${since} order by id desc limit 60`,
     sql`select coalesce(max(id), 0)::float8 as id from familya_events where family_id = ${f}`,
+    releases(),
   ]);
   return {
-    now: Date.now(), tz: family[0].tz, me: { id: me.id, name: me.name, email: me.email, owner: me.owner }, admins, children, requests, events, last: last[0].id, live: live(me.topic),
+    now: family[0].now, tz: family[0].tz, me: { id: me.id, name: me.name, email: me.email, owner: me.owner }, admins, children, requests, events, last: last[0].id, live: live(me.topic),
+    push: firebase("com.familya.app"), release: { app: version(news.app), kids: version(news.kids) },
   };
 }
 async function childState(me: Row) {
-  const [[c], apps, grants, requests] = await Promise.all([
-    sql`select c.name, c.gender, c.policy, c.lock, c.want, c.secret, f.tz, to_char(now() at time zone f.tz, 'YYYY-MM-DD') as day,
+  const [[c], apps, grants, requests, news] = await Promise.all([
+    sql`select (extract(epoch from now()) * 1000)::float8 as now, c.name, c.gender, c.policy, c.lock, c.want, c.secret, f.tz, to_char(now() at time zone f.tz, 'YYYY-MM-DD') as day,
         coalesce((select u.sec from familya_usage u where u.child_id = c.id and u.pkg = '' and u.day = (now() at time zone f.tz)::date), 0) as used
       from familya_children c join familya_families f on f.id = c.family_id where c.id = ${me.id}`,
     sql`select pkg, mode, study from familya_apps where child_id = ${me.id} and (mode <> 'ok' or study)`,
     sql`select id, minutes as min, (extract(epoch from at) * 1000)::float8 as at from familya_grants where child_id = ${me.id} and at > now() - interval '2 days' order by at`,
     sql`select id, kind, minutes as min, pkg, label, state, answer_min as got, (extract(epoch from created_at) * 1000)::float8 as at, (extract(epoch from answered_at) * 1000)::float8 as answered
       from familya_requests where child_id = ${me.id} and created_at > now() - interval '1 day' order by created_at desc limit 20`,
+    releases(),
   ]);
   const pick = (m: string) => apps.filter((a) => a.mode === m).map((a) => a.pkg);
   return {
-    now: Date.now(), id: me.id, name: c.name, gender: c.gender, tz: c.tz, policy: c.policy, lock: c.lock, want: c.want, secret: c.secret, day: c.day, used: c.used,
+    now: c.now, id: me.id, name: c.name, gender: c.gender, tz: c.tz, policy: c.policy, lock: c.lock, want: c.want, secret: c.secret, day: c.day, used: c.used,
     apps: { no: pick("no"), wait: pick("wait"), always: pick("always"), study: apps.filter((a) => a.study).map((a) => a.pkg) }, grants, requests, live: live(me.topic),
+    push: firebase("com.familya.kids"), release: version(news.kids),
   };
 }
 
@@ -355,6 +463,18 @@ const open: Record<string, Handler> = {
     const [me] = await sql`select topic, child_id as id from familya_devices where child_id = ${r.child}`;
     return { token: r.token, state: await childState(me) };
   },
+  // where the file of a new version is put; only the hash of the key for this is kept, in the settings
+  async release(req, b, ip) {
+    const tries: Try[] = [["release:" + ip, 10]];
+    await guard(tries);
+    const [k] = await sql`select value->>'hash' as hash from familya_settings where key = 'release_key'`;
+    if (!k?.hash || k.hash !== await sha("release:" + (req.headers.get("x-token") ?? ""))) {
+      await missed(tries);
+      throw new Fail("signin", 401);
+    }
+    if (typeof b.file !== "string" || !/^(app|kids)-\d{1,6}\.apk$/.test(b.file)) throw new Fail("invalid");
+    return { url: `${env("SUPABASE_URL")}/storage/v1${(await storage(`object/upload/sign/familya/${b.file}`, {}, { "x-upsert": "true" })).url}` };
+  },
 };
 
 // ---- actions of a supervisor --------------------------------------------------------------------
@@ -365,8 +485,30 @@ const supervisor: Record<string, Act> = {
   // fresh: the supervisor opened the app, so phones that have been quiet for a while are asked for their numbers
   async state(me, b) {
     const s = await adminState(me, typeof b.since === "number" ? b.since : 0);
-    if (b.fresh === true) after(...s.children.filter((c) => c.phone && Date.now() - (c.statusAt ?? 0) > ONLINE).map((c) => wakeChild(c.id)));
+    if (b.fresh === true) after(wake(s.children.filter((c) => c.phone && s.now - (c.statusAt ?? 0) > ONLINE).map((c) => c.phone), { ask: true }));
     return s;
+  },
+  // every protection on the phone is looked at now; the answer comes with the phone's own state
+  async check(me, b) {
+    const c = await mine(sql, me, b.child), phones = await sql`select topic, push from familya_devices where child_id = ${c.id}`;
+    const [{ at }] = await sql`select (extract(epoch from now()) * 1000)::float8 as at`;
+    after(wake(phones, { ask: true }), push(phones, { wake: "1" }));
+    return { at };
+  },
+  // the name under which Firebase finds this phone
+  async push(me, b) {
+    const name = pushName(b.name);
+    if (!name) throw new Fail("invalid");
+    await sql`update familya_devices set push = case when id = ${me.device} then ${name} end where id = ${me.device} or push = ${name}`;
+  },
+  // the file of the newest supervisor app
+  update: () => download("app"),
+  // the child's phone fetches its new version by itself
+  async "child-update"(me, b) {
+    const c = await mine(sql, me, b.child), r = (await releases()).kids;
+    if (!r) throw new Fail("missing", 404);
+    await sql`update familya_children set want = want || ${sql.json({ update: r.code, updateAt: Date.now() })} where id = ${c.id}`;
+    after(wakeChild(c.id));
   },
   async "child-add"(me, b) {
     const name = text(b.name, 30), gender = b.gender === "boy" || b.gender === "girl" ? b.gender : null;
@@ -404,7 +546,9 @@ const supervisor: Record<string, Act> = {
   async rules(me, b) {
     const p = rules(b.policy);
     const c = await sql.begin(async (t) => {
-      const c = await mine(t, me, b.child), what = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(rules(c.policy)[k]));
+      const c = await mine(t, me, b.child), old = rules(c.policy);
+      if (b.policy.shorts === undefined) p.shorts = old.shorts;
+      const what = Object.keys(p).filter((k) => JSON.stringify(p[k]) !== JSON.stringify(old[k]));
       if (!what.length) return c;
       await t`update familya_children set policy = ${t.json(p)}, policy_v = policy_v + 1 where id = ${c.id}`;
       await event(t, me.family_id, c.id, "rules", { what, by: me.name });
@@ -412,15 +556,20 @@ const supervisor: Record<string, Act> = {
     });
     after(wakeChild(c.id), wakeAdmins(me.family_id, me.device));
   },
+  // at: the same order has gone straight to the phone with this time. Whichever order is the latest holds, in whatever way it came
   async lock(me, b) {
-    const on = flag(b.on), c = await mine(sql, me, b.child);
-    if (on !== !!c.lock) {
-      await sql.begin(async (t) => {
-        await t`update familya_children set lock = ${on ? t.json({ at: Date.now(), by: me.name }) : null} where id = ${c.id}`;
-        await event(t, me.family_id, c.id, on ? "lock" : "unlock", { by: me.name });
-      });
-    }
-    after(wakeChild(c.id), wakeAdmins(me.family_id, me.device));
+    const on = flag(b.on), id = uuid(b.child);
+    const order = await sql.begin(async (t) => {
+      const [c] = await t`select lock, want from familya_children where id = ${id} and family_id = ${me.family_id} for update`;
+      if (!c) throw new Fail("missing", 404);
+      const now = Date.now(), last = Math.max(c.want.lock ?? 0, c.lock?.at ?? 0);
+      const at = typeof b.at === "number" && Math.abs(b.at - now) < 60_000 ? Math.round(b.at) : Math.max(now, last + 1);
+      if (at <= last) return null;
+      await t`update familya_children set lock = ${on ? t.json({ at, by: me.name }) : null}, want = want || ${t.json({ lock: at })} where id = ${id}`;
+      if (on !== !!c.lock) await event(t, me.family_id, id, on ? "lock" : "unlock", { by: me.name });
+      return { on, at, by: me.name };
+    });
+    after(wakeChild(id, order), wakeAdmins(me.family_id, me.device));
   },
   // the phone picks the id, so a repeated request never gives the minutes twice
   async grant(me, b) {
@@ -520,12 +669,8 @@ const supervisor: Record<string, Act> = {
     after(wake(kids), wakeAdmins(me.family_id, me.device));
   },
   async password(me, b) {
-    const pass = password(b.password), tries: Try[] = [["pass:" + me.id, 10]];
-    await guard(tries);
-    if (!await checkPass(digits(String(b.old ?? "").normalize("NFC")), me.pass_hash)) {
-      await missed(tries);
-      throw new Fail("wrong", 403);
-    }
+    const pass = password(b.password);
+    await proof(me, b.old);
     const hash = await hashPass(pass);
     await sql.begin(async (t) => {
       await t`update familya_admins set pass_hash = ${hash} where id = ${me.id}`;
@@ -534,27 +679,19 @@ const supervisor: Record<string, Act> = {
   },
   // the recovery code is shown only once; whoever lost it gets a new one with the password
   async recovery(me, b) {
-    const tries: Try[] = [["pass:" + me.id, 10]];
-    await guard(tries);
-    if (!await checkPass(digits(String(b.password ?? "").normalize("NFC")), me.pass_hash)) {
-      await missed(tries);
-      throw new Fail("wrong", 403);
-    }
+    await proof(me, b.password);
     const recovery = newRecovery();
     await sql`update familya_admins set recovery_hash = ${await recoveryHash(recovery)} where id = ${me.id}`;
     return { recovery };
   },
+  // whoever forgot the PIN of the app on their phone shows with the password who they are
+  prove: (me, b) => proof(me, b.password),
   async logout(me) {
     await sql`delete from familya_devices where id = ${me.device}`;
   },
   // the owner deletes the whole family with everything in it; another supervisor deletes only themself
   async "account-delete"(me, b) {
-    const tries: Try[] = [["pass:" + me.id, 10]];
-    await guard(tries);
-    if (!await checkPass(digits(String(b.password ?? "").normalize("NFC")), me.pass_hash)) {
-      await missed(tries);
-      throw new Fail("wrong", 403);
-    }
+    await proof(me, b.password);
     const phones = await sql`select topic from familya_devices where family_id = ${me.family_id} and id <> ${me.device}`;
     if (me.owner) await sql`delete from familya_families where id = ${me.family_id}`;
     else await sql`delete from familya_admins where id = ${me.id}`;
@@ -567,6 +704,7 @@ const supervisor: Record<string, Act> = {
 const FROM_PHONE = new Set(["up", "off", "on", "code", "clock", "guard", "app-del", "soon"]);
 // these are shown to the supervisor at once
 const LOUD = new Set(["off", "on", "code", "clock", "soon"]);
+const isLoud = (e: Row) => LOUD.has(e.kind) || (e.kind === "guard" && e.data?.what === "remove");
 
 function status(v: unknown): Row {
   const s = (v && typeof v === "object" ? v : {}) as Row, num = (x: unknown, hi: number) => (typeof x === "number" && x >= 0 && x <= hi ? Math.round(x) : null);
@@ -580,6 +718,11 @@ function status(v: unknown): Row {
     app: isPkg(s.app) ? s.app : null,
     mode: word(s.mode),
     off: (Array.isArray(s.off) ? s.off : []).map(word).filter(Boolean).slice(0, 12),
+    // since 1.1: the last order to lock or open that this phone follows, the number of its app, every right with its state, and how far a new version has come
+    ...(num(s.lock, 1e14) === null ? {} : { lock: num(s.lock, 1e14) }),
+    ...(num(s.build, 1e6) === null ? {} : { build: num(s.build, 1e6) }),
+    ...(word(s.update) === null ? {} : { update: word(s.update) }),
+    ...(s.rights && typeof s.rights === "object" ? { rights: Object.fromEntries(Object.entries(s.rights).filter(([k, v]) => word(k) && word(v)).slice(0, 20)) } : {}),
   };
 }
 
@@ -593,12 +736,14 @@ const kid: Record<string, Act> = {
     // minutes a supervisor gave on the phone itself, with their code
     const grants = list(b.grants, 20).filter((g) => typeof g.id === "string" && UUID.test(g.id) && Number.isInteger(g.min) && g.min >= 1 && g.min <= 600 && typeof g.at === "number" && g.at > now - 2 * 864e5 && g.at < now + 6e5);
     const gone = (Array.isArray(b.gone) ? b.gone : []).filter(isPkg).slice(0, 200);
-    let loud = b.tell === true || grants.length > 0 || events.some((e) => LOUD.has(e.kind));
+    let noisy = events.some(isLoud), loud = b.tell === true || grants.length > 0 || noisy;
     await sql.begin(async (t) => {
       if (b.status) await t`update familya_children set status = ${t.json(status(b.status))}, status_at = now() where id = ${me.id}`;
       if (b.phone) {
         const d = phone(b.phone);
-        await t`update familya_devices set model = coalesce(${d.model}, model), android = coalesce(${d.android}, android), app = coalesce(${d.app}, app) where id = ${me.device}`;
+        const name = pushName(b.phone.push);
+        await t`update familya_devices set model = coalesce(${d.model}, model), android = coalesce(${d.android}, android), app = coalesce(${d.app}, app), push = coalesce(${name}, push) where id = ${me.device}`;
+        if (name) await t`update familya_devices set push = null where push = ${name} and id <> ${me.device}`;
       }
       if (usage.length) {
         // one row per day and app, or the database refuses to update it twice in one go
@@ -608,7 +753,7 @@ const kid: Record<string, Act> = {
       if (places.length) await t`insert into familya_places ${t(places.map((p) => ({ child_id: me.id, at: new Date(p.at), lat: p.lat, lon: p.lon, acc: typeof p.acc === "number" && p.acc >= 0 ? Math.min(p.acc, 1e5) : null })))}`;
       for (const g of grants) await t`insert into familya_grants (id, child_id, minutes, at) values (${g.id}, ${me.id}, ${g.min}, ${new Date(g.at)}) on conflict do nothing`;
       // the lock was opened on the phone with the code; a newer lock stays
-      if (typeof b.unlock === "number") await t`update familya_children set lock = null where id = ${me.id} and (lock->>'at')::float8 <= ${b.unlock}`;
+      if (typeof b.unlock === "number" && b.unlock < now + 6e5) await t`update familya_children set lock = null, want = want || jsonb_build_object('lock', ${b.unlock}::float8) where id = ${me.id} and greatest((lock->>'at')::float8, (want->>'lock')::float8, 0) <= ${b.unlock}`;
       for (const e of events) {
         const d = (e.data && typeof e.data === "object" ? e.data : {}) as Row, data: Row = {};
         for (const k of ["what", "label", "use"]) if (typeof d[k] === "string") data[k] = text(d[k], 60, 0);
@@ -625,6 +770,7 @@ const kid: Record<string, Act> = {
         await event(t, family, me.id, "app-new", { label });
         if (mode === "wait") await t`insert into familya_requests (family_id, child_id, kind, pkg, label) values (${family}, ${me.id}, 'app', ${a.pkg}, ${label})`;
         loud = true;
+        noisy ||= mode === "wait";
       }
       if (gone.length) {
         await t`update familya_apps set gone = true where child_id = ${me.id} and pkg = any(${gone})`;
@@ -633,7 +779,7 @@ const kid: Record<string, Act> = {
         await t`delete from familya_apps where child_id = ${me.id} and mode = 'wait' and pkg = any(${gone})`;
       }
     });
-    if (loud) after(wakeAdmins(family));
+    if (loud) after(wakeAdmins(family, null, noisy));
     return childState(me);
   },
   async ask(me, b) {
@@ -656,21 +802,23 @@ const kid: Record<string, Act> = {
         if (r.length) await event(t, me.family_id, me.id, "ask", { ask: "app", label: a.label });
       }
     });
-    after(wakeAdmins(me.family_id));
+    after(wakeAdmins(me.family_id, null, true));
     return childState(me);
   },
+  // the file of the newest app for a child's phone
+  "update-kids": () => download("kids"),
   // the supervisor typed their code on this phone and chose to disconnect it
   async leave(me) {
     await sql.begin(async (t) => {
       await t`delete from familya_devices where id = ${me.device}`;
       await event(t, me.family_id, me.id, "unpaired", { how: "phone" });
     });
-    after(wakeAdmins(me.family_id));
+    after(wakeAdmins(me.family_id, null, true));
   },
 };
 
 // ---- entry --------------------------------------------------------------------------------------
-const ASKS = new Set(["state", "places", "apps", "icons", "report", "log", "pair-code", "locate", "invite", "password", "recovery", "logout", "account-delete"]);
+const ASKS = new Set(["state", "check", "push", "update", "places", "apps", "icons", "report", "log", "pair-code", "locate", "invite", "password", "recovery", "prove", "logout", "account-delete"]);
 const LOST = /CONNECTION_|CONNECT_TIMEOUT|ECONNRESET|EPIPE/;
 async function run(req: Request, act: string, b: Row, ip: string) {
   if (Object.hasOwn(open, act)) return open[act](req, b, ip);

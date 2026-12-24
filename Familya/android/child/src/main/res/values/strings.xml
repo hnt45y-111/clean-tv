@@ -3,7 +3,7 @@
     <string name="app_name">فاميليا</string>
     <string name="app_new">فاميليا للطفل</string>
     <string name="guard_short">وقت الشاشة وحماية الهاتف</string>
-    <string name="guard_about">يعرف أي تطبيق مفتوح حتى يحسب وقت الشاشة، ويغلق التطبيقات الممنوعة، ويحمي صفحات الإعدادات التي توقف الحماية. لا يقرأ الرسائل ولا ما يُكتب.</string>
+    <string name="guard_about">يعرف أي تطبيق مفتوح حتى يحسب وقت الشاشة، ويغلق التطبيقات الممنوعة، ويحمي الصفحات التي توقف الحماية أو تحذف التطبيق. إذا منع المشرف فيديوهات شورتس، يعرف أيضاً متى تُفتح في يوتيوب أو في المتصفح. لا يقرأ الرسائل ولا ما يُكتب.</string>
     <string name="admin_about">يمنع حذف التطبيق، ويقفل الشاشة إذا توقفت الحماية.</string>
     <string name="admin_off">يتوقف منع الحذف ويصل تنبيه إلى المشرف.</string>
     <string name="ch_time">الوقت الباقي</string>
@@ -16,6 +16,7 @@
     <string name="no_time">لم يوافق المشرف على وقت إضافي.</string>
     <string name="got_app">صار %s مسموحاً.</string>
     <string name="no_app">لم يسمح المشرف بـ%s.</string>
+    <string name="no_shorts">فيديوهات شورتس ممنوعة. بقية يوتيوب مفتوح.</string>
     <string name="new_app_waits">التطبيق الجديد ينتظر موافقة المشرف.</string>
     <string name="soon_limit">بقي %s من وقت اليوم</string>
     <string name="soon_sleep">وقت النوم بعد %s</string>
@@ -52,6 +53,7 @@
     <string name="open">فتح</string>
     <string name="is_on">يعمل</string>
     <string name="is_off">غير مفعّل</string>
+    <string name="is_opened">فُتحت صفحته</string>
     <string name="all_on">الحماية كاملة</string>
     <string name="finish">إنهاء</string>
     <string name="finish_early">الحماية ناقصة. إنهاء الآن؟</string>
@@ -80,10 +82,20 @@
     <string name="s_always">السماح طوال الوقت</string>
     <string name="s_place_switch">تحديد الموقع متوقف في هذا الهاتف.</string>
     <string name="s_battery">يبقى التطبيق يعمل والشاشة مطفأة.</string>
+    <string name="s_battery_own">يبقى التطبيق يعمل والشاشة مطفأة. إذا ظهرت صفحة فيها خيارات، اختر «بدون قيود».</string>
+    <string name="s_saver">توفير البطارية</string>
+    <string name="s_saver_text">في الصفحة التالية اختر «بدون قيود» حتى لا يوقفه الهاتف.</string>
     <string name="s_auto">التشغيل التلقائي</string>
     <string name="s_auto_text">فعّل %s في القائمة التالية حتى لا يوقفه الهاتف.</string>
     <string name="s_popups">أزرار شاشة القفل</string>
     <string name="s_popups_text">في الأذونات الأخرى فعّل السماح بالنوافذ المنبثقة في الخلفية. بدونه لا يفتح زر الاتصال ورمز المشرف من شاشة القفل.</string>
+    <string name="s_install">التحديثات</string>
+    <string name="s_install_text">حتى يصل الإصدار الجديد من هاتف المشرف مباشرة. في الصفحة التالية فعّل السماح لـ%s.</string>
+    <string name="renew">تحديث التطبيق</string>
+    <string name="renew_to">الإصدار %s جاهز</string>
+    <string name="renewing">يصل الإصدار الجديد: %d%%</string>
+    <string name="renew_title">إصدار جديد من فاميليا</string>
+    <string name="renew_text">اضغط للتثبيت.</string>
     <string name="by_hand">افتح %s من الشاشة الرئيسية.</string>
     <string name="by_hand_any">افتحه من الشاشة الرئيسية.</string>
     <string name="asked_min">طلبت %s</string>
@@ -103,6 +115,8 @@
     <string name="no_bedtime">بدون وقت نوم اليوم</string>
     <string name="new_apps">التطبيقات الجديدة</string>
     <string name="new_apps_t">تفتح بعد موافقة المشرف.</string>
+    <string name="shorts">يوتيوب شورتس</string>
+    <string name="shorts_t">ممنوع. بقية يوتيوب مفتوح.</string>
     <string name="web">المواقع</string>
     <string name="web_t">المواقع غير المناسبة محجوبة.</string>
     <string name="version">الإصدار %s</string>

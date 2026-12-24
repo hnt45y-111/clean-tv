@@ -11,8 +11,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -62,11 +66,20 @@ class Api(private val token: () -> String?, private val base: String = SERVER, p
 @Serializable
 data class LiveInfo(val url: String, val key: String, val topic: String)
 
+/** Where Firebase finds this app, so a sleeping phone can be woken. Without it everything works, only later while the phone sleeps. */
+@Serializable
+data class PushInfo(val app: String, val key: String, val project: String, val sender: String)
+
+/** A version of an app that can be installed. */
+@Serializable
+data class Version(val code: Int, val name: String)
+
 /**
- * The open line to the server. A message on it is empty and only says "ask now". While it is broken it is tried again with growing pauses.
- * All of it runs on the main thread.
+ * The open line to the server. [onWord] gets what is said on it: the topic, the name of the message and what is in it. A "wake" without
+ * anything in it says "ask now"; it also comes when the line has just been opened. While the line is broken it is tried again with growing
+ * pauses. All of it runs on the main thread.
  */
-class Live(private val onWake: () -> Unit) {
+class Live(private val onWord: (topic: String, event: String, body: JsonObject) -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     private var info: LiveInfo? = null
     private var socket: WebSocket? = null
@@ -75,6 +88,11 @@ class Live(private val onWake: () -> Unit) {
     private var heard = true
     var connected = false
         private set
+
+    /** Other phones of the family this one listens and speaks to. */
+    private var more: Set<String> = emptySet()
+    private val joined = HashSet<String>()
+    private val asked = HashMap<String, String>()
     private val beat = object : Runnable {
         override fun run() {
             val s = socket ?: return
@@ -105,10 +123,44 @@ class Live(private val onWake: () -> Unit) {
         tries = 0
         open()
     }
+
+    /** Listens to these topics as well, for as long as they are named here. */
+    fun also(topics: Set<String>) {
+        if (topics == more) return
+        val gone = more - topics
+        val new = topics - more
+        more = topics
+        if (!connected) return
+        for (t in gone) {
+            joined -= t
+            asked -= t
+            socket?.send("""{"topic":"realtime:$t","event":"phx_leave","payload":{},"ref":"${++ref}"}""")
+        }
+        new.forEach(::join)
+    }
+
+    /** Says something to whoever listens to [topic]. False when this phone is not on that line now. */
+    fun send(topic: String, event: String, body: JsonObject): Boolean {
+        val s = socket
+        if (s == null || topic !in joined) return false
+        return s.send(buildJsonObject {
+            put("topic", "realtime:$topic")
+            put("event", "broadcast")
+            putJsonObject("payload") { put("type", "broadcast"); put("event", event); put("payload", body) }
+            put("ref", "${++ref}")
+        }.toString())
+    }
+    private fun join(topic: String) {
+        val r = "${++ref}"
+        asked[topic] = r
+        socket?.send("""{"topic":"realtime:$topic","event":"phx_join","payload":{"config":{"broadcast":{"self":false,"ack":false},"presence":{"key":""},"private":false}},"ref":"$r","join_ref":"$r"}""")
+    }
     private fun drop() {
         main.removeCallbacks(again)
         main.removeCallbacks(beat)
         connected = false
+        joined.clear()
+        asked.clear()
         socket?.cancel()
         socket = null
     }
@@ -122,30 +174,13 @@ class Live(private val onWake: () -> Unit) {
         val i = info ?: return
         drop()
         heard = true
-        val topic = "realtime:${i.topic}"
         socket = line.newWebSocket(Request.Builder().url("${i.url}?apikey=${i.key}&vsn=1.0.0").build(), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                webSocket.send("""{"topic":"$topic","event":"phx_join","payload":{"config":{"broadcast":{"self":false,"ack":false},"presence":{"key":""},"private":false}},"ref":"1","join_ref":"1"}""")
+                main.post { if (webSocket === socket) join(i.topic) }
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val m = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
-                val event = m["event"]?.jsonPrimitive?.content
-                val ours = m["topic"]?.jsonPrimitive?.content == topic
-                main.post {
-                    if (webSocket !== socket) return@post
-                    heard = true
-                    when (event) {
-                        "phx_reply" -> if (ours && !connected) {
-                            if (m["payload"]?.jsonObject?.get("status")?.jsonPrimitive?.content != "ok") return@post lost(webSocket)
-                            connected = true
-                            tries = 0
-                            main.postDelayed(beat, 25_000)
-                            onWake() // whatever was missed meanwhile
-                        }
-                        "broadcast" -> if (ours) onWake()
-                        "phx_error", "phx_close" -> if (ours) lost(webSocket)
-                    }
-                }
+                main.post { if (webSocket === socket) runCatching { hear(webSocket, i.topic, m) }.onFailure { Log.w("Familya", "line", it) } }
             }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(1000, null)
@@ -156,6 +191,28 @@ class Live(private val onWake: () -> Unit) {
                 main.post { lost(webSocket) }
             }
         })
+    }
+    private fun hear(s: WebSocket, own: String, m: JsonObject) {
+        heard = true
+        fun word(k: String) = (m[k] as? JsonPrimitive)?.content
+        val topic = word("topic")?.removePrefix("realtime:") ?: return
+        val body = m["payload"] as? JsonObject ?: JsonObject(emptyMap())
+        when (word("event")) {
+            "phx_reply" -> if (asked[topic] == word("ref")) {
+                asked -= topic
+                val ok = (body["status"] as? JsonPrimitive)?.content == "ok"
+                if (ok) joined += topic
+                if (topic != own) return
+                if (!ok) return lost(s)
+                connected = true
+                tries = 0
+                main.postDelayed(beat, 25_000)
+                more.forEach(::join)
+                onWord(own, "wake", JsonObject(emptyMap())) // whatever was missed meanwhile
+            }
+            "broadcast" -> if (topic in joined) onWord(topic, (body["event"] as? JsonPrimitive)?.content ?: "", body["payload"] as? JsonObject ?: JsonObject(emptyMap()))
+            "phx_error", "phx_close" -> if (topic == own) lost(s) else joined -= topic
+        }
     }
 
     private companion object {

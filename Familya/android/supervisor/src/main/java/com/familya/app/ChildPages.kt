@@ -156,6 +156,10 @@ fun guardName(c: Context, key: String): String = c.getString(
         "note" -> R.string.g_note
         "battery" -> R.string.g_battery
         "dns" -> R.string.g_dns
+        "saver" -> R.string.g_saver
+        "auto" -> R.string.g_auto
+        "popups" -> R.string.g_popups
+        "install" -> R.string.g_install
         else -> R.string.g_other
     },
 )
@@ -169,7 +173,7 @@ fun ChildPage(f: Family, k: Child) {
     val c = LocalContext.current
     val work = rememberWork()
     val hue = LocalHue.current
-    val now by rememberNow()
+    val now by rememberNow(if (k.late) 1_000 else 10_000)
     val zone = f.zone
     val v = k.verdict(zone, now)
     val today = Instant.ofEpochMilli(now).atZone(zone).dayOfWeek.value % 7
@@ -181,7 +185,7 @@ fun ChildPage(f: Family, k: Child) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.mm), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(22.mm, 32.mm).background(hue.tint, RoundedCornerShape(2.mm)), Alignment.BottomCenter) { Figure(28f, hue.deep, hue.empty, if (k.phone == null) 0f else v.level) }
                 Column(Modifier.weight(1f)) {
-                    val (sign, text) = stateText(c, words, k, v)
+                    val (sign, text) = stateText(c, words, k, v, now)
                     if (sign == null && v.left != null) {
                         Txt("${(v.left!! + 59) / 60}", Letter.Num, hue.text, lines = 1, line = 1.2f)
                         Txt(words.left((v.left!! + 59) / 60), Letter.Card)
@@ -208,7 +212,7 @@ fun ChildPage(f: Family, k: Child) {
             }
         }
         val st = k.status
-        if (k.phone != null && st != null && st.off.isNotEmpty()) Card {
+        if (k.phone != null && st != null && st.off.isNotEmpty()) Card(onClick = { open(P.Check) }) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.mm)) {
                 SignMark(Sign.Stop, 7f)
                 Column(Modifier.weight(1f)) {
@@ -242,6 +246,8 @@ fun ChildPage(f: Family, k: Child) {
         Lines {
             Line(s(R.string.apps), s(if (p.approve) R.string.apps_ask else R.string.apps_free), Ico.Apps, onClick = { open(P.Apps) })
             Rule()
+            Line(s(R.string.shorts), s(if ("yt" in p.shorts) R.string.shorts_no else R.string.shorts_ok), Ico.Video, onClick = { open(P.Shorts) })
+            Rule()
             Line(s(R.string.web), if (p.web.on) s(R.string.web_on) else off, Ico.Web, onClick = { open(P.Web) })
             Rule()
             Line(s(R.string.place), if (!p.place.on) off else k.place?.let { s(R.string.last_place, words.ago(it.at, now)) } ?: s(R.string.no_place), Ico.Place, onClick = { open(P.Place) })
@@ -252,6 +258,8 @@ fun ChildPage(f: Family, k: Child) {
             Line(s(R.string.log), icon = Ico.Bell, onClick = { open(P.Log) })
             Rule()
             Line(s(R.string.code), s(R.string.code_short), Ico.Key, onClick = { open(P.Code) })
+            Rule()
+            Line(s(R.string.check), s(R.string.check_note), Ico.Shield, onClick = { open(P.Check) })
             Rule()
             Line(s(R.string.phone_and_name), k.phone?.model, Ico.Gear, onClick = { open(P.Device) })
         }
