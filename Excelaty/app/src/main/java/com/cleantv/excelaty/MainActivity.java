@@ -25,6 +25,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import com.cleantv.excelaty.core.Arabic;
 import com.cleantv.excelaty.core.Engine;
 import com.cleantv.excelaty.core.Im;
 import com.cleantv.excelaty.core.Reader;
@@ -96,7 +97,7 @@ public class MainActivity extends Activity {
     }
 
     // ---------- the table ----------
-    private Reader reader() throws Exception { if (reader == null) reader = new Reader(asset("read/ar.onnx"), new String(asset("read/ar.txt"), "UTF-8")); return reader; }
+    private Reader reader() throws Exception { if (reader == null) reader = new Reader(asset("read/ar.onnx"), new String(asset("read/ar.txt"), "UTF-8"), asset("read/digits.onnx")); return reader; }
     private byte[] asset(String n) throws Exception { try (InputStream in = getAssets().open(n)) { ByteArrayOutputStream o = new ByteArrayOutputStream(1 << 20); byte[] b = new byte[1 << 16]; int k; while ((k = in.read(b)) > 0) o.write(b, 0, k); return o.toByteArray(); } }
     private void make(double[][] q, boolean auto) { int mine = job.incrementAndGet(); work.execute(() -> make(q, auto, mine)); }
     private void make(double[][] q, boolean auto, int mine) {
@@ -146,7 +147,7 @@ public class MainActivity extends Activity {
         /** the straightened picture, cut to the table */
         @JavascriptInterface public String flat() { try { Bitmap f = flat; int x = f.getWidth(), y = f.getHeight(), r = 0, b = 0; for (Table.Cell c : table.cells) { x = Math.min(x, c.box[0]); y = Math.min(y, c.box[1]); r = Math.max(r, c.box[2]); b = Math.max(b, c.box[3]); } x = Math.max(0, x); y = Math.max(0, y); f = Bitmap.createBitmap(f, x, y, Math.min(f.getWidth(), r) - x, Math.min(f.getHeight(), b) - y); double k = Math.min(1, 1600.0 / f.getWidth()); return data(k < 1 ? Bitmap.createScaledBitmap(f, 1600, (int) Math.round(f.getHeight() * k), true) : f, true); } catch (Throwable e) { return ""; } }
         /** one changed cell */
-        @JavascriptInterface public void set(int i, String text, boolean bold, String al, String fill, String ink) { try { Table.Cell c = table.cells.get(i); if (!c.text.equals(text)) c.wide = 0; c.text = text.trim(); c.bold = bold; c.al = al; c.fill = Integer.parseInt(fill, 16); c.ink = Integer.parseInt(ink, 16); c.doubt = false; work.execute(() -> keep(false)); } catch (Exception e) { /* the page only sends cells it was given */ } }
+        @JavascriptInterface public void set(int i, String text, boolean bold, String al, String fill, String ink) { try { Table.Cell c = table.cells.get(i); if (!c.text.equals(text)) c.wide = 0; c.text = text.trim(); c.right = Arabic.right(c.text, c.right); c.bold = bold; c.al = al; c.fill = Integer.parseInt(fill, 16); c.ink = Integer.parseInt(ink, 16); c.doubt = false; work.execute(() -> keep(false)); } catch (Exception e) { /* the page only sends cells it was given */ } }
         @JavascriptInterface public void save(boolean word, String name) { work.execute(() -> { try { MainActivity.this.save(word, name); } catch (Throwable e) { say("ما انحفظ الملف"); } }); }
         @JavascriptInterface public void share(boolean word, String name) { send(word, name, true); }
         @JavascriptInterface public void open(boolean word, String name) { send(word, name, false); }

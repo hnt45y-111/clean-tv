@@ -30,7 +30,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 /* home */
 #home{padding:20px 20px 12px}
 #home header{display:flex;align-items:center;gap:12px}
-#home header svg{width:52px;height:52px;border-radius:14px;flex:none}
+#home header img{width:52px;height:52px;flex:none}
 #home h1{font-size:30px;line-height:1.1;font-weight:700}
 #home header p{color:var(--chrome);font-size:16px}
 #stage{flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;perspective:700px;overflow:hidden}
@@ -71,7 +71,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #page{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff}
 #page img{position:absolute;left:0;top:0;width:100%;height:100%}
 .c{position:absolute;display:flex;overflow:hidden;font-family:Carlito,Calibri,sans-serif;line-height:1.2;padding:0 2px}
-.c span{white-space:pre;unicode-bidi:plaintext}
+.c span{white-space:pre;unicode-bidi:isolate}
 .c.d:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:calc(2px*var(--n)) dashed #C2410C;background:rgba(217,130,43,.2)}
 .c.s:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border:calc(3px*var(--n)) solid var(--teal)}
 #page svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -113,7 +113,7 @@ textarea,input[type=text]{width:100%;background:var(--ink);color:var(--ivory);bo
 
 <section id="home" class="scr on">
   <header>
-    <svg viewBox="0 0 120 120" aria-hidden="true"><path fill="#22150C" d="M0 0h120v120H0z"/><g transform="translate(10.8 8) scale(.82)"><path stroke="#F1E2C2" stroke-width="6" stroke-linecap="round" fill="none" d="M44 20l14 13M76 20L62 33"/><path fill="#F1E2C2" d="M28 33h64a18 18 0 0 1 18 18v34a18 18 0 0 1-18 18H28a18 18 0 0 1-18-18V51a18 18 0 0 1 18-18z"/><path fill="#22150C" d="M30 42h60a11 11 0 0 1 11 11v30a11 11 0 0 1-11 11H30a11 11 0 0 1-11-11V53a11 11 0 0 1 11-11z"/><path fill="#E07A2E" d="M31 50h58a4 4 0 0 1 4 4v8H27v-8a4 4 0 0 1 4-4z"/><path fill="#F6EAD0" d="M27 65h20v9H27zM50 65h20v9H50zM73 65h20v9H73zM27 77h20v9H31a4 4 0 0 1-4-4zM50 77h20v9H50zM73 77h20v5a4 4 0 0 1-4 4H73z"/><path fill="#F1E2C2" d="M30 103h12v7H30zM78 103h12v7H78z"/></g></svg>
+    <img src="icon.png" alt="">
     <div><h1>اكسلاتي</h1><p>صورة الجدول تصير جدول حقيقي</p></div>
   </header>
   <div id="stage"><div id="demo" aria-hidden="true"><i class="a" style="--w:60%"></i><i class="a" style="--w:44%"></i><i class="a" style="--w:36%"></i><i class="a" style="--w:46%"></i><i></i><i style="--w:40%"></i><i class="r" style="--w:76%"></i><i class="n" style="--w:26%"></i><i style="--w:66%"></i><i style="--w:52%"></i><i class="r" style="--w:62%"></i><i class="n" style="--w:26%"></i><i style="--w:48%"></i><i style="--w:44%"></i><i class="r" style="--w:80%"></i><i class="n" style="--w:26%"></i><i style="--w:58%"></i><i style="--w:36%"></i><i class="r" style="--w:56%"></i><i class="n" style="--w:26%"></i></div></div>
@@ -213,7 +213,7 @@ const sum = v => { const o = [0]; v.forEach((x, i) => o.push(o[i] + x)); return 
 function table(t) { if (scr !== 'busy') return; T = t; making = false; own = false; T.X = sum(t.w); T.Y = sum(t.h); view.classList.remove('orig'); $('#eye').classList.remove('on'); $('#name').value = ''; show('result'); draw(); fitted(); left(); }
 function shape(e, c) {
   const X = T.X, Y = T.Y, w = (X[c.c + c.cs] - X[c.c]) * K, h = (Y[c.r + c.rs] - Y[c.r]) * K, L = c.t.split('\n'); let f = c.s * K; pen.font = (c.b ? '700 ' : '400 ') + f + 'px Carlito,Calibri,sans-serif'; const m = Math.max.apply(null, L.map(x => pen.measureText(x).width)); f *= Math.min(1, (w - 5) / Math.max(1, m), (h - 1) / (1.2 * f * L.length));
-  e.className = 'c' + (c.d ? ' d' : ''); e.style.cssText = 'left:' + X[c.c] * K + 'px;top:' + Y[c.r] * K + 'px;width:' + w + 'px;height:' + h + 'px;background:#' + c.f + ';color:#' + c.k + ';font-size:' + Math.max(3, f) + 'px;font-weight:' + (c.b ? 700 : 400) + ';justify-content:' + ({ left: 'flex-start', right: 'flex-end' }[c.a] || 'center') + ';align-items:' + ({ t: 'flex-start', b: 'flex-end' }[c.v] || 'center'); e.firstChild.style.textAlign = c.a; e.firstChild.textContent = c.t;
+  e.className = 'c' + (c.d ? ' d' : ''); e.style.cssText = 'left:' + X[c.c] * K + 'px;top:' + Y[c.r] * K + 'px;width:' + w + 'px;height:' + h + 'px;background:#' + c.f + ';color:#' + c.k + ';font-size:' + Math.max(3, f) + 'px;font-weight:' + (c.b ? 700 : 400) + ';justify-content:' + ({ left: 'flex-start', right: 'flex-end' }[c.a] || 'center') + ';align-items:' + ({ t: 'flex-start', b: 'flex-end' }[c.v] || 'center'); e.firstChild.style.textAlign = c.a; e.firstChild.dir = c.o ? 'rtl' : 'ltr'; e.firstChild.textContent = c.t;
 }
 function draw() {
   page.innerHTML = ''; const X = T.X, Y = T.Y, W = X[X.length - 1] * K, H = Y[Y.length - 1] * K; page.style.width = W + 'px'; page.style.height = H + 'px'; const box = document.createDocumentFragment();
@@ -248,8 +248,10 @@ function grow() { const t = $('#text'); t.rows = Math.min(4, Math.max(1, t.value
 $('#text').oninput = grow; $('#bold').onclick = () => { draft.b = !draft.b; tools(); }; $$('[data-al]').forEach(b => b.onclick = () => { draft.a = b.dataset.al; tools(); });
 function palette(k) { const p = $('#pal'); if (!p.hidden && p.dataset.k === k) { p.hidden = true; return; } p.dataset.k = k; p.innerHTML = ''; const seen = {}; T.cells.forEach(c => { seen[c[k]] = (seen[c[k]] || 0) + 1; }); Object.keys(seen).sort((a, b) => seen[b] - seen[a]).slice(0, 10).concat(STD).filter((c, i, a) => a.indexOf(c) === i).forEach(c => { const b = document.createElement('button'); b.dataset.c = c; b.style.background = '#' + c; b.setAttribute('aria-label', c); b.onclick = () => { draft[k] = c; tools(); }; p.appendChild(b); }); p.hidden = false; tools(); }
 $('#fill').onclick = () => palette('f'); $('#ink').onclick = () => palette('k'); $('#no').onclick = () => raise(null);
+/** the direction of a text typed by hand, the same rule as in the engine */
+function right(t, was) { return /[\u0620-\u064A\u0670-\u06D3\uFB50-\uFDFF\uFE70-\uFEFC]/.test(t) || was && /^(?:[^A-Za-z]*[.,:;!?\u061F\u060C\u061B)\]-]|[-+][^A-Za-z]*)$/.test(t) ? 1 : 0; }
 $('#ok').onclick = () => {
-  const c = T.cells[sel], i = sel, on = walk; c.t = $('#text').value.replace(/^\s+|\s+$/g, ''); c.b = draft.b ? 1 : 0; c.a = draft.a; c.f = draft.f; c.k = draft.k; c.d = 0; shape(c.e, c); N.set(i, c.t, draft.b, c.a, c.f, c.k); left();
+  const c = T.cells[sel], i = sel, on = walk; c.t = $('#text').value.replace(/^\s+|\s+$/g, ''); c.o = right(c.t, c.o); c.b = draft.b ? 1 : 0; c.a = draft.a; c.f = draft.f; c.k = draft.k; c.d = 0; shape(c.e, c); N.set(i, c.t, draft.b, c.a, c.f, c.k); left();
   const rest = doubtful(); if (on && rest.length) { const n = rest.filter(j => j > i)[0]; edit(n === undefined ? rest[0] : n, true); } else { raise(null); if (on) toast('خلصت المراجعة'); }
 };
 $('#next').onclick = () => { const d = doubtful(); if (d.length) edit(d[0], true); };

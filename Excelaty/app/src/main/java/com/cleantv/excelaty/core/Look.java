@@ -19,7 +19,7 @@ public final class Look {
         double[][] bg = new double[3][];          // the fill in light, as {middle, slope across, slope down}
         double[] rel = {1, 1, 1};                 // the fill compared with white, in light
         double[] sum = new double[3];             // how far the writing goes to the end of each colour, summed over its pixels
-        public String text = ""; double sure = 1; public boolean doubt;   // what is written, and whether the reader is unsure
+        public String text = ""; double sure = 1; public boolean doubt, right;   // what is written, and whether the reader is unsure
         double[] core;                            // squeezed screenshot: the middle colour of the strokes
         double mass, len, mass2;                  // ink in pixels · length of its outline
         int free;                                 // pixels of plain fill
@@ -47,15 +47,20 @@ public final class Look {
     }
 
     // ==================== one cell ====================
-    /** how far the borders reach into the cell: until most of the pixels beside them look like the fill */
+    /** how far the borders reach into the cell: until most of the pixels beside them look like the fill; in a photo the light often falls from one side, so it is the fill near that border */
     private void inside(Cell c) {
         int[] in = new int[4]; int w = c.x1 - c.x0, h = c.y1 - c.y0, base = photo ? 6 : 4, cw = g.flat.w; int[] p = g.flat.p;
-        double[] m = new double[256]; for (int y = c.y0 + h / 6; y < c.y1 - h / 6; y += 2) for (int x = c.x0 + w / 6; x < c.x1 - w / 6; x += 2) m[Grid.lum(p[y * cw + x])]++; double t = 0, n = 0; for (double v : m) n += v; int mid = 0; while (mid < 255 && (t += m[mid]) * 2 < n) mid++;
+        int all = usual(c, c.x0 + w / 6, c.x1 - w / 6);
         for (int s = 0; s < 4; s++) {
-            boolean lev = s < 2; int len = lev ? w : h, lim = Math.min((lev ? h : w) / 4, 14), a = (lev ? c.x0 : c.y0) + Math.max(4, len / 8), b = (lev ? c.x1 : c.y1) - Math.max(4, len / 8), d = Math.min(base, lim), at = s == 0 ? c.y0 : s == 1 ? c.y1 : s == 2 ? c.x0 : c.x1, dir = s % 2 == 0 ? 1 : -1; double[] v = new double[Math.max(1, b - a)];
-            for (; d < lim; d++) { int q = at + dir * d; for (int k = a; k < b; k++) v[k - a] = Grid.lum(p[lev ? q * cw + k : k * cw + q]); if (Math.abs(Px.median(v) - mid) < .06 * (mid + 40)) break; } in[s] = Math.min(d + 1, Math.max(2, (lev ? h : w) / 4));
+            boolean lev = s < 2; int mid = lev || !photo || w < 3 * h ? all : s == 2 ? usual(c, c.x0 + w / 10, c.x0 + w / 3) : usual(c, c.x1 - w / 3, c.x1 - w / 10), len = lev ? w : h, lim = Math.min((lev ? h : w) / 4, 14), a = (lev ? c.x0 : c.y0) + Math.max(4, len / 8), b = (lev ? c.x1 : c.y1) - Math.max(4, len / 8), d = Math.min(base, lim), at = s == 0 ? c.y0 : s == 1 ? c.y1 : s == 2 ? c.x0 : c.x1, dir = s % 2 == 0 ? 1 : -1; int gap = lev || b - a < 16 ? 0 : (b - a) / 2, z = a + (b - a - gap) / 2; double[] v = new double[Math.max(1, b - a - gap)];      // a letter right beside the left or the right border stands in the middle of it, so there only the ends count
+            for (; d < lim; d++) { int q = at + dir * d, n1 = 0; for (int k = a; k < b; k++) if (k < z || k >= z + gap) v[n1++] = Grid.lum(p[lev ? q * cw + k : k * cw + q]); if (Math.abs(Px.median(v) - mid) < .06 * (mid + 40)) break; } in[s] = Math.min(d + 1, Math.max(2, (lev ? h : w) / 4));
         }
         c.iy0 = c.y0 + in[0]; c.iy1 = Math.max(c.iy0 + 2, c.y1 - in[1]); c.ix0 = c.x0 + in[2]; c.ix1 = Math.max(c.ix0 + 2, c.x1 - in[3]); c.sx0 = c.ix0; c.sy0 = c.iy0; c.sx1 = c.ix1; c.sy1 = c.iy1;
+    }
+
+    /** how bright the fill is between these two columns of a cell */
+    private int usual(Cell c, int a, int b) {
+        int h = c.y1 - c.y0, cw = g.flat.w, mid = 0; double[] m = new double[256]; for (int y = c.y0 + h / 6; y < c.y1 - h / 6; y += 2) for (int x = a; x < b; x += 2) m[Grid.lum(g.flat.p[y * cw + x])]++; double t = 0, n = 0; for (double v : m) n += v; while (mid < 255 && (t += m[mid]) * 2 < n) mid++; return mid;
     }
 
     /**
@@ -69,7 +74,12 @@ public final class Look {
             for (int y = 0; y < h; y += step) for (int x = 0; x < w; x += step) { double v = Grid.lum(g.flat.p[(c.iy0 + y) * cw + c.ix0 + x]), X = x - cx, Y = y - cy; if (pass > 0 && Math.abs(v - a[0] - a[1] * X - a[2] * Y) > lim) continue; s1++; sx += X; sy += Y; xx += X * X; yy += Y * Y; xy += X * Y; v0 += v; vx += v * X; vy += v * Y; }
             if (s1 < 6) break; a = solve(s1, sx, sy, xx + 1, yy + 1, xy, v0, vx, vy); for (int y = 0; y < h; y += step) for (int x = 0; x < w; x += step) r[k++] = Math.abs(Grid.lum(g.flat.p[(c.iy0 + y) * cw + c.ix0 + x]) - a[0] - a[1] * (x - cx) - a[2] * (y - cy)); lim = Math.max(3, 1.6 * Px.pct(Arrays.copyOf(r, k), .5));
         }
-        double dn = 0, up = 0, t = photo ? .2 : .13; int nd = 0, nu = 0; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int q = (c.iy0 + y) * cw + c.ix0 + x; double p = a[0] + a[1] * (x - cx) + a[2] * (y - cy), v = Grid.lum(g.flat.p[q]); if (g.lines.dark[q] > t) { dn += p - v; nd++; } if (g.lines.light[q] > t) { up += v - p; nu++; } }
+        double dn = 0, up = 0, t = photo ? .2 : .13; int nd = 0, nu = 0;
+        for (int x = c.x0 + 1 - c.ix0; x < c.x1 - 1 - c.ix0; x++) {                                       // a lone number may stand so close to the border that nothing is left further in; the border itself runs on to the corners
+            boolean side = x < 0 || x >= w; int kd = 0, ku = 0, ed = 0, eu = 0, end = Math.max(2, h / 6); double sd = 0, su = 0;
+            for (int y = 0; y < h; y++) { int q = (c.iy0 + y) * cw + c.ix0 + x; boolean e = y < end || y >= h - end; double p = a[0] + a[1] * (x - cx) + a[2] * (y - cy), v = Grid.lum(g.flat.p[q]); if (g.lines.dark[q] > t) { sd += p - v; kd++; if (e) ed++; } if (g.lines.light[q] > t) { su += v - p; ku++; if (e) eu++; } }
+            if (!side || ed < .5 * end) { dn += sd; nd += kd; } if (!side || eu < .5 * end) { up += su; nu += ku; }
+        }
         return (nu == 0 ? 0 : up / nu) > (nd == 0 ? 0 : dn / nd);
     }
 
@@ -83,18 +93,38 @@ public final class Look {
         int X0 = Math.max(0, Math.min(c.x0, c.ix0)), Y0 = Math.max(0, Math.min(c.y0, c.iy0)), W = Math.min(cw, Math.max(c.x1 + 1, c.ix1)) - X0, T = Math.min(g.flat.h, Math.max(c.y1 + 1, c.iy1)) - Y0, dx = c.ix0 - X0, dy = c.iy0 - Y0; byte[] m = new byte[W * T]; for (int y = 0; y < T; y++) for (int x = 0; x < W; x++) if (e[(Y0 + y) * cw + X0 + x] > lim) m[y * W + x] = 1;
         int more = Math.max(2, (int) (.15 * em)); int[] lf = rim(m, W, T, dy, h, dx, more, 0), rt = rim(m, W, T, dy, h, W - dx - w, more, 1), up = rim(m, W, T, dx, w, dy, more, 2), dn = rim(m, W, T, dx, w, T - dy - h, more, 3);      // the borders themselves; what reaches further than they do is writing
         for (int y = 0; y < T; y++) for (int x = 0; x < W; x++) if (x < lf[y] || x >= W - rt[y] || y < up[x] || y >= T - dn[x]) m[y * W + x] = 0;
-        Px.Blobs b = Px.blobs(m, W, T); boolean[] ok = new boolean[b.n + 1]; double[] sum = new double[b.n + 1]; for (int i = 0; i < m.length; i++) if (b.id[i] > 0) sum[b.id[i]] += e[(Y0 + i / W) * cw + X0 + i % W]; int[] beside = new int[4], side = new int[b.n + 1], edge = new int[b.n + 1]; int band = Math.max(3, (int) (.12 * em)), near = photo ? band + 1 : 3; for (int i = 0; i < m.length; i++) if (b.id[i] > 0) { int x = i % W - dx, y = i / W - dy; if (x < band || x >= w - band || y < band || y >= h - band) edge[b.id[i]]++; }
+        Px.Blobs b = Px.blobs(m, W, T); boolean[] ok = new boolean[b.n + 1]; double[] sum = new double[b.n + 1]; for (int i = 0; i < m.length; i++) if (b.id[i] > 0) sum[b.id[i]] += e[(Y0 + i / W) * cw + X0 + i % W]; int[] beside = new int[4], side = new int[b.n + 1], edge = new int[b.n + 1]; boolean[] thin = new boolean[b.n + 1]; int l0 = T, l1 = 0, band = Math.max(3, (int) (.12 * em)), near = photo ? band + 1 : 3; for (int i = 0; i < m.length; i++) if (b.id[i] > 0) { int x = i % W - dx, y = i / W - dy; if (x < band || x >= w - band || y < band || y >= h - band) edge[b.id[i]]++; }
         for (int i = 1; i <= b.n; i++) {
-            int bw = b.x1[i] - b.x0[i], bh = b.y1[i] - b.y0[i]; side[i] = b.x1[i] <= dx + near ? 0 : b.x0[i] >= dx + w - near ? 1 : b.y1[i] <= dy + near - 1 ? 2 : b.y0[i] >= dy + h - near + 1 ? 3 : -1; if (b.area[i] < small || bh > .85 * T && bw < .2 * em || bw > .85 * W && bh < .2 * em || edge[i] > .8 * b.area[i] && (Math.max(bw, bh) > 1.2 * em || corner(b, i, dx, dy, w, h, band))) continue;      // what is left of a thick or uneven border runs along it
-            if (photo && b.area[i] < .05 * em * (bw + bh) && (b.x0[i] < dx + .25 * em || b.x1[i] > dx + w - .25 * em) && bh > 2 * bw) continue;                                        // thinner than any letter
-            if (side[i] >= 0 && (sum[i] / b.area[i] < .5 * top || side[i] < 2 && bw < Math.max(2, .06 * em) || side[i] > 1 && bw > 5 * bh)) continue; ok[i] = true; if (side[i] >= 0) beside[side[i]]++;
+            int bw = b.x1[i] - b.x0[i], bh = b.y1[i] - b.y0[i]; side[i] = b.x1[i] <= dx + near ? 0 : b.x0[i] >= dx + w - near ? 1 : b.y1[i] <= dy + near - 1 ? 2 : b.y0[i] >= dy + h - near + 1 ? 3 : -1; if (b.area[i] < small || bh > .85 * T && bw < .2 * em || bw > .85 * W && bh < .2 * em || edge[i] > .8 * b.area[i] && (bw > 1.2 * em || bh > Math.max(1.2 * em, .7 * h) || Math.max(bw, bh) < .5 * em && corner(b, i, dx, dy, w, h, band))) continue;      // what is left of a thick or uneven border runs along it
+            boolean slim = photo && b.area[i] < .05 * em * (bw + bh) && (b.x0[i] < dx + .25 * em || b.x1[i] > dx + w - .25 * em) && bh > 2 * bw;
+            if (side[i] >= 0 && (sum[i] / b.area[i] < .5 * top || side[i] < 2 && bw < Math.max(2, .06 * em) || side[i] > 1 && bw > 5 * bh)) continue; ok[i] = true; thin[i] = slim; if (side[i] >= 0) beside[side[i]]++; if (!slim && side[i] < 0) { l0 = Math.min(l0, b.y0[i]); l1 = Math.max(l1, b.y1[i]); }
         }
+        for (int i = 1; i <= b.n; i++) if (ok[i] && thin[i] && (Math.abs(b.y0[i] - l0) > .15 * (l1 - l0) || Math.abs(b.y1[i] - l1) > .15 * (l1 - l0))) ok[i] = false;      // thinner than any letter: a piece of the border, unless it stands in line with the writing, like a 1 half covered by it
+        if (beside[0] + beside[1] > 0) next(c, b, ok, side, X0, Y0, W, T, dx, w);
         int x0 = W, y0 = T, x1 = 0, y1 = 0; for (int i = 1; i <= b.n; i++) { if (ok[i] && side[i] >= 0 && beside[side[i]] > (side[i] < 2 ? 3 : 12)) ok[i] = false; if (!ok[i]) continue; all += b.area[i]; x0 = Math.min(x0, b.x0[i]); y0 = Math.min(y0, b.y0[i]); x1 = Math.max(x1, b.x1[i]); y1 = Math.max(y1, b.y1[i]); }      // a dashed border is no writing
         if (all < (photo ? .022 : .008) * em * em) { c.mask = new byte[w * h]; return; }
+        if (photo) {                                                                                      // Arabic zeros are small pale dots: those in line with the writing belong to it
+            double low = Math.max(.55 * lim, 3 * Px.pct(v, .5)); byte[] z = new byte[W * T]; for (int y = 0; y < T; y++) for (int x = 0; x < W; x++) if (x >= lf[y] && x < W - rt[y] && y >= up[x] && y < T - dn[x] && e[(Y0 + y) * cw + X0 + x] > low) z[y * W + x] = 1; Px.Blobs d = Px.blobs(z, W, T); double[] t = new double[d.n + 1]; boolean[] old = new boolean[d.n + 1], in = new boolean[d.n + 1]; int hy = y1 - y0; boolean go = true, any = false;
+            for (int i = 0; i < z.length; i++) if (d.id[i] > 0) { t[d.id[i]] += e[(Y0 + i / W) * cw + X0 + i % W]; if (ok[b.id[i]]) old[d.id[i]] = true; }
+            for (int n = 0; go && n < 12; n++) { go = false; for (int i = 1; i <= d.n && !go; i++) {
+                int bw = d.x1[i] - d.x0[i], bh = d.y1[i] - d.y0[i], gap = Math.max(d.x0[i] - x1, x0 - d.x1[i]); double my = (d.y0[i] + d.y1[i]) / 2.0; if (old[i] || in[i] || gap < 0 || gap > .8 * em || d.area[i] < small || Math.min(bw, bh) < .06 * em || Math.max(bw, bh) > .42 * em || bw > 2 * bh || bh > 2 * bw || d.area[i] < .55 * bw * bh || t[i] < 1.25 * low * d.area[i] || my < y0 + .15 * hy || my > y1 + .1 * hy) continue;
+                in[i] = go = any = true; x0 = Math.min(x0, d.x0[i]); x1 = Math.max(x1, d.x1[i]); y1 = Math.max(y1, d.y1[i]); } }
+            if (any) { int n = b.n; boolean[] yes = java.util.Arrays.copyOf(ok, n + 2); yes[n + 1] = true; for (int i = 0; i < z.length; i++) if (in[d.id[i]]) b.id[i] = n + 1; ok = yes; }
+        }
         c.box = new int[]{X0 + x0, Y0 + y0, X0 + x1, Y0 + y1}; c.ix0 = Math.min(c.ix0, Math.max(X0, c.box[0] - 1)); c.iy0 = Math.min(c.iy0, Math.max(Y0, c.box[1] - 1)); c.ix1 = Math.max(c.ix1, Math.min(X0 + W, c.box[2] + 1)); c.iy1 = Math.max(c.iy1, Math.min(Y0 + T, c.box[3] + 1));
         int nw = c.ix1 - c.ix0, nh = c.iy1 - c.iy0; c.mask = new byte[nw * nh]; for (int y = 0; y < nh; y++) for (int x = 0; x < nw; x++) { int p = c.ix0 + x - X0, q = c.iy0 + y - Y0; if (p >= 0 && q >= 0 && p < W && q < T && ok[b.id[q * W + p]]) c.mask[y * nw + x] = 1; }
     }
 
+    /** a strip beside the border that has the colour of the neighbour's fill, and not that of the writing, is the edge of the neighbour */
+    private void next(Cell c, Px.Blobs b, boolean[] ok, int[] side, int X0, int Y0, int W, int T, int dx, int w) {
+        int cw = g.flat.w; double[] ink = new double[3]; double[][] me = new double[b.n + 1][4]; int n = 0; for (int i = 0; i < b.id.length; i++) { int k = b.id[i]; if (k == 0 || !ok[k]) continue; int p = g.flat.p[(Y0 + i / W) * cw + X0 + i % W]; if (side[k] < 0) { n++; for (int q = 0; q < 3; q++) ink[q] += (p >> (16 - 8 * q)) & 255; } else { me[k][3]++; for (int q = 0; q < 3; q++) me[k][q] += (p >> (16 - 8 * q)) & 255; } }
+        if (n < 12) return; double[] fill = new double[3]; int e = 0; for (int i = 0; i < b.id.length; i++) { int x = i % W - dx; if (b.id[i] > 0 || x < .3 * em || x > w - .3 * em) continue; int p = g.flat.p[(Y0 + i / W) * cw + X0 + i % W]; e++; for (int q = 0; q < 3; q++) fill[q] += (p >> (16 - 8 * q)) & 255; } if (e == 0) return; double deep = 0; for (int q = 0; q < 3; q++) { ink[q] /= n; fill[q] /= e; deep += (ink[q] - fill[q]) * (ink[q] - fill[q]); } int d0 = Math.max(3, (int) (.12 * em)), d1 = d0 + Math.max(3, (int) (.2 * em));
+        for (int k = 1; k <= b.n; k++) {
+            if (!ok[k] || side[k] != 0 && side[k] != 1) continue; double[] o = new double[3]; int a = side[k] == 0 ? X0 - d1 : X0 + W + d0, m = 0;
+            for (int y = Y0 + b.y0[k]; y < Y0 + b.y1[k]; y++) for (int x = Math.max(0, a); x < Math.min(cw, a + d1 - d0); x++) { int p = g.flat.p[y * cw + x]; m++; for (int q = 0; q < 3; q++) o[q] += (p >> (16 - 8 * q)) & 255; } if (m == 0) continue;
+            double near = 0, far = 0, own = 0; for (int q = 0; q < 3; q++) { own += (o[q] / m - fill[q]) * (o[q] / m - fill[q]); double v = me[k][q] / me[k][3]; near += (v - o[q] / m) * (v - o[q] / m); far += (v - ink[q]) * (v - ink[q]); } if (near < far && own > .16 * deep) ok[k] = false;
+        }
+    }
     private static boolean corner(Px.Blobs b, int i, int dx, int dy, int w, int h, int d) { return (b.x0[i] < dx + d || b.x1[i] > dx + w - d) && (b.y0[i] < dy + d || b.y1[i] > dy + h - d); }
 
     /**

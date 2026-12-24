@@ -1,6 +1,8 @@
 1. PaddleOCR, PP-OCRv5 mobile Arabic recognition model
    Copyright (c) PaddlePaddle Authors. Apache License 2.0
-   Used in ONNX form (assets/read/ar.onnx), unchanged.
+   Used in ONNX form (assets/read/ar.onnx). Changed for this app: its last layers
+   were trained further on pictures of tables drawn for it, and it reads a line in
+   smaller steps.
 2. ONNX Runtime 1.22.0
    Copyright (c) Microsoft Corporation. MIT License
 3. Tajawal typeface
