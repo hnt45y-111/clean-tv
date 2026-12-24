@@ -323,7 +323,7 @@ class SupervisorTest {
                 followed = o.at
                 line?.send(topic, "done", buildJsonObject { put("lock", o.at) })
             }
-            if (event == "wake" && !deaf) thread { runCatching { call("sync") { put("status", status(day)) } }.onFailure { note("sync: $it") } }
+            if (event == "wake" && !deaf) thread { runCatching { call("sync") { put("status", status(day)); if ("ask" in body) put("tell", true) } }.onFailure { note("sync: $it") } }
         }
         fun status(day: String) = buildJsonObject {
             put("day", day); put("used", 2400); put("battery", 64); put("charging", false); put("screen", true); put("mode", "free"); put("build", 4)

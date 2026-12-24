@@ -47,7 +47,7 @@ fun SettingsPage(f: Family) {
         }
         Lines {
             val t = s(R.string.instant)
-            Line(t, s(R.string.instant_note), Ico.Refresh, end = { Toggle(instant, t) { instant = it; hub.instant = it } })
+            Switch(t, instant, s(R.string.instant_note), Ico.Refresh) { instant = it; hub.instant = it }
             Rule()
             Row(Modifier.fillMaxWidth().padding(horizontal = 3.mm, vertical = 2.mm), Arrangement.spacedBy(3.mm), Alignment.CenterVertically) {
                 Tile(Ico.Globe)

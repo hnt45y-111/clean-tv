@@ -71,6 +71,19 @@ class ChecksTest : Shots<MainActivity>(MainActivity::class.java) {
         shot("53-missing")
     }
 
+    /** The phone has answered, but the word about it got lost on its way. */
+    @Test fun asksOnceMoreBeforeTheTimeIsUp() {
+        start()
+        tap("يوسف")
+        tap("فحص الحماية")
+        app.fake.children[0].heard = app.fake.now
+        rule.mainClock.advanceTimeBy(5_000)
+        assertTrue(there("يُفحص الهاتف الآن"))
+        rule.mainClock.advanceTimeBy(6_000)
+        rule.waitForIdle()
+        assertTrue(there("كل الحماية تعمل"))
+    }
+
     @Test fun anOlderAppCannotTell() {
         app.fake.children[0].build = null
         app.fake.children[0].off = listOf("reader")

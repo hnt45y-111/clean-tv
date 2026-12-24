@@ -50,7 +50,7 @@ fun RulePage(k: Child, title: String, edited: Rules, keepOpen: Boolean = false, 
 }
 
 @Composable
-fun Switch(title: String, on: Boolean, note: String? = null, icon: Ico? = null, onChange: (Boolean) -> Unit) = Line(title, note, icon, end = { Toggle(on, title, onChange = onChange) })
+fun Switch(title: String, on: Boolean, note: String? = null, icon: Ico? = null, onChange: (Boolean) -> Unit) = Line(title, note, icon, onClick = { onChange(!on) }, end = { Toggle(on, title, onChange = onChange) })
 
 private fun shorter(m: Int) = if (m >= NO_LIMIT) 720 else (m - 15).coerceAtLeast(0)
 private fun longer(m: Int) = if (m >= 720) NO_LIMIT else m + 15

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import com.familya.core.*
 import com.familya.core.Size as Letter
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonPrimitive
@@ -71,6 +72,12 @@ fun CheckPage(k: Child) {
     val heard = k.statusAt ?: 0
     val open = asked > heard
     val waits = work.busy != null || (open && now - asked < ANSWER)
+    LaunchedEffect(open) {
+        // the word that there is an answer can get lost on its way
+        if (!open) return@LaunchedEffect
+        delay(ANSWER * 2 / 3)
+        hub.refresh()
+    }
     Page(s(R.string.check), nav::back, foot = {
         if (k.phone == null) Btn(s(R.string.pair_phone), Modifier.fillMaxWidth(), Ico.Screen) { nav.go(P.Pair, k.id) }
         else Btn(s(R.string.check_now), Modifier.fillMaxWidth(), Ico.Refresh, busy = waits) { ask() }

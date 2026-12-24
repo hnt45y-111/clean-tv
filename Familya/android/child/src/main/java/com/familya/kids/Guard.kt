@@ -304,7 +304,7 @@ class Guard : AccessibilityService() {
     private fun dismiss() {
         when (cover) {
             is Cover.App -> put(null)
-            Cover.Page -> if (!leaving) put(null)
+            Cover.Page -> if (leaving) enough = true else put(null)
             else -> Unit
         }
         look()
@@ -402,7 +402,10 @@ class Guard : AccessibilityService() {
                 say(null, if (sent) Sign.Wait else Sign.Stop, Lang.wrap(this@Guard).getString(if (sent) R.string.asked else R.string.not_sent))
             }
         },
-        back = { if (cover == Cover.Page && leaving) performGlobalAction(GLOBAL_ACTION_HOME) else dismiss() },
+        back = {
+            if (cover == Cover.Page && leaving) performGlobalAction(GLOBAL_ACTION_HOME)
+            dismiss()
+        },
         call = { lead(Intent(Intent.ACTION_DIAL)) },
         code = { lead(Notes.page(this, "code")) },
         open = { pkg -> packageManager.getLaunchIntentForPackage(pkg)?.let(::lead) },
@@ -417,6 +420,9 @@ class Guard : AccessibilityService() {
 
     /** A closed page is still open behind the cover; the cover must not take the keys that lead out of it. */
     private var leaving = false
+
+    /** The child is done with the message while that page is still open, so both go together. */
+    private var enough = false
     private var tries = 0
     private var backAt = 0L
     private val noted = HashMap<Boolean, Long>()
@@ -486,6 +492,7 @@ class Guard : AccessibilityService() {
         val t = SystemClock.elapsedRealtime()
         if (cover != Cover.Page || !leaving) {
             leaving = true
+            enough = false
             // one closed page often lies behind another one
             if (t - backAt > 4_000) {
                 tries = 0
@@ -516,7 +523,7 @@ class Guard : AccessibilityService() {
     private fun left() {
         leaving = false
         bad = -1
-        if (cover == Cover.Page) pane.full(true)
+        if (cover == Cover.Page) if (enough) put(null) else pane.full(true)
     }
 
     // ---- short videos ------------------------------------------------------------------------------------------------

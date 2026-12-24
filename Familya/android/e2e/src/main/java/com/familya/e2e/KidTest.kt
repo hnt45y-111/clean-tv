@@ -424,8 +424,10 @@ class KidTest {
         val name = java.util.regex.Pattern.compile("Accessibility|إمكانية الوصول|إمكانية الدخول|تسهيل الاستخدام|تسهيلات|سهولة الاستخدام|سهولة الوصول")
         tap(By.text(name))
         covered(page, 6_000)
-        nap(1200)
+        // once is enough, also while that page is still on its way out
         tap(t("رجوع", "Back"))
+        free(6_000)
+        nap(1200)
         // the way to erasing the phone
         sh("am start -a android.settings.SETTINGS --activity-clear-task")
         nap(1500)
@@ -706,6 +708,7 @@ class KidTest {
         for (pkg in listOf("com.google.android.youtube", "com.android.chrome")) {
             if ("package:$pkg" !in sh("pm list packages $pkg")) { note("REAL $pkg: not on this phone"); continue }
             note("REAL $pkg ${ui.executeShellCommand("dumpsys package $pkg").lines().firstOrNull { "versionName=" in it }?.trim()}")
+            if (sdk >= 33) sh("pm grant $pkg android.permission.POST_NOTIFICATIONS") // so it does not ask
             fun watch(name: String) {
                 sh("am start -a android.intent.action.VIEW -d $short $pkg")
                 val out = soon(18_000) { line(noShorts) }
@@ -717,6 +720,20 @@ class KidTest {
             watch("open")
             shorts(true)
             watch("closed")
+            if ("youtube" in pkg) runCatching {
+                // its own button in the bar at the bottom
+                sh("am force-stop $pkg")
+                launch(pkg)
+                fun tab() = ui.findObjects(By.pkg(pkg)).firstOrNull { it.contentDescription?.toString()?.startsWith("Shorts") == true || it.text == "Shorts" }
+                soon(15_000) { tab() != null }
+                note("REAL tab: ${tab()?.let { "${it.className} ${it.resourceName} “${it.text}” “${it.contentDescription}” ${it.visibleBounds.toShortString()} selected=${it.isSelected}" }}")
+                shot("real-youtube-first")
+                tab()?.click()
+                val out = soon(8_000) { line(noShorts) }
+                note("REAL $pkg tab: led out: $out, now ${top()}")
+                shot("real-youtube-tab")
+                home()
+            }.onFailure { note("REAL tab: $it") }
             shorts(false)
         }
     }

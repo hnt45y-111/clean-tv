@@ -156,7 +156,7 @@ private fun ColumnScope.AppSheet(app: AppRow, onSet: (AppRow) -> Unit) {
         }
         Rule()
         val t = s(R.string.m_study)
-        Line(t, end = { Toggle(a.study, t) { a = a.copy(study = it) } })
+        Switch(t, a.study) { a = a.copy(study = it) }
     }
     Pair2(
         { Btn(s(R.string.save), it, Ico.Check, enabled = a != app && a.mode != "wait") { onSet(a); stage.hide() } },

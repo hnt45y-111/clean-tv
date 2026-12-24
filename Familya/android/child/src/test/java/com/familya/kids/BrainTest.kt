@@ -162,10 +162,13 @@ class BrainTest {
         fake.calls.clear()
         fake.lock = null
         pass(1_000)
+        fake.trouble = "net" // the server's own answer can come at once, so for now there is none
         brain.word("wake", push("c3RyYW5nZXI"))
-        assertEquals("a stranger's message only makes the phone ask", Mode.LOCK, brain.verdict().mode)
         settle()
-        assertEquals(1, fake.sent("sync").size)
+        assertEquals("a stranger's message only makes the phone ask", listOf(Mode.LOCK, 1), listOf(brain.verdict().mode, fake.sent("sync").size))
+        fake.trouble = null
+        brain.hurry()
+        settle()
         assertEquals(Mode.FREE, brain.verdict().mode)
     }
 
