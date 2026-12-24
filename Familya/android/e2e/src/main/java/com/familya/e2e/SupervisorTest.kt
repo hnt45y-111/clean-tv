@@ -255,8 +255,9 @@ class SupervisorTest {
         assumeTrue("this phone has no sensor for tests", sensor != null)
         try {
             launch(PARENTS)
-            see(closed)
-            pin("2580")
+            // it was open a moment ago, so it may still be
+            nap(1_500)
+            if (has(By.text(closed))) pin("2580")
             toHome()
             tap(t("الإعدادات", "Settings"))
             tap(t("قفل التطبيق", "App lock"))
@@ -273,6 +274,7 @@ class SupervisorTest {
             shot("sup-finger-open")
         } finally {
             sensor!!.close()
+            nap(8_000) // the phone may say at the top of the screen that its fingers are gone
         }
     }
 
@@ -289,7 +291,7 @@ class SupervisorTest {
         nap(800)
         shot("sup-pin-off")
         if (has(By.text(closed))) pin("2580")
-        until("the lock is off", 6_000) { !has(By.text(change)) }
+        until("the lock is off", 6_000) { top().startsWith(PARENTS) && has(By.text(t("قفل التطبيق", "App lock"))) && !has(By.text(change)) }
         home()
         child.quiet()
     }

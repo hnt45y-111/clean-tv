@@ -159,7 +159,9 @@ fun find(text: String): UiObject2? = ui.findObject(By.text(text)) ?: ui.findObje
 fun seek(why: String, turns: Int = 9, get: () -> UiObject2?): UiObject2 {
     for (i in 0..turns) {
         for (k in 0 until if (i == 0) 20 else 3) {
-            runCatching(get).getOrNull()?.let { return it }
+            val x = runCatching(get).getOrNull()
+            // what lies under the phone's own buttons cannot be touched yet
+            if (x != null) if (i == turns || runCatching { x.visibleCenter.y < ui.displayHeight * 94 / 100 }.getOrDefault(true)) return x else break
             nap(150)
         }
         patience()
@@ -215,7 +217,14 @@ fun overs(): List<Over> = runCatching {
     }
 }.getOrDefault(emptyList())
 fun cover(): Over? = overs().firstOrNull { it.big }
-fun covered(text: String, ms: Long = 10_000) = until("cover “$text”", ms) { cover()?.says(text) == true }
+fun covered(text: String, ms: Long = 10_000): Long {
+    var n = 0
+    return until("cover “$text”", ms) {
+        // the list of windows can be an old one; this makes the system send a new one
+        if (++n % 15 == 0) inst.getUiAutomation(FLAGS).let { it.serviceInfo = it.serviceInfo }
+        cover()?.says(text) == true
+    }
+}
 /** A line that lets touches through is no window for a reader, but the system knows its name. The library would cut the answer into pieces and break an Arabic letter that lies on a cut. */
 fun line(text: String) = ParcelFileDescriptor.AutoCloseInputStream(inst.getUiAutomation(FLAGS).executeShellCommand("dumpsys window windows")).use { it.readBytes() }.decodeToString().lines().any { "Window #" in it && text in it }
 fun banner(text: String, ms: Long = 10_000) = until("banner “$text”", ms) { line(text) }

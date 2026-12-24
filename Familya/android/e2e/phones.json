@@ -1,4 +1,5 @@
 [
+  { "api": "37.0", "kind": "google_apis", "lang": "ar", "size": "720x1600x280" },
   { "api": 35, "kind": "google_apis", "lang": "ar", "size": "720x1600x280" },
   { "api": 33, "kind": "google_apis", "lang": "en", "size": "720x1600x280" },
   { "api": 31, "kind": "google_apis", "lang": "ar", "size": "720x1600x280" },

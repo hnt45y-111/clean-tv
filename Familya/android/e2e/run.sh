@@ -31,7 +31,7 @@ withdraw() { sql "delete from familya_settings where key = 'release'"; }
 run() {
   say "$1"
   # the sensor for fingers is a part of Android that only tests may use
-  timeout "$3" adb shell am instrument -w -r $([ "$API" -ge 31 ] && echo --no-hidden-api-checks) -e class "com.familya.e2e.$1" -e lang "$LNG" -e from "$2" -e console "$(cat ~/.emulator_console_auth_token 2>/dev/null)" com.familya.e2e/androidx.test.runner.AndroidJUnitRunner > "$OUT/$1.txt"
+  timeout "$3" adb shell am instrument -w -r $([ "${API%%.*}" -ge 31 ] && echo --no-hidden-api-checks) -e class "com.familya.e2e.$1" -e lang "$LNG" -e from "$2" -e console "$(cat ~/.emulator_console_auth_token 2>/dev/null)" com.familya.e2e/androidx.test.runner.AndroidJUnitRunner > "$OUT/$1.txt"
   python3 -I "$here/read.py" "$OUT/$1.txt" | tee "$OUT/$1.result"
   cat "$OUT/$1.result" >> "$OUT/result.txt"
   ! grep -q '^FAIL' "$OUT/$1.result"
