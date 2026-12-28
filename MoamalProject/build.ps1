@@ -1,5 +1,5 @@
 ﻿# Moamal Reading Adventure - one-click builder
-# 1) generates natural voices  2) builds the Android APK
+# builds the Android APK (voices are ready in www/voices, do not regenerate them)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -34,12 +34,7 @@ try {
     $py = "$pyDir\python.exe"
   }
   Say "python: $py"
-  Run $py @('-m', 'pip', 'install', '--upgrade', '--quiet', 'edge-tts', '--no-warn-script-location')
-
-  # ---------------- Voices ----------------
-  Say "=== VOICES ==="
   $env:PYTHONIOENCODING = 'utf-8'
-  Run $py @("$ROOT\gen_voices.py")
 
   # ---------------- Quran ----------------
   Say "=== QURAN (text + audio, first time takes a while) ==="
@@ -106,8 +101,9 @@ try {
   if (Test-Path $B) { Remove-Item $B -Recurse -Force }
   New-Item -ItemType Directory -Force "$B\obj", "$B\dex", "$B\assets" | Out-Null
   Copy-Item "$ROOT\www" "$B\assets\www" -Recurse
+  Get-ChildItem "$B\assets\www\fonts" -File | Where-Object { $_.Name -match '^(baloo|lalezar)' } | Remove-Item
   $src = Get-ChildItem "$ROOT\android\src" -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-  Run "$java\bin\javac.exe" (@('-nowarn', '-source', '8', '-target', '8', '-encoding', 'UTF-8', '-bootclasspath', $AJ, '-d', "$B\obj") + $src)
+  Run "$java\bin\javac.exe" (@('-parameters', '-nowarn', '-source', '8', '-target', '8', '-encoding', 'UTF-8', '-bootclasspath', $AJ, '-d', "$B\obj") + $src)
   $cls = Get-ChildItem "$B\obj" -Recurse -Filter *.class | ForEach-Object { $_.FullName }
   Run "$BT\d8.bat" (@('--release', '--min-api', '24', '--lib', $AJ, '--output', "$B\dex") + $cls)
   Run "$BT\aapt2.exe" @('compile', '--dir', "$ROOT\android\res", '-o', "$B\res.zip")
@@ -119,7 +115,7 @@ try {
   $nA = 0
   Get-ChildItem $abase -Recurse -File | ForEach-Object {
     $rel = 'assets/' + ($_.FullName.Substring($abase.Length + 1) -replace '\\', '/')
-    $lvl = if ($_.Extension -in '.mp3', '.woff2', '.jpg', '.png') { [System.IO.Compression.CompressionLevel]::NoCompression } else { [System.IO.Compression.CompressionLevel]::Optimal }
+    $lvl = if ($_.Extension -in '.mp3', '.woff2', '.jpg', '.png', '.webp') { [System.IO.Compression.CompressionLevel]::NoCompression } else { [System.IO.Compression.CompressionLevel]::Optimal }
     [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $_.FullName, $rel, $lvl) | Out-Null
     $nA++
   }

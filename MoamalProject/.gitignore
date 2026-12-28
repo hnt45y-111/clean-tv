@@ -1,0 +1,7 @@
+*.keystore
+*.apk
+www/quran/*.mp3
+www/fonts/baloo*
+www/fonts/lalezar*
+tools/
+build/

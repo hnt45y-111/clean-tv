@@ -2,10 +2,14 @@ package com.moamal.reading;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ContentValues;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.content.Intent;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -24,8 +28,11 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -41,6 +48,7 @@ public class MainActivity extends Activity {
     private PermissionRequest pending;
     private SpeechRecognizer sr;
     private String srPendingLang = null;
+    private volatile String[] shot = null; // photo waiting for the storage permission (Android 9 and older)
 
     @Override
     protected void onCreate(Bundle b) {
@@ -69,6 +77,7 @@ public class MainActivity extends Activity {
         });
         wv.addJavascriptInterface(new Bridge(), "AndroidTTS");
         wv.addJavascriptInterface(new SR(), "AndroidSR");
+        wv.addJavascriptInterface(new Cam(), "AndroidCam");
         wv.setFocusable(true);
         wv.setFocusableInTouchMode(true);
         wv.requestFocus();
@@ -82,7 +91,7 @@ public class MainActivity extends Activity {
                 try {
                     String path = "www" + p;
                     String mt = mime(p);
-                    String enc = mt.startsWith("text") || p.endsWith(".js") ? "UTF-8" : null;
+                    String enc = mt.startsWith("text") || p.endsWith("js") ? "UTF-8" : null;
                     long len = -1;
                     try { AssetFileDescriptor fd = getAssets().openFd(path); len = fd.getLength(); fd.close(); } catch (IOException ex) { len = -1; }
                     Map<String, String> h = new HashMap<String, String>();
@@ -120,20 +129,36 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(final PermissionRequest r) {
                 runOnUiThread(new Runnable() { public void run() {
-                    if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                        pending = r;
-                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
-                    } else r.grant(r.getResources());
+                    if (!"app.local".equals(r.getOrigin().getHost())) { r.deny(); return; }
+                    ArrayList<String> need = new ArrayList<String>();
+                    if (Build.VERSION.SDK_INT >= 23) for (String x : r.getResources()) {
+                        String q = perm(x);
+                        if (q != null && checkSelfPermission(q) != PackageManager.PERMISSION_GRANTED) need.add(q);
+                    }
+                    if (need.isEmpty()) { r.grant(r.getResources()); return; }
+                    if (pending != null) pending.deny();
+                    pending = r;
+                    requestPermissions(need.toArray(new String[0]), 7);
                 }});
             }
         });
         wv.loadUrl("https://app.local/index.html");
     }
 
+    /** Android permission behind a web permission (null = nothing extra to ask). */
+    static String perm(String res) {
+        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) return Manifest.permission.RECORD_AUDIO;
+        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) return Manifest.permission.CAMERA;
+        return null;
+    }
+
     static String mime(String p) {
         p = p.toLowerCase(Locale.ROOT);
         if (p.endsWith(".html")) return "text/html";
-        if (p.endsWith(".js")) return "application/javascript";
+        if (p.endsWith(".js") || p.endsWith(".mjs")) return "application/javascript";
+        if (p.endsWith(".wasm")) return "application/wasm";
+        if (p.endsWith(".webp")) return "image/webp";
+        if (p.endsWith(".svg")) return "image/svg+xml";
         if (p.endsWith(".css")) return "text/css";
         if (p.endsWith(".mp3")) return "audio/mpeg";
         if (p.endsWith(".woff2")) return "font/woff2";
@@ -157,6 +182,41 @@ public class MainActivity extends Activity {
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, new Bundle(), id);
         }
         @JavascriptInterface public void stop() { if (tts != null) tts.stop(); }
+    }
+
+    /** Saves a photo taken in the app to the phone's gallery (Pictures/Moamal). */
+    class Cam {
+        @JavascriptInterface public boolean save(String name, String b64) {
+            try {
+                byte[] d = Base64.decode(b64, Base64.DEFAULT);
+                name = name.replaceAll("[^A-Za-z0-9_.]", "_");
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues c = new ContentValues();
+                    c.put(MediaStore.Images.Media.DISPLAY_NAME, name);
+                    c.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                    c.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Moamal");
+                    Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, c);
+                    if (u == null) return false;
+                    OutputStream o = getContentResolver().openOutputStream(u);
+                    if (o == null) return false;
+                    try { o.write(d); } finally { o.close(); }
+                    return true;
+                }
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                    shot = new String[]{name, b64};
+                    runOnUiThread(new Runnable() { public void run() { requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 9); }});
+                    return false;
+                }
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Moamal");
+                if (!dir.exists() && !dir.mkdirs()) return false;
+                File f = new File(dir, name);
+                FileOutputStream o = new FileOutputStream(f);
+                try { o.write(d); } finally { o.close(); }
+                android.media.MediaScannerConnection.scanFile(MainActivity.this, new String[]{f.getPath()}, new String[]{"image/jpeg"}, null);
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public boolean waiting() { return shot != null; }
     }
 
     private void js(final String code) {
@@ -222,9 +282,17 @@ public class MainActivity extends Activity {
             srPendingLang = null;
             return;
         }
-        if (pending != null) {
-            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) pending.grant(pending.getResources());
-            else pending.deny();
+        if (code == 9) {
+            String[] s = shot;
+            shot = null;
+            boolean ok = s != null && res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED && new Cam().save(s[0], s[1]);
+            js("window.__camSaved&&__camSaved(" + ok + ")");
+            return;
+        }
+        if (code == 7 && pending != null) {
+            boolean all = res.length > 0;
+            for (int x : res) if (x != PackageManager.PERMISSION_GRANTED) all = false;
+            if (all) pending.grant(pending.getResources()); else pending.deny();
             pending = null;
         }
     }
