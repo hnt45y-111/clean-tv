@@ -1,14 +1,18 @@
-# مشروع مغامرة القراءة (للطفل مؤمل) - الإصدار 3.0
+# مشروع مغامرة القراءة (للطفل مؤمل) - الإصدار 3.1
 المستخدم عراقي، يكتب بالعربي العراقي، وردّك دايماً بالعربي. لا تضف نصوص أو مكونات من عندك، ولا تغيّر الميزات القديمة.
 
-## حالة 3.0 (الحالية)
-- الكود بـ www/ ملفات منفصلة وتنعدّل مباشرة: js/app.js (الأساس والصوت والكتابة والألعاب)، js/book.js (محتوى الكتاب: 7 وحدات، 118 درس)، js/lessons.js (أنواع خطوات الدروس)، js/animals.js، js/camera.js، js/emoji.js، js/boot.js، css/app.css. مجلد source/ قديم وما يُستعمل.
-- الكتاب: قراءتي الجديدة للصف الأول (نسخة المستخدم، 128 صفحة) كدروس وتحديات. نص الكتاب فصيح، وكلام التطبيق عراقي. لا ترفع صور الكتاب أو الـPDF.
-- الصوت: ElevenLabs، Zahraa Nazar، voice_id=lyCai1IuK6JS9oyYHRWs، موديل eleven_multilingual_v2. 2138 مقطع بـ www/voices. أي عبارة جديدة: تطلع من ALLPHRASES() وتتولّد لوحدها وتنضاف لـ voices/index.js. لا تشغّل gen_voices.py لأنه يستبدل الأصوات.
-- الكاميرا: 17 فلتر و12 حيوان، تتبع الوجه بـ www/mp (MediaPipe، بدون إنترنت). الحفظ عبر AndroidCam.save.
+## حالة 3.1 (الحالية)
+- الكود بـ www/ ملفات منفصلة وتنعدّل مباشرة: js/app.js (الأساس والصوت والكتابة والألعاب والأناشيد والولد)، js/book.js (محتوى الكتاب: 122 درس من صفحة 7 إلى 128، و6 أناشيد)، js/lessons.js (خطوات الدروس حسب أنشطة الكتاب)، js/animals.js، js/camera.js، js/vox.js (مغيّر الأصوات، 15 صوت)، js/talker.js (الحيوان المقلّد 3D، 13 حيوان)، js/emoji.js، js/boot.js، css/app.css. مجلد source/ قديم وما يُستعمل.
+- القراءة المتواصلة: autoPlay() بـ app.js. كل شاشة تقرأ لوحدها، والضغط على سطر أو كلمة يعيدها هي بس. أي مؤقّت تشغيل لازم يقارن tok قبل ما يبدي.
+- الشخصية: ولد بدل البومة، boy(وضعية) بـ app.js وصوره img/boy_*.webp.
+- تمرين الحروف: letterQs/letterDeck، والأسئلة المستعملة بـ S.rk حتى ما تتكرر، ومكان التمرين ينحفظ وية الشاشة (o._m).
+- الكتاب: قراءتي الجديدة للصف الأول (نسخة المستخدم، 128 صفحة). نص الكتاب فصيح، وكلام التطبيق عراقي. لا ترفع صور الكتاب أو الـPDF: قصاصات www/img/book/pg تدخل بالـAPK بس وما تنرفع للمستودع.
+- الصوت: ElevenLabs، Zahraa Nazar، voice_id=lyCai1IuK6JS9oyYHRWs، موديل eleven_multilingual_v2. 2228 مقطع بـ www/voices. أي عبارة جديدة: تطلع من ALLPHRASES() وتتولّد لوحدها وتنضاف لـ voices/index.js. لا تشغّل gen_voices.py لأنه يستبدل الأصوات.
+- الكاميرا: 17 فلتر و12 حيوان متحرك (img/hb_ خلفية، img/hf_ حيوان)، تتبع الوجه بـ www/mp (MediaPipe، بدون إنترنت). الصورة عبر AndroidCam.save والفيديو عبر AndroidCam.vBegin/vPart/vEnd.
+- مجسمات 3D: img/an3/*.bin تُعرض بـ js/lib/three.min.js (رخصة MIT).
 - الخط: Vazirmatn. ملفات baloo/lalezar قديمة وما تدخل بالـAPK.
-- الـAPK: com.moamal.reading.v3، versionCode 300. مفتاح التوقيع moamal.keystore عند المستخدم وما ينرفع للمستودع. javac يحتاج -parameters حتى d8 ما يوقف مع JDK 21.
-- غير مرفوع للمستودع: www/quran/*.mp3 (يرجّعها fetch_quran.py).
+- الـAPK: com.moamal.reading.v3، versionCode 310. مفتاح التوقيع moamal.keystore عند المستخدم وما ينرفع للمستودع. javac يحتاج -parameters حتى d8 ما يوقف مع JDK 21.
+- غير مرفوع للمستودع: www/quran/*.mp3 (يرجّعها fetch_quran.py) و www/img/book/pg.
 
 ---
 # ملاحظات قديمة (2.25)

@@ -48,6 +48,9 @@ public class MainActivity extends Activity {
     private PermissionRequest pending;
     private SpeechRecognizer sr;
     private String srPendingLang = null;
+    private volatile File clip = null; // video being received from the page, or waiting for the storage permission
+    private volatile String clipName = null;
+    private FileOutputStream clipOut = null;
     private volatile String[] shot = null; // photo waiting for the storage permission (Android 9 and older)
 
     @Override
@@ -216,7 +219,72 @@ public class MainActivity extends Activity {
                 return true;
             } catch (Exception e) { return false; }
         }
-        @JavascriptInterface public boolean waiting() { return shot != null; }
+        @JavascriptInterface public boolean waiting() { return shot != null || clipName != null; }
+
+        /** A video arrives in base64 pieces: vBegin, vPart (many), vEnd. It ends up in the gallery (Movies/Moamal). */
+        @JavascriptInterface public synchronized boolean vBegin() {
+            try {
+                if (clipOut != null) clipOut.close();
+                clipName = null;
+                clip = new File(getCacheDir(), "clip.tmp");
+                clipOut = new FileOutputStream(clip);
+                return true;
+            } catch (Exception e) { clipOut = null; return false; }
+        }
+        @JavascriptInterface public synchronized boolean vPart(String b64) {
+            try {
+                if (clipOut == null) return false;
+                clipOut.write(Base64.decode(b64, Base64.DEFAULT));
+                return true;
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public synchronized boolean vEnd(String name) {
+            try {
+                if (clipOut == null) return false;
+                clipOut.close();
+                clipOut = null;
+                name = name.replaceAll("[^A-Za-z0-9_.]", "_");
+                if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 29 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                    clipName = name;
+                    runOnUiThread(new Runnable() { public void run() { requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 9); }});
+                    return false;
+                }
+                return storeClip(name);
+            } catch (Exception e) { return false; }
+        }
+    }
+
+    private boolean storeClip(String name) {
+        String mt = name.endsWith(".mp4") ? "video/mp4" : "video/webm";
+        try {
+            OutputStream o;
+            File f = null;
+            Uri u = null;
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues c = new ContentValues();
+                c.put(MediaStore.Video.Media.DISPLAY_NAME, name);
+                c.put(MediaStore.Video.Media.MIME_TYPE, mt);
+                c.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Moamal");
+                u = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, c);
+                if (u == null) return false;
+                o = getContentResolver().openOutputStream(u);
+                if (o == null) return false;
+            } else {
+                File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "Moamal");
+                if (!dir.exists() && !dir.mkdirs()) return false;
+                f = new File(dir, name);
+                o = new FileOutputStream(f);
+            }
+            InputStream in = new java.io.FileInputStream(clip);
+            try {
+                byte[] buf = new byte[65536];
+                int k;
+                while ((k = in.read(buf)) > 0) o.write(buf, 0, k);
+            } finally { in.close(); o.close(); }
+            clip.delete();
+            if (f != null) android.media.MediaScannerConnection.scanFile(this, new String[]{f.getPath()}, new String[]{mt}, null);
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     private void js(final String code) {
@@ -285,7 +353,10 @@ public class MainActivity extends Activity {
         if (code == 9) {
             String[] s = shot;
             shot = null;
-            boolean ok = s != null && res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED && new Cam().save(s[0], s[1]);
+            String cn = clipName;
+            clipName = null;
+            boolean given = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+            boolean ok = given && (s != null ? new Cam().save(s[0], s[1]) : cn != null && storeClip(cn));
             js("window.__camSaved&&__camSaved(" + ok + ")");
             return;
         }
