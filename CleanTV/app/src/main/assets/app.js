@@ -3370,6 +3370,7 @@
     document.body.classList.remove('hub-on');
     /* Home: no channel keeps playing over the home screen */
     try { if (HAS_ANDROID && A.previewStop) A.previewStop(); } catch (e) {}
+    if (layer === 'upd') updClose();   /* the update window first, then the settings page it may have been opened from */
     if (inSet() && window.NXS) NXS.close();
     /* Home while editing the screen = save and leave the edit mode (whatever step of the edit it was in) */
     if (window.NX && NX.editing && NX.editing()) { NX.edit(false); toast('تم حفظ التعديلات'); }
