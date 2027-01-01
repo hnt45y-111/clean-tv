@@ -555,12 +555,12 @@
   function qNow() { try { return (C.qnow && C.qnow()) || {}; } catch (e) { return {}; } }
   function fmtT(ms) { var t = Math.floor((ms || 0) / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, x = t % 60; return N((h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + x).slice(-2)); }
   setInterval(function () {
-    if (!on || !root) return;
-    var bars = root.querySelectorAll('[data-qp]'); if (!bars.length) return;
-    var q = qNow(), i, set = function (sel, v) { var e = root.querySelectorAll(sel); for (var j = 0; j < e.length; j++) if (e[j].textContent !== v) e[j].textContent = v; };
+    var R = on ? root : window.NV && NV.on() ? $('nv') : null; if (!R) return;
+    var bars = R.querySelectorAll('[data-qp]'); if (!bars.length) return;
+    var q = qNow(), i, set = function (sel, v) { var e = R.querySelectorAll(sel); for (var j = 0; j < e.length; j++) if (e[j].textContent !== v) e[j].textContent = v; };
     for (i = 0; i < bars.length; i++) bars[i].style.transform = 'scaleX(' + (q.dur ? Math.min(1, q.pos / q.dur) : 0) + ')';
     set('[data-q1]', fmtT(q.pos)); set('[data-q2]', fmtT(q.dur)); set('[data-qn]', q.name || 'اختر سورة واستمع'); set('[data-qr]', q.reciter || '');
-    var im = root.querySelectorAll('[data-qi]'); for (i = 0; i < im.length; i++) if (q.img && im[i].getAttribute('src') !== q.img) im[i].setAttribute('src', q.img);
+    var im = R.querySelectorAll('[data-qi]'); for (i = 0; i < im.length; i++) if (q.img && im[i].getAttribute('src') !== q.img) im[i].setAttribute('src', q.img);
   }, 1000);
   function xHtml(d) {
     return extras().map(function (x) {
@@ -795,6 +795,7 @@
     },
     editing: function () { return editing; },
     types: XT,
+    xBody: function (t, d) { return xBody({ t: t }, d); },   /* the same widgets inside the new interfaces (nv.js) */
     addX: function (t) {
       var X = C.extra() || {}, l = X[skinId] || [], id = Date.now() % 1e7;
       l.push({ id: id, t: t, x: 760, y: 360 }); X[skinId] = l; C.setX(X);

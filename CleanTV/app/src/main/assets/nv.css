@@ -3,7 +3,7 @@
 .nvh > svg { position: absolute; top: 0; left: 0; display: block; }
 body.nv-on #bgA, body.nv-on #bgB, body.nv-on #timeTint, body.nv-on #rainFx, body.nv-on #clubBg, body.nv-on #nxArt, body.nv-on #osGlow,
 body.nv-on #content, body.nv-on #nx, body.nv-on #credit, body.nv-on #brandStrip { display: none !important; }
-.nvh #nvApps, .nvh .nvapps { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.nvh .nvapps { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; pointer-events: none; }
 .nvh > svg { will-change: transform; }   /* a layer of its own: painted once, then only where a text changes */
 body.nvs-full #stage > #nv, body.nxs-on #stage > #nv { visibility: hidden; }   /* covered completely by a settings page */
 body.nvs-full #stage > #nv defs, body.nxs-on #stage > #nv defs { visibility: visible; }   /* the small picture in the settings borrows its shapes and colours */
@@ -22,3 +22,33 @@ body.nvs-full #stage > #nv defs, body.nxs-on #stage > #nv defs { visibility: vis
 .nvh .nva.f .nvi { box-shadow: 0 0 0 4px var(--nv-acc), 0 10px 26px rgba(0,0,0,.4); }
 .nvh .nvdiv { position: absolute; border-radius: 3px; }
 body.lite .nvh .nva, body.lite .nvh .nvz, body.lite .nvh .nvsc { transition: none; }
+/* cards of this interface: the apps drawn with the interface's pen, and the widgets the user added */
+.nvh { --nvc: rgba(3,54,37,.94); --nvi: #fff; --nvi2: #e3d6ab; --nvl: rgba(255,210,99,.6); }
+.nvh.nv-blue { --nvc: rgba(4,26,62,.94); --nvi2: #a9c0e2; --nvl: rgba(32,218,255,.45); }
+.nvh.nv-paper { --nvc: #fff8ea; --nvi: #3b1f0e; --nvi2: #7a5a42; --nvl: rgba(162,52,17,.35); }
+.nvh.nv-cine { --nvc: rgba(20,17,15,.94); --nvi2: #cfc5b8; --nvl: rgba(255,195,68,.45); }
+.nvh.nv-lav { --nvc: rgba(255,255,255,.92); --nvi: #300945; --nvi2: #6a5480; --nvl: rgba(139,92,246,.4); }
+.nvh .nvi.gl { background: var(--nvc); color: var(--nv-acc); box-shadow: inset 0 0 0 2px var(--nvl), 0 6px 16px rgba(0,0,0,.28); }
+.nvh .nvxs { position: absolute; top: 0; left: 0; }
+.nvh .nvx { position: absolute; width: 380px; box-sizing: border-box; padding: 18px 24px; border-radius: 24px; background: var(--nvc); color: var(--nvi); border: 2px solid var(--nvl); box-shadow: 0 14px 34px rgba(0,0,0,.3); font-family: 'Noto Sans Arabic', 'DM Sans', sans-serif; transform-origin: 50% 50%; }
+.nvh .nvx h5 svg { margin-left: 8px; }
+.nvh .nvx h5 { display: flex; align-items: center; margin: 0 0 8px; font-size: 22px; font-weight: 700; color: var(--nv-acc); }
+.nvh .nvx .xt { font-size: 60px; font-weight: 700; line-height: 1.1; }
+.nvh .nvx .xs { font-size: 22px; line-height: 1.5; color: var(--nvi2); }
+.nvh .nvx[data-t="quran"] { width: 420px; }
+.nvh .nvx .xq { display: flex; align-items: center; }
+.nvh .nvx .xq img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--nv-acc); flex: none; margin-left: 14px; }
+.nvh .nvx .xqn { font-size: 28px; font-weight: 700; line-height: 1.25; }
+.nvh .nvx .xqb { height: 8px; border-radius: 4px; background: rgba(127,127,127,.3); overflow: hidden; margin-top: 14px; }
+.nvh .nvx .xqb i { display: block; height: 100%; background: var(--nv-acc); transform-origin: 100% 50%; }
+.nvh .nvx .xqt { display: flex; justify-content: space-between; direction: ltr; font-size: 18px; color: var(--nvi2); margin-top: 6px; }
+.nvh .nvx.f { box-shadow: 0 0 0 5px var(--nv-acc), 0 14px 34px rgba(0,0,0,.35); }
+/* «تعديل الأماكن والأحجام» */
+.nvh .nved { position: absolute; box-sizing: border-box; border: 4px dashed var(--nv-acc); border-radius: 20px; box-shadow: 0 0 0 3px rgba(0,0,0,.45), inset 0 0 0 3px rgba(0,0,0,.25); pointer-events: none; }
+.nvh .nvhud { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; padding: 16px 30px; border-radius: 30px; background: var(--nvc); color: var(--nvi); border: 2px solid var(--nv-acc); box-shadow: 0 18px 50px rgba(0,0,0,.5); font-family: 'Noto Sans Arabic', sans-serif; white-space: nowrap; }
+.nvh .nvhud.up { bottom: auto; top: 24px; }
+.nvh .nvhud b { font-size: 30px; color: var(--nv-acc); } .nvh .nvhud span { font-size: 25px; }
+.nvh .nvhud > * + * { margin-right: 30px; }
+.nvh .nvhud div { display: flex; } .nvh .nvhud i + i { margin-right: 12px; }
+.nvh .nvhud i { font-style: normal; font-size: 27px; font-weight: 700; padding: 10px 28px; border-radius: 24px; border: 2px solid var(--nvl); }
+.nvh .nvhud i.on { background: var(--nvi); color: var(--nvc); border-color: transparent; }

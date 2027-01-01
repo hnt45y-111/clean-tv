@@ -8,6 +8,8 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   function ic(n, s) { return window.NX ? NX.icon(n, s || 26, 1.8) : ''; }
 
+  /* while one of the new interfaces shows the settings in its own design (nvs.js), what is meant for this page goes there */
+  function nvs() { return !open && window.NVS && NVS.isOpen() ? NVS : null; }
   function build() {
     if (el) return;
     el = document.createElement('div'); el.id = 'nxs';
@@ -130,8 +132,16 @@
     var end = function () { if (dr && dr.on) { $('xsRows').style.transition = ''; window.__tSwiped = Date.now(); } dr = null; };
     box.addEventListener('touchend', end, { passive: true }); box.addEventListener('touchcancel', end, { passive: true });
   }
+  function shTap(t) {
+    var bb = upTo(t, 'xs-shb'), th = t && t.getAttribute && t.getAttribute('data-t');
+    if (bb) shGo(+bb.getAttribute('data-i'));
+    else if (th != null) { sh.i = +th; shDraw(); }
+    else if (upTo(t, 'xs-ar')) { sh.i = (sh.i + (upTo(t, 'xs-ar').className.indexOf(' l') > 0 ? 1 : sh.imgs.length - 1)) % sh.imgs.length; shDraw(); }
+    else if (!upTo(t, 'xs-sc')) shGo(1);
+    return true;
+  }
   function tapAt(t) {
-    if (sh) { var bb = upTo(t, 'xs-shb'), th = t && t.getAttribute && t.getAttribute('data-t'); if (bb) shGo(+bb.getAttribute('data-i')); else if (th != null) { sh.i = +th; shDraw(); } else if (upTo(t, 'xs-ar')) { sh.i = (sh.i + (upTo(t, 'xs-ar').className.indexOf(' l') > 0 ? 1 : sh.imgs.length - 1)) % sh.imgs.length; shDraw(); } else if (!upTo(t, 'xs-sc')) shGo(1); return true; }
+    if (sh) return shTap(t);
     if (upTo(t, 'xs-x')) { NXS.close(); return true; }
     var fo = upTo(t, 'xs-fold');
     if (fo) { var fs = $('xsGrid').children, fi = Array.prototype.indexOf.call(fs, fo); if (fi >= 0) { ci = fi; NXS.key('ok'); } return true; }
@@ -153,7 +163,7 @@
   var sh = null;
   var SHCAP = ['الشاشة الرئيسية', 'التنقل بين التطبيقات', 'الودجات والتفاصيل', 'الإعدادات'];
   function shDraw() {
-    var o = $('xsSheet'); if (!o) { o = document.createElement('div'); o.id = 'xsSheet'; el.appendChild(o); }
+    var o = $('xsSheet'), host = nvs() ? $('nvs') : el; if (!o) { o = document.createElement('div'); o.id = 'xsSheet'; } if (o.parentNode !== host) host.appendChild(o);
     if (!sh) { o.className = ''; o.innerHTML = ''; return; }
     o.className = 'on';
     var n = sh.imgs.length, cur = sh.imgs[sh.i];
@@ -181,10 +191,12 @@
     shDraw();
   }
   var NXS = {
-    sheet: function (o) { if (!open) return; sh = { t: o.title, d: o.desc, imgs: o.imgs || [], y: o.yes, go: o.go, f: 0, i: 0, z: 'img', meta: o.meta || [], sw: o.sw || [] }; shDraw(); },
+    sheetOn: function () { return !!sh; }, sheetKey: function (k) { if (sh) shKey(k); }, sheetTap: function (t) { if (sh) shTap(t); }, sheetOff: function () { sh = null; },
+    sheet: function (o) { if (!open && !nvs()) return; sh = { t: o.title, d: o.desc, imgs: o.imgs || [], y: o.yes, go: o.go, f: 0, i: 0, z: 'img', meta: o.meta || [], sw: o.sw || [] }; shDraw(); },
     tap: function (t) { return open ? tapAt(t) : false; },
     init: function (api) { C = api; },
     open: function (cat) {
+      if (window.NV && NV.on() && window.NVS) return NVS.open(cat);
       if (!C) return;
       build(); cats = C.cats(); ci = 0; ri = 0; col = 'root';
       if (cat) for (var i = 0; i < cats.length; i++) if (cats[i].id === cat) { ci = i; col = 'row'; }
@@ -193,12 +205,12 @@
       if (window.moPlay) moPlay(col === 'root' ? $('xsGrid') : $('xsRows'), 'mo-stag', 900);
       clearInterval(clockT); clockT = setInterval(snap, 15000);
     },
-    close: function () { if (!open) return; hide(); if (C.getLayer() === 'nxs') C.setLayer('main'); C.refreshNav(); if (window.NX && NX.on()) NX.refresh(true); },
+    close: function () { if (!open) { if (nvs()) NVS.close(); return; } hide(); if (C.getLayer() === 'nxs') C.setLayer('main'); C.refreshNav(); if (window.NX && NX.on()) NX.refresh(true); },
     isOpen: function () { return open; },
-    redraw: function () { if (open) { head(); drawRows(); snap(); } },
+    redraw: function () { if (open) { head(); drawRows(); snap(); } else if (nvs()) NVS.redraw(); },
     /* the apps section moves a row with the app it carries */
-    moveRow: function (d) { ri += d; },
-    setRow: function (i) { ri = i; },
+    moveRow: function (d) { if (nvs()) NVS.moveRow(d); else ri += d; },
+    setRow: function (i) { if (nvs()) NVS.setRow(i); else ri = i; },
     key: function (k) {
       if (sh) return shKey(k);
       if (col === 'root') {
