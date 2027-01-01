@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="img/mark.svg" alt="Screen Manager logo" width="96">
+<img src="img/store/icon.png" alt="Screen Manager icon" width="112">
 
 # Clean TV — مدير الشاشات
 
@@ -14,7 +14,7 @@
 </div>
 
 <p align="center">
-  <img src="img/tv-home.jpg" alt="TV home screen" width="820">
+  <img src="img/store/01-emerald-landscape.jpg" alt="TV home screen" width="820">
 </p>
 
 ---
@@ -69,27 +69,50 @@ Most TV launchers are built for English and left-to-right layouts. Arabic users 
 
 <table>
   <tr>
-    <td align="center"><img src="img/tv-home.jpg" width="400"><br><sub>TV home</sub></td>
-    <td align="center"><img src="img/tv-channels.jpg" width="400"><br><sub>Qanawati channels</sub></td>
+    <td align="center"><img src="img/store/01-emerald-portrait.jpg" alt="Emerald interface" width="160"><br><sub>Emerald interface</sub></td>
+    <td align="center"><img src="img/store/02-blue-portrait.jpg" alt="Night blue interface" width="160"><br><sub>Night blue interface</sub></td>
+    <td align="center"><img src="img/store/03-cinema-portrait.jpg" alt="Cinematic interface" width="160"><br><sub>Cinematic interface</sub></td>
+    <td align="center"><img src="img/store/04-qanawati-portrait.jpg" alt="Qanawati channels" width="160"><br><sub>Qanawati channels</sub></td>
+    <td align="center"><img src="img/store/05-quran-portrait.jpg" alt="Holy Quran" width="160"><br><sub>Holy Quran</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="img/tv-samsung.jpg" width="400"><br><sub>Brand-style layout (Samsung)</sub></td>
-    <td align="center"><img src="img/car-scene.jpg" width="400"><br><sub>Car interface</sub></td>
+    <td align="center"><img src="img/store/06-duas-portrait.jpg" alt="Duas and ziyarat" width="160"><br><sub>Duas and ziyarat</sub></td>
+    <td align="center"><img src="img/store/07-matches-portrait.jpg" alt="Matches and results" width="160"><br><sub>Matches and results</sub></td>
+    <td align="center"><img src="img/store/08-settings-portrait.jpg" alt="Settings and customising" width="160"><br><sub>Settings and customising</sub></td>
+    <td align="center"><img src="img/store/09-phone-home-portrait.jpg" alt="Phone app: home and remote" width="160"><br><sub>Phone app: home and remote</sub></td>
+    <td align="center"><img src="img/store/10-phone-design-portrait.jpg" alt="Phone app: design the TV" width="160"><br><sub>Phone app: design the TV</sub></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td align="center"><img src="img/studio-design.jpg" width="190"><br><sub>Studio: design</sub></td>
-    <td align="center"><img src="img/studio-login.jpg" width="190"><br><sub>Studio: connect</sub></td>
-    <td align="center"><img src="img/remote-main.jpg" width="190"><br><sub>Remote</sub></td>
-    <td align="center"><img src="img/mobile-main.jpg" width="190"><br><sub>Qanawati Mobile</sub></td>
+    <td align="center"><img src="img/store/01-emerald-landscape.jpg" alt="Emerald interface" width="400"><br><sub>Emerald interface</sub></td>
+    <td align="center"><img src="img/store/02-blue-landscape.jpg" alt="Night blue interface" width="400"><br><sub>Night blue interface</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="img/mobile-vod.jpg" width="190"><br><sub>Movies and series</sub></td>
-    <td align="center"><img src="img/mobile-lock.jpg" width="190"><br><sub>Activation</sub></td>
-    <td align="center"><img src="img/auto-phone.jpg" width="190"><br><sub>Auto: phone</sub></td>
-    <td align="center"><img src="img/auto-car.jpg" width="190"><br><sub>Auto: car screen</sub></td>
+    <td align="center"><img src="img/store/03-cinema-landscape.jpg" alt="Cinematic interface" width="400"><br><sub>Cinematic interface</sub></td>
+    <td align="center"><img src="img/store/04-qanawati-landscape.jpg" alt="Qanawati channels" width="400"><br><sub>Qanawati channels</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="img/store/05-quran-landscape.jpg" alt="Holy Quran" width="400"><br><sub>Holy Quran</sub></td>
+    <td align="center"><img src="img/store/06-duas-landscape.jpg" alt="Duas and ziyarat" width="400"><br><sub>Duas and ziyarat</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="img/store/07-matches-landscape.jpg" alt="Matches and results" width="400"><br><sub>Matches and results</sub></td>
+    <td align="center"><img src="img/store/08-settings-landscape.jpg" alt="Settings and customising" width="400"><br><sub>Settings and customising</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="img/store/09-phone-home-landscape.jpg" alt="Phone app: home and remote" width="400"><br><sub>Phone app: home and remote</sub></td>
+    <td align="center"><img src="img/store/10-phone-design-landscape.jpg" alt="Phone app: design the TV" width="400"><br><sub>Phone app: design the TV</sub></td>
+  </tr>
+</table>
+
+Other apps in this repository:
+
+<table>
+  <tr>
+    <td align="center"><img src="img/car-scene.jpg" width="400"><br><sub>Car interface</sub></td>
+    <td align="center"><img src="img/auto-car.jpg" width="400"><br><sub>Auto: car screen</sub></td>
   </tr>
 </table>
 
@@ -172,7 +195,7 @@ Released under the [MIT License](LICENSE). Bundled third-party libraries keep th
 
 ## العربية
 
-<p align="center"><img src="img/tv-channels.jpg" alt="قنواتي" width="820"></p>
+<p align="center"><img src="img/store/04-qanawati-landscape.jpg" alt="قنواتي" width="820"></p>
 
 **مدير الشاشات (Clean TV)** منظومة تطبيقات أندرويد مفتوحة المصدر تستبدل واجهة التلفزيون الافتراضية المزدحمة بالإعلانات بواجهة نظيفة تدعم العربية من اليمين لليسار. تغطي التلفزيون والبوكس والسيارة والموبايل، كلها بنفس الألوان والخطوط والزوايا.
 
@@ -211,8 +234,24 @@ Released under the [MIT License](LICENSE). Bundled third-party libraries keep th
 
 <table>
   <tr>
-    <td align="center"><img src="img/tv-home.jpg" width="400"><br><sub>واجهة التلفزيون</sub></td>
-    <td align="center"><img src="img/car-identity.jpg" width="400"><br><sub>هوية السيارة</sub></td>
+    <td align="center"><img src="img/store/01-emerald-landscape.jpg" alt="الواجهة الزمردية" width="400"><br><sub>الواجهة الزمردية</sub></td>
+    <td align="center"><img src="img/store/02-blue-landscape.jpg" alt="واجهة أزرق ليلي" width="400"><br><sub>واجهة أزرق ليلي</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="img/store/03-cinema-landscape.jpg" alt="الواجهة السينمائية" width="400"><br><sub>الواجهة السينمائية</sub></td>
+    <td align="center"><img src="img/store/04-qanawati-landscape.jpg" alt="قنواتي" width="400"><br><sub>قنواتي</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="img/store/05-quran-landscape.jpg" alt="القرآن الكريم" width="400"><br><sub>القرآن الكريم</sub></td>
+    <td align="center"><img src="img/store/06-duas-landscape.jpg" alt="الأدعية والزيارات" width="400"><br><sub>الأدعية والزيارات</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="img/store/07-matches-landscape.jpg" alt="المباريات والنتائج" width="400"><br><sub>المباريات والنتائج</sub></td>
+    <td align="center"><img src="img/store/08-settings-landscape.jpg" alt="الإعدادات والتخصيص" width="400"><br><sub>الإعدادات والتخصيص</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="img/store/09-phone-home-landscape.jpg" alt="تطبيق الموبايل: الرئيسية" width="400"><br><sub>تطبيق الموبايل: الرئيسية</sub></td>
+    <td align="center"><img src="img/store/10-phone-design-landscape.jpg" alt="تطبيق الموبايل: تصميم الواجهة" width="400"><br><sub>تطبيق الموبايل: تصميم الواجهة</sub></td>
   </tr>
 </table>
 
